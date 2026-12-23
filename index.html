@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CatExplorer</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M4 5l7 5h10l7-5v14a12 10 0 0 1-24 0z' fill='%23d9822b'/><circle cx='11.5' cy='17' r='2' fill='%23222'/><circle cx='20.5' cy='17' r='2' fill='%23222'/></svg>">
+  <link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+  <canvas id="view"></canvas>
+  <div id="hud" class="hidden">
+    <div id="markers"></div>
+    <div id="pops"></div>
+    <div id="prompt"></div>
+    <div id="hint" role="status"></div>
+    <div id="meter">
+      <svg id="face" viewBox="0 0 64 60" aria-hidden="true">
+        <path d="M8 6l13 10h22L56 6v28c0 13-11 22-24 22S8 47 8 34z" fill="#e08a35"/><path d="M12 12l7 6-7 6zM52 12l-7 6 7 6z" fill="#f3b9a4"/><path d="M28 17h2v8h-2zM34 17h2v8h-2z" fill="#a4561b"/>
+        <ellipse cx="32" cy="43" rx="12" ry="9" fill="#fff4e4"/><g id="eyes"></g><path d="M29 38h6l-3 3.5z" fill="#cf6f6f"/><path id="mouth" fill="none" stroke="#5a3018" stroke-width="1.8" stroke-linecap="round"/>
+      </svg>
+      <div class="col"><div class="row"><span>Fulfillment</span><b id="pct">0%</b></div><div class="bar" role="progressbar" aria-label="Fulfillment" aria-valuemin="0" aria-valuemax="100"><i id="fill"></i></div></div>
+    </div>
+    <div id="keys"></div>
+  </div>
+  <div id="journal" class="panel hidden"></div>
+  <div id="banner"></div>
+  <div id="fade"></div>
+  <div id="screen"></div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+#!/bin/sh
+# Pushing main also publishes the game to thefullpanel.com/cat. If publishing fails, the push stops.
+# Turn on once per clone: git config core.hooksPath .githooks
+while read -r _ local_sha remote_ref _; do
+  [ "$remote_ref" = "refs/heads/main" ] || continue
+  case "$local_sha" in *[!0]*) ;; *) continue ;; esac
+  node scripts/publish-site.mjs "$local_sha" </dev/null || exit 1
+done
+exit 0

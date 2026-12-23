@@ -1,0 +1,48 @@
+const MAP = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', Space: 'jump', ShiftLeft: 'sprint', ShiftRight: 'sprint', KeyC: 'stalk', ControlLeft: 'stalk', KeyE: 'act', KeyM: 'meow', KeyQ: 'sense', Tab: 'journal' };
+
+/** Keyboard, mouse and gamepad merged into one set of actions. */
+export class Input {
+  constructor(el) {
+    this.el = el; this.held = new Set(); this.pressed = new Set(); this.lookX = 0; this.lookY = 0; this.zoom = 0; this.pad = {}; this.move = { x: 0, y: 0 };
+    this.locked = false; this.dragging = false; this.enabled = false; this.onLockLost = null;
+    addEventListener('keydown', (e) => {
+      const a = MAP[e.code]; if (!a || !this.enabled) return;
+      e.preventDefault(); if (!e.repeat) this.pressed.add(a); this.held.add(a);
+    });
+    addEventListener('keyup', (e) => { const a = MAP[e.code]; if (a) this.held.delete(a); });
+    addEventListener('blur', () => this.held.clear());
+    el.addEventListener('mousedown', (e) => {
+      if (!this.enabled) return;
+      if (!this.locked) { this.dragging = true; this.lock(); }
+      if (e.button === 0) { this.pressed.add('act'); this.held.add('act'); }
+      if (e.button === 2) this.held.add('stalk');
+    });
+    addEventListener('mouseup', (e) => { this.dragging = false; if (e.button === 0) this.held.delete('act'); if (e.button === 2) this.held.delete('stalk'); });
+    addEventListener('contextmenu', (e) => e.preventDefault());
+    addEventListener('mousemove', (e) => { if (this.enabled && (this.locked || this.dragging)) { this.lookX += e.movementX; this.lookY += e.movementY; } });
+    addEventListener('wheel', (e) => { if (this.enabled) this.zoom += Math.sign(e.deltaY); }, { passive: true });
+    document.addEventListener('pointerlockchange', () => {
+      const was = this.locked; this.locked = document.pointerLockElement === el;
+      if (was && !this.locked && this.enabled) this.onLockLost?.();
+    });
+  }
+  lock() { try { this.el.requestPointerLock()?.catch?.(() => {}); } catch { /* dragging still works */ } }
+  unlock() { if (this.locked) document.exitPointerLock(); }
+  is(a) { return this.enabled && this.held.has(a); }
+  hit(a) { return this.enabled && this.pressed.has(a); }
+
+  poll(dt) {
+    const m = this.move; m.x = (this.is('right') ? 1 : 0) - (this.is('left') ? 1 : 0); m.y = (this.is('up') ? 1 : 0) - (this.is('down') ? 1 : 0);
+    const g = [...(navigator.getGamepads?.() || [])].find((p) => p?.connected && p.mapping === 'standard');
+    if (g) {
+      const dz = (v) => (Math.abs(v) < 0.16 ? 0 : v); m.x += dz(g.axes[0]); m.y -= dz(g.axes[1]);
+      this.lookX += dz(g.axes[2]) * dt * 1100; this.lookY += dz(g.axes[3]) * dt * 750;
+      const B = { 0: 'jump', 2: 'act', 7: 'act', 1: 'stalk', 6: 'stalk', 5: 'sprint', 10: 'sprint', 3: 'meow', 4: 'sense', 8: 'journal', 9: 'pause' };
+      const now = {}; for (const b in B) now[B[b]] ||= g.buttons[b]?.pressed;
+      for (const a in now) { if (now[a] && !this.pad[a]) { if (this.enabled || a === 'pause') this.pressed.add(a); this.held.add(a); } else if (!now[a] && this.pad[a]) this.held.delete(a); }
+      this.pad = now; this.gamepad = true;
+    }
+    const l = Math.hypot(m.x, m.y); if (l > 1) { m.x /= l; m.y /= l; }
+  }
+  endFrame() { this.pressed.clear(); this.lookX = this.lookY = this.zoom = 0; }
+}

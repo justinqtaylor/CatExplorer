@@ -1,0 +1,140 @@
+import * as THREE from 'three';
+import { Physics } from '../../core/physics.js';
+import { rng, clamp, damp, dampAngle, smooth, TAU } from '../../core/util.js';
+import { Terrain } from '../../world/terrain.js';
+import { makeSky, skyEnvironment, makeRainbow } from '../../world/sky.js';
+import { makeWater } from '../../world/water.js';
+import { makeGrass } from '../../world/grass.js';
+import { makeNoiseTexture, makeSurfaces } from '../../world/textures.js';
+import { shared, FOG_COLOR } from '../../world/materials.js';
+import { Portal } from '../../world/portal.js';
+import { makeHen, makeCow, makeBird } from '../../entities/animals.js';
+import { SIZE, YARD_Y, BOUND, PLACES, PATHS, height, cover, riverX, riverW, coastX } from './layout.js';
+import { makeMaterials, buildBarn, buildCottage, buildWalls, buildCircle, buildTower, buildBridge, buildPlants } from './build.js';
+import * as Toys from './toys.js';
+
+const FOG = 0.0021;
+
+export class FarmLevel {
+  constructor(game) {
+    this.game = game; this.name = 'The Irish Farm'; this.tagline = 'Find things to play with'; this.scene = new THREE.Scene(); this.time = 0; this.bound = BOUND; this.shared = shared; this.height = height; this.spawn = PLACES.spawn;
+    // `cap` stops one toy from filling the whole meter; together they are worth well over 100.
+    this.activities = [
+      { id: 'mice', name: 'Mice', hint: 'Creep up (hold C), then pounce', cap: 21 }, { id: 'rope', name: 'Rope in the rafters', hint: 'In the barn: bat it, or jump and swing', cap: 16 },
+      { id: 'hay', name: 'Piles of hay', hint: 'The higher the jump, the better', cap: 14 }, { id: 'yarn', name: 'Ball of yarn', hint: 'By the cottage gate', cap: 12 },
+      { id: 'pots', name: 'Flowerpots', hint: 'On the garden wall. For now.', cap: 12 }, { id: 'box', name: 'Cardboard box', hint: 'In the yard. You know what to do', cap: 8 },
+      { id: 'nap', name: 'Nap in the sun', hint: 'The red cushion by the front door', cap: 12 }, { id: 'scratch', name: 'Scratching posts', hint: 'Barn posts and big trees', cap: 8 },
+      { id: 'butterflies', name: 'Butterflies', hint: 'The flower meadow to the north-east', cap: 15 }, { id: 'sheep', name: 'Ride a sheep', hint: 'South-west field: land on its back', cap: 15 },
+      { id: 'fish', name: 'Fish', hint: 'Stepping stones at the pond, south-east', cap: 15 }, { id: 'crows', name: 'Crows', hint: 'Charge the ploughed field, south', cap: 14 },
+    ];
+  }
+
+  async build(step) {
+    const { game, scene } = this, q = game.settings.quality;
+    await step(0.05, 'Mixing forty shades of green');
+    shared.uNoise.value = makeNoiseTexture(); const S = makeSurfaces();
+    this.sunDir = shared.uSun.value; scene.fog = new THREE.FogExp2(FOG_COLOR, FOG);
+    this.sky = makeSky(); scene.add(this.sky); this.env = skyEnvironment(game.renderer, this.sky); scene.environment = this.env; scene.environmentIntensity = 1.1;
+    this.sun = new THREE.DirectionalLight(0xffdfb0, 3.7); this.sun.castShadow = true; const sc = this.sun.shadow; Object.assign(sc.camera, { left: -38, right: 38, top: 38, bottom: -38, near: 1, far: 220 }); sc.bias = -0.0004; sc.normalBias = 0.035; sc.radius = 2.2; scene.add(this.sun, this.sun.target, new THREE.HemisphereLight(0xfff0d8, 0x7a8a4a, 0.4)); this.setQuality(q, true);
+
+    await step(0.16, 'Rolling out the hills');
+    const pad = (p, hx, hz) => ({ ...p, hx, hz });
+    this.terrain = new Terrain({ size: SIZE, height, cover, paths: PATHS, clearings: [pad(PLACES.barn, 7.3, 5.3), pad(PLACES.cottage, 5.7, 2.9)] }); scene.add(this.terrain.group);
+    this.heightAt = this.terrain.heightAt; this.physics = new Physics(this.heightAt); this.water = makeWater(FOG); scene.add(this.water);
+
+    await step(0.38, 'Stacking dry stone walls');
+    const M = (this.M = makeMaterials(S, this.env)); this.green = new THREE.MeshStandardMaterial({ color: 0x4f7d2c }); const pg = (this.petal = new THREE.CircleGeometry(0.028, 7)); pg.rotateX(-Math.PI / 2 + 0.3); this.petalMats = [0xe0457b, 0xf3c623, 0xffffff, 0x7a56c8, 0xe8542f].map((color) => new THREE.MeshStandardMaterial({ color, side: THREE.DoubleSide }));
+    this.barn = buildBarn(this, M); this.cottage = buildCottage(this, M); buildWalls(this, M); buildBridge(this, M); buildTower(this, M); const circle = buildCircle(this, M);
+
+    await step(0.52, 'Planting hawthorn and heather');
+    buildPlants(this, M, q);
+    this.grass = [makeGrass({ count: 190000, tile: 30, width: 0.0098 }), makeGrass({ count: 130000, tile: 118, width: 0.02, segments: 2, inner: 15 })]; this.grassCount = this.grass.map((g) => g.geometry.instanceCount); scene.add(...this.grass); this.setQuality(q);
+
+    await step(0.7, 'Waking the animals');
+    this.portal = new Portal(game, scene, { pos: circle.pos });
+    this.rainbow = makeRainbow(); this.#placeRainbow(circle.pos); scene.add(this.rainbow);
+    this.toys = [Toys.Mice, Toys.Rope, Toys.Hay, Toys.Butterflies, Toys.Yarn, Toys.Sheep, Toys.Fish, Toys.Pots, Toys.Scratch, Toys.Box, Toys.Nap, Toys.Crows].map((T) => new T(this));
+    this.#livestock(); this.#scarecrow(M); this.#ribbons();
+    await step(0.9, 'Letting the light in');
+  }
+
+  setQuality(q, early) {
+    const size = { high: 4096, medium: 2048, low: 1024 }[q], sh = this.sun.shadow; if (sh.mapSize.x !== size) { sh.mapSize.set(size, size); sh.map?.dispose(); sh.map = null; }
+    if (!early && this.grass) { const k = { high: 1, medium: 0.6, low: 0.28 }[q]; this.grass.forEach((g, i) => { g.geometry.instanceCount = Math.round(this.grassCount[i] * k); }); }
+  }
+
+  /** The arch stands facing away from the sun, with its near foot in the stone circle. */
+  #placeRainbow(p) { const R = 110; this.rainbow.scale.setScalar(R); this.rainbow.position.set(p.x + R * 0.92, p.y - 4, p.z - 6); this.rainbow.rotation.y = 0.06; }
+
+  #livestock() {
+    this.hens = Array.from({ length: 7 }, (_, i) => { const h = makeHen(i % 3); Object.assign(h, { pos: new THREE.Vector3(-3 + Math.cos(i) * 5, YARD_Y, 5 + Math.sin(i * 2) * 3.5), yaw: i, want: i, v: 0, t: i * 0.6, state: 'peck', ph: i }); this.scene.add(h.group); return h; });
+    this.cows = Array.from({ length: 6 }, (_, i) => { const c = makeCow(i % 3); Object.assign(c, { pos: new THREE.Vector3(PLACES.cows.x + Math.cos(i * 1.4) * (6 + i * 1.8), 0, PLACES.cows.z + Math.sin(i * 1.4) * (5 + i * 1.5)), yaw: i * 2.1, v: 0, t: 3 + i * 2, walk: false }); this.scene.add(c.group); c.col = this.physics.addCylinder({ x: c.pos.x, z: c.pos.z, r: 0.55, top: 0, bottom: 0, tag: 'nocam' }); c.pos.y = this.heightAt(c.pos.x, c.pos.z); c.col.t0 = c.pos.y + 1.42; c.col.b0 = c.pos.y; return c; });
+    this.gulls = Array.from({ length: 9 }, (_, i) => { const g = makeBird(true); g.o = i * 1.7; this.scene.add(g.group); return g; });
+  }
+
+  #scarecrow(M) {
+    const { x, z } = PLACES.plough, y = this.heightAt(x, z), g = new THREE.Group(), add = (geo, m, px, py, pz, rz = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(px, py, pz); o.rotation.z = rz; o.castShadow = o.receiveShadow = true; g.add(o); return o; };
+    add(new THREE.CylinderGeometry(0.04, 0.05, 2.4, 7), M.wood, 0, 1, 0); add(new THREE.CylinderGeometry(0.03, 0.03, 1.7, 7), M.wood, 0, 1.6, 0, Math.PI / 2 + 0.06);
+    const coat = new THREE.MeshStandardMaterial({ color: 0x5b4632, roughness: 1, side: THREE.DoubleSide }); add(new THREE.CylinderGeometry(0.22, 0.36, 0.95, 12, 1, true), coat, 0, 1.3, 0); for (const s of [-1, 1]) { add(new THREE.CylinderGeometry(0.09, 0.13, 0.62, 9, 1, true), coat, s * 0.45, 1.6, 0, s * 1.5); add(new THREE.ConeGeometry(0.09, 0.26, 7), M.hay, s * 0.84, 1.6 + s * -0.05, 0, s * 1.6); }
+    add(new THREE.SphereGeometry(0.17, 14, 10), M.card, 0, 1.98, 0); add(new THREE.CylinderGeometry(0.36, 0.38, 0.03, 18), M.black, 0, 2.1, 0, 0.08); add(new THREE.CylinderGeometry(0.15, 0.19, 0.24, 14), M.black, 0.01, 2.22, 0, 0.08);
+    g.position.set(x, y, z); g.rotation.y = -0.4; this.scene.add(g); this.physics.addCylinder({ x, z, r: 0.15, top: y + 2.2, bottom: y, tag: 'nocam' });
+  }
+
+  /** Wishes tied to the fairy tree. */
+  #ribbons() {
+    const R = rng(12), cols = [0xe23b4e, 0xf4c430, 0x3b8ad8, 0xffffff, 0x9a4fc4, 0x3fae68], geo = new THREE.PlaneGeometry(0.06, 0.8, 1, 7); geo.translate(0, -0.4, 0);
+    const mat = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.8 }); mat.onBeforeCompile = (s) => { s.uniforms.uTime = shared.uTime; s.vertexShader = 'uniform float uTime;\n' + s.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = position; float rk = instanceMatrix[3].x*7.+instanceMatrix[3].z*5.; transformed.z += position.y*(sin(uTime*2.4+rk+position.y*5.)*.35-.25); transformed.x += position.y*sin(uTime*1.7+rk)*.2;'); };
+    const pts = this.fairyTips.filter((p) => p.y < this.heightAt(p.x, p.z) + 3.4 && Math.hypot(p.x - PLACES.fairyTree.x, p.z - PLACES.fairyTree.z) > 1.1), n = 60, m = new THREE.InstancedMesh(geo, mat, n), o = new THREE.Object3D(); for (let i = 0; i < n; i++) { const p = R.pick(pts); o.position.set(p.x + R.range(-0.3, 0.3), p.y - 0.45, p.z + R.range(-0.3, 0.3)); o.rotation.y = R() * TAU; o.scale.setScalar(R.range(0.7, 1.3)); o.updateMatrix(); m.setMatrixAt(i, o.matrix); m.setColorAt(i, new THREE.Color(R.pick(cols))); } m.castShadow = true; m.computeBoundingSphere(); this.scene.add(m);
+  }
+
+  openPortal() { this.portal.open(); }
+
+  /** Best thing to do from where the cat is standing: nearest, favouring what it is facing. */
+  bestTarget(p) {
+    let best = null, bs = Infinity; if (p.host) return null;
+    for (const t of this.toys) { const g = t.target(p); if (!g) continue; const dx = g.pos.x - p.pos.x, dz = g.pos.z - p.pos.z, d = p.pos.distanceTo(g.pos), f = d > 0.3 ? (dx * Math.sin(p.yaw) + dz * Math.cos(p.yaw)) / (Math.hypot(dx, dz) || 1) : 1; const s = d * (1.6 - f * 0.6) + (g.weight || 0); if (s < bs) { bs = s; best = g; } }
+    return best;
+  }
+
+  update(dt) {
+    this.time += dt; const p = this.game.player, cam = this.game.camera, t = this.time;
+    shared.uTime.value = t; shared.uCat.value.copy(p.pos);
+    // Snap the shadow frustum to whole texels so shadows do not shimmer while walking
+    const f = this.sun.target.position, px = 76 / this.sun.shadow.mapSize.x; cam.getWorldDirection(this.fd ||= new THREE.Vector3()); f.set(p.pos.x + this.fd.x * 14, p.pos.y, p.pos.z + this.fd.z * 14); if (this.game.state === 'title') f.set(0, YARD_Y, -8);
+    this.sm ||= new THREE.Matrix4().lookAt(this.sunDir, new THREE.Vector3(), new THREE.Vector3(0, 1, 0)); this.si ||= this.sm.clone().invert(); f.applyMatrix4(this.si); f.x = Math.round(f.x / px) * px; f.y = Math.round(f.y / px) * px; f.applyMatrix4(this.sm); this.sun.position.copy(f).addScaledVector(this.sunDir, 110);
+    this.grass.forEach((g) => g.follow(cam)); this.toys.forEach((k) => k.update(dt)); this.#animals(dt, t, p); this.#air(dt, p);
+    const full = this.game.fulfillment / 100; this.rainbow.material.uniforms.uAmount.value = damp(this.rainbow.material.uniforms.uAmount.value, this.portal.isOpen ? 0.55 : 0.06 + full * 0.2, 0.8, dt);
+    return this.portal.update(dt, p);
+  }
+
+  #animals(dt, t, p) {
+    for (const h of this.hens) {
+      h.t -= dt; const d = Math.hypot(h.pos.x - p.pos.x, h.pos.z - p.pos.z); let v = 0;
+      if (d < (p.speed > 5 ? 2.6 : 1.1) && h.state !== 'flee') { h.state = 'flee'; h.t = 1.4; this.game.audio.cluck(); this.game.particles.burst(3, h.pos, () => ({ y: h.pos.y + 0.3, vx: Math.random() - 0.5, vy: 1.2, vz: Math.random() - 0.5, g: -1, drag: 1.5, life: 1.6, size: 0.1, r: 0.8, gr: 0.65, b: 0.5, shape: 1, spin: 3 })); }
+      if (h.state === 'flee') { v = 3.6; h.want = Math.atan2(h.pos.x - p.pos.x, h.pos.z - p.pos.z) + Math.sin(t * 6 + h.ph) * 0.6; if (h.t < 0) { h.state = 'peck'; h.t = 1; } } else if (h.state === 'walk') { v = 0.65; if (h.t < 0) { h.state = 'peck'; h.t = 1 + Math.random() * 3; } } else if (h.t < 0) { h.state = 'walk'; h.t = 0.6 + Math.random() * 2; h.want = Math.hypot(h.pos.x + 1, h.pos.z - 5) > 9 ? Math.atan2(-1 - h.pos.x, 5 - h.pos.z) : Math.random() * TAU; }
+      h.v = damp(h.v, v, 8, dt); if (h.v > 0.05) h.yaw = dampAngle(h.yaw, h.want, 7, dt); h.pos.x += Math.sin(h.yaw) * h.v * dt; h.pos.z += Math.cos(h.yaw) * h.v * dt; if (this.physics.resolve(h.pos, 0.16, 0.4, 0.15)) h.want += 1.5; h.pos.y = this.heightAt(h.pos.x, h.pos.z); h.ph += dt * (2 + h.v * 5);
+      h.group.position.copy(h.pos); h.group.rotation.y = h.yaw; const w = Math.min(1, h.v * 1.6), s = Math.sin(h.ph * 2); h.bones.l.rotation.x = s * 0.6 * w; h.bones.r.rotation.x = -s * 0.6 * w; h.bones.body.rotation.z = s * 0.05 * w; const peck = h.state === 'peck' ? Math.max(0, Math.sin(h.ph * 1.7)) : 0; h.bones.body.rotation.x = peck * 0.75; h.bones.neck.rotation.x = peck * 1.0 + Math.sin(h.ph * 4) * 0.13 * w;
+    }
+    for (const c of this.cows) {
+      c.t -= dt; if (c.t < 0) { c.walk = !c.walk; c.t = c.walk ? 2 + Math.random() * 3 : 8 + Math.random() * 12; c.want = Math.atan2(PLACES.cows.x - c.pos.x + (Math.random() - 0.5) * 22, PLACES.cows.z - c.pos.z + (Math.random() - 0.5) * 22); if (Math.hypot(c.pos.x - p.pos.x, c.pos.z - p.pos.z) < 45 && Math.random() < 0.4) this.game.audio.moo(); }
+      c.v = damp(c.v, c.walk ? 0.6 : 0, 2, dt); if (c.walk) c.yaw = dampAngle(c.yaw, c.want, 0.8, dt);
+      // Stay inside the collider's original grid cells so the cat can still jump on a cow
+      const nx = c.pos.x + Math.sin(c.yaw) * c.v * dt, nz = c.pos.z + Math.cos(c.yaw) * c.v * dt; c.ox ??= c.pos.x; c.oz ??= c.pos.z; if (Math.hypot(nx - c.ox, nz - c.oz) < 0.6) { c.pos.x = nx; c.pos.z = nz; } else c.v = 0; c.pos.y = this.heightAt(c.pos.x, c.pos.z); c.col.x = c.pos.x; c.col.z = c.pos.z; c.col.t0 = c.pos.y + 1.42; c.col.b0 = c.pos.y;
+      c.group.position.copy(c.pos); c.group.rotation.y = c.yaw; c.animate(dt, c.v, !c.walk && Math.sin(t * 0.13 + c.ox) > -0.4);
+    }
+    for (const g of this.gulls) { const a = t * 0.16 + g.o, r = 16 + Math.sin(g.o * 3) * 9, x = -134 + Math.cos(a) * r, z = 20 + Math.sin(g.o * 2) * 55 + Math.sin(a) * r; g.group.position.set(x, 19 + Math.sin(t * 0.5 + g.o) * 4, z); g.group.rotation.set(0, -a, -0.35, 'YXZ'); g.flap(t * 7 + g.o, 1); if (Math.sin(t * 0.7 + g.o * 2) > 0) g.flap(1.2, 1); }
+  }
+
+  /** Chimney smoke, drifting pollen, and dust in the barn light. */
+  #air(dt, p) {
+    const P = this.game.particles, r = Math.random; if (r() < dt * 7) P.emit({ x: this.chimney.x, y: this.chimney.y, z: this.chimney.z, vx: 0.35 + r() * 0.2, vy: 0.75, vz: -0.25, life: 6, size: 0.35, grow: 0.42, r: 0.78, gr: 0.79, b: 0.82, a: 0.17 });
+    if (r() < dt * 16) { const a = r() * TAU, d = 2 + r() * 11; P.emit({ x: p.pos.x + Math.cos(a) * d, y: p.pos.y + 0.3 + r() * 2.6, z: p.pos.z + Math.sin(a) * d, vx: 0.4, vy: (r() - 0.4) * 0.2, vz: -0.25, life: 4.5, size: 0.022 + r() * 0.02, r: 1.35, gr: 1.2, b: 0.8, a: 0.75 }); }
+    if (Math.hypot(p.pos.x - PLACES.barn.x, p.pos.z - PLACES.barn.z) < 11 && r() < dt * 22) { const w = this.barn.world((r() - 0.5) * 9, 0.4 + r() * 3, (r() - 0.3) * 8); P.emit({ x: w.x, y: w.y, z: w.z, vx: (r() - 0.5) * 0.1, vy: 0.03, vz: (r() - 0.5) * 0.1, life: 6, size: 0.02, r: 1.7, gr: 1.35, b: 0.8, a: 0.6 }); }
+  }
+
+  /** Mix for the ambient sound beds. */
+  ambience(p) { const x = p.pos.x, z = p.pos.z; return { sea: smooth(70, 0, x - coastX(z)), stream: smooth(24, 2, Math.abs(x - riverX(z)) - riverW(z)), height: clamp((p.pos.y - 7) / 14) }; }
+
+  /** Slow fly-past behind the title. */
+  titleCamera(cam, t) { const a = -0.35 + Math.sin(t * 0.045) * 0.5, r = 34 + Math.sin(t * 0.07) * 5; cam.position.set(Math.sin(a) * r + 2, YARD_Y + 5.5 + Math.sin(t * 0.09) * 1.4, Math.cos(a) * r - 4); cam.lookAt(0, YARD_Y + 3.4, -14); }
+}

@@ -1,0 +1,134 @@
+import { clamp } from './util.js';
+
+const CELL = 6;
+
+/**
+ * Small purpose-built collision world: terrain height plus static boxes, cylinders and mounds.
+ * Boxes may be rotated about Y and may have a top that slopes along local Z, so roofs are walkable.
+ */
+export class Physics {
+  constructor(heightAt) {
+    this.heightAt = heightAt;
+    this.grid = new Map();
+    this.colliders = [];
+  }
+
+  /** Box centred at x,z. `top`/`bottom` are world heights, or [atMinusZ, atPlusZ] for slopes. */
+  addBox({ x, z, hx, hz, top, bottom, yaw = 0, tag }) {
+    const t = Array.isArray(top) ? top : [top, top];
+    const b = Array.isArray(bottom) ? bottom : [bottom, bottom];
+    const c = { type: 'box', x, z, hx, hz, cos: Math.cos(yaw), sin: Math.sin(yaw), t0: t[0], t1: t[1], b0: b[0], b1: b[1], tag, on: true };
+    return this.#insert(c, Math.hypot(hx, hz));
+  }
+  addCylinder({ x, z, r, top, bottom, tag }) {
+    return this.#insert({ type: 'cyl', x, z, r, t0: top, b0: bottom, tag, on: true }, r);
+  }
+  /** Dome that can be walked over but never blocks sideways. */
+  addMound({ x, z, r, h, y, tag }) {
+    return this.#insert({ type: 'mound', x, z, r, h, y, tag, on: true }, r);
+  }
+
+  #insert(c, radius) {
+    c.reach = radius;
+    this.colliders.push(c);
+    const pad = radius + 0.7;
+    for (let i = Math.floor((c.x - pad) / CELL); i <= Math.floor((c.x + pad) / CELL); i++)
+      for (let j = Math.floor((c.z - pad) / CELL); j <= Math.floor((c.z + pad) / CELL); j++) {
+        const k = i * 4096 + j;
+        if (!this.grid.has(k)) this.grid.set(k, []);
+        this.grid.get(k).push(c);
+      }
+    return c;
+  }
+  #near(x, z) { return this.grid.get(Math.floor(x / CELL) * 4096 + Math.floor(z / CELL)) || EMPTY; }
+
+  /** Highest surface under x,z that is no higher than `maxY`. */
+  ground(x, z, maxY, pad = 0) {
+    let y = this.heightAt(x, z), col = null;
+    for (const c of this.#near(x, z)) {
+      if (!c.on) continue;
+      let top;
+      const dx = x - c.x, dz = z - c.z;
+      if (c.type === 'box') {
+        const lx = dx * c.cos - dz * c.sin, lz = dx * c.sin + dz * c.cos;
+        if (Math.abs(lx) > c.hx + pad || Math.abs(lz) > c.hz + pad) continue;
+        top = c.t0 + (c.t1 - c.t0) * clamp((lz / c.hz + 1) / 2);
+      } else {
+        const d = Math.hypot(dx, dz);
+        if (c.type === 'cyl') { if (d > c.r + pad) continue; top = c.t0; }
+        else { if (d > c.r) continue; top = moundTop(c, d); }
+      }
+      if (top <= maxY && top > y) { y = top; col = c; }
+    }
+    return { y, col };
+  }
+
+  /** Lowest underside above `minY`, for bumping heads. */
+  ceiling(x, z, minY, pad = 0) {
+    let y = Infinity;
+    for (const c of this.#near(x, z)) {
+      if (!c.on || c.type === 'mound') continue;
+      const dx = x - c.x, dz = z - c.z;
+      let bot;
+      if (c.type === 'box') {
+        const lx = dx * c.cos - dz * c.sin, lz = dx * c.sin + dz * c.cos;
+        if (Math.abs(lx) > c.hx + pad || Math.abs(lz) > c.hz + pad) continue;
+        bot = c.b0 + (c.b1 - c.b0) * clamp((lz / c.hz + 1) / 2);
+      } else { if (Math.hypot(dx, dz) > c.r + pad) continue; bot = c.b0; }
+      if (bot >= minY && bot < y) y = bot;
+    }
+    return y;
+  }
+
+  /** Push a standing cylinder out of anything it overlaps. Returns true if it touched something. */
+  resolve(p, r, height, step) {
+    let hit = false;
+    for (let iter = 0; iter < 2; iter++) {
+      for (const c of this.#near(p.x, p.z)) {
+        if (!c.on || c.type === 'mound') continue;
+        const dx = p.x - c.x, dz = p.z - c.z;
+        if (c.type === 'cyl') {
+          const d = Math.hypot(dx, dz);
+          if (d >= c.r + r || c.t0 <= p.y + step || c.b0 >= p.y + height) continue;
+          const k = (c.r + r) / (d || 1e-4);
+          p.x = c.x + (d ? dx : 1e-4) * k; p.z = c.z + dz * k; hit = true;
+          continue;
+        }
+        let lx = dx * c.cos - dz * c.sin, lz = dx * c.sin + dz * c.cos;
+        const qx = clamp(lx, -c.hx, c.hx), qz = clamp(lz, -c.hz, c.hz);
+        const ex = lx - qx, ez = lz - qz, d2 = ex * ex + ez * ez;
+        if (d2 >= r * r) continue;
+        const t = (qz / c.hz + 1) / 2;
+        if (c.t0 + (c.t1 - c.t0) * t <= p.y + step || c.b0 + (c.b1 - c.b0) * t >= p.y + height) continue;
+        if (d2 > 1e-8) { const d = Math.sqrt(d2), k = r / d; lx = qx + ex * k; lz = qz + ez * k; }
+        else if (c.hx - Math.abs(lx) < c.hz - Math.abs(lz)) lx = Math.sign(lx || 1) * (c.hx + r);
+        else lz = Math.sign(lz || 1) * (c.hz + r);
+        p.x = c.x + lx * c.cos + lz * c.sin; p.z = c.z - lx * c.sin + lz * c.cos; hit = true;
+      }
+    }
+    return hit;
+  }
+
+  /** True if the point is inside solid matter. Used to keep the camera out of walls. */
+  solid(x, y, z, pad = 0.12) {
+    if (y < this.heightAt(x, z) + pad) return true;
+    for (const c of this.#near(x, z)) {
+      if (!c.on || c.tag === 'nocam') continue;
+      const dx = x - c.x, dz = z - c.z;
+      if (c.type === 'box') {
+        const lx = dx * c.cos - dz * c.sin, lz = dx * c.sin + dz * c.cos;
+        if (Math.abs(lx) > c.hx + pad || Math.abs(lz) > c.hz + pad) continue;
+        const t = clamp((lz / c.hz + 1) / 2);
+        if (y < c.t0 + (c.t1 - c.t0) * t + pad && y > c.b0 + (c.b1 - c.b0) * t - pad) return true;
+      } else {
+        const d = Math.hypot(dx, dz);
+        if (c.type === 'cyl') { if (d < c.r + pad && y < c.t0 + pad && y > c.b0 - pad) return true; }
+        else if (d < c.r && y < moundTop(c, d) + pad) return true;
+      }
+    }
+    return false;
+  }
+}
+
+const EMPTY = [];
+export const moundTop = (c, d) => c.y + c.h * Math.pow(Math.max(0, 1 - (d / c.r) ** 2), 0.85);
