@@ -1,7 +1,8 @@
 import * as THREE from 'three';
-import { buildCreature, instantiate, furShells, furMaterial } from '../world/creature.js';
-import { eyeTexture, softDot } from '../world/textures.js';
-import { noise2, fbm, clamp, lerp, smooth, damp, TAU } from '../core/util.js';
+import { buildCreature, instantiate, furShells, furMaterial, buildFine, gridLines, shellInstances, HairPainter, peltMaterial } from '../world/creature.js';
+import { canvasTexture, eyeTexture, softDot } from '../world/textures.js';
+import { noise2, fbm, clamp, lerp, smooth, damp, rng, TAU } from '../core/util.js';
+import { LOOKS } from './cats.js';
 
 export const CAT_SCALE = 1.3;
 
@@ -100,6 +101,159 @@ function earGeometry(front) {
   return g;
 }
 
+// ---- The two real cats (see cats.js) ----
+
+/** Where each part of the coat lies in the painted picture, in pixels: back and sides unrolled from the spine, the head seen from the nose, chest, rear, belly, the insides of the legs, and the ears. */
+const PIC = { w: 2048, h: 1024, main: [0, 0, 1024, 1024], head: [1024, 0, 640, 640], front: [1664, 0, 384, 512], rear: [1664, 512, 384, 512], belly: [1024, 832, 640, 192], inL: [0, 0, 440, 330], inR: [0, 694, 440, 330], ear: (i) => [1024 + i * 160, 640, 160, 192] }, HC = [0, 0.456, 0.285], EAR = [0.08, 0.085];
+/** Signed distance from the spine, over the back and down the side and leg; the cat's left is positive. */
+const spineArc = (x, y, z) => { const t = smooth(-0.225, -0.262, z), ax = Math.abs(x), Y = 0.295 + t * 0.035 + smooth(0.25, 0.33, y) * Math.max(0, z - 0.12), R = lerp(0.08, 0.022, t), dy = y - Y, a = R * Math.atan2(ax, dy); return (dy < 0 ? lerp(R * 1.5708 - dy, a, t) : a) * (x < 0 ? -1 : 1); };
+const CHART = {
+  main: (x, y, z) => [(z + 0.64) / 0.94, spineArc(x, y, z) / 0.84 + 0.5], front: (x, y) => [x / 0.24 + 0.5, y / 0.42], rear: (x, y) => [x / 0.24 + 0.5, y / 0.36],
+  belly: (x, y, z) => [(z + 0.21) / 0.42, x / 0.18 + 0.5], inL: (x, y, z) => [(z + 0.25) / 0.48, y / 0.27], inR: (x, y, z) => [(z + 0.25) / 0.48, y / 0.27],
+  head: (x, y, z) => { x -= HC[0]; y -= HC[1]; z -= HC[2]; const l = Math.hypot(x, y, z) || 1, a = Math.acos(clamp(z / l, -1, 1)) / Math.PI, r = (a * 3) / (1 + 2 * a), m = Math.hypot(x, y) || 1; return [(x / m) * r * 0.5 + 0.5, (y / m) * r * 0.5 + 0.5]; },
+};
+const box = ([x, y, w, h]) => `vec4(${[x / PIC.w, y / PIC.h, w / PIC.w, h / PIC.h].map((v) => v.toFixed(6)).join()})`;
+const COAT_UV = `vec2 cell(vec4 b, vec2 u){ return b.xy + clamp(u, .004, .996) * b.zw; }
+  vec2 coatUV(vec3 p, vec3 n, float part, float j){
+    if (part + j > .5) { vec3 d = normalize(p - vec3(${HC.join()})); float a = acos(clamp(d.z, -1., 1.)) / 3.14159; return cell(${box(PIC.head)}, normalize(d.xy + 1e-5) * (a*3./(1.+2.*a)) * .5 + .5); }
+    if (p.z > 0. && n.z + j > .55) return cell(${box(PIC.front)}, vec2(p.x/.24 + .5, p.y/.42)); if (p.z < -.12 && p.z > -.262 && n.z + j < -.62) return cell(${box(PIC.rear)}, vec2(p.x/.24 + .5, p.y/.36));
+    if (p.y < .265 && abs(p.z + .02) < .235) { if (p.y > .17 && abs(p.z) < .2 && n.y + j < -.62) return cell(${box(PIC.belly)}, vec2((p.z + .21)/.42, p.x/.18 + .5)); if ((p.x < 0. ? -n.x : n.x) + j < -.12) return cell(p.x < 0. ? ${box(PIC.inR)} : ${box(PIC.inL)}, vec2((p.z + .25)/.48, p.y/.27)); }
+    float t = smoothstep(-.225, -.262, p.z), Y = .295 + t*.035 + smoothstep(.25, .33, p.y)*max(0., p.z - .12), R = mix(.08, .022, t), dy = p.y - Y, a = R * atan(abs(p.x), dy); if (dy < 0.) a = mix(R*1.5708 - dy, a, t);
+    return cell(${box(PIC.main)}, vec2((p.z + .64)/.94, a * (p.x < 0. ? -1. : 1.) / .84 + .5)); }`;
+
+/** Muscles and bones of a real cat, on the same skeleton as the ginger one. `b` says how much rounder each part is, and how wide the trunk is for its height (cats.js). */
+function anatomy(b) {
+  const bones = { body: { pos: BODY }, hips: { parent: 'body', pos: HIPS }, chest: { parent: 'body', pos: CHEST }, neck: { parent: 'chest', pos: NECK }, head: { parent: 'neck', pos: HEAD } }, H = b.head, K = b.cheek, prims = [
+    { a: [0, 0.297, 0.112], b: [0, 0.29, 0.01], r: 0.076 + b.chest, r2: 0.078 + b.chest, bone: 'chest', sq: [b.wide[0], 1, 1] }, { a: [0, 0.3, 0.142], b: [0, 0.268, 0.132], r: 0.05 + b.chest, r2: 0.042 + b.chest, bone: 'chest', sq: [0.95, 1, 0.9] },
+    { a: [0, 0.29, 0.01], b: [0, 0.3, -0.085], r: 0.078 + b.waist, r2: 0.077 + b.waist, bone: 'body', sq: [b.wide[1], 1, 1] }, { a: [0, 0.3, -0.085], b: [0, 0.305, -0.17], r: 0.077 + b.hips, r2: 0.069 + b.hips, bone: 'hips', sq: [b.wide[2], 1, 1] }, { a: [0, 0.3, -0.195], r: 0.052 + b.hips, bone: 'hips', sq: [1, 1, 0.9] },
+    { a: [0, 0.324, 0.122], b: [0, 0.42, 0.232], r: 0.069 + b.neck, r2: 0.052 + b.neck, bone: 'neck', k: 0.045, sq: [1.05, 1, 1] }, { a: [0, 0.315, 0.158], b: [0, 0.404, 0.25], r: 0.051 + b.neck, r2: 0.043 + b.neck, bone: 'neck', k: 0.04 },
+    // Skull, brow, cheekbones, jaw, bridge of the nose, whisker pads, chin
+    { a: [0, 0.4675, 0.268], r: 0.055 + H, bone: 'head', sq: [1.08, 0.95, 1.05] }, { a: [0, 0.4765, 0.3], r: 0.039 + H, bone: 'head', sq: [1.1, 0.9, 0.92], k: 0.025 }, { a: [0, 0.4335, 0.31], r: 0.0285 + H, bone: 'head', sq: [1.02, 0.8, 1.05], k: 0.02 },
+    { a: [0, 0.4745, 0.325], b: [0, 0.4545, 0.3585], r: 0.0142, r2: 0.0094, bone: 'head', k: 0.017 }, { a: [0, 0.4205, 0.3475], r: 0.0112, bone: 'head', k: 0.009, sq: [1.12, 0.92, 1] }, { a: [0, 0.4395, 0.347], r: 0.0165, bone: 'head', k: 0.012 },
+  ];
+  if (b.pouch) prims.push({ a: [0, 0.238, -0.03], b: [0, 0.236, -0.115], r: 0.046, r2: 0.05, bone: 'body', sq: [1, 0.8, 1], k: 0.04 });
+  for (const [s, S] of [[1, 'L'], [-1, 'R']]) {
+    prims.push({ a: [s * 0.0285, 0.4505, 0.3215], b: [s * 0.04, 0.4545, 0.3095], r: 0.0132, r2: 0.0142, bone: 'head', k: 0.012 }); // under the eye
+    prims.push({ a: [s * 0.0315, 0.449, 0.295], r: 0.0325 + K, bone: 'head', k: 0.025 }, { a: [s * 0.0118, 0.437, 0.3555], r: 0.0148, bone: 'head', k: 0.006, sq: [1.08, 0.94, 1] }, { a: [s * 0.024, 0.483, 0.318], r: 0.0165, bone: 'head', k: 0.018, sq: [1.1, 0.8, 0.9] });
+    prims.push({ a: [s * 0.034, 0.336, 0.098], b: [s * 0.047, 0.262, 0.12], r: 0.033 + b.chest * 0.6, r2: 0.028 + b.leg, bone: 'chest', k: 0.03 }, { a: [s * 0.036, 0.29, -0.16], b: [s * 0.052, 0.228, -0.15], r: 0.052 + b.hips * 0.7, r2: 0.045 + b.leg * 1.5, bone: 'hUpper' + S, sq: [b.thigh, 1, 1], k: 0.035 });
+    for (const [J, n, par] of [[FRONT, 'f', 'chest'], [HIND, 'h', 'hips']]) {
+      bones[n + 'Upper' + S] = { parent: par, pos: mir(J.root, s) }; bones[n + 'Lower' + S] = { parent: n + 'Upper' + S, pos: mir(J.mid, s) }; bones[n + 'Foot' + S] = { parent: n + 'Lower' + S, pos: mir(J.ankle, s) }; const h = n === 'h', g = b.leg, F = J.foot;
+      prims.push({ a: mir(J.root, s), b: mir(J.mid, s), r: (h ? 0.056 : 0.041) + g, r2: (h ? 0.033 : 0.025) + g, bone: n + 'Upper' + S, sq: [h ? b.thigh : b.thigh * 0.5 + 0.38, 1, 1], k: 0.025 }, { a: mir(J.mid, s), b: mir(J.ankle, s), r: (h ? 0.03 : 0.0245) + g, r2: (h ? 0.0145 : 0.0165) + g * 0.6, bone: n + 'Lower' + S, sq: [h ? b.thigh * 0.6 + 0.4 : 1, 1, 1], k: 0.015 }, { a: mir(J.ankle, s), b: mir(F, s), r: (h ? 0.0145 : 0.0165) + g * 0.6, r2: 0.0165 + g * 0.6, bone: n + 'Foot' + S, k: 0.012 });
+      // Four toes on a round paw
+      prims.push({ a: [F[0] * s, 0.0205, F[2] + 0.004], r: 0.0195 + g * 0.6, bone: n + 'Foot' + S, sq: [1.08, 0.86, 1.05], k: 0.01 }); for (const [tx, tz] of [[-0.0145, 0.016], [-0.005, 0.0225], [0.005, 0.0225], [0.0145, 0.016]]) prims.push({ a: [F[0] * s + tx, 0.0135, F[2] + tz], r: 0.0088 + g * 0.3, bone: n + 'Foot' + S, sq: [0.92, 1.1, 1.2], k: 0.0045 });
+    }
+  }
+  for (let i = 0; i < TAIL_N; i++) { const z = TAIL0[2] - i * TAIL_L, a = [0, TAIL0[1], z], r = (t) => lerp(0.0205, 0.0155, t / TAIL_N) + b.tail; bones['tail' + i] = { parent: i ? 'tail' + (i - 1) : 'hips', pos: a }; prims.push({ a, b: [0, TAIL0[1], z - TAIL_L * (i === TAIL_N - 1 ? 0.8 : 1)], r: r(i) + (i ? 0 : 0.004), r2: r(i + 1), bone: 'tail' + i, k: i ? 0.01 : 0.04 }); }
+  return { prims, bones };
+}
+
+const EYE = [0.0298, 0.4672, 0.3190], NOSE = [0, 0.4495, 0.3705], ready = new Map();
+/** Shape, fur and painted coat of one look. Made once, then shared by every CatModel that wears it. */
+function realCat(key) {
+  if (ready.has(key)) return ready.get(key);
+  const L = LOOKS[key], { prims, bones } = anatomy(L.body), step = (list) => (t) => { let s = list[0][1]; for (const [at, v, w = 0.02] of list.slice(1)) s = lerp(s, v, smooth(at - w, at + w, t)); return s; };
+  const grid = [gridLines(-0.128, 0.128, (x) => lerp(0.0043, 0.0066, smooth(0.045, 0.075, Math.abs(x)))), gridLines(-0.012, 0.55, step([[0, 0.0045], [0.055, 0.0074], [0.392, 0.0042, 0.012], [0.41, 0.0034, 0.006], [0.462, 0.0042, 0.008]])), gridLines(-0.665, 0.4, step([[0, 0.0088], [-0.26, 0.0068], [0.255, 0.0042, 0.012], [0.338, 0.0032, 0.006]]))];
+  const { geo, ao, field } = buildFine({ prims, bones, grid, k: 0.03, carve: [1, -1].map((s) => ({ a: [EYE[0] * s, EYE[1], EYE[2] + (L.eyes.z || 0)], r: L.eyes.r * 0.965, k: 0.003 })) });
+  const pos = geo.attributes.position.array, nor = geo.attributes.normal.array, si = geo.attributes.skinIndex.array, sw = geo.attributes.skinWeight.array, N = ao.length, lay = new Float32Array(N * 3), pelt = new Float32Array(N * 4), names = Object.keys(bones), id = (n) => names.indexOf(n), legs = new Float32Array(N), tails = new Float32Array(N);
+  // Hair at the rim of an eye socket grows out over the face, not down into the socket
+  for (let i = 0; i < N; i++) { const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2], t = smooth(L.eyes.r * 1.45, L.eyes.r * 1.05, Math.hypot(Math.abs(x) - EYE[0], y - EYE[1], z - EYE[2] - (L.eyes.z || 0))) * 0.9; if (!t) continue; const v = [x * 1.1, y - HC[1], z - HC[2] + 0.012], l = Math.hypot(...v), n = [0, 1, 2].map((k) => lerp(nor[i * 3 + k], v[k] / l, t)), m = Math.hypot(...n) || 1; for (let k = 0; k < 3; k++) nor[i * 3 + k] = n[k] / m; }
+  // Which way the fur falls, how long it is, and which part of the picture it takes its colour from
+  for (let i = 0; i < N; i++) {
+    const p = [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]], n = [nor[i * 3], nor[i * 3 + 1], nor[i * 3 + 2]], d = [0, 0, 0]; let len = 0, head = 0, leg = 0, tail = 0; const add = (w, x, y, z, l) => { d[0] += x * w; d[1] += y * w; d[2] += z * w; len += l * w; };
+    for (let q = 0; q < 4; q++) {
+      const w = sw[i * 4 + q]; if (!w) continue; const b = names[si[i * 4 + q]], f = smooth(0.1, 0.6, n[2]);
+      if (b === 'head') { const v = p.map((c, k) => c - NOSE[k]), l = Math.hypot(...v) || 1; head += w; add(w, v[0] / l, v[1] / l, v[2] / l, lerp(0.1, 0.72, smooth(0.022, 0.12, l)) * (p[1] < 0.45 ? 1 + L.body.pouch * 0.35 * smooth(0.3, 0.27, p[2]) : 1)); }
+      else if (b === 'neck') add(w, 0, lerp(-0.6, -1, f), lerp(-0.8, -0.05, f), 1.1); else if (b === 'chest') add(w, 0, lerp(-0.34, -1, f), lerp(-0.94, -0.1, f), lerp(1, 1.3, f)); else if (b.startsWith('tail')) { tail += w; add(w, 0, 0, -1, L.tailFur * lerp(0.8, 1, smooth(-0.24, -0.34, p[2]))); }
+      else if (b.includes('Upper')) add(w, 0, -0.75, -0.62, 0.85); else if (b.includes('Lower')) { leg += w; add(w, 0, -1, -0.2, lerp(0.34, 0.68, smooth(0.07, 0.19, p[1]))); } else if (b.includes('Foot')) { leg += w; add(w, 0, -0.5, 0.6, lerp(0.17, 0.34, smooth(0.02, 0.09, p[1]))); } else add(w, 0, -0.3, -0.95, n[1] < -0.5 ? 1.15 : 1);
+    }
+    const e = Math.hypot(p[0] - EYE[0] * Math.sign(p[0]), p[1] - EYE[1], p[2] - EYE[2]); if (head > 0.5) { len *= lerp(0.22, 1, smooth(L.eyes.r * 0.98, L.eyes.r * 1.7, e)) * smooth(0.0085, 0.017, Math.hypot(p[0], p[1] - NOSE[1], p[2] - NOSE[2])); len = Math.max(len, 0.02); if (e < L.eyes.r * 2) ao[i] = Math.max(ao[i], 0.8); }
+    const sway = (noise2(p[2] * 26 + 40, spineArc(...p) * 26 + 40) - 0.5) * 0.9; d[1] += d[2] * sway * 0.5; d[2] -= d[1] * sway * 0.35; const k = d[0] * n[0] + d[1] * n[1] + d[2] * n[2]; for (let c = 0; c < 3; c++) d[c] -= n[c] * k; const l = Math.hypot(...d) || 1; for (let c = 0; c < 3; c++) lay[i * 3 + c] = (d[c] / l) * L.lay * Math.max(len * (1 + head * 0.35), 0.16) * clamp(l * 1.6);
+    pelt.set([L.fur * len, smooth(0.25, 0.8, head) * smooth(0.225, 0.245, p[2] + (p[1] - 0.44) * 0.5), ao[i], 0], i * 4); legs[i] = leg; tails[i] = tail;
+  }
+  geo.setAttribute('lay', new THREE.BufferAttribute(lay, 3)); geo.setAttribute('pelt', new THREE.BufferAttribute(pelt, 4));
+  const out = { L, bones, geo, field, map: paintCoat(L, geo, legs, tails) }; ready.set(key, out); return out;
+}
+
+/** Paints the coat hair by hair: wide strokes to cover, then fine ones on top, from the tail forward so that each hair lies over the next. */
+function paintCoat(L, geo, legs, tails) {
+  const P = new HairPainter(PIC.w, PIC.h, L.base), R = rng(41), pos = geo.attributes.position.array, nor = geo.attributes.normal.array, lay = geo.attributes.lay.array, pelt = geo.attributes.pelt.array, ix = geo.index.array, T = ix.length / 3, c = [0, 0, 0, 0], h = { p: [0, 0, 0], n: [0, 0, 0] }, D = [0, 0, 0], order = [];
+  for (let t = 0; t < T; t++) order.push(t); order.sort((a, b) => pos[ix[a * 3] * 3 + 2] - pos[ix[b * 3] * 3 + 2]);
+  const draw = (name, l, w, a) => { const b = PIC[name], [x, y, z] = h.p, u = CHART[name](x, y, z), v = CHART[name](x + D[0] * l, y + D[1] * l, z + D[2] * l), x0 = b[0] + u[0] * b[2], y0 = b[1] + u[1] * b[3], x1 = b[0] + v[0] * b[2], y1 = b[1] + v[1] * b[3], q = Math.hypot(x1 - x0, y1 - y0); if (q < 60) P.hair(x0, y0, x1, y1, Math.max(1.1, (w * q) / l, w * 950), c, a, b); };
+  for (const [every, width, long, alpha] of [[4.2e-5, 0.0068, 0.008, 1], [7.5e-6, 0.0016, 0.013, 0.9]]) for (const t of order) {
+    const A = ix[t * 3], B = ix[t * 3 + 1], C = ix[t * 3 + 2], ux = pos[B * 3] - pos[A * 3], uy = pos[B * 3 + 1] - pos[A * 3 + 1], uz = pos[B * 3 + 2] - pos[A * 3 + 2], vx = pos[C * 3] - pos[A * 3], vy = pos[C * 3 + 1] - pos[A * 3 + 1], vz = pos[C * 3 + 2] - pos[A * 3 + 2], area = Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) / 2, face = pelt[A * 4 + 1] > 0.5 && pos[A * 3 + 2] > 0.29 ? 4 : 1;
+    for (let n = (area * face) / every + R(); n >= 1; n--) {
+      let a = R(), b = R(); if (a + b > 1) { a = 1 - a; b = 1 - b; } const g = 1 - a - b, mixA = (S, k, o) => S[A * k + o] * g + S[B * k + o] * a + S[C * k + o] * b; for (let i = 0; i < 3; i++) { h.p[i] = mixA(pos, 3, i); h.n[i] = mixA(nor, 3, i); D[i] = mixA(lay, 3, i); }
+      const [x, y, z] = h.p, dl = Math.hypot(...D) || 1, l = clamp(dl * 1.25 + 0.0015, face < 2 && width > 0.005 ? 0.0078 : 0.0042, long) * (0.7 + R() * 0.6); D[0] = D[0] / dl + (R() - 0.5) * 0.3; D[1] = D[1] / dl + (R() - 0.5) * 0.3; D[2] = D[2] / dl + (R() - 0.5) * 0.3;
+      const s = spineArc(x, y, z), S = Math.abs(s), part = mixA(pelt, 4, 1); h.z = z; h.s = s; h.S = S; h.side = x < 0 ? -1 : 1; h.part = part; h.r1 = R(); h.r2 = R(); h.r3 = R(); h.out = h.n[0] * h.side; h.leg = mixA(legs, 1, 0) > 0.5 || (y < 0.215 && S > 0.2 && h.n[1] > -0.75 && Math.abs(z - 0.02) > 0.065) ? (z > 0 ? 'f' : 'h') : ''; h.tail = mixA(tails, 1, 0) > 0.5 ? clamp((-0.235 - z) / 0.385, 0.001, 1) : 0;
+      const m = Math.acos(clamp((z - HC[2]) / (Math.hypot(x - HC[0], y - HC[1], z - HC[2]) || 1), -1, 1)) * 57.3, o = Math.hypot(x, y - HC[1]) || 1; h.ax = (x / o) * m; h.ay = ((y - HC[1]) / o) * m; h.a = Math.abs(h.ax);
+      const q = part > 0.5 ? 0 : h.side * 5; h.w1 = noise2(z * 30 + 40 + q, s * 30 + 40) * 2 - 1; h.w2 = noise2(z * 26 + 70 + q, s * 26 + 20) * 2 - 1; h.w3 = noise2(z * 55 + 90 + q, s * 55 + 60) * 2 - 1; h.fine = noise2(z * 150 + 200, s * 150 + 200) * 2 - 1; h.spots = noise2(z * 75 + 130 + q, s * 95 + 130);
+      L.coat(h, c); if (part > 0.02) draw('head', l, width * (face > 1 ? 0.55 : 1), alpha); if (part < 0.995) { if (z > -0.01 && h.n[2] > 0.38) draw('front', l, width, alpha); if (z < -0.11 && z > -0.275 && h.n[2] < -0.38) draw('rear', l, width, alpha); const under = y < 0.28 && Math.abs(z + 0.02) < 0.24 && !h.tail, low = under && y > 0.16; if (low && h.n[1] < -0.35) draw('belly', l, width, alpha); if (under && h.out < 0.15) draw(x < 0 ? 'inR' : 'inL', l, width, alpha);
+        if ((h.n[2] < 0.65 && h.n[2] > -0.86 || h.tail || z < -0.262) && !(under && h.out < -0.4) && !(low && h.n[1] < -0.88)) draw('main', l, width, alpha); }
+    }
+  }
+  // The mouth, and the dark seam between the whisker pads
+  const ink = (pts, w, a) => { for (let i = 0; i < pts.length - 1; i++) { const at = ([ax, ay]) => { const m = Math.hypot(ax, ay), r = m / 180, k = ((r * 3) / (1 + 2 * r)) * 0.5 / (m || 1); return [PIC.head[0] + (ax * k + 0.5) * PIC.head[2], PIC.head[1] + (ay * k + 0.5) * PIC.head[3]]; }, [x0, y0] = at(pts[i]), [x1, y1] = at(pts[i + 1]); for (let t = 0; t <= 1; t += 0.12) for (let k = -2; k <= 2; k++) for (let j = -2; j <= 2; j++) P.dab(lerp(x0, x1, t) + j * 0.5, lerp(y0, y1, t) + k * 0.5, [...L.mouth, 0], a * clamp(w - Math.hypot(j, k) * 0.5)); } };
+  ink([[0, -8], [0, -15.5]], 1.5, 0.5); for (const s of [1, -1]) { ink([[0, -15.5], [s * 3, -18.5], [s * 7.5, -20], [s * 12, -19.5]], 1.6, 0.55); ink([[s * 12, -19.5], [s * 16, -17.5], [s * 19, -15]], 1.3, 0.3); }
+  // Ears: backs left and right, then the pink insides
+  for (let i = 0; i < 4; i++) { const inside = i > 1, s = i % 2 ? -1 : 1, b = PIC.ear(i), E = L.ears, n = inside ? 1500 : 2600; for (let y = b[1]; y < b[1] + b[3]; y++) for (let x = b[0]; x < b[0] + b[2]; x++) { const u = ((x - b[0]) / b[2] - 0.5) * 2, v = (y - b[1]) / b[3], k = inside ? lerp(1, 0.42, smooth(0.62, 0.1, Math.hypot(u * 0.9 + s * 0.12, (v - 0.12) * 1.5))) : 1; P.dab(x, y, inside ? [E.in[0] * k, E.in[1] * k ** 1.35, E.in[2] * k ** 1.35, 0] : [...E.back[0], 120], 1); }
+    for (let k = 0; k < n; k++) { const u = R(), v = R(), e = Math.abs(u - 0.5) * 2, tip = E.tip && s > 0 && v > 0.5 - (u - 0.5) * 0.35 + (R() - 0.5) * 0.12; let col = inside ? (R() < 0.5 ? E.rim : E.tuft) : tip ? [[212, 138, 74], [196, 118, 58], [226, 162, 100]][(R() * 3) | 0] : E.back[(R() * 3) | 0]; if (inside && e < 0.7 && R() < 0.8) continue; const t = 0.85 + R() * 0.3, x = b[0] + u * b[2], y = b[1] + v * b[3], d = inside ? (0.5 - u) * 26 : (R() - 0.5) * 6; P.hair(x, y, x + d, y + 12 + R() * 14, 1.3, [...col.map((q) => q * t), inside || tip ? 0 : 110], inside ? 0.6 : 0.9, b); } }
+  P.fill(); return P.texture();
+}
+
+/** One ear: a cupped leaf that is a little rounder on the outside. Which = 1 inside, -1 back. */
+function realEar(E, s, which) {
+  const nu = 14, nv = 12, pos = [], uv = [], idx = [], b = PIC.ear(which > 0 ? (s > 0 ? 2 : 3) : s > 0 ? 0 : 1);
+  for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
+    const u = (i / nu) * 2 - 1, v = j / nv, w = E.w * Math.pow(Math.max(0, 1 - Math.pow(v, 1.75)), 0.72) * (u * s > 0 ? 1.05 : 0.95), x = u * w + s * 0.004 * v, low = smooth(0.1, 1, u * s) * (1 - v) ** 2.5, y = v * E.h - Math.abs(u) ** 3 * 0.004 * (1 - v) - low * 0.013, z = -low * 0.012 - (1 - u * u) * 0.0225 * (1 - v * 0.7) - v * 0.007 - (which < 0 ? 0.0016 : 0) * (1 - Math.abs(u) ** 4);
+    pos.push(x, y, z); uv.push((b[0] + (x / EAR[0] + 0.5) * b[2]) / PIC.w, (b[1] + clamp(y / EAR[1], 0.01, 0.99) * b[3]) / PIC.h);
+  }
+  for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i, c = a + nu + 1; which > 0 ? idx.push(a, a + 1, c, a + 1, c + 1, c) : idx.push(a, c, a + 1, a + 1, c, c + 1); }
+  const g = new THREE.BufferGeometry(), n = pos.length / 3; g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
+  const lay = [], pelt = []; for (let i = 0; i < n; i++) { const v = pos[i * 3 + 1] / E.h; lay.push(0, 0.0045, 0); pelt.push(lerp(0.0055, 0.0022, smooth(0, 0.5, v)), 0, lerp(0.6, 1, smooth(0, 0.3, v)), 0); } g.setAttribute('lay', new THREE.Float32BufferAttribute(lay, 3)); g.setAttribute('pelt', new THREE.Float32BufferAttribute(pelt, 4)); return g;
+}
+const earUV = (i) => { const b = PIC.ear(i); return `vec2 coatUV(vec3 p, vec3 n, float part, float j){ return ${box(b)}.xy + clamp(vec2(p.x/${EAR[0].toFixed(3)} + .5, p.y/${EAR[1].toFixed(3)}), .02, .98) * ${box(b)}.zw; }`; };
+
+/** Single long hairs (whiskers, ear tufts): bent, tapering, three-sided. hairs: [[from, bend, to, radius], ...] */
+function longHairs(hairs, n = 9) {
+  const pos = [], nor = [], idx = [], thin = [], P = new THREE.Vector3(), T = new THREE.Vector3(), A = new THREE.Vector3(), B = new THREE.Vector3(), up = new THREE.Vector3(0.13, 1, 0.21).normalize();
+  for (const [a, m, b, r] of hairs) { const first = pos.length / 3; for (let i = 0; i <= n; i++) { const t = i / n, q = 1 - t; for (const [k, c] of [['x', 0], ['y', 1], ['z', 2]]) { P[k] = a[c] * q * q + m[c] * 2 * t * q + b[c] * t * t; T[k] = (m[c] - a[c]) * q + (b[c] - m[c]) * t; } T.normalize(); A.crossVectors(T, up).normalize(); B.crossVectors(T, A); for (let j = 0; j < 3; j++) { const e = (j / 3) * TAU, x = A.x * Math.cos(e) + B.x * Math.sin(e), y = A.y * Math.cos(e) + B.y * Math.sin(e), z = A.z * Math.cos(e) + B.z * Math.sin(e), w = r * Math.pow(1 - t * 0.94, 0.8); pos.push(P.x + x * w, P.y + y * w, P.z + z * w); nor.push(x, y, z); thin.push(1 - t * 0.85); } if (i) for (let j = 0; j < 3; j++) { const p = first + (i - 1) * 3 + j, o = first + (i - 1) * 3 + ((j + 1) % 3); idx.push(p, p + 3, o, o, p + 3, o + 3); } } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('thin', new THREE.Float32BufferAttribute(thin, 1)); g.setIndex(idx); return g;
+}
+/** From far away a hair is drawn a little thicker, or it would break up into dots. */
+function hairMaterial(c, o) { const m = new THREE.MeshStandardMaterial({ color: new THREE.Color().setRGB(...c.map((v) => v / 255), THREE.SRGBColorSpace), roughness: 0.6, emissive: new THREE.Color().setRGB(...c.map((v) => v / 255), THREE.SRGBColorSpace), emissiveIntensity: 0.16, ...o }); m.onBeforeCompile = (s) => { s.vertexShader = 'attribute float thin;\n' + s.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = position + normal * thin * clamp(length((modelViewMatrix * vec4(position, 1.)).xyz) * .00024 - .0002, 0., .0006);'); }; m.customProgramCacheKey = () => 'longhair'; return m; }
+
+/** Iris only: fine rays, darker toward the edge. The pupil, the lids and the depth are made in the shader. */
+const irisTexture = (c, seed) => canvasTexture(256, 256, (g) => { const R = rng(seed), G = g.createRadialGradient(128, 128, 20, 128, 128, 126); c.forEach((q, i) => G.addColorStop([0, 0.42, 0.8, 1][i], q)); g.fillStyle = G; g.fillRect(0, 0, 256, 256); for (let i = 0; i < 420; i++) { const a = R() * TAU, r = R.range(25, 70), l = R.range(18, 60); g.strokeStyle = R() < 0.5 ? `rgba(20,40,30,${R.range(0.08, 0.26)})` : `rgba(255,255,220,${R.range(0.08, 0.28)})`; g.lineWidth = R.range(0.6, 2.2); g.beginPath(); g.moveTo(128 + Math.cos(a) * r, 128 + Math.sin(a) * r); g.lineTo(128 + Math.cos(a + 0.05) * (r + l), 128 + Math.sin(a + 0.05) * (r + l)); g.stroke(); } });
+/** A wet eye behind two lids. `open` is shared by both eyes: 1 wide awake, 0 shut. `joy` 1 bends the closing lids upward, into a smile. */
+function eyeMaterial(L, side, open, joy, iris, map) {
+  const E = L.eyes, M = new THREE.Matrix3().setFromMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(0.05, side * 0.33, 0))).elements.map((v) => v.toFixed(5)).join(), rgb = (c) => { const k = new THREE.Color().setRGB(c[0] / 255, c[1] / 255, c[2] / 255, THREE.SRGBColorSpace); return `vec3(${k.r.toFixed(4)},${k.g.toFixed(4)},${k.b.toFixed(4)})`; }, m = new THREE.MeshStandardMaterial({ roughness: 0.06, envMapIntensity: 1.2 });
+  m.onBeforeCompile = (s) => {
+    s.uniforms.uOpen = open; s.uniforms.uJoy = joy; s.uniforms.uIris = { value: iris }; s.uniforms.uCoat = { value: map };
+    s.vertexShader = 'varying vec3 vE, vEye;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vE = position; transformed *= 1. - .09 * smoothstep(.68, .92, length(normalize(position).xy)); /* the rim sinks into the socket, so that fur closes around it */ vEye = (inverse(modelViewMatrix) * vec4(0.,0.,0.,1.)).xyz;');
+    s.fragmentShader = `uniform float uOpen, uJoy; uniform sampler2D uIris, uCoat; varying vec3 vE, vEye; float wet; vec3 irisCol; ${COAT_UV}\n` + s.fragmentShader
+      .replace('#include <color_fragment>', `{
+        vec3 e = normalize(vE), vd = normalize(vE - vEye); float tl = ${(E.tilt * side).toFixed(3)} * (1. - 1.25*uJoy), c = cos(tl), k = sin(tl); vec2 q = mat2(c, -k, k, c) * e.xy; q.x *= ${side.toFixed(1)};
+        // Almond: round above, flatter below, the inner corner drawn down toward the nose
+        float x = clamp((q.x + .02) / .79, -1., 1.), b = 1. - x*x, up = .475 * pow(b, .60) - .02*x*x, lo = -.48 * pow(b, .70) - .10*smoothstep(-.3, -1., x), shut = mix(-.22*b - .05, .36*b - .30, uJoy); up = mix(shut, up, uOpen); lo = mix(shut, lo, min(1., uOpen*1.25));
+        float d = min(up - q.y, q.y - lo), aa = fwidth(d) + .004; if (abs(q.x + .02) > .79) d = min(d, .79 - abs(q.x + .02)); wet = smoothstep(-aa, aa, d - .012);
+        vec3 r = refract(vd, e, .75), o = e + r * ((.46 - e.z) / min(r.z, -.15)); vec2 i = o.xy + vec2(${(0.1 * side).toFixed(2)}, 0.); float ir = length(i) / .74; vec3 iris = texture2D(uIris, i / 1.52 + .5).rgb;
+        iris *= mix(1., .16, smoothstep(.86, 1.02, ir)); iris *= .72 + .5*smoothstep(.45, -.5, i.y); float pu = length((mat2(c, -k, k, c) * i) / vec2(${E.pupil[0].toFixed(3)}, ${E.pupil[1].toFixed(3)})), pa = fwidth(pu) + .02; iris = mix(vec3(.004), iris, smoothstep(1. - pa, 1. + pa, pu));
+        iris *= mix(.34, 1., smoothstep(0., .34, up - q.y)); irisCol = iris;
+        vec3 rest = vec3(${[EYE[0] * side, EYE[1], EYE[2] + (E.z || 0)].join()}) + mat3(${M}) * vE, lid = textureLod(uCoat, coatUV(rest, e, 1., 0.), 1.).rgb * .82; lid = mix(${rgb(E.liner)}, lid, smoothstep(.05, .13 + .10*smoothstep(-.2, .4, q.y), -d));
+        diffuseColor.rgb = mix(lid, iris, wet); }`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(.85, .05, wet);')
+      .replace('#include <emissivemap_fragment>', `{ vec3 R = reflect(-normalize(vViewPosition), normalize(vNormal)); totalEmissiveRadiance = wet * (irisCol * .10 + vec3(.95,.97,1.) * (smoothstep(.955, .985, dot(R, normalize(vec3(-.42,.62,.66)))) * .85 + smoothstep(.97, 1., dot(R, normalize(vec3(.5,-.35,.8)))) * .06)); }`);
+  };
+  m.customProgramCacheKey = () => 'cateye' + side + E.iris.join() + E.pupil.join(); return m;
+}
+
+/** Nose leather with two commas for nostrils. */
+function noseGeometry(N) {
+  const g = new THREE.SphereGeometry(1, 34, 26), p = g.attributes.position, col = [], A = new THREE.Color().setRGB(...N.color.map((v) => v / 255), THREE.SRGBColorSpace), B = new THREE.Color().setRGB(...N.rim.map((v) => v / 255), THREE.SRGBColorSpace), D = new THREE.Color(0.035, 0.012, 0.012), c = new THREE.Color();
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), ax = Math.abs(x), w = lerp(0.0026, 0.0079, smooth(-1, 0.3, y)), hx = ax - 0.6, hy = y + 0.3, n = smooth(0.5, 0.2, Math.hypot(hx * 1.3 + hy * 0.9, (hy * 0.85 - hx * 0.7) * 3.4)), slit = smooth(0.12, 0.02, ax) * smooth(0.1, -0.5, y); p.setXYZ(i, x * w * 0.92, y * 0.0048 + ax * ax * 0.0008 * smooth(-0.2, 0.5, y), Math.sign(z) * Math.pow(Math.abs(z), 0.6) * 0.0034 - n * 0.0012 - slit * 0.0009); c.copy(A).lerp(B, clamp(smooth(0.72, 0.4, z) + slit * 0.8)).lerp(D, n * 0.92); col.push(c.r, c.g, c.b); }
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals(); return g;
+}
+
 /** Leg solver: a two-bone reach in the side-on plane, with the paw angle chosen by the pose. */
 class Leg {
   constructor(J, side, name, front) {
@@ -137,6 +291,7 @@ const POSES = {
   sit:    [0.225, -0.03, -0.80, 0.05, 0.10, 0.42, 0.25, -0.45, 0.10, 0.02, 0.085, 0, 0.018, -0.035, -1.0],
   loaf:   [0.088, -0.03, 0.00, 0.00, 0.00, 0.10, 0.00, -0.46, 0.075, 0.012, 0.165, -0.9, 0.012, -0.13, -1.0],
   sleep:  [0.098, -0.03, 0.00, 0.00, 0.00, 1.05, -0.35, -0.10, 0.00, 0.022, 0.19, -0.9, 0.018, -0.10, -1.0],
+  belly:  [0.092, -0.03, 0.00, 0.00, 0.00, -0.22, 0.12, 0.42, 0.10, 0.03, 0.34, -1.35, 0.035, -0.33, 1.15],
   rise:   [0.31, -0.03, -0.38, 0.18, -0.12, 0.25, 0.10, -0.20, 0.10, 0.16, 0.27, -1.0, 0.03, -0.30, 0.9],
   fall:   [0.30, -0.03, 0.22, -0.14, 0.05, -0.20, 0.00, 0.75, 0.05, 0.03, 0.22, -0.5, 0.06, -0.22, 0.4],
   pounce: [0.30, -0.03, -0.10, 0.12, -0.10, 0.05, 0.00, 0.20, 0.05, 0.17, 0.36, -1.5, 0.08, -0.34, 1.0],
@@ -145,13 +300,14 @@ const POSES = {
 };
 
 export class CatModel {
-  constructor({ shells = 14 } = {}) {
-    const built = catGeometry();
-    const { mesh, bones, skeleton } = instantiate(built, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }));
+  /** look: 'cali' or 'tabby' (see cats.js), or 'ginger', the cat the game began with. */
+  constructor({ shells = 14, look = 'ginger' } = {}) {
+    const real = LOOKS[look] ? realCat(look) : null, built = real || catGeometry(); this.kind = real ? look : 'ginger'; this.real = real;
+    const { mesh, bones, skeleton } = instantiate(built, real ? peltMaterial({ map: real.map, uv: COAT_UV, bare: !shells, sheen: real.L.sheen }) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }));
     this.mesh = mesh; this.bones = bones;
     mesh.frustumCulled = false;
     if (shells) {
-      const fur = new THREE.SkinnedMesh(furShells(built.geo, shells), furMaterial({ length: 0.0135, density: 330, curl: 0.35 }));
+      const fur = real ? new THREE.SkinnedMesh((real['fur' + shells] ||= shellInstances(built.geo, shells)), peltMaterial({ map: real.map, uv: COAT_UV, layered: true, sheen: real.L.sheen })) : new THREE.SkinnedMesh(furShells(built.geo, shells), furMaterial({ length: 0.0135, density: 330, curl: 0.35 }));
       fur.bind(skeleton, mesh.bindMatrix); fur.frustumCulled = false; fur.receiveShadow = true;
       mesh.add(fur); this.fur = fur;
     }
@@ -162,7 +318,7 @@ export class CatModel {
     this.group.add(this.tilt); this.tilt.add(mesh);
     // A soft shadow right underneath, darkest when lying down
     this.under = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.84).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: softDot(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); this.under.position.set(0, 0.012, -0.01); this.tilt.add(this.under);
-    this.#face();
+    if (real) this.#realFace(real, shells); else this.#face();
     this.legs = [new Leg(HIND, 1, 'h', false), new Leg(FRONT, 1, 'f', true), new Leg(HIND, -1, 'h', false), new Leg(FRONT, -1, 'f', true)];
     this.p = POSES.stand.slice();
     this.phase = 0; this.time = 0; this.blink = 2; this.look = { yaw: 0, pitch: 0 }; this.lookT = { yaw: 0, pitch: 0 };
@@ -199,19 +355,38 @@ export class CatModel {
     head.add(new THREE.LineSegments(wg, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6 })));
   }
 
+  /** Eyes behind lids, nose, ears with fur on their backs, tufts and whiskers. */
+  #realFace(real, shells) {
+    const { L, field } = real, head = this.bones.head, o = (x, y, z) => [x - HEAD[0], y - HEAD[1], z - HEAD[2]], R = rng(L.whiskers.l * 1e4), skin = (x, y) => { let z = 0.4; while (z > 0.25 && field(x, y, z) > 0) z -= 0.0008; return z; }; this.lids = { value: 1 }; this.joy = { value: 0 };
+    const eg = (real.eyeGeo ||= new THREE.SphereGeometry(L.eyes.r, 36, 28)), iris = (real.iris ||= irisTexture(L.eyes.iris, 4)); this.eyes = [-1, 1].map((s) => { const e = new THREE.Mesh(eg, eyeMaterial(L, s, this.lids, this.joy, iris, real.map)); e.position.set(...o(s * EYE[0], EYE[1], EYE[2] + (L.eyes.z || 0))); e.rotation.set(0.05, s * 0.33, 0); e.receiveShadow = true; head.add(e); return e; });
+    const nose = new THREE.Mesh((real.noseGeo ||= noseGeometry(L.nose)), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42 })); nose.position.set(...o(...NOSE)); nose.position.z = skin(0, NOSE[1]) - HEAD[2] - 0.0002; nose.rotation.x = -0.32; head.add(nose);
+    this.ears = [-1, 1].map((s) => {
+      const e = new THREE.Group(), i = s > 0 ? 0 : 1, G = (real['ear' + s] ||= [realEar(L.ears, s, 1), realEar(L.ears, s, -1)]), add = (g, m) => { const q = new THREE.Mesh(g, m); e.add(q); return q; };
+      add(G[0], new THREE.MeshStandardMaterial({ map: real.map, roughness: 0.75 })).receiveShadow = true; add(G[1], peltMaterial({ map: real.map, uv: earUV(i), bare: true, key: 'ear' + i })).castShadow = true; if (shells) add((G[2] ||= shellInstances(G[1], 6)), peltMaterial({ map: real.map, uv: earUV(i), layered: true, cell: 0.0013, key: 'ear' + i }));
+      add((G[3] ||= longHairs(Array.from({ length: 54 }, (_, k) => { const t = (k % 27) / 26, y = 0.004 + t * L.ears.h * 0.5, x = -s * L.ears.w * (0.86 - t * 0.35) * (0.85 + R() * 0.2), l = lerp(0.03, 0.016, t) * (0.8 + R() * 0.5); return [[x, y, -0.006 + R() * 0.002], [x + s * l * 0.45, y + l * 0.35, 0.002 + R() * 0.004], [x + s * l * (0.75 + R() * 0.4), y + l * (0.5 + R() * 0.55), -0.002 + R() * 0.006], 0.00062]; }), 5)), hairMaterial(L.ears.tuft));
+      // Hairs that stand out along the rim
+      add((G[4] ||= longHairs(Array.from({ length: 150 }, (_, k) => { const v = 0.02 + (((k >> 1) + R()) / 76) * 0.97, u = (k & 1 ? 1 : -1) * 0.985, w = L.ears.w * Math.pow(Math.max(0, 1 - Math.pow(v, 1.75)), 0.72), x = u * w + s * 0.004 * v, y = v * L.ears.h, z = -v * 0.007 - 0.001, l = 0.0058 * (0.5 + R() * 0.9), g = (R() - 0.5) * 0.5; return [[x * 0.97, y, z], [x + u * l * (0.35 + g), y + l * 0.5, z + 0.0006], [x + u * l * (0.4 + g * 2), y + l * 1.1, z - R() * 0.002], 0.00042]; }), 3)), hairMaterial(L.ears.rim));
+      e.position.set(...o(s * 0.0395, 0.4985, 0.276)); head.add(e); return e;
+    });
+    const W = [], w = L.whiskers; for (const s of [-1, 1]) { for (let i = 0; i < 9; i++) { const row = i % 3, c = (i / 3) | 0, x = 0.0125 + c * 0.0042, y = 0.4415 - row * 0.0046 - c * 0.0006, l = w.l * (0.74 + c * 0.14) * (0.88 + R() * 0.24), up = 0.24 - row * 0.2 + (R() - 0.5) * 0.12, z = skin(s * x, y) - 0.0006, f = 0.34 - c * 0.3; W.push([o(s * x, y, z), o(s * (x + l * 0.55), y + l * 0.55 * up, z + l * 0.55 * f), o(s * (x + l), y + l * up * 0.75 - w.droop * (0.7 + R() * 0.6), z + l * f * 0.45), 0.0004]); } for (let i = 0; i < 3; i++) { const x = 0.021 + i * 0.005, z = skin(s * x, 0.4885) - 0.001, l = w.l * (0.42 + R() * 0.14); W.push([o(s * x, 0.4885, z), o(s * (x + l * 0.12), 0.4885 + l * 0.6, z + l * 0.45), o(s * (x + l * (0.4 + i * 0.16)), 0.4885 + l * 1.02, z + l * 0.25), 0.0003]); } }
+    head.add(new THREE.Mesh((real.whiskers ||= longHairs(W, 12)), hairMaterial([255, 255, 255], { roughness: 0.45 })));
+  }
+
   /** Gold collar with a bell. */
   wearCollar(env) {
     if (this.collar) return; const g = (this.collar = new THREE.Group()), gold = new THREE.MeshStandardMaterial({ color: 0xffb93a, roughness: 0.2, metalness: 1, envMap: env || null, envMapIntensity: 1.6, emissive: 0x4a2a00, emissiveIntensity: 0.5 }), gem = new THREE.MeshStandardMaterial({ color: 0x0f8a4c, roughness: 0.05, metalness: 0.1, emissive: 0x0a5a30, emissiveIntensity: 0.7 }), add = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; g.add(o); return o; };
     const R = 0.0735; g.scale.x = 0.89; const band = add(new THREE.CylinderGeometry(R, R, 0.02, 40, 1, true), gold, 0, 0, 0); band.material.side = THREE.DoubleSide; for (const y of [-0.01, 0.01]) add(new THREE.TorusGeometry(R, 0.0026, 8, 44).rotateX(Math.PI / 2), gold, 0, y, 0); for (let i = 0; i < 10; i++) { const a = ((i + 0.5) / 10) * TAU; add(new THREE.SphereGeometry(0.0052, 10, 8), i % 2 ? gem : gold, Math.sin(a) * R, 0, Math.cos(a) * R); }
     this.bell = new THREE.Group(); const bell = new THREE.Mesh(new THREE.SphereGeometry(0.0145, 20, 16), gold), slot = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.0026, 0.0135), new THREE.MeshStandardMaterial({ color: 0x1a0f00 })); bell.position.y = -0.016; bell.castShadow = true; slot.position.set(0, -0.021, 0.006); this.bell.add(bell, slot); this.bell.position.set(0, -0.009, R + 0.007); g.add(this.bell);
-    g.position.set(0, 0.032, 0.03); g.rotation.x = 0.72; this.bones.neck.add(g);
+    g.position.set(0, 0.032, 0.03); if (this.real) { const [x, y, z] = this.real.L.collar; g.scale.set(x, y, z); g.position.set(0, 0.036, 0.0255); } g.rotation.x = 0.72; this.bones.neck.add(g);
   }
+  /** The scarf that Urs gives away. */
+  wearScarf(env) { if (this.scarf) return; this.scarf = makeScarf(env); if (this.real) { this.scarf.scale.setScalar(this.real.L.scarf); this.scarf.position.set(0, 0.034, 0.0265); } this.bones.neck.add(this.scarf); }
   /** Hold an object crosswise in the mouth, or drop it with null. */
   carry(o) { if (this.held) this.bones.head.remove(this.held); this.held = o; if (o) { o.position.set(0, -0.012, 0.118); o.rotation.set(0, 0, 0); this.bones.head.add(o); } }
   /** Snow sitting on the head and back. `dusted` runs down from 1 as it is shaken off. */
   #snow(dt) {
     if (!this.dusted && !this.caps) return; if (!this.caps) { const m = new THREE.MeshStandardMaterial({ color: 0xf2f6fc, roughness: 1 }), g = new THREE.IcosahedronGeometry(1, 2); this.caps = [];
-      for (const [b, x, y, z, w, l, n] of [['head', 0, 0.082, 0.02, 0.03, 0.026, 11], ['head', 0, 0.022, 0.112, 0.004, 0.005, 2], ['chest', 0, 0.094, -0.01, 0.034, 0.065, 15], ['hips', 0, 0.09, -0.02, 0.036, 0.06, 15]]) for (let i = 0; i < n; i++) { const o = new THREE.Mesh(g, m), a = i * 2.4, q = Math.sqrt((i + 0.5) / n), r = 0.009 + ((i * 7) % 5) * 0.0024; o.position.set(x + Math.cos(a) * w * q, y - q * q * w * 0.45, z + Math.sin(a) * l * q); o.userData.r = n < 3 ? 0.008 : r * 1.4; o.castShadow = true; this.bones[b].add(o); this.caps.push(o); } }
+      for (const [b, x, y, z, w, l, n] of [['head', 0, 0.082, 0.02, 0.03, 0.026, 11], ['head', 0, 0.022, 0.112, 0.004, 0.005, 2], ['chest', 0, 0.094, -0.01, 0.034, 0.065, 15], ['hips', 0, 0.09, -0.02, 0.036, 0.06, 15]]) for (let i = 0; i < n; i++) { const o = new THREE.Mesh(g, m), a = i * 2.4, q = Math.sqrt((i + 0.5) / n), r = 0.009 + ((i * 7) % 5) * 0.0024; o.position.set(x + Math.cos(a) * w * q, y - q * q * w * 0.45, z + Math.sin(a) * l * q); if (this.real) { const p = o.position, c = this.real.bones[b].pos; if (n < 3) p.z -= 0.012; let h = c[1] + p.y + 0.05; const low = h - 0.12; while (h > low && this.real.field(p.x, h, c[2] + p.z) > 0) h -= 0.002; p.y = h - c[1] + this.real.L.snow; } o.userData.r = n < 3 ? 0.008 : r * 1.4; o.castShadow = true; this.bones[b].add(o); this.caps.push(o); } }
     this.dusted = Math.max(0, (this.dusted || 0) - dt / 6); this.caps.forEach((o, i) => { const c = ((i * 13) % 37) / 50, k = smooth(c, c + 0.25, this.dusted), r = o.userData.r * k; o.visible = k > 0.01; o.scale.set(r, r * 0.8, r); });
   }
   /** Sky light on the cat, from 0 (indoors) to 1. */
@@ -237,7 +412,7 @@ export class CatModel {
     const stride = Math.min(lerp(0.2, 0.36, run), (v * duty) / cad), lift = lerp(lerp(0.035, 0.05, trot), 0.085, run);
     const offs = [0, lerp(lerp(0.25, 0.5, trot), 0.5, run), lerp(0.5, 0.12, run), lerp(lerp(0.75, 1, trot), 0.63, run)];
 
-    let [by, bz, ba, ha, ca, na, hd, ta, tc] = P;
+    let [by, bz, ba, ha, ca, na, hd, ta, tc] = P; if (this.real) { this.low = damp(this.low || 0, s.pose === 'sit' ? 1 : 0, 5, dt); na += this.low * 0.26; hd -= this.low * 0.27; } // sitting, a real cat carries its head low over the chest
     const wave = Math.sin(ph * TAU + 0.5);
     by += G * (Math.abs(Math.sin(ph * TAU * 2)) * lerp(0.006, 0.0, run) + run * (0.5 + 0.5 * Math.sin(ph * TAU - 0.6)) * 0.035);
     ba += G * run * wave * 0.13; ha += G * run * Math.sin(ph * TAU + 1.2) * -0.34; ca += G * run * Math.sin(ph * TAU + 1.2) * 0.2;
@@ -298,7 +473,7 @@ export class CatModel {
     this.blink -= dt; if (this.blink < -0.13) this.blink = 1.5 + Math.random() * 4;
     this.eyesClosed = damp(this.eyesClosed, s.pose === 'sleep' ? 1 : s.happy ? 0.72 : 0, 5, dt);
     const open = Math.max(0.05, Math.min(1 - this.eyesClosed, this.blink < 0 ? Math.abs(this.blink + 0.065) / 0.065 : 1));
-    this.eyes.forEach((e) => e.scale.set(1, open, lerp(0.8, 1, open)));
+    if (this.lids) { this.joy.value = damp(this.joy.value, s.happy ? 1 : 0, 6, dt); this.lids.value = open < 0.06 ? 0 : open * (1 - smooth(0.35, 0.95, this.joy.value)); } else this.eyes.forEach((e) => e.scale.set(1, open, lerp(0.8, 1, open)));
     const back = (s.pose === 'stalk' ? 0.35 : 0) + run * 0.35;
     this.ears.forEach((e, i) => { const sg = i ? 1 : -1; e.rotation.set(-0.12 - back * 0.8, sg * (0.4 + back * 0.6 + Math.max(0, Math.sin(t * 0.9 + i * 2.1) - 0.93) * 6), -sg * (0.3 + back * 0.4)); });
 
@@ -306,4 +481,13 @@ export class CatModel {
     this.tilt.rotation.z = damp(this.tilt.rotation.z, s.lean || 0, 8, dt);
     if (this.cold > 0) { this.tilt.position.x = Math.sin(t * 74) * 0.0045 * this.cold; this.tilt.rotation.z += Math.sin(t * 61) * 0.012 * this.cold; }
   }
+}
+
+/** Knitted, red with a white cross-stripe, and long enough to have a loose end. */
+function makeScarf(env) {
+  const tex = canvasTexture(256, 64, (g) => { g.fillStyle = '#b3222c'; g.fillRect(0, 0, 256, 64); g.fillStyle = '#f0e8da'; for (const x of [40, 60, 168, 188]) g.fillRect(x, 0, 10, 64); for (let y = 0; y < 64; y += 8) for (let x = 0; x < 256; x += 8) { g.strokeStyle = 'rgba(40,0,0,.32)'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 4, y + 6); g.lineTo(x + 8, y); g.stroke(); } }); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(2, 1);
+  const m = new THREE.MeshStandardMaterial({ map: tex, bumpMap: tex, bumpScale: 1.5, roughness: 1, envMap: env, envMapIntensity: 0.6, side: THREE.DoubleSide }), g = new THREE.Group(), add = (geo) => { const o = new THREE.Mesh(geo, m); o.castShadow = o.receiveShadow = true; g.add(o); return o; };
+  for (const [y, r, t, z] of [[-0.006, 0.079, 0.021, 0], [0.016, 0.072, 0.019, 0.12]]) { const q = add(new THREE.TorusGeometry(r, t, 12, 40).rotateX(Math.PI / 2)); q.position.y = y; q.rotation.z = z; q.scale.set(0.95, 0.92, 1.02); }
+  add(new THREE.SphereGeometry(0.026, 16, 12)).position.set(0.045, -0.012, 0.075);
+  const s = new THREE.PlaneGeometry(0.046, 0.13, 4, 10), P = s.attributes.position; for (let i = 0; i < P.count; i++) { const v = 0.5 - P.getY(i) / 0.13; P.setZ(i, Math.sin(v * 2.6) * 0.02 + Math.cos((P.getX(i) / 0.046) * TAU) * 0.002); } s.translate(0, -0.065, 0); s.computeVertexNormals(); const end = add(s); end.position.set(0.05, -0.02, 0.092); end.rotation.set(-0.75, 0.3, 0.25); g.position.set(0, 0.03, 0.03); g.rotation.x = 0.68; return g;
 }

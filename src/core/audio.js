@@ -54,16 +54,16 @@ export class Audio {
     o.connect(gn).connect(bus || this.master); if (wet) gn.connect(this.reverb); o.start(n); o.stop(n + t + 0.05);
   }
   /** Voice-like sound: buzzy source through two moving formants. */
-  voice({ pitch, form1, form2, t, g = 0.3, vib = 0, type = 'sawtooth', delay = 0 }) {
+  voice({ pitch, form1, form2, t, g = 0.3, vib = 0, type = 'sawtooth', delay = 0, bus }) {
     if (!this.ctx) return; const c = this.ctx, n = c.currentTime + delay, o = c.createOscillator(), out = c.createGain(); o.type = type;
     const curve = (p, v) => { p.setValueAtTime(v[0], n); v.slice(1).forEach((x, i) => p.linearRampToValueAtTime(x, n + (t * (i + 1)) / (v.length - 1))); };
     curve(o.frequency, pitch); if (vib) { const l = c.createOscillator(), lg = c.createGain(); l.frequency.value = vib; lg.gain.value = pitch[0] * 0.06; l.connect(lg).connect(o.frequency); l.start(n); l.stop(n + t); }
     for (const [fm, k] of [[form1, 1], [form2, 0.5]]) { const b = c.createBiquadFilter(), bg = c.createGain(); b.type = 'bandpass'; b.Q.value = 5; bg.gain.value = k; curve(b.frequency, fm); o.connect(b).connect(bg).connect(out); }
-    out.gain.setValueAtTime(0.0001, n); out.gain.linearRampToValueAtTime(g, n + t * 0.15); out.gain.setValueAtTime(g, n + t * 0.6); out.gain.exponentialRampToValueAtTime(0.0001, n + t); out.connect(this.master); out.connect(this.reverb); o.start(n); o.stop(n + t + 0.05);
+    out.gain.setValueAtTime(0.0001, n); out.gain.linearRampToValueAtTime(g, n + t * 0.15); out.gain.setValueAtTime(g, n + t * 0.6); out.gain.exponentialRampToValueAtTime(0.0001, n + t); if (bus) out.connect(bus); else { out.connect(this.master); out.connect(this.reverb); } o.start(n); o.stop(n + t + 0.05);
   }
-  meow() { const k = 0.9 + Math.random() * 0.25, t = 0.45 + Math.random() * 0.3; this.voice({ pitch: [430 * k, 690 * k, 640 * k, 400 * k], form1: [500, 1150, 1000, 550], form2: [2300, 2100, 1700, 1300], t, g: 0.5 }); }
+  meow(g = 1) { const k = 0.9 + Math.random() * 0.25, t = 0.45 + Math.random() * 0.3; this.voice({ pitch: [430 * k, 690 * k, 640 * k, 400 * k], form1: [500, 1150, 1000, 550], form2: [2300, 2100, 1700, 1300], t, g: 0.5 * g }); }
   trill() { this.voice({ pitch: [420, 620, 760], form1: [600, 900, 1000], form2: [2000, 2300, 2500], t: 0.28, g: 0.3, vib: 26 }); }
-  baa() { const k = 0.85 + Math.random() * 0.3; this.voice({ pitch: [310 * k, 330 * k, 270 * k], form1: [700, 850, 700], form2: [1700, 1600, 1500], t: 0.75, g: 0.28, vib: 9 }); }
+  baa(g = 1) { const k = 0.85 + Math.random() * 0.3; this.voice({ pitch: [310 * k, 330 * k, 270 * k], form1: [700, 850, 700], form2: [1700, 1600, 1500], t: 0.75, g: 0.28 * g, vib: 9 }); }
   /** A lamb: higher, shorter and wobblier than its mother. */
   bleat(g = 1) { const k = 0.92 + Math.random() * 0.25; this.voice({ pitch: [560 * k, 640 * k, 590 * k, 500 * k], form1: [850, 1150, 1050, 850], form2: [2300, 2200, 2100, 1900], t: 0.36 + Math.random() * 0.16, g: 0.17 * g, vib: 12 }); }
   moo(k = 1, g = 1) { this.voice({ pitch: [105 * k, 140 * k, 135 * k, 95 * k], form1: [260, 480, 450, 280].map((f) => f * (0.6 + k * 0.4)), form2: [700, 900, 850, 700].map((f) => f * (0.6 + k * 0.4)), t: 1.8 / (0.4 + k * 0.6), g: 0.3 * g }); }
@@ -96,8 +96,22 @@ export class Audio {
   ice(k = 0.5, smash = false) { const b = 1500 + 1500 * k; if (!smash) { for (const [m, g] of [[1, 0.06], [2.43, 0.035], [4.1, 0.015]]) this.tone({ f: b * m, t: 0.55 / m ** 0.5, g, wet: 1, a: 0.002 }); return; } for (let i = 0; i < 13; i++) this.tone({ f: 2200 + Math.random() * 5200, t: 0.05 + Math.random() * 0.2, g: 0.03, type: 'sine', delay: Math.random() ** 2 * 0.3, wet: i % 2, a: 0.002 }); this.hiss({ f0: 6200, f1: 3500, t: 0.12, g: 0.09, q: 0.8 }); }
   /** Snow landing on something: all breath and no edge. */
   whump(g = 1) { this.hiss({ f0: 420, f1: 120, t: 0.34, g: 0.4 * g, q: 0.6, type: 'lowpass' }); this.hiss({ f0: 2600, f1: 900, t: 0.42, g: 0.07 * g, q: 0.5, delay: 0.03 }); }
+  /** A drop of water in a big cold room. */
+  drip(g = 1) { const f = 1150 + Math.random() * 900; this.tone({ f, f1: f * 1.7, t: 0.07, g: 0.028 * g, wet: 1, a: 0.002 }); }
   /** A small tongue, a saucer of milk. */
   lap() { this.tone({ f: 520 + Math.random() * 90, f1: 880, t: 0.05, g: 0.05 }); this.hiss({ f0: 1700, f1: 900, t: 0.04, g: 0.03, q: 3, delay: 0.03 }); }
+  /** A penguin talking: two notes at once, slightly apart, one squawk per syllable. Returns its length in seconds. */
+  squawk(text, base = 400, k = 1, speech = false) {
+    let bus, t = 0; if (speech) { this.hushSpeech(); if (this.ctx) { bus = this.speech = this.ctx.createGain(); bus.connect(this.master); bus.connect(this.reverb); } } const words = text.toLowerCase().split(/\s+/), ask = /\?\s*$/.test(text); words.forEach((w, i) => { const syl = (w.match(/[aeiouyàâéèêëîïôûùœæ]+/g) || ['e']).slice(0, 4); syl.forEach((v, j) => { const up = ask && i > words.length - 3 ? 1.25 : 1, p = base * up * (1 + Math.sin(i * 2.3 + j * 1.7) * 0.14), d = 0.1 + Math.min(2, v.length) * 0.022, f = /[iyéè]/.test(v) ? 1500 : /[ou]/.test(v) ? 820 : 1150; for (const [m, g] of [[1, 0.075], [1.075, 0.055]]) this.voice({ pitch: [p * m * 0.9, p * m * 1.12, p * m * 0.92], form1: [f * 0.75, f, f * 0.8], form2: [2300, 2700, 2300], t: d * 1.2, g: g * k, delay: t, bus }); t += d; }); t += /[.,!?:]$/.test(w) ? 0.26 : 0.045; }); return t;
+  }
+  /** Breaks off whatever is being said. */
+  hushSpeech() { const b = this.speech; if (!b) return; this.speech = null; b.gain.setTargetAtTime(0, this.ctx.currentTime, 0.02); setTimeout(() => b.disconnect(), 200); }
+  /** The call: a rattling fanfare that shakes the snow off a roof. `under` is how it sounds through three metres of snow. */
+  trumpet(g = 1, under = false) { const b = 400 + Math.random() * 90, n = 7 + (Math.random() * 4 | 0); for (let i = 0; i < n; i++) { const k = Math.sin(((i + 0.8) / n) * Math.PI) ** 0.6, t = i * 0.105, p = b * (1 + k * 0.13); if (under) { this.tone({ f: p * 0.62, f1: p * 0.56, t: 0.1, g: 0.075 * g * k, type: 'triangle', delay: t, wet: 1, a: 0.02 }); this.tone({ f: p * 0.66, f1: p * 0.6, t: 0.1, g: 0.05 * g * k, type: 'triangle', delay: t, wet: 1, a: 0.02 }); } else for (const m of [1, 1.07]) this.voice({ pitch: [p * m, p * m * 1.06, p * m * 0.97], form1: [1000, 1350, 1050], form2: [2500, 2900, 2500], t: 0.1, g: 0.16 * g * k, delay: t }); } }
+  /** The first line of the Marseillaise (1792), on fifteen penguins. */
+  anthem() { const q = 0.4; let t = 0; for (const [s, d] of [[-5, 0.25], [-5, 0.75], [-5, 0.25], [0, 1], [0, 1], [2, 1], [2, 1], [7, 1.5], [4, 0.5], [0, 1.8]]) { const f = 440 * 2 ** (s / 12), l = Math.max(0.12, d * q * 0.92); for (const [m, g] of [[1, 0.1], [1.012, 0.08], [0.5, 0.07]]) this.voice({ pitch: [f * m * 0.94, f * m, f * m, f * m * 0.98], form1: [900, 1300, 1200, 1000], form2: [2300, 2700, 2600, 2300], t: l, g, delay: t }); t += d * q; } }
+  /** A rubber stamp, coming down on ice. */
+  stamp(last) { this.tone({ f: last ? 150 : 200, f1: 70, t: 0.13, g: last ? 0.34 : 0.22, type: 'triangle' }); this.hiss({ f0: 1300, f1: 500, t: 0.06, g: 0.14 }); }
   tick(k) { this.hiss({ f0: k ? 2600 : 2100, t: 0.018, g: 0.02, q: 5 }); }
   /** A kindly mumble: one soft hum per syllable, shaped by the vowels in the text. Returns its length in seconds. */
   murmur(text, base = 205) {

@@ -1,8 +1,13 @@
 import * as THREE from 'three';
+import { KEEPSAKES } from './pockets.js';
+import { FACES } from '../entities/cats.js';
 const $ = (id) => document.getElementById(id), v = new THREE.Vector3();
 
-export const CONTROLS = [['W A S D', 'Move'], ['Mouse', 'Look around (scroll to zoom)'], ['Shift', 'Sprint'], ['Space', 'Jump'], ['Click or E', 'Paw, pounce, play'], ['C or right click', 'Stalk quietly'], ['Q', 'Sense nearby fun'], ['M', 'Meow'], ['Tab', 'List of things to play with'], ['Esc', 'Pause']];
+export const CONTROLS = [['W A S D', 'Move'], ['Mouse', 'Look around (scroll to zoom)'], ['Shift', 'Sprint'], ['Space', 'Jump'], ['Click or E', 'Paw, pounce, play'], ['C or right click', 'Stalk quietly'], ['Q', 'Sense nearby fun'], ['M', 'Meow'], ['Tab', 'List of things to play with'], ['Esc', 'Pause, or change cats']];
 
+/** The face on the meter gets happier in four steps. */
+const MOUTH = ['M27 47q5-3 10 0', 'M26 45q3 2 6-1q3 3 6 1', 'M25 44q3.5 4 7 0q3.5 4 7 0', 'M24 43q4 6 8 1q4 5 8-1'];
+const eyes = (m) => (m < 2 ? [21, 43].map((x) => `<ellipse cx="${x}" cy="31" rx="4.6" ry="${m ? 5.4 : 3.4}" fill="#cfe36a"/><ellipse cx="${x}" cy="31" rx="1.7" ry="${m ? 4.6 : 3}" fill="#1c1c12"/>`).join('') : [21, 43].map((x) => `<path d="M${x - 5} 32q5-${m === 3 ? 7 : 5} 10 0" fill="none" stroke="#3a2010" stroke-width="2.4" stroke-linecap="round"/>`).join(''));
 /** A row of cows going up to the high pasture between firs and hearts, as if snipped out of red paper. */
 function papercut() {
   const fir = (x, k = 1) => `<path transform="translate(${x} 19) scale(${k})" d="M-1 0v-3h-6l4-4.4h-2.4l3.6-4h-2L0-18l3.8 6.6h-2l3.6 4H3L7-3H1v3z"/>`, heart = (x, y = 11, k = 1) => `<path transform="translate(${x} ${y}) scale(${k})" d="M0 6C-9-1-6-6.5-2.8-6.5-1.2-6.5 0-5 0-3.8 0-5 1.2-6.5 2.8-6.5 6-6.5 9-1 0 6z"/>`,
@@ -25,12 +30,18 @@ export class Hud {
     put('.edge', braid(600, 14, 40)); put('.corner', knot);
   }
   hideKeys() { $('keys').classList.add('off'); }
-  set(n) {
-    $('fill').style.width = n + '%'; $('pct').textContent = Math.floor(n) + '%'; document.querySelector('#meter .bar').setAttribute('aria-valuenow', Math.floor(n));
+  /** `points` so far, out of the `goal` that opens the portal. */
+  set(points, goal = 100) {
+    const n = (points / goal) * 100, bar = document.querySelector('#meter .bar'); $('fill').style.width = n + '%'; $('pct').textContent = `${Math.floor(points)} / ${goal}`; bar.setAttribute('aria-valuenow', Math.floor(points)); bar.setAttribute('aria-valuemax', goal);
     const m = n >= 100 ? 3 : n >= 60 ? 2 : n >= 25 ? 1 : 0; if (m === this.mood) return; this.mood = m;
-    $('mouth').setAttribute('d', ['M27 47q5-3 10 0', 'M26 45q3 2 6-1q3 3 6 1', 'M25 44q3.5 4 7 0q3.5 4 7 0', 'M24 43q4 6 8 1q4 5 8-1'][m]);
-    $('eyes').innerHTML = m < 2 ? [21, 43].map((x) => `<ellipse cx="${x}" cy="31" rx="4.6" ry="${m ? 5.4 : 3.4}" fill="#cfe36a"/><ellipse cx="${x}" cy="31" rx="1.7" ry="${m ? 4.6 : 3}" fill="#1c1c12"/>`).join('') : [21, 43].map((x) => `<path d="M${x - 5} 32q5-${m === 3 ? 7 : 5} 10 0" fill="none" stroke="#3a2010" stroke-width="2.4" stroke-linecap="round"/>`).join('');
+    $('mouth').setAttribute('d', MOUTH[m]); $('eyes').innerHTML = eyes(m);
   }
+  /** The portrait beside the meter is whoever is playing. */
+  face(k) { const svg = FACES[k]; if (svg) $('face').innerHTML = svg; this.mood = -1; this.set(this.game.fulfillment, this.game.goal || 100); }
+  /** A cat's face as a picture of its own, for a menu: wide awake and content. */
+  portrait(k) { return FACES[k] ? `<svg viewBox="0 0 64 60" aria-hidden="true">${FACES[k].replace(/id="eyes"([^>]*)>/, `$1>${eyes(1)}`).replace('id="mouth"', `d="${MOUTH[1]}"`)}</svg>` : ''; }
+  /** The meter while points are being lost: cold, and it says why. */
+  losing(on) { if (on === this.lose) return; this.lose = on; $('meter').classList.toggle('losing', !!on); document.querySelector('#meter .row span').textContent = on ? 'The storm is taking it!' : 'Fulfillment'; }
   pulse() { const m = $('meter'); m.classList.remove('pulse'); void m.offsetWidth; m.classList.add('pulse'); }
   pop(points, label, pos) {
     v.copy(pos); v.y += 0.75; v.project(this.game.camera); const s = document.createElement('span'); if (points > 0) { const e = document.createElement('em'); e.textContent = '+' + Math.round(points); s.append(e); } s.append(label);
@@ -39,19 +50,25 @@ export class Hud {
   prompt(text) { const p = $('prompt'); if (text) { if (this.pt !== text) { p.innerHTML = '<kbd>Click</kbd>'; p.append(text); } p.classList.add('on'); } else p.classList.remove('on'); this.pt = text || this.pt; }
   hint(text, secs = 4) { const h = $('hint'); h.textContent = text; h.classList.add('on'); this.hintT = secs; }
   banner(top, big, sub, secs = 4) { const b = $('banner'); b.innerHTML = '<p></p><h2></h2><p></p>'; b.children[0].textContent = top; b.children[1].textContent = big; b.children[2].textContent = sub; b.classList.add('on'); clearTimeout(this.bt); this.bt = setTimeout(() => b.classList.remove('on'), secs * 1000); }
-  /** What the cat is carrying: an icon beside the meter that stays until it is used. */
-  item(icon, name) { const e = $('item'); e.classList.toggle('on', !!icon); if (icon) { e.querySelector('use').setAttribute('href', '#i-' + icon); e.querySelector('b').textContent = name; } }
-  /** Big announcement card. Pass null to close it. */
-  found(card) { const e = $('found'); e.classList.toggle('on', !!card); this.root.classList.toggle('showing', !!card); if (!card) return; $('hint').classList.remove('on'); $('banner').classList.remove('on'); this.hush(); e.querySelector('use').setAttribute('href', '#i-' + card.icon); e.querySelector('h2').textContent = card.title; e.querySelector('p').textContent = card.text; $('sayLive').textContent = `${card.title} ${card.text}`; }
+  /** What the cat has with it, as a row of pictures beside the meter. `fresh` has just been found: it says what it is for a while. */
+  pockets(list, fresh) {
+    const e = $('item'); e.classList.toggle('on', list.length > 0); e.innerHTML = list.map((k) => `<span class="${k === fresh ? 'fresh' : ''}" data-k="${k}"><svg aria-hidden="true"><use href="#i-${k}"/></svg><b>${KEEPSAKES[k].name}</b></span>`).join(''); clearTimeout(this.kt); if (fresh) this.kt = setTimeout(() => e.querySelector('.fresh')?.classList.remove('fresh'), 7000);
+  }
+  /** The same things with their names, for the list and the pause screen. */
+  kept(list) { return list.map((k) => `<li><svg aria-hidden="true"><use href="#i-${k}"/></svg><span><b>${KEEPSAKES[k].name}</b><small>${KEEPSAKES[k].about}</small></span></li>`).join(''); }
+  /** Big announcement card. `art` is a picture to show in place of the icon. Pass null to close it. */
+  found(card) { const e = $('found'); e.classList.toggle('on', !!card); this.root.classList.toggle('showing', !!card); if (!card) return; $('hint').classList.remove('on'); $('banner').classList.remove('on'); this.hush(); e.querySelector('use').setAttribute('href', '#i-' + card.icon); e.querySelector('.pass')?.remove(); e.classList.toggle('wide', !!card.art); if (card.art) e.querySelector('.prize').insertAdjacentHTML('beforeend', card.art); e.querySelector('h2').textContent = card.title; e.querySelector('p').textContent = card.text; $('sayLive').textContent = `${card.title} ${card.text}`; }
   /** Countdown ring. left runs from 1 to 0; null hides it. */
   timer(left, secs, text) {
     const e = $('timer'), on = left !== null; if (on !== this.tOn) { this.tOn = on; e.classList.toggle('on', on); this.root.classList.toggle('timed', on); } if (!on) return; e.classList.toggle('done', left <= 0); e.querySelector('.ring').style.strokeDashoffset = left > 0 ? 100 * (1 - left) : 0; const n = left > 0 ? String(secs) : '\u2713'; if (this.tn !== n) e.querySelector('b').textContent = this.tn = n; if (this.tt !== text) e.querySelector('span').textContent = this.tt = text;
   }
-  /** Speech, in an illuminated frame. The words appear at speaking pace; screen readers get the whole line at once. `portrait` is an SVG, `gloss` explains foreign words. */
-  say(who, text, secs = 4, { portrait, gloss = {} } = {}) {
-    const b = $('say'), p = b.querySelector('p'), pic = b.querySelector('.cameo'); this.own ||= pic.outerHTML; if (this.pic !== portrait) { this.pic = portrait; pic.outerHTML = portrait || this.own; } b.querySelector('small').textContent = Object.entries(gloss).map(([w, m]) => `${w}: ${m}`).join('  \u00b7  '); b.querySelector('h3').textContent = who; $('sayLive').textContent = `${who}: ${text}`; p.innerHTML = ''; const words = text.split(' '), pace = Math.min(0.28, (secs - 2.2) / words.length); words.forEach((w, i) => { const s = document.createElement('span'); s.textContent = w + ' '; s.style.animationDelay = 0.25 + i * pace + 's'; p.append(s); });
-    b.classList.add('on'); this.root.classList.add('talk'); clearTimeout(this.st); this.st = setTimeout(() => this.hush(), secs * 1000);
+  /** Speech, in an illuminated frame. The words appear at speaking pace; screen readers get the whole line at once. `portrait` is an SVG, `gloss` explains foreign words. With `next`, the line stays until somebody calls hush() or says something else, and `next` is what a click will do. Returns how long the words take to appear. */
+  say(who, text, secs = 4, { portrait, gloss = {}, next } = {}) {
+    const b = $('say'), p = b.querySelector('p'), pic = b.querySelector('.cameo'); this.own ||= pic.outerHTML; if (this.pic !== portrait) { this.pic = portrait; pic.outerHTML = portrait || this.own; } b.querySelector('small').textContent = Object.entries(gloss).map(([w, m]) => `${w}: ${m}`).join('  \u00b7  '); b.querySelector('h3').textContent = who; $('sayLive').textContent = `${who}: ${text}`; b.classList.remove('all'); b.querySelector('.next')?.remove(); if (next) { const e = document.createElement('span'); e.className = 'next'; e.innerHTML = '<kbd>Click</kbd>'; e.append(next); b.append(e); } p.innerHTML = ''; const words = text.split(' '), pace = Math.min(0.28, (secs - 2.2) / words.length); words.forEach((w, i) => { const s = document.createElement('span'); s.textContent = w + ' '; s.style.animationDelay = 0.25 + i * pace + 's'; p.append(s); });
+    b.classList.add('on'); this.root.classList.add('talk'); clearTimeout(this.st); if (!next) this.st = setTimeout(() => this.hush(), secs * 1000); return 0.6 + pace * (words.length - 1);
   }
+  /** Shows the rest of the words at once. */
+  sayAll() { $('say').classList.add('all'); }
   hush() { clearTimeout(this.st); $('say').classList.remove('on'); this.root.classList.remove('talk'); }
   /** How warm the cat is, from 1 down to 0. null hides the gauge. The edges of the view freeze over as it falls. */
   warmth(v) {
@@ -60,7 +77,7 @@ export class Hud {
   fade(on, color = '#fff') { const f = $('fade'); f.style.background = color; f.style.opacity = on ? 1 : 0; }
   journal(on) {
     const j = $('journal'); j.classList.toggle('hidden', !on); if (!on) return;
-    j.innerHTML = '<h2>Things to play with</h2><ul>' + this.game.level.activities.map((a) => { const hid = a.behind && !this.game.level.found[a.behind]; return `<li class="${a.got >= a.cap ? 'full' : hid ? 'hid' : ''}"><b>${hid ? 'Not found yet' : a.name}</b><div class="bar"><i style="width:${(a.got / a.cap) * 100}%"></i></div><small>${a.got >= a.cap ? 'Thoroughly enjoyed' : hid ? 'Behind a closed door' : a.hint}</small></li>`; }).join('') + '</ul>';
+    j.innerHTML = '<h2>Things to play with</h2><ul>' + this.game.level.activities.map((a) => { const hid = a.behind && !this.game.level.found[a.behind]; return `<li class="${a.got >= a.cap ? 'full' : hid ? 'hid' : ''}"><b>${hid ? 'Not found yet' : a.name}</b><div class="bar"><i style="width:${(a.got / a.cap) * 100}%"></i></div><small>${a.got >= a.cap ? 'Thoroughly enjoyed' : hid ? a.secret || 'Behind a closed door' : a.hint}</small></li>`; }).join('') + '</ul>' + (this.game.pockets.list.length ? `<h2>What you have found</h2><ul class="kept">${this.kept(this.game.pockets.list)}</ul>` : '');
   }
   sense() { this.senseT = 6; }
   /** Floating labels over toys while sensing, and always over an open portal. */

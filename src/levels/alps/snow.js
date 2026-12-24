@@ -9,17 +9,24 @@ import { CLOUD_Y } from './layout.js';
 export const air = { uStorm: { value: 0 }, uFog: { value: new THREE.Color(0.62, 0.76, 0.93) }, uMist: { value: new THREE.Color(0.80, 0.88, 1.0) }, uFall: { value: 0 }, uGust: { value: new THREE.Vector3() }, uHut: { value: new THREE.Vector4() } };
 const track = { uTrail: { value: null }, uTrailAt: { value: new THREE.Vector3(0, 0, 80) } };
 
+/** Which way something lies, as a share of a full turn. Without a seam: patterns made with whole multiples of it close up. */
+export const TURN = /* glsl */`float turnOf(vec3 d){ float a = atan(d.x, -d.z)/6.2831853, b = atan(-d.x, d.z)/6.2831853 + .5; return fwidth(a) <= fwidth(b) + 1e-5 ? a : b; }`;
 const HASH = /* glsl */`float hash21(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p+45.32); return fract(p.x*p.y); }`;
 
-export function snowMaterial(near) {
+/** `cave` is the drift with an opening in it: no bare rock, darker where the sky cannot reach, and turning to blue ice further in. `day` dims that glow in a storm. */
+export function snowMaterial(near, cave = false, day = { value: 1 }) {
   const m = new THREE.MeshStandardMaterial({ roughness: 0.9, envMapIntensity: 1 });
   return patch(m, {
-    key: 'snow' + near, uniforms: { uNoise: shared.uNoise, uField: shared.uField, uFieldSize: shared.uFieldSize, uFieldRes: shared.uFieldRes, uSun: shared.uSun, uStorm: air.uStorm, uMist: air.uMist, ...track },
-    vertHead: `varying vec3 vW; varying vec3 vN; varying float vLit; ${near ? '' : 'attribute float aLit;'}`, vert: { begin_vertex: `vW = position; vN = normal; vLit = ${near ? '1.' : 'aLit'};` },
-    fragHead: `varying vec3 vW; varying vec3 vN; varying float vLit; uniform sampler2D uNoise; uniform sampler2D uTrail; uniform vec3 uTrailAt; uniform vec3 uSun; uniform float uStorm; uniform vec3 uMist; ${GLSL_FIELD}${HASH}
+    key: 'snow' + near + cave, uniforms: { uDay: day, uNoise: shared.uNoise, uField: shared.uField, uFieldSize: shared.uFieldSize, uFieldRes: shared.uFieldRes, uSun: shared.uSun, uStorm: air.uStorm, uMist: air.uMist, uTime: shared.uTime, uGust: air.uGust, ...track },
+    vertHead: `varying vec3 vW; varying vec3 vN; varying float vLit; ${near ? '' : 'attribute float aLit;'}${cave ? 'attribute vec2 aCave; varying vec2 vCave;' : ''}`, vert: { begin_vertex: `${cave ? 'vCave = aCave;' : ''}vW = position; vN = normal; vLit = ${near ? '1.' : 'aLit'};` },
+    fragHead: `${cave ? 'varying vec2 vCave; uniform float uDay;' : ''}varying vec3 vW; varying vec3 vN; varying float vLit; uniform sampler2D uNoise; uniform sampler2D uTrail; uniform vec3 uTrailAt; uniform vec3 uSun; uniform float uStorm; uniform vec3 uMist; uniform float uTime; uniform vec3 uGust; ${GLSL_FIELD}${HASH}
       vec4 face(vec2 s, vec2 o, vec2 sd, float bed){ return texture2D(uNoise, vec2(vW.z*s.x, bed*s.y)+o)*sd.x + texture2D(uNoise, vec2(vW.x*s.x+.37, bed*s.y)+o)*sd.y; }
       float gul(float o, vec2 sd){ return dot(sd, vec2(texture2D(uNoise, vec2(vW.z*.0105+o, vW.y*.0021)).g*.6 + texture2D(uNoise, vec2(vW.z*.034+o, vW.y*.006)).r*.4, texture2D(uNoise, vec2(vW.x*.0105+o, vW.y*.0021)).g*.6 + texture2D(uNoise, vec2(vW.x*.034+o, vW.y*.006)).r*.4)); }
-      float trailAt(vec2 p){ return texture2D(uTrail, p/uTrailAt.z).r; }`,
+      float trailAt(vec2 p){ return texture2D(uTrail, p/uTrailAt.z).r; }
+      /** Old snow that the wind has carved: thin layers cut back one below the other, drawn out along the wind. In centimetres or so. */
+      float carved(vec2 p){ vec2 q = vec2(dot(p, vec2(.92,.392)), dot(p, vec2(-.392,.92))); vec2 w = texture2D(uNoise, q*vec2(.017,.031)).rg - .5; q += w*vec2(5.,2.6); float h = (texture2D(uNoise, q*vec2(.021,.062)).g*.72 + texture2D(uNoise, q*vec2(.05,.17)+.3).r*.28)*15., f = fract(h); return floor(h) + smoothstep(0., .34, f)*.72 + f*.28; }
+      /** Shade of clouds going over. */
+      float overcast(vec2 p){ return smoothstep(.50, .66, texture2D(uNoise, p*.00062 + uTime*vec2(.00095,.0004)).r*.7 + texture2D(uNoise, p*.0021 + uTime*vec2(.0012,.0005)).g*.3); }`,
     frag: {
       color_fragment: `
         ${near ? '' : 'if (max(abs(vW.x), abs(vW.z)) < uFieldSize*.5 - 4.) discard;'}
@@ -27,41 +34,50 @@ export function snowMaterial(near) {
         vec4 n1 = texture2D(uNoise, vW.xz*.031), n2 = texture2D(uNoise, vW.xz*.23);
         vec2 wd = vec2(dot(vW.xz, vec2(.8,.6)), dot(vW.xz, vec2(-.6,.8)));
         float path = 0., ice = 0., powder = 0., dent = 0.; vec2 dg = vec2(0.);
-        vec3 col = mix(vec3(.74,.79,.86), vec3(.83,.86,.90), n1.g*.6+n2.r*.4);
+        vec3 col = mix(vec3(.79,.83,.87), vec3(.865,.885,.895), n1.g*.6+n2.r*.4); float crust = 0., cut = 0., thin = 0.;
         ${near ? `
-          vec4 fd = fieldAt(vW.xz); powder = fd.g; path = fd.b; ice = smoothstep(.35,.65,fd.a + (n2.g-.5)*.5);
+          vec4 fd = fieldAt(vW.xz); powder = max(fd.g, 0.); thin = max(-fd.g, 0.); path = fd.b; ice = smoothstep(.35,.65,fd.a + (n2.g-.5)*.5);
           vec4 n3 = texture2D(uNoise, vW.xz*1.3), n4 = texture2D(uNoise, vW.xz*5.9); float nearK = smoothstep(22., 3., dist);
-          col *= 1. + (n4.g-.5)*.10*nearK;
+          col *= 1. + (n4.g-.5)*.07*nearK;
+          // Loose snow here, crust there, and in places the wind has carved the crust into steps
+          crust = smoothstep(.46,.60, n1.r*.65 + n2.g*.35)*(1.-powder); cut = ${cave ? '0.' : 'smoothstep(.41,.50, texture2D(uNoise, vW.xz*.0125+.27).g*.80 + n1.b*.08 + thin*.2)*(1.-powder)*smoothstep(75., 28., dist)'};
+          col *= mix(vec3(1.), vec3(.955,.975,1.), crust*.8);
           path = smoothstep(.15,.75, path + (n3.g-.5)*.5);
           col = mix(col, col*mix(vec3(.56,.66,.82), vec3(.94,.96,1.), smoothstep(.3,.7,n3.g*.6+n4.g*.4)), path*.85);
           vec2 q = abs(vW.xz - uTrailAt.xy); float inT = smoothstep(uTrailAt.z*.5, uTrailAt.z*.5-4., max(q.x,q.y));
           if (inT > 0.) { float e = .028; dent = trailAt(vW.xz)*inT; dg = vec2(trailAt(vW.xz+vec2(e,0.))-trailAt(vW.xz-vec2(e,0.)), trailAt(vW.xz+vec2(0.,e))-trailAt(vW.xz-vec2(0.,e)))*inT; }
           col *= mix(vec3(1.), vec3(.62,.72,.88), dent*(1.-ice)*.75);
-          float drifted = smoothstep(.50,.62, n2.r*.55 + n1.r*.5 + (n3.r-.5)*.15) ;
-          vec2 cq = vW.xz*.21; float ck = texture2D(uNoise, cq + (n2.rg-.5)*.05).b, c2 = texture2D(uNoise, vW.xz*.5+.3).b;
-          vec3 deep = mix(vec3(.035,.115,.155), vec3(.12,.27,.33), n2.g*.7+n1.r*.4);
-          deep += vec3(.30,.40,.44)*pow(1.-abs(n3.r-.5)*2., 14.)*.55 + vec3(.5,.6,.65)*smoothstep(.80,.97,ck)*.35;
+          vec2 l2 = vec2(dot(vW.xz, vec2(.92,.392)), dot(vW.xz, vec2(-.392,.92))); vec4 i1 = texture2D(uNoise, l2*vec2(.0131,.0297)+.4), i2 = texture2D(uNoise, vec2(l2.x*.047, l2.y*.121) + (i1.rg-.5)*.12); float drifted = smoothstep(.50,.60, i1.r*.62 + i2.r*.38 + (n3.g-.5)*.07 + (n2.r-.5)*.05);
+          float ck = texture2D(uNoise, l2.yx*.017 + (i2.rg-.5)*.035).b, c2 = texture2D(uNoise, vW.xz*.5+.3).b, c3 = texture2D(uNoise, l2*.049 + (n1.rg-.5)*.05).b;
+          vec3 deep = mix(vec3(.020,.082,.120), vec3(.105,.255,.315), smoothstep(.32,.68, i2.g*.55 + i1.g*.45)); deep *= .86 + n2.g*.28;
+          deep += vec3(.55,.68,.74)*(smoothstep(.90,.985,ck)*.75 + smoothstep(.91,.98,c3)*.40) + vec3(.30,.40,.44)*pow(1.-abs(n3.r-.5)*2., 14.)*.30*nearK;
           deep += vec3(.5,.58,.62)*step(.86,n4.a)*smoothstep(.55,.7,c2)*.4*nearK + vec3(.35,.42,.45)*dent*.8;
-          float bare = ice*(1.-drifted); col = mix(col, deep, bare);` : `
+          float bare = ice*(1.-drifted); col = mix(col, deep, bare);
+          // Where the wind keeps the snow off: gravel, frozen earth, dead grass, with snow left in every dip
+          float scoured = ${cave ? '0.' : 'smoothstep(.45, .57, thin*.53 + (n3.g-.5)*.8 + (n2.r-.5)*.62 + (texture2D(uNoise, wd*vec2(.035,.16)).g-.5)*.5 + (n4.g-.5)*.14)'}; { vec4 n6 = texture2D(uNoise, vW.xz*2.9+.17); vec3 straw = mix(vec3(.135,.095,.045), vec3(.36,.27,.135), n4.g*.6+n6.r*.5), grit = mix(vec3(.075,.07,.068), vec3(.27,.255,.24), smoothstep(.25,.8,n6.b)*(.55+n4.a*.6)); vec3 soil = mix(grit, straw, smoothstep(.42,.60,n2.g*.6+n6.g*.4)); soil = mix(soil, col*.93, smoothstep(.60,.70,n6.r*.5+n4.r*.5)*.85); col = mix(col, soil*(.8+.2*nearK), scoured*(1.-path)); }` : `float scoured = 0.;
           float bare = 0.; vec4 n3 = texture2D(uNoise, vW.xz*.0071); float nearK = 0.;`}
         // Rock breaks through where it is steep; snow stays on the ledges
-        float big = texture2D(uNoise, vec2(vW.x+vW.z, vW.y*1.7)*${near ? '.05' : '.0045'}).g, ledge = texture2D(uNoise, vec2(vW.x*.6-vW.z*.6, vW.y*2.6)*${near ? '.16' : '.011'}).g;
-        ${near ? `float rock = smoothstep(.70, .56, tn.y + (big-.5)*.34 + (ledge-.5)*.42);
-        vec3 rk = mix(vec3(.085,.085,.10), vec3(.30,.28,.27), ledge*.75 + n2.r*.35) * (.7+big*.6);` : `
+        float big = texture2D(uNoise, ${near ? 'vW.xz*.037' : 'vec2(vW.x+vW.z, vW.y*1.7)*.0045'}).g, ledge = texture2D(uNoise, ${near ? 'vW.xz*.13 + vW.y*vec2(.11,.07)' : 'vec2(vW.x*.6-vW.z*.6, vW.y*2.6)*.011'}).g;
+        ${near ? `float rock = smoothstep(.605, .565, tn.y + (big-.5)*.30 + (ledge-.5)*.34 + (n3.g-.5)*.22 + (n4.g-.5)*.12);
+        vec3 rk = mix(vec3(.075,.072,.078), vec3(.30,.27,.245), ledge*.6 + n4.g*.45) * (.7+big*.6);` : `
         // Seen from afar: tilted beds of rock, snow lying in the gullies and along every bed
         float bed = vW.y + dot(vW.xz, vec2(.16,.10)) + n1.r*30.; vec2 sd = pow(abs(tn.xz), vec2(3.)); sd /= sd.x+sd.y+1e-6;
         vec4 f1 = face(vec2(.0052,.013), vec2(0.), sd, bed), f2 = face(vec2(.021,.047), vec2(0.), sd, bed), f3 = face(vec2(.085,.17), vec2(0.), sd, bed);
         float gully = gul(0., sd), craggy = f1.g*.42 + f2.g*.34 + f3.g*.24;
-        float hold = tn.y*1.15 + (craggy-.5)*1.05 + (gully-.5)*1.1 + smoothstep(420.,620.,vW.y)*.10, rock = smoothstep(.60, .50, hold);
-        vec3 rk = mix(vec3(.055,.058,.075), vec3(.27,.245,.23), smoothstep(.25,.75,craggy)) * (.75+f3.r*.5); rk = mix(rk, vec3(.33,.27,.22), smoothstep(.55,.75,f1.r)*.35);`}
+        float hold = tn.y*1.42 + (craggy-.5)*.95 + (gully-.5)*.62 + smoothstep(420.,620.,vW.y)*.06, rock = smoothstep(.80, .69, hold);
+        vec3 rk = mix(vec3(.040,.042,.055), vec3(.215,.19,.175), smoothstep(.25,.75,craggy)) * (.65+f3.r*.7); rk = mix(rk, vec3(.27,.205,.155), smoothstep(.50,.72,f1.r)*.45);`}
+        ${cave ? `rock = 0.; { float bd = texture2D(uNoise, vec2(vW.y*.35+n1.g*.6, .3)).g; vec3 iw = mix(vec3(.05,.22,.33), vec3(.30,.58,.70), bd*.7+n3.g*.3); col = mix(col, mix(iw, col*vec3(.80,.90,1.), smoothstep(.45,.8,tn.y)), vCave.x); }` : ''}
         col = mix(col, rk, rock);
         diffuseColor.rgb = col;`,
-      roughnessmap_fragment: 'roughnessFactor = mix(roughnessFactor, .10 + .25*dent, bare);',
+      roughnessmap_fragment: 'roughnessFactor = mix(mix(roughnessFactor, .50, crust*(1.-scoured)*(1.-rock)*(1.-dent)*.8), .10 + .25*dent, bare);',
       normal_fragment_maps: `
         { vec3 bump = vec3(0.);
           ${near ? `
           vec2 rp = vec2(wd.x*.85, wd.y*.22); float r0 = texture2D(uNoise, rp).g, r1 = texture2D(uNoise, rp+vec2(.016,0.)).g, r2 = texture2D(uNoise, rp+vec2(0.,.016)).g;
-          vec2 rg = vec2(r0-r1, r0-r2)*mix(1.5,.35,powder)*(1.-path*.8)*smoothstep(60.,8.,dist);
+          vec2 rg = vec2(r0-r1, r0-r2)*mix(.95,.30,powder)*mix(.45,1.35,crust)*(1.-cut*.7)*(1.-path*.8)*smoothstep(60.,8.,dist);
+          { vec2 wq = vW.xz*.052; float w0 = texture2D(uNoise,wq).g; bump.xz += vec2(w0-texture2D(uNoise,wq+vec2(.006,0.)).g, w0-texture2D(uNoise,wq+vec2(0.,.006)).g)*1.9*(1.-bare)*(1.-path)*smoothstep(160.,40.,dist); }
+          if (cut > .01) { float e = .035 + dist*.0022, c0 = carved(vW.xz); vec2 cg = vec2(c0-carved(vW.xz+vec2(e,0.)), c0-carved(vW.xz+vec2(0.,e)))*.040/e; cg /= 1.+length(cg)*.55; bump.xz += cg*cut*(1.-bare)*(1.-scoured)*(1.-path)*(1.-dent); }
+          bump.xz += vec2(n4.g-texture2D(uNoise, vW.xz*5.9+vec2(.01,0.)).g, n4.g-texture2D(uNoise, vW.xz*5.9+vec2(0.,.01)).g)*3.2*scoured;
           bump.xz += (vec2(.8,.6)*rg.x + vec2(-.6,.8)*rg.y)*(1.-bare);
           bump.xz += vec2(n4.g-texture2D(uNoise, vW.xz*5.9+vec2(.01,0.)).g, n4.g-texture2D(uNoise, vW.xz*5.9+vec2(0.,.01)).g)*.8*nearK*(1.-bare);
           bump.xz += vec2(n3.g-texture2D(uNoise, vW.xz*1.3+vec2(.012,0.)).g, n3.g-texture2D(uNoise, vW.xz*1.3+vec2(0.,.012)).g)*2.6*path;
@@ -72,15 +88,18 @@ export function snowMaterial(near) {
           bump += (along*sx + vec3(0.,1.,0.)*sy)*mix(1.2, 5., rock);`}
           normal = normalize(normal + (viewMatrix*vec4(bump,0.)).xyz); }`,
       lights_fragment_end: `
-        reflectedLight.directDiffuse *= vLit; reflectedLight.directSpecular *= vLit;
+        { float sun = vLit*(1. - overcast(vW.xz)*${near ? 'smoothstep(30., 130., dist)*.72' : '.72'}); reflectedLight.directDiffuse *= sun; reflectedLight.directSpecular *= sun; } ${cave ? 'reflectedLight.indirectDiffuse *= mix(vec3(.10,.16,.24), vec3(1.), vCave.y); reflectedLight.indirectSpecular *= vCave.y; reflectedLight.indirectDiffuse += diffuseColor.rgb*vec3(.055,.125,.180)*uDay*vCave.x;' : ''}
         // Light that went into the snow and came out blue
-        reflectedLight.indirectDiffuse += vec3(.012,.03,.07)*(1.-rock)*(1.-bare)*(1.-uStorm*.7);
+        reflectedLight.indirectDiffuse += vec3(.012,.03,.07)*(1.-rock)*(1.-bare)*(1.-scoured)*(1.-uStorm*.7)${cave ? '*vCave.y' : ''};
         ${near ? `
         // Crystals: one facet per cell flashes when it lines up. Cells grow with distance so that sparkles stay about the size of a pixel or two.
         { vec3 V = normalize(cameraPosition - vW); float lv = max(0., floor(log2(max(dist,.6)*.55))), fq = 95./exp2(lv); vec2 gp = vW.xz*fq, gc = floor(gp), gf = fract(gp)-.5; float h1 = hash21(gc), h2 = hash21(gc+17.3), h3 = hash21(gc+41.7);
           float flash = pow(.5+.5*sin(h1*61. + dot(V, vec3(37.*h2+9., 23., 31.*h3+7.))*1.7), 40.) * step(.70,h3) * smoothstep(.34,.10,length(gf-(vec2(h2,h1)-.5)*.4)) * smoothstep(70.,20.,dist);
-          reflectedLight.directSpecular += reflectedLight.directDiffuse*flash*10.*(1.-rock)*(1.-bare*.8)*(1.-path*.6); }` : ''}`,
-      fog_fragment: `gl_FragColor.rgb = mix(gl_FragColor.rgb, uMist, smoothstep(${(CLOUD_Y + 34).toFixed(1)}, ${(CLOUD_Y + 4).toFixed(1)}, vW.y));`,
+          reflectedLight.directSpecular += reflectedLight.directDiffuse*flash*10.*(1.-rock)*(1.-bare*.8)*(1.-path*.6)*(1.-scoured); }` : ''}`,
+      fog_fragment: `${near && !cave ? `
+        // Snow running over the ground before the wind
+        { vec2 q = vec2(dot(vW.xz, vec2(.92,.392)), dot(vW.xz, vec2(-.392,.92))); float g = dot(uGust.xz, vec2(.92,.392)), v = texture2D(uNoise, vec2(q.x*.021 - g*.034, q.y*.095 + texture2D(uNoise, q*.02 - g*.006).r*.5)).g, a = texture2D(uNoise, q*.011 - vec2(g*.012, 0.)).r; float veil = smoothstep(.50,.72,v)*smoothstep(.44,.62,a)*smoothstep(3.,14.,dist)*smoothstep(120.,50.,dist); gl_FragColor.rgb = mix(gl_FragColor.rgb, mix(vec3(.93,.93,.95), uMist, uStorm), veil*mix(.30,.62,uStorm)); }` : ''}
+        gl_FragColor.rgb = mix(gl_FragColor.rgb, uMist, smoothstep(${(CLOUD_Y + 34).toFixed(1)}, ${(CLOUD_Y + 4).toFixed(1)}, vW.y));`,
     },
   });
 }
@@ -120,13 +139,16 @@ export function makeAlpineSky() {
     side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false, uniforms: { uSun: shared.uSun, uFog: air.uFog, uStorm: air.uStorm, uNoise: shared.uNoise, uTime: shared.uTime, uSunDisc: { value: 1 } },
     vertexShader: 'varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position,1.); gl_Position = p.xyww; }',
     fragmentShader: `varying vec3 vD; uniform vec3 uSun; uniform vec3 uFog; uniform float uStorm; uniform sampler2D uNoise; uniform float uTime; uniform float uSunDisc;
+      ${TURN} float heap(vec2 q){ float a = texture2D(uNoise, vec2(q.x*2., q.y*.55)).r, b = texture2D(uNoise, vec2(q.x*5., q.y*1.7) + a*.05).r, c = texture2D(uNoise, vec2(q.x*13., q.y*4.9) + b*.04).g; return a*.55 + b*.31 + c*.14; }
       void main(){ vec3 d = normalize(vD); float h = max(d.y,0.), s = max(dot(d,uSun),0.), calm = 1.-uStorm;
         vec3 col = mix(vec3(.62,.76,.93), vec3(.13,.34,.78), 1.-exp(-h*4.2)); col = mix(col, vec3(.028,.115,.42), smoothstep(.22,1.,h)); col = mix(uFog, col, smoothstep(0.,.05,h)*.9+.1);
         col += vec3(1.,.80,.55)*pow(s,7.)*.22 + vec3(1.,.88,.65)*pow(s,90.)*.8;
         if (d.y > .01) {
-          // Mares' tails up high, and a few smooth lens-shaped clouds that stand over the peaks
-          vec2 p = d.xz/(d.y+.16); vec2 w = p + (texture2D(uNoise, p*.06+uTime*.0006).rg-.5)*.9; float ci = texture2D(uNoise, vec2(w.x*.05 + w.y*.03 + uTime*.0009, w.y*.30 - w.x*.12)).g*.6 + texture2D(uNoise, w*vec2(.21,.9)).r*.4; col = mix(col, vec3(1.02,1.,.98), smoothstep(.52,.85,ci)*.55*smoothstep(.02,.25,d.y));
-          float a = atan(d.x,-d.z), l = texture2D(uNoise, vec2(a*.16+uTime*.0004+.37, d.y*2.3)).r*.62 + texture2D(uNoise, vec2(a*.5+.1, d.y*7.)).g*.3, lens = smoothstep(.55,.70,l)*smoothstep(.10,.20,d.y)*smoothstep(.62,.36,d.y); col = mix(col, mix(vec3(.62,.70,.84), vec3(1.12,1.06,1.), smoothstep(.50,.75,l+s*.12)), lens*.8);
+          // Thin fibres of ice up high, combed by the wind
+          vec2 p = d.xz/(d.y+.12), f = mat2(.92,-.392,.392,.92)*p; vec2 w = f + (texture2D(uNoise, f*.035 + uTime*.0004).rg-.5)*vec2(1.5,.5); float ci = texture2D(uNoise, w*vec2(.045,.21) + uTime*vec2(.0007,0.)).g*.5 + texture2D(uNoise, w*vec2(.12,.85)).r*.28 + texture2D(uNoise, f*.028+.2).r*.34; col = mix(col, vec3(1.02,1.,.98), smoothstep(.56,.86,ci)*.62*smoothstep(.02,.22,d.y));
+          // Heaped cloud standing behind the peaks: bright toward the sun, blue underneath
+          float a = turnOf(d), da = fract(atan(uSun.x,-uSun.z)/6.2831853 - a + .5) - .5, base = .035 + .05*texture2D(uNoise, vec2(a+.6, .2)).r; vec2 q = vec2(a + uTime*.0001, d.y*1.05); vec2 sl = normalize(vec2(da*6.28, uSun.y - d.y) + 1e-4)*vec2(.0045,.030);
+          float h0 = heap(q), h1 = heap(q + sl), top = smoothstep(.36, .05, d.y - .10*texture2D(uNoise, vec2(a*2.+.13, .7)).r), den = smoothstep(.545, .63, h0*(.74 + .30*top))*top*smoothstep(base-.03, base+.05, d.y); vec3 body = mix(vec3(.55,.66,.86), vec3(1.10,1.05,.99), clamp(.45 + (h0-h1)*7. + (d.y-base)*1.5, 0., 1.)); body += vec3(.5,.36,.22)*pow(s, 8.); col = mix(col, body, den*.94);
           col += vec3(1.,.93,.80)*smoothstep(.99955,.99975,s)*32.*uSunDisc*calm;
         } else col = mix(uFog, vec3(.70,.78,.90), smoothstep(0.,-.4,d.y));
         float q = texture2D(uNoise, d.xz/(abs(d.y)+.3)*.35 + uTime*vec2(.05,.02)).r; col = mix(col, uFog*(.90+q*.18), smoothstep(0.,.75,uStorm*1.05 - h*.12));
@@ -155,13 +177,13 @@ export function makeSnowfall(count) {
   const R = rng(5), T = 20, g = new THREE.BufferGeometry(), a = new Float32Array(count * 3), b = new Float32Array(count * 3); for (let i = 0; i < count * 3; i++) { a[i] = R() * T; b[i] = R(); }
   g.setAttribute('position', new THREE.BufferAttribute(a, 3)); g.setAttribute('aRnd', new THREE.BufferAttribute(b, 3));
   const mat = new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, uniforms: { ...air, uTime: shared.uTime, uH: { value: 900 }, uSun: shared.uSun },
-    vertexShader: `attribute vec3 aRnd; uniform vec3 uGust; uniform float uFall; uniform float uTime; uniform float uH; uniform float uStorm; uniform vec4 uHut; varying float vA; varying float vG;
+    transparent: true, depthWrite: false, uniforms: { ...air, uField: shared.uField, uFieldSize: shared.uFieldSize, uFieldRes: shared.uFieldRes, uTime: shared.uTime, uH: { value: 900 }, uSun: shared.uSun },
+    vertexShader: `${GLSL_FIELD} attribute vec3 aRnd; uniform vec3 uGust; uniform float uFall; uniform float uTime; uniform float uH; uniform float uStorm; uniform vec4 uHut; varying float vA; varying float vG;
       void main(){ const float T = ${T.toFixed(1)}; float rank = aRnd.z; vec3 p = position + uGust*(.75+aRnd.x*.5); p += vec3(sin(uTime*(.6+aRnd.y)+aRnd.x*40.), 0., cos(uTime*(.5+aRnd.x)+aRnd.y*40.))*.35;
         p = mod(p - cameraPosition, T) - T*.5 + cameraPosition; vec4 m = viewMatrix*vec4(p,1.); gl_Position = projectionMatrix*m; float d = -m.z;
         // Only the first uFall of the flakes are out. None are allowed inside the hut
         vA = smoothstep(uFall, uFall-.04, rank) * smoothstep(T*.5, T*.32, length(p-cameraPosition)) * smoothstep(.25, .9, d);
-        vec2 q = p.xz - uHut.xz; float c = cos(uHut.w), s = sin(uHut.w); vec2 l = vec2(q.x*c - q.y*s, q.x*s + q.y*c); if (abs(l.x) < 3.7 && abs(l.y) < 3.6 && p.y < uHut.y + 4.4 - .5*abs(l.y)) vA = 0.;
+        vec2 q = p.xz - uHut.xz; float c = cos(uHut.w), s = sin(uHut.w); vec2 l = vec2(q.x*c - q.y*s, q.x*s + q.y*c); if (abs(l.x) < 3.7 && abs(l.y) < 3.6 && p.y < uHut.y + 4.4 - .5*abs(l.y)) vA = 0.; if (max(abs(p.x), abs(p.z)) < 149. && p.y < fieldAt(p.xz).r - .7) vA = 0.;
         vG = aRnd.x; gl_PointSize = (.015 + .022*aRnd.y*aRnd.y + uStorm*.02*aRnd.y) * uH / max(.2,d); if (vA < .01) gl_PointSize = 0.; }`,
     fragmentShader: 'varying float vA; varying float vG; uniform float uStorm; void main(){ vec2 q = gl_PointCoord*2.-1.; float a = pow(max(0.,1.-dot(q,q)),1.3)*vA; if (a < .01) discard; gl_FragColor = vec4(mix(vec3(1.35,1.38,1.45), vec3(.93,.96,1.02), uStorm), a*.92); }',
   });

@@ -4,9 +4,9 @@
 
 const MEANS = {
   Allegra: 'hello (Romansh)', Büsi: 'kitty, cat (Swiss German)', Chrüsimüsi: 'a big mess (Swiss German)', Chum: 'come (Swiss German)', 'En Guete': 'enjoy your meal (Swiss German)',
-  'Es bitzeli': 'a little bit (Swiss German)', Exgüsi: 'sorry, excuse me (Swiss German)', Glöggli: 'little bell (Swiss German)', Gmüetlich: 'cosy (Swiss German)', Grüezi: 'hello, good day (Swiss German)',
+  'Es bitzeli': 'a little bit (Swiss German)', Füchsli: 'little fox (Swiss German)', Exgüsi: 'sorry, excuse me (Swiss German)', Glöggli: 'little bell (Swiss German)', Gmüetlich: 'cosy (Swiss German)', Grüezi: 'hello, good day (Swiss German)',
   Hopp: 'quick, off you go (Swiss German)', Lueg: 'look (Swiss German)', Mungg: 'marmot (Swiss German)', Nidel: 'cream (Swiss German)', 'Piano, piano': 'slowly, gently (Swiss Italian)', Trychel: 'a big cowbell of hammered metal (Swiss German)',
-  'Uf Widerluege': 'goodbye, until we see each other again (Swiss German)', 'bun di': 'good morning (Romansh)', giat: 'cat (Romansh)', gäll: 'right? (Swiss German)', 'Ça joue': 'all is well (Swiss French)',
+  'Uf Widerluege': 'goodbye, until we see each other again (Swiss German)', 'bun di': 'good morning (Romansh)', giat: 'cat (Romansh)', gäll: 'right? (Swiss German)', Gäll: 'right? (Swiss German)', 'Ça joue': 'all is well (Swiss French)',
 };
 /** One line, and the words in it that need explaining. */
 const L = (t, ...words) => ({ t, gloss: Object.fromEntries(words.map((w) => [w, MEANS[w]])) });
@@ -126,7 +126,35 @@ export const LINES = {
     L('The telephone rang once. Wrong number. We talked for an hour.'),
     L('The Mungg, the marmot, sleeps until April. I understand him.', 'Mungg'),
     L('I have read every book here twice. The cheese book, three times.'),
+    L('Some nights I hear trumpets under the snow, over there. I have told nobody. Now I have told a cat.'),
+    L('I put out cheese for the fox. He is a strange fox. Very flat feet.'),
     L('Too much quiet is also a noise. Nobody tells you this.'),
+  ],
+  // The cat comes back with a penguin card
+  card: [
+    L('What do you have there? “Honorary penguin.” Ah. I will sit down again.'),
+    L('Penguins. In the snow. This explains the cheese.'),
+  ],
+  // The cat has brought back his other sock
+  sock: [
+    L('That is my sock. I have looked for it since October. Where was it?'),
+    L('Nuts. It is full of nuts. I will ask no questions.'),
+    L('Now I have two again. This changes the whole evening.'),
+  ],
+  // The cat has seen the tree with the candles
+  tree: [
+    L('That hat suits you. So you found my tree in the wood. Tell nobody.'),
+    L('I light it every evening. For the fox, I always say. Gäll, for the fox.', 'Gäll'),
+  ],
+  // A fox pup has come in behind the cat
+  pup: [
+    L('Who is this behind you? A Füchsli. A little fox. Good. The room was too big for two.', 'Füchsli'),
+    L('It sits like a cat, and it looks at me like a cat. I will not be the one to tell it.'),
+  ],
+  // The cat has signed the summit book
+  summit: [
+    L('You were on the Tooth? Without a rope? I signed that book once, too.'),
+    L('Eleven years ago I came down from there, and saw this hut. That was that.'),
   ],
   // The portal has opened
   goodbye: [

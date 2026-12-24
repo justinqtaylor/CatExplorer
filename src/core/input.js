@@ -3,7 +3,7 @@ const MAP = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 
 /** Keyboard, mouse and gamepad merged into one set of actions. */
 export class Input {
   constructor(el) {
-    this.el = el; this.held = new Set(); this.pressed = new Set(); this.lookX = 0; this.lookY = 0; this.zoom = 0; this.pad = {}; this.move = { x: 0, y: 0 };
+    this.el = el; this.held = new Set(); this.pressed = new Set(); this.lookX = 0; this.lookY = 0; this.zoom = 0; this.pad = {}; this.move = { x: 0, y: 0 }; this.pace = 0; this.fresh = 0;
     this.locked = false; this.dragging = false; this.enabled = false; this.onLockLost = null;
     addEventListener('keydown', (e) => {
       const a = MAP[e.code]; if (!a || !this.enabled) return;
@@ -19,10 +19,14 @@ export class Input {
     });
     addEventListener('mouseup', (e) => { this.dragging = false; if (e.button === 0) this.held.delete('act'); if (e.button === 2) this.held.delete('stalk'); });
     addEventListener('contextmenu', (e) => e.preventDefault());
-    addEventListener('mousemove', (e) => { if (this.enabled && (this.locked || this.dragging)) { this.lookX += e.movementX; this.lookY += e.movementY; } });
+    addEventListener('mousemove', (e) => {
+      // While the pointer is held, browsers now and then report one enormous movement out of nowhere, which would spin the view round
+      const m = Math.hypot(e.movementX, e.movementY), wild = this.fresh > 0 || (m > 150 && m > this.pace * 6 + 90); this.fresh = Math.max(0, this.fresh - 1); this.pace += (Math.min(m, 400) - this.pace) * 0.25;
+      if (!wild && this.enabled && (this.locked || this.dragging)) { this.lookX += e.movementX; this.lookY += e.movementY; }
+    });
     addEventListener('wheel', (e) => { if (this.enabled) this.zoom += Math.sign(e.deltaY); }, { passive: true });
     document.addEventListener('pointerlockchange', () => {
-      const was = this.locked; this.locked = document.pointerLockElement === el;
+      const was = this.locked; this.locked = document.pointerLockElement === el; if (this.locked && !was) { this.fresh = 2; this.pace = 0; }
       if (was && !this.locked && this.enabled) this.onLockLost?.();
     });
   }

@@ -2,7 +2,9 @@
 
 A 3D game about being a cat. Find things to play with, fill your fulfillment meter, and a portal opens to the next level.
 
-Level 1 is a farm in the west of Ireland, with a cottage and a round tower to get into. Level 2, a hut in the Swiss Alps, is an unfinished draft that players can't reach yet; see [LEVEL2.md](LEVEL2.md). Ideas for later levels are in [LEVELS.md](LEVELS.md).
+You play as Cali or Tabby, and can change cats at any time from the pause menu.
+
+Level 1 is a farm in the west of Ireland, with a cottage and a round tower to get into. Level 2 is a hut in the snow of the Swiss Alps; see [LEVEL2.md](LEVEL2.md). Ideas for later levels are in [LEVELS.md](LEVELS.md).
 
 ## Play
 
@@ -15,7 +17,7 @@ npm start
 
 It needs Node 18 or newer, and a browser with hardware acceleration. `npm run build` writes a static site to `dist/` that any web host can serve.
 
-To try the Level 2 draft, double-click `Play Level 2 (testing).bat`.
+To go straight to Level 2 while testing, double-click `Play Level 2 (testing).bat`. For everybody else it opens once they have walked through the portal in Level 1.
 
 ## Publishing
 
@@ -47,9 +49,16 @@ Don't edit `public/cat` in the site repo; the next push replaces it. The work ha
 | Q | Sense nearby fun |
 | Tab | List of things to play with |
 | M | Meow |
-| Esc | Pause and settings |
+| Esc | Pause, change cats, pick a level, settings |
 
 Gamepads work too.
+
+## What is remembered
+
+- **Levels:** any level you have reached can be picked from the title screen or the pause menu. The game opens with the one you played last. What you did inside a level is not kept.
+- **Things you found:** the gold collar, the penguin card, the Santa hat, the fox pup and the rest stay with you in every level. The list is in `src/core/pockets.js`.
+
+Both are kept in a cookie for the game's own folder, with a copy in the browser's storage. "Reset all items" in the pause menu empties the pockets and starts the level again, but does not lock any levels.
 
 ## Secrets in Level 1 (spoilers)
 
@@ -67,15 +76,17 @@ Gamepads work too.
 | Path | What it holds |
 |---|---|
 | `src/core/` | Game loop, input, sound, HUD, collisions, particles |
-| `src/entities/` | The cat, camera and animals |
+| `src/entities/` | The two cats (`cats.js`, `catModel.js`), the camera and the animals. `pup.js` is the fox pup that follows the cat |
 | `src/world/` | Reusable terrain, sky, water, plants, building kit and portal |
 | `src/levels/farm/` | Level 1. `layout.js` is the map, `toys.js` holds the outdoor toys, `housetoys.js` the door, shelves, lap, high places, dog and tower. `babies.js` the chicks, lambs and calf. `cottage.js` and `tower.js` build the two interiors |
-| `src/levels/alps/` | Level 2, a draft. `layout.js` is the map, `weather.js` the storms, `urs.js` the man, `lines.js` everything he says |
+| `src/levels/alps/` | Level 2. `layout.js` is the map, `weather.js` the storms, `urs.js` the man, `lines.js` everything he says, `wood.js` the wood and the fox, `tooth.js` the rock tower, `secrets.js` the seven secrets, `cave.js` and `colony.js` the penguins |
 | `src/levels/toy.js` | What every toy and every lap has in common |
 | `src/core/music.js` | The soundtrack: three original tunes in the style of Irish slow airs, written as text you can edit |
-| `src/levels/index.js` | Level order |
+| `src/levels/index.js` | Level order, and the picture of each level |
 | `scripts/`, `.githooks/` | Publishing to the website |
 
-All models, textures and sounds are generated in code, so there are no asset files.
+All models, textures and sounds are generated in code. The only pictures are the two in the list of levels, taken inside the game.
 
-To tune how fast the meter fills, change `cap` in `src/levels/farm/index.js` and the points passed to `earn(...)` in `toys.js` and `housetoys.js`.
+The message that opens Level 1 is in `src/levels/farm/dedication.js`; `src/core/dedication.js` puts it on the screen. On a phone or tablet it also says to open the game on a computer. To drop it, remove `dedication` from the farm in `src/levels/index.js`.
+
+To tune how long a level takes, change `goal` in `src/levels/farm/index.js` (150 points open the portal in both levels; a level without one uses 100). To tune each toy, change its `cap` there and the points passed to `earn(...)` in `toys.js` and `housetoys.js`.

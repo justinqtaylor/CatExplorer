@@ -4,7 +4,7 @@ import { shared, patch, GLSL_FIELD, GLSL_GRASS } from './materials.js';
 
 /** Heightfield with a fine near mesh and a coarse far mesh, plus the data texture grass and water read from. */
 export class Terrain {
-  constructor({ size, height, cover, paths, clearings = [], material = terrainMaterial, farGrid = 220, sun = null }) {
+  constructor({ size, height, cover, paths, clearings = [], material = terrainMaterial, farGrid = 220, sun = null, hole = null }) {
     this.material = material;
     const N = (this.N = size + 1);
     this.size = size; this.half = size / 2; this.height = height;
@@ -29,7 +29,7 @@ export class Terrain {
     shared.uField.value = this.tex = tex; shared.uFieldSize.value = size; shared.uFieldRes.value = N;
     this.heightAt = this.heightAt.bind(this);
     this.group = new THREE.Group();
-    this.group.add(this.#near(), this.#far(farGrid, sun));
+    this.group.add(this.#near(hole), this.#far(farGrid, sun));
   }
 
   /** Height of the ground. Pass another grid of the same size to read that instead. */
@@ -51,7 +51,8 @@ export class Terrain {
     return THREE.DataUtils.fromHalfFloat(this.F[(j * this.N + i) * 4 + ch]);
   }
 
-  #near() {
+  /** `hole`, if given, is a rectangle of squares to leave out: { x0, x1, z0, z1 }. */
+  #near(hole) {
     const N = this.N, pos = new Float32Array(N * N * 3), nor = new Float32Array(N * N * 3), H = this.H;
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
       const k = j * N + i, e = i === 0 || j === 0 || i === N - 1 || j === N - 1;
@@ -63,7 +64,7 @@ export class Terrain {
     const g = new THREE.Group(), C = 50, P = new THREE.BufferAttribute(pos, 3), Q = new THREE.BufferAttribute(nor, 3), mat = this.material(true);
     for (let cj = 0; cj < N - 1; cj += C) for (let ci = 0; ci < N - 1; ci += C) {
       const ix = []; let lo = 1e9, hi = -1e9;
-      for (let j = cj; j < cj + C; j++) for (let i = ci; i < ci + C; i++) { const a = j * N + i, b = a + N; ix.push(a, b, a + 1, a + 1, b, b + 1); lo = Math.min(lo, H[a]); hi = Math.max(hi, H[a]); }
+      for (let j = cj; j < cj + C; j++) for (let i = ci; i < ci + C; i++) { const a = j * N + i, b = a + N, x = i - this.half, z = j - this.half; if (!hole || x < hole.x0 || x >= hole.x1 || z < hole.z0 || z >= hole.z1) ix.push(a, b, a + 1, a + 1, b, b + 1); lo = Math.min(lo, H[a]); hi = Math.max(hi, H[a]); }
       const geo = new THREE.BufferGeometry(); geo.setAttribute('position', P); geo.setAttribute('normal', Q); geo.setIndex(ix);
       geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(ci + C / 2 - this.half, (lo + hi) / 2, cj + C / 2 - this.half), Math.hypot(C * 0.72, (hi - lo) / 2 + 5));
       const m = new THREE.Mesh(geo, mat); m.receiveShadow = true; m.castShadow = true; g.add(m);

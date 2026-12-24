@@ -11,6 +11,8 @@ export class Physics {
     this.heightAt = heightAt;
     this.grid = new Map();
     this.colliders = [];
+    // Optional: a cave. It answers `ground`, `ceiling`, `resolve` and `solid` for the places it reaches.
+    this.under = null;
   }
 
   /** Box centred at x,z. `top`/`bottom` are world heights, or [atMinusZ, atPlusZ] for slopes. */
@@ -50,7 +52,7 @@ export class Physics {
 
   /** Highest surface under x,z that is no higher than `maxY`. */
   ground(x, z, maxY, pad = 0) {
-    let y = this.heightAt(x, z), col = null;
+    const low = this.under?.ground(x, z, maxY); let y = low ? low.y : this.heightAt(x, z), col = low ? low.col : null;
     for (const c of this.#near(x, z)) {
       if (!c.on) continue;
       let top;
@@ -71,7 +73,7 @@ export class Physics {
 
   /** Lowest underside above `minY`, for bumping heads. */
   ceiling(x, z, minY, pad = 0) {
-    let y = Infinity;
+    let y = this.under ? this.under.ceiling(x, z, minY) : Infinity;
     for (const c of this.#near(x, z)) {
       if (!c.on || c.type === 'mound') continue;
       const dx = x - c.x, dz = z - c.z;
@@ -88,7 +90,7 @@ export class Physics {
 
   /** Push a standing cylinder out of anything it overlaps. Returns true if it touched something. */
   resolve(p, r, height, step) {
-    let hit = false;
+    let hit = this.under?.resolve(p, r) || false;
     for (let iter = 0; iter < 2; iter++) {
       for (const c of this.#near(p.x, p.z)) {
         if (!c.on || c.type === 'mound') continue;
@@ -117,7 +119,7 @@ export class Physics {
 
   /** True if the point is inside solid matter. Used to keep the camera out of walls. */
   solid(x, y, z, pad = 0.12) {
-    if (y < this.heightAt(x, z) + pad) return true;
+    const low = this.under?.solid(x, y, z, pad); if (low ?? y < this.heightAt(x, z) + pad) return true;
     for (const c of this.#near(x, z)) {
       if (!c.on || c.tag === 'nocam') continue;
       const dx = x - c.x, dz = z - c.z;

@@ -1,12 +1,14 @@
 import { Game } from './core/game.js';
-import { LEVELS, DRAFTS } from './levels/index.js';
+import { dedicate } from './core/dedication.js';
+import { LEVELS } from './levels/index.js';
 
 const screen = document.getElementById('screen');
 try {
+  // A phone or tablet cannot play, so do not load a whole level there: show the dedication and say where to go
+  const touch = matchMedia('(pointer: coarse)').matches; if (touch) await new Promise((ok, no) => { LEVELS[0].dedication().then((d) => dedicate(screen, d, ok, true), no); });
   const game = new Game(document.getElementById('view'));
   if (import.meta.env.DEV) window.game = game;
-  const draft = DRAFTS[new URLSearchParams(location.search).get('level')];
-  await game.load(draft ? draft.number - 1 : 0, draft || LEVELS[0]);
+  await game.load(game.first()); if (touch) game.dedication = null;
   game.title(); game.start(); window.ready = true;
 } catch (e) {
   console.error(e); screen.className = 'dim';

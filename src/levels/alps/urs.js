@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { clamp, damp, lerp, smooth, TAU } from '../../core/util.js';
-import { canvasTexture } from '../../world/textures.js';
 import { Hermit, STROKE, CAMEO } from '../../entities/hermit.js';
 import { LapSeat, Toy } from '../toy.js';
 import { LINES } from './lines.js';
@@ -24,11 +23,16 @@ export class Urs extends LapSeat {
   /** The next line of a group: the opening one first, then round the rest. */
   say(group) { const L = LINES[group], n = (this.said[group] = (this.said[group] ?? -1) + 1); this.speak(L[n < L.length ? n : 1 + ((n - 1) % (L.length - 1))]); }
   get home() { return this.level.hut.inside(this.cat.pos) > 0.4; }
-  #call() { const d = this.cat.pos.distanceTo(this.level.hut.doorAt); [0, 0.34, 0.68, 1.2, 1.54].forEach((t, i) => this.level.later(t, () => { this.level.door.ring(i % 2 ? -1 : 1); this.game.audio.cowbell(0.62, 1.1 * smooth(110, 5, d)); })); if (this.trust > 0 && !this.cat.host) this.level.later(1.9, () => this.say('storm')); else this.game.hud.hint('The light has gone flat and the wind is getting up. Something is coming', 5); }
+  #call() { if (this.level.cave.k > 0.5) return; const d = this.cat.pos.distanceTo(this.level.hut.doorAt); [0, 0.34, 0.68, 1.2, 1.54].forEach((t, i) => this.level.later(t, () => { this.level.door.ring(i % 2 ? -1 : 1); this.game.audio.cowbell(0.62, 1.1 * smooth(110, 5, d)); })); if (this.trust > 0 && !this.cat.host) this.level.later(1.9, () => this.say('storm')); else this.game.hud.hint('The light has gone flat and the wind is getting up. Something is coming', 5); }
   rescue() { this.said.rescued = -1; this.say('rescued'); }
   awake() { this.say('rescued'); this.trust = Math.max(this.trust, 1); this.mood = 'wary'; this.t0 = 6; }
+  #news() {
+    const S = this.level.secrets, G = this.game, left = (k) => (this.said[k] ?? -1) < LINES[k].length - 1;
+    if (this.level.colony?.member && left('card')) this.say('card'); else if ((G.pockets.has('sock') || this.said.sock >= 0) && left('sock')) { this.say('sock'); if (G.pockets.has('sock')) { G.lose('sock'); G.audio.trill(); this.level.later(1.5, () => { S.find('sock', this.pos); this.earn(4, 'A pair again', this.pos); }); } }
+    else if (G.pockets.has('pup') && left('pup')) this.say('pup'); else if (G.pockets.has('hat') && left('tree')) this.say('tree'); else if (G.pockets.has('pin') && left('summit')) this.say('summit');
+  }
   /** His scarf, round a cat's neck. It stays on. */
-  wrap(p) { if (this.scarf) return; this.scarf = makeScarf(this.level.env); p.model.bones.neck.add(this.scarf); this.keep = [p.model.bones.neck, this.scarf]; }
+  wrap(p) { if (!this.scarf) { p.model.wearScarf(this.level.env); this.scarf = p.model.scarf; } this.game.keep('scarf'); }
   /** Remarks about bells and broken things, when he is in the mood. */
   remark(group) { if (this.trust > 0 && this.home && this.gap < 3 && this.talk <= 0 && !this.cat.host) { this.say(group); this.gap += 9; } }
 
@@ -42,8 +46,10 @@ export class Urs extends LapSeat {
     if (this.mood === 'startled' && this.t0 > 4.5) this.mood = 'wary';
     if (this.trust === 1 && home && !busy && this.gap <= 0) { if ((this.said.curious ?? -1) < 1) this.say('curious'); else { this.trust = 2; this.say('milk'); this.milk.serve(); } }
     if (this.trust === 2 && this.milk.empty) { this.trust = 3; this.gap = Math.max(this.gap, 2); this.asked = false; }
-    if (this.trust === 3 && home && !busy && this.gap <= 0) { this.say('offer'); this.gap = this.asked ? 22 : 14; this.asked = true; }
-    if (this.trust === 4 && home && !busy && this.gap <= 0 && !(this.after > 0)) { this.say(foul ? 'stormInside' : 'idle'); this.gap += 16; }
+    // News from outside comes before small talk, one thing at a time
+    if (this.trust > 2 && this.gap <= 0 && home && !busy && !(this.after > 0) && !this.level.portal.isOpen) this.#news();
+    if (this.trust === 3 && home && !busy && this.gap <= 0 && this.talk <= 0) { this.say('offer'); this.gap = this.asked ? 22 : 14; this.asked = true; }
+    if (this.trust === 4 && home && !busy && this.gap <= 0 && this.talk <= 0 && !(this.after > 0)) { this.say(foul ? 'stormInside' : 'idle'); this.gap += 16; }
     // Things he says about the weather, once
     if (this.after > 0 && (this.after -= dt) <= 0 && home && !busy && this.trust > 0) this.say(foul ? 'stormInside' : 'clear');
     if (this.level.portal.isOpen && !this.bye && home && !busy) { this.bye = true; this.say('goodbye'); }
@@ -72,13 +78,4 @@ export class Milk extends Toy {
   }
   released(p) { p.model.purr = 0; }
   update(dt) { if (!this.g.visible) return; this.t += dt; const u = smooth(0, 1.2, this.t); this.g.position.lerpVectors(this.a, this.pos, u); this.g.position.y += Math.sin(u * Math.PI) * 0.06; const r = lerp(0.075, 0.128, Math.sqrt(this.full)); this.milk.scale.set(r, 1, r); this.milk.position.y = lerp(0.017, 0.033, this.full); this.milk.visible = this.full > 0.02; if (this.t < 1.3 && this.t + dt >= 1.2 && !this.set) { this.set = true; this.game.audio.tone({ f: 1900, f1: 1700, t: 0.12, g: 0.05, type: 'triangle' }); } }
-}
-
-/** Knitted, red with a white cross-stripe, and long enough to have a loose end. */
-function makeScarf(env) {
-  const tex = canvasTexture(256, 64, (g) => { g.fillStyle = '#b3222c'; g.fillRect(0, 0, 256, 64); g.fillStyle = '#f0e8da'; for (const x of [40, 60, 168, 188]) g.fillRect(x, 0, 10, 64); for (let y = 0; y < 64; y += 8) for (let x = 0; x < 256; x += 8) { g.strokeStyle = 'rgba(40,0,0,.32)'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 4, y + 6); g.lineTo(x + 8, y); g.stroke(); } }); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(2, 1);
-  const m = new THREE.MeshStandardMaterial({ map: tex, bumpMap: tex, bumpScale: 1.5, roughness: 1, envMap: env, envMapIntensity: 0.6, side: THREE.DoubleSide }), g = new THREE.Group(), add = (geo) => { const o = new THREE.Mesh(geo, m); o.castShadow = o.receiveShadow = true; g.add(o); return o; };
-  for (const [y, r, t, z] of [[-0.006, 0.079, 0.021, 0], [0.016, 0.072, 0.019, 0.12]]) { const q = add(new THREE.TorusGeometry(r, t, 12, 40).rotateX(Math.PI / 2)); q.position.y = y; q.rotation.z = z; q.scale.set(0.95, 0.92, 1.02); }
-  add(new THREE.SphereGeometry(0.026, 16, 12)).position.set(0.045, -0.012, 0.075);
-  const s = new THREE.PlaneGeometry(0.046, 0.13, 4, 10), P = s.attributes.position; for (let i = 0; i < P.count; i++) { const v = 0.5 - P.getY(i) / 0.13; P.setZ(i, Math.sin(v * 2.6) * 0.02 + Math.cos((P.getX(i) / 0.046) * TAU) * 0.002); } s.translate(0, -0.065, 0); s.computeVertexNormals(); const end = add(s); end.position.set(0.05, -0.02, 0.092); end.rotation.set(-0.75, 0.3, 0.25); g.position.set(0, 0.03, 0.03); g.rotation.x = 0.68; return g;
 }

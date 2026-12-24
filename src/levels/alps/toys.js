@@ -109,7 +109,7 @@ export class Slide extends Toy {
 /** The first paws on a white field. Counts in patches; every storm wipes the page clean. */
 export class Tracks extends Toy {
   constructor(level) { super(level, 'tracks'); this.seen = new Set(); this.n = 0; level.weather.when('clearing', () => { this.seen.clear(); this.n = 0; }); }
-  update() { const p = this.cat; if (p.host || !p.grounded || p.surface || this.level.weather.amount > 0.6 || this.level.terrain.coverAt(p.pos.x, p.pos.z, 1) > 0.3 || p.grip < 0.5) return; const k = Math.floor(p.pos.x / 3.5) + ',' + Math.floor(p.pos.z / 3.5); if (this.seen.has(k)) return; this.seen.add(k); if (++this.n % 10 === 0) this.earn(1, ['Paw prints in new snow', 'Somebody was here', 'First tracks'][(this.n / 10) % 3], p.pos); }
+  update() { const p = this.cat; if (p.host || !p.grounded || p.surface || this.level.weather.amount > 0.6 || this.level.terrain.coverAt(p.pos.x, p.pos.z, 1) > 0.3 || p.grip < 0.5) return; const k = Math.floor(p.pos.x / 3.5) + ',' + Math.floor(p.pos.z / 3.5); if (this.seen.has(k)) return; this.seen.add(k); if (++this.n % 10 === 0) this.earn(1, ['Paw prints in new snow', 'First tracks'][(this.n / 10) % 2], p.pos); }
 }
 
 /** Every spruce is holding a load of snow and waiting for somebody small to bump into it. */
