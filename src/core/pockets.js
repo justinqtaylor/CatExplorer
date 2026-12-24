@@ -10,7 +10,10 @@ export const KEEPSAKES = {
   pup: { name: 'A fox pup', about: 'Goes wherever you go. Press M and it answers' },
   pin: { name: 'Summit pin', about: 'The Tooth, 2,158 metres' },
   sock: { name: 'A grey sock', about: 'Still smells of squirrel. Somebody must have the other one' },
+  wood: { name: 'A wooden cat', about: 'Carved by Urs. The ears took eleven years' },
 };
+/** What the man in the hut remembers: how far his story has got, and which finds he has already talked about. See urs.js. */
+export const CHAPTERS = ['met', 'knees', 'story', 'ears'], REMEMBERED = { ...KEEPSAKES, ...Object.fromEntries(CHAPTERS.map((k) => [k, true])) };
 
 const NAME = 'catexplorer_pockets', DAYS = 400; // the longest a browser will keep a cookie
 /** The cookie is only for the folder the game is in, so the rest of the website never sees it. */

@@ -35,7 +35,8 @@ export class AlpsLevel {
     this.game = game; this.name = 'The Mountain Hut'; this.tagline = 'Play while the sun is out'; this.scene = new THREE.Scene(); this.time = 0; this.bound = BOUND; this.shared = shared; this.height = height; this.goal = 150; this.nooks = []; this.found = { hut: false, cave: false, get card() { return game.pockets.has('card'); } }; this.beacon = null; this.spawn = PLACES.spawn; this.score = AlpineMusic; this.frame = 'papercut'; this.dust = [0.95, 0.98, 1.04]; this.timers = [];
     this.text = { lead: 'You are a cat on a mountain in the Swiss Alps. Play while the sun is out, and when the storm comes, find somebody warm.', portal: 'Look for the ring of ice on the ridge above the hut', time: 'Time on the mountain', stay: 'Stay on the mountain', far: 'Too steep, too deep, too far. The hut is behind you.' };
     this.activities = [
-      { id: 'lap', name: 'A warm lap', hint: 'He needs a little time first', cap: 20, again: true, behind: 'hut' }, { id: 'milk', name: 'A saucer of milk', hint: 'He was going to put it there anyway', cap: 6, behind: 'hut' },
+      { id: 'urs', name: 'The man in the hut', get hint() { return game.level.urs.hint; }, cap: 18, behind: 'hut' },
+      { id: 'lap', name: 'A warm lap', hint: 'He needs a little time first. Visit him more than once', cap: 20, again: true, behind: 'hut' }, { id: 'milk', name: 'A saucer of milk', hint: 'He was going to put it there anyway', cap: 6, behind: 'hut' },
       { id: 'bells', name: 'Cowbells', hint: 'On a beam in the hut. Ring them all', cap: 16, again: true, behind: 'hut' }, { id: 'door', name: 'The hut door', hint: 'Closed. We shall see about that', cap: 4 }, { id: 'icicles', name: 'Icicles', hint: 'Under the eaves of the hut', cap: 16, again: true },
       { id: 'powder', name: 'Deep powder', hint: 'Jump into a hollow from a boulder', cap: 21, again: true }, { id: 'snowball', name: 'A snowball', hint: 'By the path. It grows', cap: 18, again: true },
       { id: 'slide', name: 'The frozen lake', hint: 'Run, let go, and slide', cap: 16, again: true }, { id: 'tracks', name: 'Untouched snow', hint: 'Go where nobody has been', cap: 10, again: true }, { id: 'trees', name: 'Loaded spruces', hint: 'Rub against one. Go on', cap: 9, again: true },
@@ -71,10 +72,10 @@ export class AlpsLevel {
     await step(0.5); this.#nature(q);
     await step(0.72); this.#ring(); this.warmth = new Warmth(this);
     this.choughs = Array.from({ length: 8 }, (_, i) => { const b = makeBird(false); b.o = i * 1.9; b.pos = new THREE.Vector3(); b.group.scale.setScalar(0.8); b.group.traverse((o) => { o.castShadow = false; }); scene.add(b.group); return b; }); this.flown = 0;
-    this.toys = [Urs, Toys.Door, Toys.Bells, Toys.Icicles, Toys.Powder, Toys.Snowball, Toys.Slide, Toys.Tracks, Toys.Shake, Belly].map((K) => new K(this, this.snowMat)); this.toys.push(this.urs.milk, new Colony(this), new Secrets(this), (this.wood = new Wood(this)), new Tooth(this), (this.friend = new Friend(this, this.hut.world(-0.05, 0.215, -2.05), 0.2 + PLACES.hut.yaw))); this.door = this.toys[1];
+    this.toys = [Urs, Toys.Door, Toys.Bells, Toys.Icicles, Toys.Powder, Toys.Snowball, Toys.Slide, Toys.Tracks, Toys.Shake, Belly].map((K) => new K(this, this.snowMat)); this.toys.push(this.urs.milk, this.urs.model, new Colony(this), new Secrets(this), (this.wood = new Wood(this)), new Tooth(this), (this.friend = new Friend(this, this.hut.world(-0.05, 0.215, -2.05), 0.2 + PLACES.hut.yaw))); this.door = this.toys[1];
     this.weather.when('warning', () => { this.game.audio.caw(); }); this.weather.when('storm', () => { if (!this.found.hut && this.cave.k < 0.5) this.game.hud.banner('Snowstorm', 'Find shelter', 'There is a light on the mountain', 4.5); }); this.weather.when('clearing', () => { this.game.audio.gain(3); if (this.cave.k < 0.5) this.game.hud.hint('The storm has blown itself out. Fresh snow, everywhere', 5); });
-    // For testing: N skips to the next kind of weather, P goes to the one place from which the cave can be seen
-    if (import.meta.env.DEV) addEventListener('keydown', (e) => { if (e.code === 'KeyP' && game.level === this && game.state === 'play' && !this.cat.host) { this.cat.spawn({ x: DOOR.x - 13, z: DOOR.z - 0.3, yaw: Math.PI / 2 }); game.rig.snap(this.cat); } if (e.code === 'KeyN' && game.level === this && game.state === 'play') { this.weather.held = false; this.weather.next(); game.hud.hint(`Testing: weather is now "${this.weather.phase}"`, 2.5); } });
+    // For testing: N skips to the next kind of weather, P goes to the one place from which the cave can be seen, U lets the man's next chapter begin without the wait
+    if (import.meta.env.DEV) addEventListener('keydown', (e) => { if (e.code === 'KeyP' && game.level === this && game.state === 'play' && !this.cat.host) { this.cat.spawn({ x: DOOR.x - 13, z: DOOR.z - 0.3, yaw: Math.PI / 2 }); game.rig.snap(this.cat); } if (e.code === 'KeyN' && game.level === this && game.state === 'play') { this.weather.held = false; this.weather.next(); game.hud.hint(`Testing: weather is now "${this.weather.phase}"`, 2.5); } if (e.code === 'KeyU' && game.level === this && game.state === 'play') { this.urs.out = 99; this.urs.far = true; game.hud.hint('Testing: go in, and his next chapter begins', 2.5); } });
     this.journal(); await step(0.9);
   }
   journal() {}
@@ -126,9 +127,9 @@ export class AlpsLevel {
   grip(p) { return lakeAt(p.x, p.z) > 0.55 ? 0.1 : 1; }
   footing(p) { return lakeAt(p.x, p.z) > 0.55 ? 'ice' : 'snow'; }
   /** If the cat is under the snow, the picture goes white for a moment while the camera passes through the roof, both ways. */
-  openPortal() { this.portal.open(); if (this.cave.k < 0.5) return; const H = this.game.hud; for (const [t, on] of [[0, true], [0.7, false], [5.1, true], [6.7, false]]) if (t) this.later(t, () => H.fade(on, '#dfe9f5')); else H.fade(on, '#dfe9f5'); }
+  openPortal() { this.portal.open(); if (this.urs.part) this.later(16, () => { if (!this.urs.bye) this.game.hud.hint('There is still a light in the hut. Somebody may want to say goodbye', 6); }); if (this.cave.k < 0.5) return; const H = this.game.hud; for (const [t, on] of [[0, true], [0.7, false], [5.1, true], [6.7, false]]) if (t) this.later(t, () => H.fade(on, '#dfe9f5')); else H.fade(on, '#dfe9f5'); }
   bestTarget(p) {
-    let best = null, bs = Infinity; if (p.host) return null; const talk = this.colony.prompt(); if (talk) return talk;
+    let best = null, bs = Infinity; if (p.host) return null; const talk = this.colony.prompt() || this.urs.prompt(); if (talk) return talk;
     for (const t of this.toys) { const g = t.target(p); if (!g) continue; const dx = g.pos.x - p.pos.x, dz = g.pos.z - p.pos.z, d = p.pos.distanceTo(g.pos), f = d > 0.3 ? (dx * Math.sin(p.yaw) + dz * Math.cos(p.yaw)) / (Math.hypot(dx, dz) || 1) : 1, s = d * (1.6 - f * 0.6) + (g.weight || 0); if (s < bs) { bs = s; best = g; } } return best;
   }
 

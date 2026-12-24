@@ -1,6 +1,7 @@
 // Rule: a player who knows only English understands every line on first reading. One or two foreign words
 // at most, and the meaning is in the line. Swiss German is a common Zürich form, spelled the same way each
 // time; Romansh is Rumantsch Grischun. The first line of each group opens it, the rest work in any order.
+// The groups under "His story" are the exception: those are told from the first line to the last.
 
 const MEANS = {
   Allegra: 'hello (Romansh)', Büsi: 'kitty, cat (Swiss German)', Chrüsimüsi: 'a big mess (Swiss German)', Chum: 'come (Swiss German)', 'En Guete': 'enjoy your meal (Swiss German)',
@@ -13,6 +14,124 @@ const L = (t, ...words) => ({ t, gloss: Object.fromEntries(words.map((w) => [w, 
 
 /** What Urs says. `gloss` explains the foreign words. */
 export const LINES = {
+  // ---- His story, one chapter a visit. See urs.js ----
+
+  // The first thing he says on each visit that moves the story on
+  greet: {
+    2: L('You came back. People say they will, and then it is eleven years.'),
+    3: L('There you are. I was not waiting. I only looked at the door.'),
+    4: L('Good that you are here. I need a cat for a moment. Do not ask what for.'),
+  },
+  // The last thing he says on a visit. Then he wants to be left alone for a while
+  hook: {
+    1: L('So. Now I must carve. Go and look at the mountain. The door knows you now.'),
+    2: L('Come back when you like. And if you find something out there, show me. Things remind me of things.'),
+    3: L('Enough. I must carve. The ears are difficult. I said nothing. There are no ears.'),
+    4: L('Now go out and play. It is a surprise, and you have a very honest face.'),
+  },
+  // The same, when there is a storm outside and nobody can go anywhere
+  hookStorm: {
+    1: L('So. Now I must carve. You stay by the stove until the wind has finished.'),
+    4: L('It is a surprise. So when the wind has finished, you go out and play. Until then, do not look.'),
+  },
+  // Third visit: why he is here
+  story: [
+    L('You want to know why a man lives up here. No? I tell you anyway.'),
+    L('For twenty years I made train timetables. Every train in Switzerland was on time because of me and a pencil.'),
+    L('One evening I saw that I knew where everybody was going. Everybody but me.'),
+    L('So I took a train to the last stop. Then I walked up, until it was quiet.'),
+    L('I came for one summer. That was eleven summers ago.'),
+    L('My sister Vreni still puts a plate on the table for me, every Christmas. I have never sat down at it.'),
+  ],
+  // Fourth visit: the cat sits still and he looks at its ears
+  pose: {
+    ask: L('Here, in front of me, please. It takes one minute.'), sit: L('Like that. Now be a statue. A warm one.'), half: L('So that is how an ear goes. For eleven years I have only guessed.'),
+    moved: L('You moved. No matter. The wood has time. Sit again, please.'), done: L('There. Thank you. You can be a cat again.'),
+  },
+  // Fifth visit. He holds out the carving at the third line, and gives it away after it
+  gift: [
+    L('Ah, it is you. This time I say it. I have waited.'),
+    L('Eleven years I have carved this one piece of wood. If somebody asked, it was nothing. Nobody asked.'),
+    L('It was always going to be a cat. I only did not know which one.'),
+  ],
+  gave: [
+    L('I have written to my sister. This Christmas, somebody will sit at the plate.'),
+    L('Only for Christmas. Then I come back. Somebody must open the door for you.'),
+  ],
+  // What the cat brings with it, and what that makes him think of. The names are the ones in pockets.js
+  things: {
+    collar: [
+      L('Gold, round your neck. When I left the railway, they gave me a gold watch.'),
+      L('I sold it, and bought this stove. A watch tells you that you are late. A stove never does.'),
+    ],
+    key: [
+      L('A gold key. I had a key once, too. A flat in Zürich, third floor, with a view of a wall.'),
+      L('This door has no lock. In eleven years, you are the first who has noticed.'),
+    ],
+    scarf: [
+      L('You still wear the scarf. My sister Vreni knitted it. She believes I am three metres tall.'),
+      L('Every Christmas she sends a parcel, and writes: come down. Every year I write: next year.'),
+    ],
+    card: [
+      L('What do you have there? “Honorary penguin.” Ah. I will sit down again.'),
+      L('Penguins. In the snow. This explains the cheese.'),
+      L('The railway gave me a card, too, with a stamp. In the photo I do not smile. Yours is better.'),
+    ],
+    sock: [
+      L('That is my sock. I have looked for it since October. Where was it?'),
+      L('Nuts. It is full of nuts. I will ask no questions.'),
+      L('My sister knits me a pair every Christmas. This one is from the year when she was angry. Look how tight.'),
+      L('Now I have two again. This changes the whole evening.'),
+    ],
+    hat: [
+      L('That hat suits you. So you found my tree in the wood. Tell nobody.'),
+      L('When we were small, we had a tree with real candles. My sister lit them. I stood next to it with a bucket.'),
+      L('I light it every evening. For the fox, I always say. Gäll, for the fox.', 'Gäll'),
+    ],
+    pup: [
+      L('Who is this behind you? A Füchsli. A little fox. Good. The room was too big for two.', 'Füchsli'),
+      L('It sits like a cat, and it looks at me like a cat. I will not be the one to tell it.'),
+      L('At my station there was a fox, too. He came home every night with the last train. He never had a ticket.'),
+      L('I did not report him. I think it is the best thing I did for the railway.'),
+    ],
+    pin: [
+      L('You were on the Tooth? Without a rope? I signed that book once, too.'),
+      L('Eleven years ago I came down from there, and saw this hut. Nobody in it. One chair.'),
+      L('One chair, I thought. That is exactly enough. I was wrong about the chair.'),
+    ],
+  },
+  // The portal has opened, and his story is told
+  goodbye: [
+    L('That is your train, I think. Exactly on time, too.'),
+    L('Uf Widerluege. It means, until we see each other again.', 'Uf Widerluege'),
+    L('Come again, Büsi. You do not need to knock.', 'Büsi'),
+  ],
+  // The portal has opened, and his story is not told yet
+  stay: L('There is a light on the ridge. Your train, I think. It can wait. We two are not finished.'),
+
+  // ---- Everyday talk ----
+
+  // The cat comes in, and it is just a visit
+  back: [
+    L('Back already? The whole mountain is there, and you choose my floor.'),
+    L('Shoes off, please. Ah. Very good.'),
+    L('Snow on the nose again. One day you must tell me everything.'),
+    L('Come in, come in. You let the cold in, and you do not even say sorry.'),
+  ],
+  // The cat has his wooden cat, and has been away since
+  old: L('Ah. You again. You still do not knock. Good.'),
+  // The cat has sat out a storm somewhere else
+  worried: [
+    L('I rang the bell, and then I counted the minutes. An old habit.'),
+    L('So, you found another roof. I am not jealous. I only ask.'),
+    L('Next time you may be late. But then you tell me first, gäll?', 'gäll'),
+  ],
+  // After he has given the carving away
+  next: [
+    L('I have started a new one. It will be a fox. The ears are also difficult.'),
+    L('I have packed one bag for my sister. Then I unpacked it. Then I packed it again.'),
+    L('The train goes at seven minutes past nine. I know, because I wrote it down.'),
+  ],
   // The cat walks in
   startled: [
     L('Eleven years, and nobody knocks. Then a cat. Who also does not knock.'),
@@ -24,7 +143,7 @@ export const LINES = {
   // He watches it, as if it were a lost hiker
   curious: [
     L('You have perhaps missed a sign. The village is that way. Down.'),
-    // Always the second thing he says, because from then on the speech box uses his name
+    // Always the second one of these, because from then on the speech box uses his name
     L('Up here nobody is formal. I am Urs. It means bear. Do not worry.'),
     L('No boots, no map, no rope. You are from Zürich, gäll?', 'gäll'),
     L('If you came for the Wi-Fi, I must disappoint you.'),
@@ -118,48 +237,13 @@ export const LINES = {
   // Carving, and muttering to himself
   idle: [
     L('This is stone pine. It smells like the house of my grandfather.'),
-    L('The ears are difficult. I said nothing. There are no ears.'),
-    L('For twenty years I made train timetables. Here, nothing can be late.'),
-    L('I came up for one summer. That was eleven summers ago.'),
+    L('I put out cheese for the fox. He is a strange fox. Very flat feet.'),
     L('My sister writes that I should meet people. Does a cat count?'),
+    L('Some nights I hear trumpets under the snow, over there. I have told nobody. Now I have told a cat.'),
     L('Every morning I tell the mountain, bun di. Good morning. No answer yet.', 'bun di'),
     L('The telephone rang once. Wrong number. We talked for an hour.'),
     L('The Mungg, the marmot, sleeps until April. I understand him.', 'Mungg'),
     L('I have read every book here twice. The cheese book, three times.'),
-    L('Some nights I hear trumpets under the snow, over there. I have told nobody. Now I have told a cat.'),
-    L('I put out cheese for the fox. He is a strange fox. Very flat feet.'),
     L('Too much quiet is also a noise. Nobody tells you this.'),
-  ],
-  // The cat comes back with a penguin card
-  card: [
-    L('What do you have there? “Honorary penguin.” Ah. I will sit down again.'),
-    L('Penguins. In the snow. This explains the cheese.'),
-  ],
-  // The cat has brought back his other sock
-  sock: [
-    L('That is my sock. I have looked for it since October. Where was it?'),
-    L('Nuts. It is full of nuts. I will ask no questions.'),
-    L('Now I have two again. This changes the whole evening.'),
-  ],
-  // The cat has seen the tree with the candles
-  tree: [
-    L('That hat suits you. So you found my tree in the wood. Tell nobody.'),
-    L('I light it every evening. For the fox, I always say. Gäll, for the fox.', 'Gäll'),
-  ],
-  // A fox pup has come in behind the cat
-  pup: [
-    L('Who is this behind you? A Füchsli. A little fox. Good. The room was too big for two.', 'Füchsli'),
-    L('It sits like a cat, and it looks at me like a cat. I will not be the one to tell it.'),
-  ],
-  // The cat has signed the summit book
-  summit: [
-    L('You were on the Tooth? Without a rope? I signed that book once, too.'),
-    L('Eleven years ago I came down from there, and saw this hut. That was that.'),
-  ],
-  // The portal has opened
-  goodbye: [
-    L('That is your train, I think. Exactly on time, too.'),
-    L('Uf Widerluege. It means, until we see each other again.', 'Uf Widerluege'),
-    L('Come again, Büsi. You do not need to knock.', 'Büsi'),
   ],
 };

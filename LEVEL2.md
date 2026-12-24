@@ -2,7 +2,7 @@
 
 **Status: built.** Players get here through the portal on the farm. After that they can pick it from the list of levels, on the title screen or in the pause menu.
 
-`Play Level 2 (testing).bat` opens it directly on your own computer, reached or not. While testing, press **N** to skip to the next kind of weather, so you don't have to wait for a storm. The first storm comes about 2½ minutes in. Press **P** to jump to the one spot from which the secret cave can be seen. Neither key exists outside testing.
+`Play Level 2 (testing).bat` opens it directly on your own computer, reached or not. While testing, press **N** to skip to the next kind of weather, so you don't have to wait for a storm. The first storm comes about 2½ minutes in. Press **P** to jump to the one spot from which the secret cave can be seen. Press **U** to make the man ready for his next chapter. None of these keys exist outside testing.
 
 A cat steps out of a portal onto a snowy mountain in the Swiss Alps. There is one light on the mountainside: a hut, and a man who came up here so that nobody would bother him.
 
@@ -30,13 +30,32 @@ Level 1 has no pressure. Here the mountain sets the rhythm: **play outside while
 
 He speaks English with bits of Swiss German, and the odd word of French, Italian or Romansh. The rule: **a player who knows only English must understand every line.** The Swiss word is obvious from context or he says it again in English, and the speech box shows what it means in small print. All his lines are in `src/levels/alps/lines.js`.
 
-He warms up in steps, and each step is a small scene:
+**One chapter a visit.** He has his moment with the cat, goes back to his carving, and takes the next step only when the cat has been out and has come back: at least 25 seconds outside, and more than 11 metres from the door. Being carried in from a storm counts as a visit. If the cat stays in, he mutters about this and that, but the story does not move.
 
-1. **Startled.** He is carving wood by the stove. A cat? At two thousand metres?
-2. **Curious.** Keeps his distance, talks to it as if it were a hiker who took a wrong turn.
-3. **Milk.** Puts down a saucer and pretends he was going to do that anyway.
-4. **Lap.** The cat sits on his knees. He stops carving.
-5. **Yours now.** The thing he has been carving all along turns out to be a small wooden cat. *(Not built yet. A line for it: "It was always going to be a cat. I only did not know which one.")*
+1. **Stranger.** He is carving by the stove. A cat? At two thousand metres? He talks to it as if it were a hiker who took a wrong turn, and puts down milk he was going to put down anyway. No lap. "Now I must carve. Go and look at the mountain. The door knows you now."
+2. **The knees.** "You came back. People say they will, and then it is eleven years." The cat may sit on his knees. Then he asks for something: "If you find something out there, show me. Things remind me of things."
+3. **Why he is here.** Twenty years of train timetables, a train to the last stop, one summer that became eleven years, and a sister who still puts a plate on the table for him at Christmas.
+4. **The ears.** He cannot finish the carving, because he had no cat to look at. The cat sits still in front of him for nine seconds, while he looks up, cuts, and looks up again. "It is a surprise, and you have a very honest face."
+5. **Yours now.** He holds out a small wooden cat with the player's own markings. "It was always going to be a cat. I only did not know which one." It goes into the cat's pocket. And he has written to his sister: this Christmas, somebody will sit at the plate.
+
+**What the cat brings with it.** Each find reminds him of something from his life, the newest one first, one or two a visit:
+
+| Find | What it makes him think of |
+|---|---|
+| Gold collar | The gold watch from the railway, which he sold to buy the stove |
+| Gold key | His flat in Zürich, with a view of a wall |
+| Red scarf | His sister, who believes he is three metres tall, and her letters: come down |
+| Penguin card | His own card with a stamp. In the photo he does not smile |
+| Grey sock | A pair every Christmas. This one is from the year his sister was angry |
+| Santa hat | The tree they had as children, and him next to it with a bucket |
+| Fox pup | The station fox, who took the last train every night without a ticket |
+| Summit pin | The day he came down from the Tooth and saw an empty hut with one chair |
+
+**The rest of the time:** he notices if the cat sat out a storm somewhere else ("I rang the bell, and then I counted the minutes"). When the portal opens, the wait between visits is 8 seconds, and he says a proper goodbye once his story is told. It is worth 18 points in all, and the level can be finished without it.
+
+**He remembers.** How far the story has got, and which finds he has talked about, is kept like the cat's own finds, so it goes on where it was on another day. "Give everything back" in the pause menu also makes him forget, and the story starts again.
+
+The longer talks wait for a click, like the penguins do. If the cat walks out in the middle, he goes on from there when it comes back. To try the story quickly while testing, press **U** and walk in: his next chapter begins without the wait.
 
 ## The secret: a colony of penguins
 
@@ -72,7 +91,7 @@ It is worth up to 26 points of the 150 that open the portal, and the level can b
 
 | Where | Toy | In the draft |
 |---|---|---|
-| Hut | Lap by the stove, once he trusts you | Yes |
+| Hut | Lap by the stove, from the second visit on | Yes |
 | Hut | The saucer of milk | Yes |
 | Hut | Bells on a beam, each with its own note | Yes |
 | Hut | The door, which starts shut | Yes |
@@ -107,7 +126,6 @@ It is worth up to 26 points of the 150 that open the portal, and the level can b
 ## Still to decide
 
 - Is the man called Urs?
-- Should the wooden cat be a keepsake too?
 - One storm in a visit, or a repeating cycle? The draft repeats.
 - Is 50 seconds the right length for a storm?
 

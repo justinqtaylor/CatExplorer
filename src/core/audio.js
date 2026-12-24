@@ -114,9 +114,10 @@ export class Audio {
   stamp(last) { this.tone({ f: last ? 150 : 200, f1: 70, t: 0.13, g: last ? 0.34 : 0.22, type: 'triangle' }); this.hiss({ f0: 1300, f1: 500, t: 0.06, g: 0.14 }); }
   tick(k) { this.hiss({ f0: k ? 2600 : 2100, t: 0.018, g: 0.02, q: 5 }); }
   /** A kindly mumble: one soft hum per syllable, shaped by the vowels in the text. Returns its length in seconds. */
-  murmur(text, base = 205) {
+  murmur(text, base = 205, speech = false) {
+    let bus; if (speech) { this.hushSpeech(); if (this.ctx) { bus = this.speech = this.ctx.createGain(); bus.connect(this.master); bus.connect(this.reverb); } }
     const V = { oo: [420, 1000], ee: [330, 2300], ou: [560, 1100], ea: [420, 2100], ay: [480, 2050], a: [680, 1550], e: [520, 1800], i: [400, 1950], o: [560, 950], u: [600, 1200], y: [330, 2250] }; let t = 0; const words = text.toLowerCase().split(/\s+/);
-    words.forEach((w, i) => { (w.match(/oo|ee|ou|ea|ay|[aeiouy]/g) || ['u']).forEach((v, j) => { const [a, b] = V[v], fall = 1 - (i / words.length) * 0.16, p = base * fall * (1 + Math.sin(i * 1.9 + j * 1.3) * 0.09), d = 0.15 + (v.length > 1 ? 0.07 : 0); this.voice({ pitch: [p * 0.96, p * 1.05, p * 0.95], form1: [a * 0.8, a, a * 0.9], form2: [b * 0.9, b, b * 0.95], t: d * 1.25, g: 0.085, vib: 5.5, type: 'triangle', delay: t }); t += d; }); t += /[.,!?]$/.test(w) ? 0.34 : 0.06; }); return t;
+    words.forEach((w, i) => { (w.match(/oo|ee|ou|ea|ay|[aeiouy]/g) || ['u']).forEach((v, j) => { const [a, b] = V[v], fall = 1 - (i / words.length) * 0.16, p = base * fall * (1 + Math.sin(i * 1.9 + j * 1.3) * 0.09), d = 0.15 + (v.length > 1 ? 0.07 : 0); this.voice({ pitch: [p * 0.96, p * 1.05, p * 0.95], form1: [a * 0.8, a, a * 0.9], form2: [b * 0.9, b, b * 0.95], t: d * 1.25, g: 0.085, vib: 5.5, type: 'triangle', delay: t, bus }); t += d; }); t += /[.,!?]$/.test(w) ? 0.34 : 0.06; }); return t;
   }
   gain(k) { const s = [0, 2, 4, 7, 9]; [0, 1, 2].forEach((i) => this.tone({ f: 587 * 2 ** (s[(k + i * 2) % 5] / 12), t: 0.5, g: 0.07, delay: i * 0.07, wet: 1, type: 'triangle' })); }
   fanfare() { [0, 7, 12, 16, 19, 24].forEach((s, i) => { for (const [k, g] of [[1, 0.1], [2, 0.03]]) this.tone({ f: 293.7 * k * 2 ** (s / 12), t: i > 4 ? 1.6 : 0.7, g, delay: i * 0.11, wet: 1, type: 'triangle' }); }); }
