@@ -1,10 +1,10 @@
 import * as THREE from 'three';
-import { noise2, fbm, voronoi, clamp, lerp, smooth, rng, TAU } from '../core/util.js';
+import { lerp, rng, TAU } from '../core/util.js';
 
 let maxAniso = 8;
-export const setAnisotropy = (n) => { maxAniso = Math.min(8, n); };
+export const setAnisotropy = (n) => { maxAniso = Math.min(16, n); };
 
-function dataTex(data, size, srgb) {
+export function dataTex(data, size, srgb) {
   const t = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter;
@@ -12,91 +12,6 @@ function dataTex(data, size, srgb) {
   if (srgb) t.colorSpace = THREE.SRGBColorSpace;
   t.needsUpdate = true;
   return t;
-}
-
-/** Build a tiling colour map and matching normal map from one function. fn(u,v) -> [height, r, g, b] in 0..1. */
-function surface(size, bump, fn) {
-  const col = new Uint8Array(size * size * 4), nor = new Uint8Array(size * size * 4), h = new Float32Array(size * size);
-  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
-    const i = y * size + x, s = fn(x / size, y / size);
-    h[i] = s[0];
-    for (let k = 0; k < 3; k++) col[i * 4 + k] = clamp(s[k + 1]) * 255;
-    col[i * 4 + 3] = 255;
-  }
-  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
-    const i = y * size + x;
-    const dx = (h[y * size + ((x + 1) % size)] - h[y * size + ((x + size - 1) % size)]) * bump;
-    const dy = (h[((y + 1) % size) * size + x] - h[((y + size - 1) % size) * size + x]) * bump;
-    const l = 1 / Math.hypot(dx, dy, 1);
-    nor[i * 4] = (-dx * l * 0.5 + 0.5) * 255; nor[i * 4 + 1] = (-dy * l * 0.5 + 0.5) * 255; nor[i * 4 + 2] = (l * 0.5 + 0.5) * 255; nor[i * 4 + 3] = 255;
-  }
-  return { map: dataTex(col, size, true), normalMap: dataTex(nor, size, false) };
-}
-
-/** Four channels of tiling noise at different scales, shared by terrain, water, clouds and rock shaders. */
-export function makeNoiseTexture() {
-  const n = 256, d = new Uint8Array(n * n * 4);
-  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
-    const i = (y * n + x) * 4, u = x / n, v = y / n;
-    d[i] = fbm(u * 8, v * 8, 5, 8) * 255;
-    d[i + 1] = fbm(u * 16 + 3, v * 16 + 9, 4, 16) * 255;
-    d[i + 2] = clamp(voronoi(u * 24, v * 24, 24).d1 * 1.1) * 255;
-    d[i + 3] = noise2(u * 64, v * 64, 64) * 255;
-  }
-  return dataTex(d, n, false);
-}
-
-const mix3 = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
-
-export function makeSurfaces() {
-  const S = 512;
-  return {
-    stone: surface(S, 5, (u, v) => {
-      const wx = (fbm(u * 8, v * 8, 2, 8) - 0.5) * 0.5, wy = (fbm(u * 8 + 5, v * 8, 2, 8) - 0.5) * 0.5;
-      const c = voronoi(u * 6 + wx, v * 10 + wy, 6, 0.75, 10);
-      const e = smooth(0.02, 0.2, c.d2 - c.d1), n = fbm(u * 32, v * 32, 4, 32);
-      const base = mix3([0.5, 0.48, 0.44], [0.68, 0.64, 0.56], c.id), s = 0.72 + n * 0.5;
-      const lichen = smooth(0.6, 0.75, fbm(u * 10 + 2, v * 10, 3, 10)) * 0.4;
-      const col = mix3([base[0] * s, base[1] * s, base[2] * s], [0.72, 0.73, 0.6], lichen);
-      return [e * 0.7 + n * 0.3, ...mix3([0.36, 0.33, 0.28], col, e)];
-    }),
-    plaster: surface(S, 3, (u, v) => {
-      const n = fbm(u * 6, v * 6, 5, 6), f = fbm(u * 40, v * 40, 3, 40);
-      const s = 0.9 + n * 0.1 - smooth(0.62, 0.85, n) * 0.06;
-      return [n * 0.6 + f * 0.3, s, s * 0.985, s * 0.94];
-    }),
-    thatch: surface(S, 5, (u, v) => {
-      const s = fbm(u * 90, v * 5, 3, 90, 5);
-      const rows = smooth(0, 0.12, (v * 5) % 1);
-      const m = fbm(u * 5, v * 5, 3, 5);
-      const c = mix3([0.4, 0.31, 0.18], [0.82, 0.68, 0.42], s);
-      return [s * 0.8 + rows * 0.2, ...mix3(c, [0.4, 0.42, 0.24], smooth(0.58, 0.8, m) * 0.5).map((k) => k * (0.75 + 0.25 * rows))];
-    }),
-    tin: surface(S, 9, (u, v) => {
-      const w = 0.5 + 0.5 * Math.sin(u * TAU * 14), r = smooth(0.55, 0.95, fbm(u * 7, v * 5, 5, 7, 5)) * 0.8;
-      const n = fbm(u * 24, v * 24, 3, 24);
-      return [w * 0.6 + n * 0.05, ...mix3([0.54 + n * 0.12, 0.17 + n * 0.06, 0.13], [0.4, 0.22, 0.13], r).map((k) => k * (0.75 + 0.25 * w))];
-    }),
-    wood: surface(S, 4, (u, v) => {
-      const p = u * 5, id = Math.floor(p), f = p - id, gap = smooth(0, 0.04, f) * smooth(0, 0.04, 1 - f);
-      const g = fbm(u * 70 + id * 9, v * 4 + id * 3, 4, 70, 4), t = noise2(id * 3.7, 2);
-      const s = (0.62 + g * 0.55) * (0.85 + t * 0.25);
-      return [gap * 0.7 + g * 0.3, ...mix3([0.12, 0.09, 0.07], [0.56 * s, 0.43 * s, 0.31 * s], gap)];
-    }),
-    bark: surface(256, 7, (u, v) => {
-      const r = Math.abs(fbm(u * 14, v * 4, 4, 14, 4) - 0.5) * 2, n = fbm(u * 20, v * 20, 3, 20), k = 0.55 + r * 0.6;
-      return [r, ...mix3([0.42 * k, 0.36 * k, 0.3 * k], [0.38, 0.42, 0.26], smooth(0.55, 0.75, n) * 0.45)];
-    }),
-    hay: surface(S, 6, (u, v) => {
-      let best = 0, tone = 0;
-      for (let l = 0; l < 4; l++) {
-        const a = [0.3, -0.5, 1.2, 2.3][l], c = Math.cos(a), s = Math.sin(a);
-        const n = noise2((u * c + v * s) * 9 + l * 40, (-u * s + v * c) * 110 + l * 11);
-        if (n > best) { best = n; tone = noise2(l, n * 9); }
-      }
-      return [best, ...mix3([0.44, 0.33, 0.13], [0.93, 0.78, 0.42], clamp(best * 1.1 - 0.15 + tone * 0.1))];
-    }),
-  };
 }
 
 function canvas(w, h, draw) {
@@ -110,13 +25,16 @@ function canvas(w, h, draw) {
 /** A clump of leaves on a transparent card. `blossom` sprinkles little flowers on top. */
 export function leafTexture({ hue, sat, light, leaf = 26, narrow = 0.5, count = 85, blossom, blossoms = 0, seed = 1 }) {
   const R = rng(seed);
-  const t = canvas(256, 256, (g, W) => {
+  const t = canvas(512, 512, (g) => {
+    const W = 256; g.scale(2, 2);
     for (let i = 0; i < count; i++) {
       const a = R() * TAU, d = Math.sqrt(R()) * W * 0.4;
       g.save(); g.translate(W / 2 + Math.cos(a) * d, W / 2 + Math.sin(a) * d); g.rotate(R() * TAU);
       const l = leaf * R.range(0.7, 1.2), depth = i / count;
       g.fillStyle = `hsl(${hue + R.range(-9, 9)},${sat + R.range(-8, 8)}%,${light * (0.6 + depth * 0.55)}%)`;
       g.beginPath(); g.moveTo(-l / 2, 0); g.quadraticCurveTo(0, -l * narrow, l / 2, 0); g.quadraticCurveTo(0, l * narrow, -l / 2, 0); g.fill();
+      g.fillStyle = `rgba(10,25,5,${0.10 + R() * 0.16})`; g.beginPath(); g.moveTo(-l / 2, 0); g.quadraticCurveTo(0, l * narrow, l / 2, 0); g.fill();
+      g.strokeStyle = `hsla(${hue - 6},${sat}%,${light * 1.7}%,.22)`; g.lineWidth = 0.5; for (let k = -2; k <= 2; k++) for (const e of [-1, 1]) { g.beginPath(); g.moveTo(k * l * 0.14, 0); g.lineTo((k + 0.9) * l * 0.14, e * l * narrow * 0.36 * (1 - Math.abs(k) * 0.22)); g.stroke(); }
       g.strokeStyle = `hsla(${hue - 10},${sat}%,${light * 1.5}%,.35)`; g.lineWidth = 1; g.beginPath(); g.moveTo(-l / 2, 0); g.lineTo(l / 2, 0); g.stroke();
       g.restore();
     }
@@ -128,22 +46,73 @@ export function leafTexture({ hue, sat, light, leaf = 26, narrow = 0.5, count = 
     }
   });
   // Canvas throws away the colour of transparent pixels, which would mipmap into dark edges. Fill it back in.
-  const g = t.image.getContext('2d'), px = g.getImageData(0, 0, 256, 256).data, out = new Uint8Array(px.length), base = [0, 0, 0]; let n = 0;
+  const g = t.image.getContext('2d'), px = g.getImageData(0, 0, 512, 512).data, out = new Uint8Array(px.length), base = [0, 0, 0]; let n = 0;
   for (let i = 0; i < px.length; i += 4) if (px[i + 3] > 200) { for (let c = 0; c < 3; c++) base[c] += px[i + c]; n++; }
   for (let i = 0; i < px.length; i += 4) { const a = px[i + 3] / 255; for (let c = 0; c < 3; c++) out[i + c] = lerp(base[c] / n, px[i + c], a); out[i + 3] = px[i + 3]; }
-  t.dispose(); return dataTex(out, 256, true);
+  t.dispose(); return dataTex(out, 512, true);
 }
 
 export function eyeTexture() {
-  return canvas(256, 256, (g, W) => {
+  return canvas(512, 512, (g) => {
+    const W = 256; g.scale(2, 2); const R = rng(4);
     g.fillStyle = '#1a2410'; g.fillRect(0, 0, W, W);
     const c = W / 2, grd = g.createRadialGradient(c, c, 4, c, c, 62);
     grd.addColorStop(0, '#e8d94a'); grd.addColorStop(0.45, '#a9cf3f'); grd.addColorStop(0.85, '#4d9a3a'); grd.addColorStop(1, '#16290d');
     g.fillStyle = grd; g.beginPath(); g.ellipse(c, c, 46, 62, 0, 0, TAU); g.fill();
-    g.strokeStyle = 'rgba(30,60,10,.25)';
-    for (let i = 0; i < 60; i++) { const a = i / 60 * TAU; g.beginPath(); g.moveTo(c + Math.cos(a) * 14, c + Math.sin(a) * 20); g.lineTo(c + Math.cos(a) * 42, c + Math.sin(a) * 58); g.stroke(); }
+    for (let i = 0; i < 230; i++) { const a = R() * TAU, r0 = R.range(0.25, 0.6), r1 = r0 + R.range(0.15, 0.4); g.lineWidth = R.range(0.4, 1.3); g.strokeStyle = R() < 0.5 ? `rgba(28,58,10,${R.range(0.12, 0.35)})` : `rgba(240,240,150,${R.range(0.08, 0.26)})`; g.beginPath(); g.moveTo(c + Math.cos(a) * 46 * r0, c + Math.sin(a) * 62 * r0); g.lineTo(c + Math.cos(a) * 46 * Math.min(0.97, r1), c + Math.sin(a) * 62 * Math.min(0.97, r1)); g.stroke(); }
+    g.strokeStyle = 'rgba(12,26,6,.75)'; g.lineWidth = 3; g.beginPath(); g.ellipse(c, c, 45, 61, 0, 0, TAU); g.stroke();
     g.fillStyle = '#050505'; g.beginPath(); g.ellipse(c, c, 13, 44, 0, 0, TAU); g.fill();
   });
 }
 
 export const canvasTexture = canvas;
+
+// ---- Things in the cottage ----
+
+/** Blue and white china: a willow-pattern sort of plate, seen from the front. */
+export const plateTexture = () => canvas(256, 256, (g) => {
+  const c = 128, R = rng(9), ink = 'rgba(38,70,140,'; g.fillStyle = '#eef0ec'; g.fillRect(0, 0, 256, 256);
+  g.strokeStyle = ink + '.9)'; for (const [r, w] of [[122, 5], [112, 1.5], [82, 3], [77, 1]]) { g.lineWidth = w; g.beginPath(); g.arc(c, c, r, 0, TAU); g.stroke(); }
+  for (let i = 0; i < 24; i++) { const a = (i / 24) * TAU; g.save(); g.translate(c + Math.cos(a) * 97, c + Math.sin(a) * 97); g.rotate(a); g.fillStyle = ink + (i % 2 ? '.8)' : '.45)'); g.beginPath(); if (i % 2) g.ellipse(0, 0, 10, 5, 0, 0, TAU); else for (let k = 0; k < 5; k++) g.arc(Math.cos(k * 1.257) * 5, Math.sin(k * 1.257) * 5, 3.6, 0, TAU); g.fill(); g.restore(); }
+  g.fillStyle = ink + '.55)'; g.beginPath(); g.moveTo(60, 162); g.quadraticCurveTo(100, 140, 128, 156); g.quadraticCurveTo(160, 172, 196, 156); g.lineTo(186, 178); g.quadraticCurveTo(128, 204, 72, 180); g.fill();
+  g.strokeStyle = ink + '.85)'; g.lineWidth = 4; g.beginPath(); g.moveTo(100, 158); g.quadraticCurveTo(92, 120, 108, 88); g.stroke(); g.lineWidth = 1.2; for (let i = 0; i < 26; i++) { const x = 108 + R.range(-26, 34), y = 88 + R.range(-16, 14); g.beginPath(); g.moveTo(108, 88); g.quadraticCurveTo(x, y - 14, x + R.range(-4, 6), y + R.range(14, 44)); g.stroke(); }
+  g.fillStyle = ink + '.8)'; g.fillRect(150, 122, 26, 30); g.beginPath(); g.moveTo(142, 124); g.lineTo(163, 104); g.lineTo(184, 124); g.fill();
+});
+
+export const quiltTexture = () => canvas(512, 512, (g) => {
+  const R = rng(21), cols = ['#8d2f3c', '#d9c9a3', '#3f6b52', '#c98b3b', '#41597f', '#e8dfc8', '#6e3f5c'], n = 6, s = 512 / n;
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const a = R.pick(cols); let b = R.pick(cols); if (b === a) b = '#efe6d0'; g.save(); g.translate(x * s, y * s); g.fillStyle = a; g.fillRect(0, 0, s, s); g.fillStyle = b; const h = s / 2; if ((x + y) % 2) { for (let k = 0; k < 4; k++) { g.save(); g.translate(h, h); g.rotate((k * TAU) / 4); g.beginPath(); g.moveTo(0, 0); g.lineTo(h, 0); g.lineTo(h, h); g.fill(); g.restore(); } } else { g.beginPath(); g.moveTo(h, 5); g.lineTo(s - 5, h); g.lineTo(h, s - 5); g.lineTo(5, h); g.fill(); g.fillStyle = a; g.fillRect(h - 11, h - 11, 22, 22); }
+    g.strokeStyle = 'rgba(255,250,235,.5)'; g.setLineDash([4, 3]); g.lineWidth = 1; g.strokeRect(4, 4, s - 8, s - 8); g.strokeStyle = 'rgba(0,0,0,.35)'; g.setLineDash([]); g.lineWidth = 2; g.strokeRect(0, 0, s, s); g.restore(); }
+});
+
+/** Round braided rag rug. */
+export const rugTexture = () => canvas(1024, 1024, (g) => {
+  const R = rng(3), cols = ['#7c2f33', '#c9b48a', '#38505f', '#8a6a3c', '#4f6b48', '#b98f5a', '#59344a']; g.clearRect(0, 0, 1024, 1024); g.translate(512, 512);
+  for (let r = 494, i = 0; r > 4; r -= 19, i++) { const c = cols[(i * 3 + (i >> 2)) % cols.length], n = Math.max(6, Math.round((r * TAU) / 21)); for (let k = 0; k < n; k++) { const a = ((k + (i % 2) * 0.5) / n) * TAU; g.save(); g.rotate(a); g.translate(r - 8, 0); g.rotate(k % 2 ? 0.55 : -0.55); g.fillStyle = c; g.beginPath(); g.ellipse(0, 0, 9, 14.5, 0, 0, TAU); g.fill(); g.fillStyle = `rgba(${R() < 0.5 ? '255,240,210' : '0,0,0'},${R.range(0.04, 0.2)})`; g.beginPath(); g.ellipse(-2, 0, 5, 12, 0, 0, TAU); g.fill(); g.strokeStyle = 'rgba(15,8,5,.55)'; g.lineWidth = 1.6; g.beginPath(); g.ellipse(0, 0, 9, 14.5, 0, 0, TAU); g.stroke(); g.restore(); } }
+});
+
+/** Little oil painting of sea cliffs. */
+export const paintingTexture = () => canvas(512, 344, (g, W, H) => {
+  const R = rng(14), sky = g.createLinearGradient(0, 0, 0, H * 0.56); [[0, '#5f86a4'], [0.55, '#b9c7c0'], [1, '#f3d9a4']].forEach(([k, c]) => sky.addColorStop(k, c)); g.fillStyle = sky; g.fillRect(0, 0, W, H);
+  for (let i = 0; i < 60; i++) { const y = R.range(12, 150); g.fillStyle = `rgba(${y > 95 ? '255,214,160' : '250,244,232'},.13)`; g.beginPath(); g.ellipse(R() * W, y, R.range(24, 90), R.range(4, 15), R.range(-0.08, 0.08), 0, TAU); g.fill(); }
+  const sea = g.createLinearGradient(0, H * 0.55, 0, H); sea.addColorStop(0, '#9db3a6'); sea.addColorStop(0.3, '#4f7f8e'); sea.addColorStop(1, '#2d5566'); g.fillStyle = sea; g.fillRect(0, H * 0.55, W, H); for (let i = 0; i < 420; i++) { const y = H * 0.56 + R() ** 1.4 * H * 0.42; g.fillStyle = `rgba(${R() < 0.45 ? '238,236,214' : '28,62,78'},.2)`; g.fillRect(R() * W, y, R.range(5, 14 + (y - H * 0.5) * 0.35), 1.5); }
+  // Headlands, farthest first: a ragged edge, layered rock, a green cap
+  for (let j = 0; j < 4; j++) { const x0 = W * (0.36 + j * 0.13), top = (x) => H * (0.33 - j * 0.035) - (x - x0) * 0.1 + Math.sin(x * 0.03 + j * 2) * 4, base = H * (0.585 + j * 0.055), haze = ['#8f9a92', '#717a6e', '#565a4d', '#3f4038'][j], edge = Array.from({ length: 15 }, (_, i) => [x0 + Math.sin(i * 1.7 + j) * 6 + i * 0.7 + R.range(-3, 3), i / 14]); g.fillStyle = haze; g.beginPath(); g.moveTo(W, top(W)); for (let x = W; x > x0; x -= 12) g.lineTo(x, top(x)); edge.forEach(([x, k]) => g.lineTo(x, top(x0) + (base - top(x0)) * k)); g.lineTo(W, base + 14); g.fill(); g.save(); g.clip(); for (let i = 0; i < 26; i++) { const y = H * 0.27 + i * 6; g.strokeStyle = `rgba(${i % 2 ? '20,22,18' : '205,190,150'},.16)`; g.lineWidth = R.range(1, 3); g.beginPath(); for (let x = x0 - 12; x < W; x += 14) g.lineTo(x, y - (x - x0) * 0.05 + R.range(-1.5, 1.5)); g.stroke(); } g.restore();
+    g.strokeStyle = ['#9fae82', '#86a05c', '#779548', '#6b8a3b'][j]; g.lineWidth = 9 + j * 2; g.beginPath(); for (let x = x0 + 1; x <= W + 12; x += 12) g.lineTo(x, top(x) + 2); g.stroke(); g.fillStyle = 'rgba(245,245,235,.5)'; for (let i = 0; i < 24; i++) g.fillRect(x0 - 8 + i * R.range(5, 12), base + R.range(-3, 6), R.range(5, 16), 2); }
+  g.fillStyle = '#54722f'; g.beginPath(); g.moveTo(0, H); g.lineTo(0, H * 0.78); g.quadraticCurveTo(W * 0.35, H * 0.74, W, H * 0.95); g.lineTo(W, H); g.fill(); for (let i = 0; i < 1100; i++) { const x = R() * W, y = H * (0.79 + (x / W) * 0.15) + R() * H * 0.2; g.fillStyle = `rgba(${R.pick(['150,175,80', '52,80,30', '110,140,58', '225,205,90', '205,110,150'])},.55)`; g.fillRect(x, y, 2, R.range(3, 7)); }
+  for (let i = 0; i < 7; i++) { const x = R.range(40, 210), y = R.range(60, 130); g.strokeStyle = 'rgba(60,66,70,.7)'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(x - 6, y - 3); g.quadraticCurveTo(x - 2, y - 4, x, y); g.quadraticCurveTo(x + 2, y - 4, x + 6, y - 3); g.stroke(); } for (let i = 0; i < 2600; i++) { g.fillStyle = `rgba(${R() < 0.5 ? '255,250,230' : '30,24,16'},.05)`; g.fillRect(R() * W, R() * H, R.range(3, 12), 1.4); }
+});
+
+/** Woven willow. */
+export const wickerTexture = () => { const t = canvas(256, 256, (g) => { const R = rng(21); g.fillStyle = '#3a2513'; g.fillRect(0, 0, 256, 256); for (let r = 0; r < 16; r++) for (let c = 0; c < 8; c++) { const over = (r + c) % 2, y = r * 16, x = c * 32, k = g.createLinearGradient(0, y, 0, y + 16), l = R.range(0.82, 1.12), tone = (v) => `rgb(${[176, 124, 70].map((q) => Math.round(q * v * l)).join()})`; k.addColorStop(0, tone(0.45)); k.addColorStop(0.4, tone(over ? 1.12 : 0.62)); k.addColorStop(1, tone(0.4)); g.fillStyle = k; if (over) { g.beginPath(); g.ellipse(x + 16, y + 8, 21, 8, 0, 0, TAU); g.fill(); } else { g.fillRect(x, y + 3, 32, 10); const s = g.createLinearGradient(x + 11, 0, x + 21, 0); s.addColorStop(0, tone(0.5)); s.addColorStop(0.5, tone(1)); s.addColorStop(1, tone(0.5)); g.fillStyle = s; g.fillRect(x + 11, y - 1, 10, 18); } } }); t.wrapS = t.wrapT = 1000; t.repeat.set(4, 1.6); return t; };
+
+/** Goatskin drum head with a triple spiral. */
+export const drumTexture = () => canvas(256, 256, (g) => {
+  const R = rng(6); g.fillStyle = '#d9c39a'; g.fillRect(0, 0, 256, 256); for (let i = 0; i < 700; i++) { g.fillStyle = `rgba(${R() < 0.5 ? '120,85,45' : '255,240,205'},.06)`; g.beginPath(); g.arc(R() * 256, R() * 256, R.range(3, 22), 0, TAU); g.fill(); }
+  g.translate(128, 128); g.strokeStyle = '#5a2f1a'; g.lineCap = 'round'; g.lineWidth = 6; g.beginPath(); g.arc(0, 0, 100, 0, TAU); g.stroke(); g.lineWidth = 5; for (let k = 0; k < 3; k++) { g.save(); g.rotate((k * TAU) / 3); g.translate(0, -42); g.beginPath(); for (let i = 0; i <= 90; i++) { const a = i * 0.155 + Math.PI / 2, r = 36 - i * 0.38; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.stroke(); g.restore(); }
+});
+
+export const ginghamTexture = (c) => { const t = canvas(128, 128, (g) => { g.fillStyle = '#f4efe2'; g.fillRect(0, 0, 128, 128); g.fillStyle = c; g.globalAlpha = 0.55; for (let i = 0; i < 4; i++) { g.fillRect(i * 32, 0, 16, 128); g.fillRect(0, i * 32, 128, 16); } }); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
+
+/** Soft round shadow for things that touch the ground. */
+export function softDot() { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 2, 32, 32, 32); r.addColorStop(0, 'rgba(0,0,0,.62)'); r.addColorStop(0.55, 'rgba(0,0,0,.34)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); }

@@ -3,9 +3,27 @@ const $ = (id) => document.getElementById(id), v = new THREE.Vector3();
 
 export const CONTROLS = [['W A S D', 'Move'], ['Mouse', 'Look around (scroll to zoom)'], ['Shift', 'Sprint'], ['Space', 'Jump'], ['Click or E', 'Paw, pounce, play'], ['C or right click', 'Stalk quietly'], ['Q', 'Sense nearby fun'], ['M', 'Meow'], ['Tab', 'List of things to play with'], ['Esc', 'Pause']];
 
+/** A row of cows going up to the high pasture between firs and hearts, as if snipped out of red paper. */
+function papercut() {
+  const fir = (x, k = 1) => `<path transform="translate(${x} 19) scale(${k})" d="M-1 0v-3h-6l4-4.4h-2.4l3.6-4h-2L0-18l3.8 6.6h-2l3.6 4H3L7-3H1v3z"/>`, heart = (x, y = 11, k = 1) => `<path transform="translate(${x} ${y}) scale(${k})" d="M0 6C-9-1-6-6.5-2.8-6.5-1.2-6.5 0-5 0-3.8 0-5 1.2-6.5 2.8-6.5 6-6.5 9-1 0 6z"/>`,
+    cow = (x, f) => `<g transform="translate(${x} 19) scale(${f} 1)"><path d="M-10-12.2C-6-13 3-13 6-12.4L8.4-15.6 7.4-18.4 9.6-16.4 12-16.6 13.6-18.6 13-15.8 15.4-12.6 14.2-11 11-11.4 9.4-8.6 8-6.6V0H6V-5.4H5V0H3.4V-5.6L-4.4-6V0H-6.2V-5.6L-7.4-4.4V0H-9.2V-6.4L-10.4-10.4C-12-9-11.6-6-12.4-3.4L-13.2-3.6C-12.6-7-13-10.6-10-12.2Z"/><circle cx="9.4" cy="-8" r="1.7" fill="#e2b04a"/></g>`;
+  let s = heart(300, 11.5, 1.15); for (const f of [-1, 1]) { const at = (d) => 300 + f * d; s += fir(at(22), 0.8) + fir(at(33)) + cow(at(62), -f) + fir(at(88), 0.7) + cow(at(116), -f) + fir(at(142)) + fir(at(153), 0.75) + heart(at(172), 12.5, 0.85) + fir(at(191), 0.75) + fir(at(202)) + cow(at(231), -f) + heart(at(255), 12.5, 0.8); }
+  return `<svg viewBox="0 0 600 20" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g fill="#a3222a">${s}<path d="M0 19h600v1H0z"/></g></svg>`;
+}
+const edelweiss = () => '<svg viewBox="-34 -34 68 68" aria-hidden="true"><g fill="#fffdf4" stroke="#a3222a" stroke-width="2" stroke-linejoin="round">' + [[0, 28, 9], [22.5, 21, 9]].map(([o, l, n]) => Array.from({ length: n }, (_, i) => `<path transform="rotate(${o + (i * 360) / n})" d="M0-5C7-10 5-${l - 6} 0-${l}C-5-${l - 6}-7-10 0-5Z"/>`).join('')).join('') + '</g><g fill="#e2b04a" stroke="#8a5a14" stroke-width="1">' + Array.from({ length: 6 }, (_, i) => `<circle cx="${(Math.cos((i * Math.PI) / 3) * 5).toFixed(1)}" cy="${(Math.sin((i * Math.PI) / 3) * 5).toFixed(1)}" r="2.8"/>`).join('') + '<circle r="2.9"/></g></svg>';
+
 export class Hud {
-  constructor(game) { this.game = game; this.root = $('hud'); this.hintT = 0; this.senseT = 0; this.pool = []; this.mood = -1; this.set(0); $('keys').innerHTML = [['W A S D', 'Move'], ['Shift', 'Sprint'], ['Space', 'Jump'], ['Click', 'Pounce and play'], ['C', 'Stalk'], ['Q', 'Sense nearby fun'], ['Tab', 'What is there to do?']].map(([k, t]) => `<div><kbd>${k}</kbd>${t}</div>`).join(''); }
+  constructor(game) { this.game = game; this.root = $('hud'); this.hintT = 0; this.senseT = 0; this.pool = []; this.mood = -1; this.set(0); this.frame('knot'); $('keys').innerHTML = [['W A S D', 'Move'], ['Shift', 'Sprint'], ['Space', 'Jump'], ['Click', 'Pounce and play'], ['C', 'Stalk'], ['Q', 'Sense nearby fun'], ['Tab', 'What is there to do?']].map(([k, t]) => `<div><kbd>${k}</kbd>${t}</div>`).join(''); }
   show(on) { this.root.classList.toggle('hidden', !on); if (!on) $('journal').classList.add('hidden'); }
+  /** Dresses the speech box to suit the level: Celtic knotwork, or a Swiss papercut. */
+  frame(style) {
+    if (style === this.dressed) return; this.dressed = style; const cut = style === 'papercut', put = (q, svg) => document.querySelectorAll('.frame ' + q).forEach((e) => { e.innerHTML = svg; }); document.querySelectorAll('.frame').forEach((e) => e.classList.toggle('cut', cut)); if (cut) { put('.edge', papercut()); put('.corner', edelweiss()); return; }
+    const braid = (w, h, n) => { const a = (h / 2) * 0.62, step = w / (n * 24), wave = (o, x) => h / 2 + Math.sin((x / w) * n * Math.PI + o) * a, line = (o, x0, x1) => { let d = ''; for (let x = x0; x <= x1 + 0.01; x += step) d += (d ? 'L' : 'M') + x.toFixed(1) + ' ' + wave(o, x).toFixed(2); return d; }; let s = ''; const pair = (d) => `<path d="${d}" stroke="#4a2c12" stroke-width="5.4"/><path d="${d}" stroke="#e2b45a" stroke-width="3"/><path d="${d}" stroke="#fff0c0" stroke-width=".8"/>`; s += pair(line(0, 0, w)) + pair(line(Math.PI, 0, w));
+      // Redraw one strand at every second crossing so the braid goes over and under
+      for (let i = 0; i <= n; i += 2) { const c = (i * w) / n, r = w / n / 2.6; s += pair(line(0, Math.max(0, c - r), Math.min(w, c + r))); } return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke-linejoin="round">${s}</g></svg>`; };
+    const knot = '<svg class="knot" viewBox="-34 -34 68 68" aria-hidden="true"><g fill="none" stroke-linejoin="round">' + [['#4a2c12', 7.5], ['#e2b45a', 4.6], ['#fff0c0', 1.1]].map(([c, w]) => `<g stroke="${c}" stroke-width="${w}">${[0, 120, 240].map((r) => `<path transform="rotate(${r})" d="M0-26C15-13 17 1 0 11C-17 1-15-13 0-26Z"/>`).join('')}<circle r="14"/></g>`).join('') + '</g></svg>';
+    put('.edge', braid(600, 14, 40)); put('.corner', knot);
+  }
   hideKeys() { $('keys').classList.add('off'); }
   set(n) {
     $('fill').style.width = n + '%'; $('pct').textContent = Math.floor(n) + '%'; document.querySelector('#meter .bar').setAttribute('aria-valuenow', Math.floor(n));
@@ -21,17 +39,36 @@ export class Hud {
   prompt(text) { const p = $('prompt'); if (text) { if (this.pt !== text) { p.innerHTML = '<kbd>Click</kbd>'; p.append(text); } p.classList.add('on'); } else p.classList.remove('on'); this.pt = text || this.pt; }
   hint(text, secs = 4) { const h = $('hint'); h.textContent = text; h.classList.add('on'); this.hintT = secs; }
   banner(top, big, sub, secs = 4) { const b = $('banner'); b.innerHTML = '<p></p><h2></h2><p></p>'; b.children[0].textContent = top; b.children[1].textContent = big; b.children[2].textContent = sub; b.classList.add('on'); clearTimeout(this.bt); this.bt = setTimeout(() => b.classList.remove('on'), secs * 1000); }
+  /** What the cat is carrying: an icon beside the meter that stays until it is used. */
+  item(icon, name) { const e = $('item'); e.classList.toggle('on', !!icon); if (icon) { e.querySelector('use').setAttribute('href', '#i-' + icon); e.querySelector('b').textContent = name; } }
+  /** Big announcement card. Pass null to close it. */
+  found(card) { const e = $('found'); e.classList.toggle('on', !!card); this.root.classList.toggle('showing', !!card); if (!card) return; $('hint').classList.remove('on'); $('banner').classList.remove('on'); this.hush(); e.querySelector('use').setAttribute('href', '#i-' + card.icon); e.querySelector('h2').textContent = card.title; e.querySelector('p').textContent = card.text; $('sayLive').textContent = `${card.title} ${card.text}`; }
+  /** Countdown ring. left runs from 1 to 0; null hides it. */
+  timer(left, secs, text) {
+    const e = $('timer'), on = left !== null; if (on !== this.tOn) { this.tOn = on; e.classList.toggle('on', on); this.root.classList.toggle('timed', on); } if (!on) return; e.classList.toggle('done', left <= 0); e.querySelector('.ring').style.strokeDashoffset = left > 0 ? 100 * (1 - left) : 0; const n = left > 0 ? String(secs) : '\u2713'; if (this.tn !== n) e.querySelector('b').textContent = this.tn = n; if (this.tt !== text) e.querySelector('span').textContent = this.tt = text;
+  }
+  /** Speech, in an illuminated frame. The words appear at speaking pace; screen readers get the whole line at once. `portrait` is an SVG, `gloss` explains foreign words. */
+  say(who, text, secs = 4, { portrait, gloss = {} } = {}) {
+    const b = $('say'), p = b.querySelector('p'), pic = b.querySelector('.cameo'); this.own ||= pic.outerHTML; if (this.pic !== portrait) { this.pic = portrait; pic.outerHTML = portrait || this.own; } b.querySelector('small').textContent = Object.entries(gloss).map(([w, m]) => `${w}: ${m}`).join('  \u00b7  '); b.querySelector('h3').textContent = who; $('sayLive').textContent = `${who}: ${text}`; p.innerHTML = ''; const words = text.split(' '), pace = Math.min(0.28, (secs - 2.2) / words.length); words.forEach((w, i) => { const s = document.createElement('span'); s.textContent = w + ' '; s.style.animationDelay = 0.25 + i * pace + 's'; p.append(s); });
+    b.classList.add('on'); this.root.classList.add('talk'); clearTimeout(this.st); this.st = setTimeout(() => this.hush(), secs * 1000);
+  }
+  hush() { clearTimeout(this.st); $('say').classList.remove('on'); this.root.classList.remove('talk'); }
+  /** How warm the cat is, from 1 down to 0. null hides the gauge. The edges of the view freeze over as it falls. */
+  warmth(v) {
+    const e = $('warmth'); e.classList.toggle('on', v !== null); $('frost').style.opacity = v === null ? 0 : Math.max(0, 0.75 - v) * 1.33; if (v === null) return; e.classList.toggle('low', v < 0.35); e.querySelector('i').style.width = v * 100 + '%'; e.querySelector('b').textContent = v > 0.66 ? 'Chilly' : v > 0.35 ? 'Cold' : 'Freezing!';
+  }
   fade(on, color = '#fff') { const f = $('fade'); f.style.background = color; f.style.opacity = on ? 1 : 0; }
   journal(on) {
     const j = $('journal'); j.classList.toggle('hidden', !on); if (!on) return;
-    j.innerHTML = '<h2>Things to play with</h2><ul>' + this.game.level.activities.map((a) => `<li class="${a.got >= a.cap ? 'full' : ''}"><b>${a.name}</b><div class="bar"><i style="width:${(a.got / a.cap) * 100}%"></i></div><small>${a.got >= a.cap ? 'Thoroughly enjoyed' : a.hint}</small></li>`).join('') + '</ul>';
+    j.innerHTML = '<h2>Things to play with</h2><ul>' + this.game.level.activities.map((a) => { const hid = a.behind && !this.game.level.found[a.behind]; return `<li class="${a.got >= a.cap ? 'full' : hid ? 'hid' : ''}"><b>${hid ? 'Not found yet' : a.name}</b><div class="bar"><i style="width:${(a.got / a.cap) * 100}%"></i></div><small>${a.got >= a.cap ? 'Thoroughly enjoyed' : hid ? 'Behind a closed door' : a.hint}</small></li>`; }).join('') + '</ul>';
   }
   sense() { this.senseT = 6; }
   /** Floating labels over toys while sensing, and always over an open portal. */
   update(dt) {
     if (this.hintT > 0 && (this.hintT -= dt) <= 0) $('hint').classList.remove('on'); this.senseT -= dt;
     const { level, camera, player } = this.game, list = [];
-    if (this.senseT > 0) for (const t of level.toys) { const a = level.activities.find((k) => k.id === t.id), m = t.markers().map((k) => ({ ...k, d: k.pos.distanceTo(player.pos) })).sort((x, y) => x.d - y.d)[0]; if (m) list.push({ ...m, cls: a.got >= a.cap ? 'done' : '' }); }
+    if (this.senseT > 0) for (const t of level.toys) { const a = level.activities.find((k) => k.id === t.id); if (a.behind && !level.found[a.behind]) continue; const m = t.markers().map((k) => ({ ...k, d: k.pos.distanceTo(player.pos) })).sort((x, y) => x.d - y.d)[0]; if (m) list.push({ ...m, cls: a.got >= a.cap ? 'done' : '' }); }
+    if (level.beacon) list.push({ ...level.beacon, d: level.beacon.pos.distanceTo(player.pos), cls: 'beacon' });
     if (level.portal.isOpen) list.push({ pos: level.portal.center, label: 'Portal', d: level.portal.center.distanceTo(player.pos), cls: 'portal' });
     let i = 0; for (const m of list) { v.copy(m.pos); v.y += 0.5; v.project(camera); if (v.z > 1) continue; const e = (this.pool[i] ||= $('markers').appendChild(document.createElement('div'))); i++; const text = `${m.label}, ${Math.round(m.d)} m`; if (e.textContent !== text) e.textContent = text; e.className = m.cls || ''; e.style.display = ''; e.style.left = (v.x * 0.5 + 0.5) * 100 + '%'; e.style.top = (-v.y * 0.5 + 0.5) * 100 + '%'; }
     for (; i < this.pool.length; i++) this.pool[i].style.display = 'none';

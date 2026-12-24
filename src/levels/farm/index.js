@@ -1,23 +1,28 @@
 import * as THREE from 'three';
 import { Physics } from '../../core/physics.js';
-import { rng, clamp, damp, dampAngle, smooth, TAU } from '../../core/util.js';
+import { rng, clamp, damp, dampAngle, lerp, noise2, smooth, TAU } from '../../core/util.js';
 import { Terrain } from '../../world/terrain.js';
 import { makeSky, skyEnvironment, makeRainbow } from '../../world/sky.js';
 import { makeWater } from '../../world/water.js';
 import { makeGrass } from '../../world/grass.js';
-import { makeNoiseTexture, makeSurfaces } from '../../world/textures.js';
+import { makeNoiseTexture, makeSurfaces } from '../../world/synth.js';
 import { shared, FOG_COLOR } from '../../world/materials.js';
 import { Portal } from '../../world/portal.js';
 import { makeHen, makeCow, makeBird } from '../../entities/animals.js';
 import { SIZE, YARD_Y, BOUND, PLACES, PATHS, height, cover, riverX, riverW, coastX } from './layout.js';
-import { makeMaterials, buildBarn, buildCottage, buildWalls, buildCircle, buildTower, buildBridge, buildPlants } from './build.js';
+import { makeMaterials, buildBarn, buildWalls, buildCircle, buildBridge, buildPlants } from './build.js';
+import { buildCottage, HOUSE, roofAt } from './cottage.js';
+import { buildTower, TOWER } from './tower.js';
 import * as Toys from './toys.js';
+import * as House from './housetoys.js';
+import { Babies } from './babies.js';
 
 const FOG = 0.0021;
 
 export class FarmLevel {
   constructor(game) {
-    this.game = game; this.name = 'The Irish Farm'; this.tagline = 'Find things to play with'; this.scene = new THREE.Scene(); this.time = 0; this.bound = BOUND; this.shared = shared; this.height = height; this.spawn = PLACES.spawn;
+    this.flowers = [];
+    this.game = game; this.name = 'The Irish Farm'; this.tagline = 'Find things to play with'; this.text = { lead: 'You are a cat on a farm in the west of Ireland. Chase, climb, pounce and nap until you are completely fulfilled.', portal: 'Find the stone circle at the end of the rainbow', time: 'Time on the farm', stay: 'Stay on the farm', far: 'That is far enough from home. The farm is behind you.' }; this.scene = new THREE.Scene(); this.time = 0; this.bound = BOUND; this.shared = shared; this.height = height; this.found = { house: false, tower: false }; this.beacon = null; this.spawn = PLACES.spawn;
     // `cap` stops one toy from filling the whole meter; together they are worth well over 100.
     this.activities = [
       { id: 'mice', name: 'Mice', hint: 'Creep up (hold C), then pounce', cap: 21 }, { id: 'rope', name: 'Rope in the rafters', hint: 'In the barn: bat it, or jump and swing', cap: 16 },
@@ -26,25 +31,31 @@ export class FarmLevel {
       { id: 'nap', name: 'Nap in the sun', hint: 'The red cushion by the front door', cap: 12 }, { id: 'scratch', name: 'Scratching posts', hint: 'Barn posts and big trees', cap: 8 },
       { id: 'butterflies', name: 'Butterflies', hint: 'The flower meadow to the north-east', cap: 15 }, { id: 'sheep', name: 'Ride a sheep', hint: 'South-west field: land on its back', cap: 15 },
       { id: 'fish', name: 'Fish', hint: 'Stepping stones at the pond, south-east', cap: 15 }, { id: 'crows', name: 'Crows', hint: 'Charge the ploughed field, south', cap: 14 },
+      { id: 'doors', name: 'Closed doors', hint: 'An insult to cats everywhere', cap: 10 }, { id: 'lap', name: 'A warm lap', hint: 'In the cottage, by the fire', cap: 18, behind: 'house' },
+      { id: 'shelves', name: 'Things on shelves', hint: 'Nudge the crockery until gravity takes over', cap: 18, behind: 'house' },
+      { id: 'high', name: 'High places', hint: 'Beams, rafters, ridges and dressers', cap: 16 }, { id: 'dog', name: 'The dog\u2019s tail', hint: 'Find the dog asleep, then pounce', cap: 16 },
+      { id: 'tower', name: 'The round tower', hint: '', cap: 15 }, { id: 'rats', name: 'Rats', hint: 'In the tower. Worth more than mice', cap: 36, behind: 'tower' },
+      { id: 'babies', name: 'Baby animals', hint: 'Stand still and let them come to you', cap: 20 },
     ];
   }
 
   async build(step) {
     const { game, scene } = this, q = game.settings.quality;
     await step(0.05, 'Mixing forty shades of green');
-    shared.uNoise.value = makeNoiseTexture(); const S = makeSurfaces();
+    shared.uNoise.value = makeNoiseTexture(game.renderer); const S = makeSurfaces(game.renderer, q === 'high' ? 1024 : 512);
     this.sunDir = shared.uSun.value; scene.fog = new THREE.FogExp2(FOG_COLOR, FOG);
     this.sky = makeSky(); scene.add(this.sky); this.env = skyEnvironment(game.renderer, this.sky); scene.environment = this.env; scene.environmentIntensity = 1.1;
     this.sun = new THREE.DirectionalLight(0xffdfb0, 3.7); this.sun.castShadow = true; const sc = this.sun.shadow; Object.assign(sc.camera, { left: -38, right: 38, top: 38, bottom: -38, near: 1, far: 220 }); sc.bias = -0.0004; sc.normalBias = 0.035; sc.radius = 2.2; scene.add(this.sun, this.sun.target, new THREE.HemisphereLight(0xfff0d8, 0x7a8a4a, 0.4)); this.setQuality(q, true);
 
     await step(0.16, 'Rolling out the hills');
     const pad = (p, hx, hz) => ({ ...p, hx, hz });
-    this.terrain = new Terrain({ size: SIZE, height, cover, paths: PATHS, clearings: [pad(PLACES.barn, 7.3, 5.3), pad(PLACES.cottage, 5.7, 2.9)] }); scene.add(this.terrain.group);
+    this.terrain = new Terrain({ size: SIZE, height, cover, paths: PATHS, clearings: [pad(PLACES.barn, 7.3, 5.3), pad(PLACES.cottage, 5.7, 2.9), pad({ ...PLACES.tower, yaw: 0 }, 2.7, 2.7), pad({ ...PLACES.tower, yaw: Math.PI / 4 }, 2.7, 2.7)] }); scene.add(this.terrain.group);
     this.heightAt = this.terrain.heightAt; this.physics = new Physics(this.heightAt); this.water = makeWater(FOG); scene.add(this.water);
 
     await step(0.38, 'Stacking dry stone walls');
     const M = (this.M = makeMaterials(S, this.env)); this.green = new THREE.MeshStandardMaterial({ color: 0x4f7d2c }); const pg = (this.petal = new THREE.CircleGeometry(0.028, 7)); pg.rotateX(-Math.PI / 2 + 0.3); this.petalMats = [0xe0457b, 0xf3c623, 0xffffff, 0x7a56c8, 0xe8542f].map((color) => new THREE.MeshStandardMaterial({ color, side: THREE.DoubleSide }));
-    this.barn = buildBarn(this, M); this.cottage = buildCottage(this, M); buildWalls(this, M); buildBridge(this, M); buildTower(this, M); const circle = buildCircle(this, M);
+    this.barn = buildBarn(this, M); this.cottage = buildCottage(this, M); buildWalls(this, M); buildBridge(this, M); this.tower = buildTower(this, M);
+    this.lamp = new THREE.PointLight(0xffa858, 9, 11, 1.7); this.lampOn = 'barn'; this.lamp.position.copy(this.lampAt.barn); scene.add(this.lamp); this.room = { house: 0, tower: 0, barn: 0 }; const circle = buildCircle(this, M);
 
     await step(0.52, 'Planting hawthorn and heather');
     buildPlants(this, M, q);
@@ -53,12 +64,14 @@ export class FarmLevel {
     await step(0.7, 'Waking the animals');
     this.portal = new Portal(game, scene, { pos: circle.pos });
     this.rainbow = makeRainbow(); this.#placeRainbow(circle.pos); scene.add(this.rainbow);
-    this.toys = [Toys.Mice, Toys.Rope, Toys.Hay, Toys.Butterflies, Toys.Yarn, Toys.Sheep, Toys.Fish, Toys.Pots, Toys.Scratch, Toys.Box, Toys.Nap, Toys.Crows].map((T) => new T(this));
-    this.#livestock(); this.#scarecrow(M); this.#ribbons();
+    this.#livestock();
+    this.toys = [Toys.Mice, Toys.Rope, Toys.Hay, Toys.Butterflies, Toys.Yarn, Toys.Sheep, Toys.Fish, Toys.Pots, Toys.Scratch, Toys.Box, Toys.Nap, Toys.Crows, House.Doors, House.Lap, House.Shelves, House.Heights, House.DogTail, House.Tower, Toys.Rats, Babies].map((T) => new T(this)); this.journal();
+    this.#scarecrow(M); this.#ribbons();
     await step(0.9, 'Letting the light in');
   }
 
   setQuality(q, early) {
+    const part = { high: 1, medium: 0.7, low: 0.35 }[q]; for (const [m, n] of this.flowers) m.count = Math.ceil(n * part);
     const size = { high: 4096, medium: 2048, low: 1024 }[q], sh = this.sun.shadow; if (sh.mapSize.x !== size) { sh.mapSize.set(size, size); sh.map?.dispose(); sh.map = null; }
     if (!early && this.grass) { const k = { high: 1, medium: 0.6, low: 0.28 }[q]; this.grass.forEach((g, i) => { g.geometry.instanceCount = Math.round(this.grassCount[i] * k); }); }
   }
@@ -67,8 +80,8 @@ export class FarmLevel {
   #placeRainbow(p) { const R = 110; this.rainbow.scale.setScalar(R); this.rainbow.position.set(p.x + R * 0.92, p.y - 4, p.z - 6); this.rainbow.rotation.y = 0.06; }
 
   #livestock() {
-    this.hens = Array.from({ length: 7 }, (_, i) => { const h = makeHen(i % 3); Object.assign(h, { pos: new THREE.Vector3(-3 + Math.cos(i) * 5, YARD_Y, 5 + Math.sin(i * 2) * 3.5), yaw: i, want: i, v: 0, t: i * 0.6, state: 'peck', ph: i }); this.scene.add(h.group); return h; });
-    this.cows = Array.from({ length: 6 }, (_, i) => { const c = makeCow(i % 3); Object.assign(c, { pos: new THREE.Vector3(PLACES.cows.x + Math.cos(i * 1.4) * (6 + i * 1.8), 0, PLACES.cows.z + Math.sin(i * 1.4) * (5 + i * 1.5)), yaw: i * 2.1, v: 0, t: 3 + i * 2, walk: false }); this.scene.add(c.group); c.col = this.physics.addCylinder({ x: c.pos.x, z: c.pos.z, r: 0.55, top: 0, bottom: 0, tag: 'nocam' }); c.pos.y = this.heightAt(c.pos.x, c.pos.z); c.col.t0 = c.pos.y + 1.42; c.col.b0 = c.pos.y; return c; });
+    this.hens = Array.from({ length: 7 }, (_, i) => { const h = makeHen(i % 3); Object.assign(h, { brood: i === 0, pos: new THREE.Vector3(-3 + Math.cos(i) * 5, YARD_Y, 5 + Math.sin(i * 2) * 3.5), yaw: i, want: i, v: 0, t: i * 0.6, state: 'peck', ph: i }); this.scene.add(h.group); return h; });
+    this.cows = Array.from({ length: 6 }, (_, i) => { const c = makeCow(i % 3), mum = i === 5, home = mum ? PLACES.calf : PLACES.cows, k = mum ? 0 : 1; Object.assign(c, { mum, home, roam: mum ? 9 : 22, pos: new THREE.Vector3(home.x + k * Math.cos(i * 1.4) * (6 + i * 1.8), 0, home.z + k * Math.sin(i * 1.4) * (5 + i * 1.5)), yaw: i * 2.1, v: 0, t: 3 + i * 2, walk: false }); this.scene.add(c.group); c.col = this.physics.addCylinder({ x: c.pos.x, z: c.pos.z, r: 0.55, top: 0, bottom: 0, tag: 'nocam' }); c.pos.y = this.heightAt(c.pos.x, c.pos.z); c.col.t0 = c.pos.y + 1.42; c.col.b0 = c.pos.y; return c; });
     this.gulls = Array.from({ length: 9 }, (_, i) => { const g = makeBird(true); g.o = i * 1.7; this.scene.add(g.group); return g; });
   }
 
@@ -87,6 +100,17 @@ export class FarmLevel {
     const pts = this.fairyTips.filter((p) => p.y < this.heightAt(p.x, p.z) + 3.4 && Math.hypot(p.x - PLACES.fairyTree.x, p.z - PLACES.fairyTree.z) > 1.1), n = 60, m = new THREE.InstancedMesh(geo, mat, n), o = new THREE.Object3D(); for (let i = 0; i < n; i++) { const p = R.pick(pts); o.position.set(p.x + R.range(-0.3, 0.3), p.y - 0.45, p.z + R.range(-0.3, 0.3)); o.rotation.y = R() * TAU; o.scale.setScalar(R.range(0.7, 1.3)); o.updateMatrix(); m.setMatrixAt(i, o.matrix); m.setColorAt(i, new THREE.Color(R.pick(cols))); } m.castShadow = true; m.computeBoundingSphere(); this.scene.add(m);
   }
 
+  /** A world position in the coordinates of one of the buildings. */
+  local(kit, p) { const x = p.x - kit.o.x, z = p.z - kit.o.z, c = Math.cos(kit.yaw), s = Math.sin(kit.yaw); return { x: x * c - z * s, y: p.y - kit.o.y, z: x * s + z * c }; }
+  /** How far inside each building a point is, from 0 at the door to 1. */
+  #rooms(p) {
+    const R = this.room, h = this.local(this.cottage, p), b = this.local(this.barn, p), t = Math.hypot(p.x - PLACES.tower.x, p.z - PLACES.tower.z), ty = p.y - this.tower.o.y;
+    R.house = !this.found.house ? 0 : smooth(HOUSE.ix + 0.3, HOUSE.ix - 0.1, Math.abs(h.x)) * smooth(HOUSE.d / 2 + 0.7, HOUSE.iz - 0.35, Math.abs(h.z)) * (h.y > -0.3 && h.y < roofAt(h.z) ? 1 : 0); R.tower = smooth(TOWER.r + 1, TOWER.r - 0.4, t) * (ty > 0 && ty < 10 ? 1 : 0); R.barn = smooth(7, 6, Math.abs(b.x)) * smooth(5.6, 4, Math.abs(b.z)) * (b.y < 7.4 - Math.abs(b.z) * 0.68 ? 1 : 0); return R;
+  }
+  indoors(p) { const R = this.#rooms(p); return Math.max(R.house, R.tower); }
+  /** Hints that change as the cat finds things out. */
+  journal() { const a = this.activities.find((k) => k.id === 'tower'); a.hint = this.game.collar ? 'Unlocked, and very well dressed' : this.towerOpen ? 'There is a chest at the top of the stair' : this.hasKey ? 'Your gold key might fit. Out west, past the sheep' : this.found.house ? 'Locked. The key is somewhere in the cottage' : 'Locked. Somebody must have the key'; }
+
   openPortal() { this.portal.open(); }
 
   /** Best thing to do from where the cat is standing: nearest, favouring what it is facing. */
@@ -102,25 +126,36 @@ export class FarmLevel {
     // Snap the shadow frustum to whole texels so shadows do not shimmer while walking
     const f = this.sun.target.position, px = 76 / this.sun.shadow.mapSize.x; cam.getWorldDirection(this.fd ||= new THREE.Vector3()); f.set(p.pos.x + this.fd.x * 14, p.pos.y, p.pos.z + this.fd.z * 14); if (this.game.state === 'title') f.set(0, YARD_Y, -8);
     this.sm ||= new THREE.Matrix4().lookAt(this.sunDir, new THREE.Vector3(), new THREE.Vector3(0, 1, 0)); this.si ||= this.sm.clone().invert(); f.applyMatrix4(this.si); f.x = Math.round(f.x / px) * px; f.y = Math.round(f.y / px) * px; f.applyMatrix4(this.sm); this.sun.position.copy(f).addScaledVector(this.sunDir, 110);
-    this.grass.forEach((g) => g.follow(cam)); this.toys.forEach((k) => k.update(dt)); this.#animals(dt, t, p); this.#air(dt, p);
+    this.grass.forEach((g) => g.follow(cam)); this.#light(dt, t, p); this.toys.forEach((k) => k.update(dt)); this.#animals(dt, t, p); this.#air(dt, p);
     const full = this.game.fulfillment / 100; this.rainbow.material.uniforms.uAmount.value = damp(this.rainbow.material.uniforms.uAmount.value, this.portal.isOpen ? 0.55 : 0.06 + full * 0.2, 0.8, dt);
     return this.portal.update(dt, p);
   }
 
+  /** One lamp moves to whichever room the cat is nearest, the fire flickers, and eyes adjust to the gloom. */
+  #light(dt, t, p) {
+    const inn = this.indoors(p.pos), L = this.lamp, D = (k) => p.pos.distanceTo(this.lampAt[k]), high = p.pos.y - this.tower.o.y > 4.2, want = ['barn', 'cottage', high ? 'tower' : 'towerLow'].reduce((a, b) => (D(b) < D(a) ? b : a)), same = want === this.lampOn;
+    this.lampK = damp(this.lampK ?? 1, same ? 1 : 0, 7, dt); if (!same && this.lampK < 0.04) { this.lampOn = want; L.position.copy(this.lampAt[want]); } L.intensity = { barn: 14, cottage: 10, tower: 9, towerLow: 12 }[this.lampOn] * this.lampK * (0.94 + noise2(t * 7, 3) * 0.12);
+    this.fire.light.intensity = 6.5 * (0.72 + noise2(t * 5.5, 1.5) * 0.36 + noise2(t * 13, 8.5) * 0.18); this.eye = damp(this.eye ?? 0, this.game.state === 'title' ? 0 : inn, 2.2, dt); this.game.renderer.toneMappingExposure = lerp(0.82, 1.12, this.eye); p.model.skylight(this.env, 1 - Math.max(inn, this.room.barn * 0.6));
+  }
+
   #animals(dt, t, p) {
+    const dog = this.dog, run = dog.v > 5;
     for (const h of this.hens) {
-      h.t -= dt; const d = Math.hypot(h.pos.x - p.pos.x, h.pos.z - p.pos.z); let v = 0;
-      if (d < (p.speed > 5 ? 2.6 : 1.1) && h.state !== 'flee') { h.state = 'flee'; h.t = 1.4; this.game.audio.cluck(); this.game.particles.burst(3, h.pos, () => ({ y: h.pos.y + 0.3, vx: Math.random() - 0.5, vy: 1.2, vz: Math.random() - 0.5, g: -1, drag: 1.5, life: 1.6, size: 0.1, r: 0.8, gr: 0.65, b: 0.5, shape: 1, spin: 3 })); }
-      if (h.state === 'flee') { v = 3.6; h.want = Math.atan2(h.pos.x - p.pos.x, h.pos.z - p.pos.z) + Math.sin(t * 6 + h.ph) * 0.6; if (h.t < 0) { h.state = 'peck'; h.t = 1; } } else if (h.state === 'walk') { v = 0.65; if (h.t < 0) { h.state = 'peck'; h.t = 1 + Math.random() * 3; } } else if (h.t < 0) { h.state = 'walk'; h.t = 0.6 + Math.random() * 2; h.want = Math.hypot(h.pos.x + 1, h.pos.z - 5) > 9 ? Math.atan2(-1 - h.pos.x, 5 - h.pos.z) : Math.random() * TAU; }
+      h.t -= dt; const d = Math.hypot(h.pos.x - p.pos.x, h.pos.z - p.pos.z), dd = run ? Math.hypot(h.pos.x - dog.pos.x, h.pos.z - dog.pos.z) : 99, from = dd < d ? dog.pos : p.pos; let v = 0;
+      // A hen with chicks puts up with a gentle cat, and comes over when they go visiting
+      if (h.call && h.state !== 'flee') { if (d > 1.5) { h.state = 'walk'; h.t = 0.3; h.want = Math.atan2(p.pos.x - h.pos.x, p.pos.z - h.pos.z); } else if (h.state === 'walk') h.t = -1; }
+      if ((d < (p.speed > 5 ? 2.6 : h.brood ? (p.speed > 2 ? 0.7 : 0) : 1.1) || dd < 3) && h.state !== 'flee') { h.state = 'flee'; h.t = 1.4; this.game.audio.cluck(); this.game.particles.burst(3, h.pos, () => ({ y: h.pos.y + 0.3, vx: Math.random() - 0.5, vy: 1.2, vz: Math.random() - 0.5, g: -1, drag: 1.5, life: 1.6, size: 0.1, r: 0.8, gr: 0.65, b: 0.5, shape: 1, spin: 3 })); }
+      if (h.state === 'flee') { v = 3.6; h.want = Math.atan2(h.pos.x - from.x, h.pos.z - from.z) + Math.sin(t * 6 + h.ph) * 0.6; if (h.t < 0) { h.state = 'peck'; h.t = 1; } } else if (h.state === 'walk') { v = 0.65; if (h.t < 0) { h.state = 'peck'; h.t = 1 + Math.random() * 3; } } else if (h.t < 0) { h.state = 'walk'; h.t = 0.6 + Math.random() * 2; h.want = Math.hypot(h.pos.x + 1, h.pos.z - 5) > 9 ? Math.atan2(-1 - h.pos.x, 5 - h.pos.z) : Math.random() * TAU; }
       h.v = damp(h.v, v, 8, dt); if (h.v > 0.05) h.yaw = dampAngle(h.yaw, h.want, 7, dt); h.pos.x += Math.sin(h.yaw) * h.v * dt; h.pos.z += Math.cos(h.yaw) * h.v * dt; if (this.physics.resolve(h.pos, 0.16, 0.4, 0.15)) h.want += 1.5; h.pos.y = this.heightAt(h.pos.x, h.pos.z); h.ph += dt * (2 + h.v * 5);
       h.group.position.copy(h.pos); h.group.rotation.y = h.yaw; const w = Math.min(1, h.v * 1.6), s = Math.sin(h.ph * 2); h.bones.l.rotation.x = s * 0.6 * w; h.bones.r.rotation.x = -s * 0.6 * w; h.bones.body.rotation.z = s * 0.05 * w; const peck = h.state === 'peck' ? Math.max(0, Math.sin(h.ph * 1.7)) : 0; h.bones.body.rotation.x = peck * 0.75; h.bones.neck.rotation.x = peck * 1.0 + Math.sin(h.ph * 4) * 0.13 * w;
     }
     for (const c of this.cows) {
-      c.t -= dt; if (c.t < 0) { c.walk = !c.walk; c.t = c.walk ? 2 + Math.random() * 3 : 8 + Math.random() * 12; c.want = Math.atan2(PLACES.cows.x - c.pos.x + (Math.random() - 0.5) * 22, PLACES.cows.z - c.pos.z + (Math.random() - 0.5) * 22); if (Math.hypot(c.pos.x - p.pos.x, c.pos.z - p.pos.z) < 45 && Math.random() < 0.4) this.game.audio.moo(); }
+      c.t -= dt; if (c.t < 0) { c.walk = !c.walk; c.t = c.walk ? 5 + Math.random() * 6 : (c.mum ? 7 : 10) + Math.random() * 11; c.want = Math.atan2(c.home.x - c.pos.x + (Math.random() - 0.5) * c.roam, c.home.z - c.pos.z + (Math.random() - 0.5) * c.roam); if (Math.hypot(c.pos.x - p.pos.x, c.pos.z - p.pos.z) < 45 && Math.random() < 0.4) this.game.audio.moo(); }
       c.v = damp(c.v, c.walk ? 0.6 : 0, 2, dt); if (c.walk) c.yaw = dampAngle(c.yaw, c.want, 0.8, dt);
-      // Stay inside the collider's original grid cells so the cat can still jump on a cow
-      const nx = c.pos.x + Math.sin(c.yaw) * c.v * dt, nz = c.pos.z + Math.cos(c.yaw) * c.v * dt; c.ox ??= c.pos.x; c.oz ??= c.pos.z; if (Math.hypot(nx - c.ox, nz - c.oz) < 0.6) { c.pos.x = nx; c.pos.z = nz; } else c.v = 0; c.pos.y = this.heightAt(c.pos.x, c.pos.z); c.col.x = c.pos.x; c.col.z = c.pos.z; c.col.t0 = c.pos.y + 1.42; c.col.b0 = c.pos.y;
-      c.group.position.copy(c.pos); c.group.rotation.y = c.yaw; c.animate(dt, c.v, !c.walk && Math.sin(t * 0.13 + c.ox) > -0.4);
+      // Walk round walls and each other, and carry a cat that is sitting on top
+      if (c.v > 0.02) { const x = c.pos.x, y = c.pos.y, z = c.pos.z, on = p.surface === c.col && p.grounded && !p.host; c.pos.x += Math.sin(c.yaw) * c.v * dt; c.pos.z += Math.cos(c.yaw) * c.v * dt; c.col.on = false; if (this.physics.resolve(c.pos, 0.6, 1.4, 0.3)) c.want += dt * 1.6; c.col.on = true; c.pos.y = this.heightAt(c.pos.x, c.pos.z); this.physics.move(c.col, c.pos.x, c.pos.z); if (on) { p.pos.x += c.pos.x - x; p.pos.y += c.pos.y - y; p.pos.z += c.pos.z - z; } }
+      c.col.t0 = c.pos.y + 1.42; c.col.b0 = c.pos.y;
+      c.group.position.copy(c.pos); c.group.rotation.y = c.yaw; c.animate(dt, c.v, !c.walk && Math.sin(t * 0.13 + c.home.x) > -0.4);
     }
     for (const g of this.gulls) { const a = t * 0.16 + g.o, r = 16 + Math.sin(g.o * 3) * 9, x = -134 + Math.cos(a) * r, z = 20 + Math.sin(g.o * 2) * 55 + Math.sin(a) * r; g.group.position.set(x, 19 + Math.sin(t * 0.5 + g.o) * 4, z); g.group.rotation.set(0, -a, -0.35, 'YXZ'); g.flap(t * 7 + g.o, 1); if (Math.sin(t * 0.7 + g.o * 2) > 0) g.flap(1.2, 1); }
   }
@@ -128,12 +163,13 @@ export class FarmLevel {
   /** Chimney smoke, drifting pollen, and dust in the barn light. */
   #air(dt, p) {
     const P = this.game.particles, r = Math.random; if (r() < dt * 7) P.emit({ x: this.chimney.x, y: this.chimney.y, z: this.chimney.z, vx: 0.35 + r() * 0.2, vy: 0.75, vz: -0.25, life: 6, size: 0.35, grow: 0.42, r: 0.78, gr: 0.79, b: 0.82, a: 0.17 });
-    if (r() < dt * 16) { const a = r() * TAU, d = 2 + r() * 11; P.emit({ x: p.pos.x + Math.cos(a) * d, y: p.pos.y + 0.3 + r() * 2.6, z: p.pos.z + Math.sin(a) * d, vx: 0.4, vy: (r() - 0.4) * 0.2, vz: -0.25, life: 4.5, size: 0.022 + r() * 0.02, r: 1.35, gr: 1.2, b: 0.8, a: 0.75 }); }
+    const inn = Math.max(this.room.house, this.room.tower); if (inn > 0.5 && r() < dt * 12) { const a = r() * TAU, d = r() * 2.4; P.emit({ x: p.pos.x + Math.cos(a) * d, y: p.pos.y + 0.2 + r() * 2, z: p.pos.z + Math.sin(a) * d, vx: (r() - 0.5) * 0.08, vy: 0.02, vz: (r() - 0.5) * 0.08, life: 6, size: 0.012 + r() * 0.008, r: 1.5, gr: 1.15, b: 0.7, a: 0.5 }); }
+    if (inn < 0.5 && r() < dt * 16) { const a = r() * TAU, d = 2 + r() * 11; P.emit({ x: p.pos.x + Math.cos(a) * d, y: p.pos.y + 0.3 + r() * 2.6, z: p.pos.z + Math.sin(a) * d, vx: 0.4, vy: (r() - 0.4) * 0.2, vz: -0.25, life: 4.5, size: 0.022 + r() * 0.02, r: 1.35, gr: 1.2, b: 0.8, a: 0.75 }); }
     if (Math.hypot(p.pos.x - PLACES.barn.x, p.pos.z - PLACES.barn.z) < 11 && r() < dt * 22) { const w = this.barn.world((r() - 0.5) * 9, 0.4 + r() * 3, (r() - 0.3) * 8); P.emit({ x: w.x, y: w.y, z: w.z, vx: (r() - 0.5) * 0.1, vy: 0.03, vz: (r() - 0.5) * 0.1, life: 6, size: 0.02, r: 1.7, gr: 1.35, b: 0.8, a: 0.6 }); }
   }
 
   /** Mix for the ambient sound beds. */
-  ambience(p) { const x = p.pos.x, z = p.pos.z; return { sea: smooth(70, 0, x - coastX(z)), stream: smooth(24, 2, Math.abs(x - riverX(z)) - riverW(z)), height: clamp((p.pos.y - 7) / 14) }; }
+  ambience(p) { const x = p.pos.x, z = p.pos.z; return { sea: smooth(70, 0, x - coastX(z)), stream: smooth(24, 2, Math.abs(x - riverX(z)) - riverW(z)), height: clamp((p.pos.y - 7) / 14), indoor: Math.max(this.room.house, this.room.tower * 0.9), clock: this.room.house, fire: smooth(9, 1.5, p.pos.distanceTo(this.fire.pos)) * (0.25 + this.room.house * 0.75) }; }
 
   /** Slow fly-past behind the title. */
   titleCamera(cam, t) { const a = -0.35 + Math.sin(t * 0.045) * 0.5, r = 34 + Math.sin(t * 0.07) * 5; cam.position.set(Math.sin(a) * r + 2, YARD_Y + 5.5 + Math.sin(t * 0.09) * 1.4, Math.cos(a) * r - 4); cam.lookAt(0, YARD_Y + 3.4, -14); }

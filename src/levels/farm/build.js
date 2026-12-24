@@ -1,7 +1,10 @@
 import * as THREE from 'three';
 import { Kit, boxGeo } from '../../world/kit.js';
 import { rng, fbm, noise2, lerp, smooth, clamp, distToPath, TAU } from '../../core/util.js';
-import { rockMaterial, swayMaterial } from '../../world/materials.js';
+import { rockMaterial, swayMaterial, detail } from '../../world/materials.js';
+import { canvasTexture } from '../../world/textures.js';
+import { houseMaterials } from './cottage.js';
+import { towerMaterials } from './tower.js';
 import { treeGeometry, bushGeometry, leafMaterial, LEAVES, scatter, scatterTiled, flowerGeometries } from '../../world/plants.js';
 import { PLACES, WALLS, PATHS, YARD_Y, BOUND, riverX, riverW, coastX } from './layout.js';
 
@@ -11,24 +14,25 @@ export function makeMaterials(S, env) {
   const M = {
     stone: std({ ...S.stone }), plaster: std({ ...S.plaster, color: 0xfffdf6 }), thatch: std({ ...S.thatch, roughness: 1 }),
     tin: std({ ...S.tin, roughness: 0.6, metalness: 0.25, side: THREE.DoubleSide }), wood: std({ ...S.wood }), bark: std({ ...S.bark, roughness: 1 }), hay: std({ ...S.hay, roughness: 1 }),
-    red: std({ ...S.wood, color: 0xff3a2a, roughness: 0.55 }), blue: std({ color: 0x2f6f9a, roughness: 0.5 }), slate: std({ color: 0x4c5158, roughness: 0.8 }),
-    glass: std({ color: 0x18242c, roughness: 0.05, metalness: 0.3, emissive: 0xffa040, emissiveIntensity: 0.10 }), metal: std({ color: 0x9aa0a4, roughness: 0.38, metalness: 0.85 }),
-    rock: rockMaterial(), wetRock: rockMaterial({ moss: 0.12, color: 0xd8d4ca, roughness: 0.6 }), clay: std({ color: 0xb8623a, roughness: 0.85 }), black: std({ color: 0x17181a, roughness: 0.6 }), card: std({ color: 0xb98a58, roughness: 0.95, side: THREE.DoubleSide }),
-    cushion: std({ color: 0xb0344a, roughness: 1 }),
+    red: std({ ...S.wood, color: 0xff3a2a, roughness: 0.55 }), blue: detail(std({ color: 0x2f6f9a, roughness: 0.5 }), { scale: 2.4, amount: 0.3, relief: 0.8 }), slate: detail(std({ color: 0x565c64, roughness: 0.8 }), { scale: 1.3, amount: 0.5, relief: 3 }),
+    metal: detail(std({ color: 0xa4aaae, roughness: 0.4, metalness: 0.85 }), { scale: 2.6, amount: 0.3, relief: 0.4, rough: 0.5 }),
+    rock: rockMaterial(), wetRock: rockMaterial({ moss: 0.12, color: 0xd8d4ca, roughness: 0.6 }), clay: detail(std({ color: 0xb8623a, roughness: 0.85 }), { scale: 5, amount: 0.45, relief: 1 }), black: detail(std({ color: 0x1b1c1e, roughness: 0.6 }), { scale: 4, amount: 0.5, relief: 0.8 }), card: detail(std({ color: 0xb98a58, roughness: 0.95, side: THREE.DoubleSide }), { scale: 3, amount: 0.3, relief: 0.8 }),
+    cushion: detail(std({ color: 0xd0445a, roughness: 1 }), { tex: S.weave.map, scale: 1.2, amount: 0.15, relief: 1.5 }),
   };
-  M.stoneIn = inside(M.stone); M.woodIn = inside(M.wood, 0.4); M.hayIn = inside(M.hay, 0.6); M.floorIn = inside(M.hay, 0.4); M.floorIn.color.set(0x8f9298); for (const m of [M.stone, M.plaster, M.thatch]) m.shadowSide = THREE.DoubleSide;
+  M.wood.userData.grain = true; M.stoneIn = inside(M.stone); M.woodIn = inside(M.wood, 0.4); M.hayIn = inside(M.hay, 0.6); M.floorIn = inside(M.hay, 0.4); M.floorIn.color.set(0x8f9298); for (const m of [M.stone, M.plaster, M.thatch]) m.shadowSide = THREE.DoubleSide;
+  houseMaterials(M, S, env, std, inside, detail); towerMaterials(M, std, inside, canvasTexture); for (const m of [M.thatchIn, M.plasterIn, M.stoneIn]) m.shadowSide = THREE.DoubleSide;
   return M;
 }
 
-const triPrism = (halfW, h, t) => {
+export const triPrism = (halfW, h, t) => {
   const s = new THREE.Shape(); s.moveTo(-halfW, 0); s.lineTo(halfW, 0); s.lineTo(0, h); s.closePath();
   const g = new THREE.ExtrudeGeometry(s, { depth: t, bevelEnabled: false }); g.translate(0, 0, -t / 2); g.rotateY(Math.PI / 2);
   const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 0.5, uv.getY(i) * 0.5);
   return g;
 };
-const barrel = (k, M, x, z, y = 0, h = 0.95, r = 0.36) => {
+export const barrel = (k, M, x, z, y = 0, h = 0.95, r = 0.36) => {
   const pts = [[0, 0], [r * 0.82, 0], [r * 0.97, h * 0.25], [r, h * 0.5], [r * 0.97, h * 0.75], [r * 0.82, h], [r * 0.76, h], [r * 0.76, h * 0.94], [0, h * 0.94]].map((p) => new THREE.Vector2(...p));
-  k.add(M.wood, new THREE.LatheGeometry(pts, 18), x, y, z);
+  k.add(M.wood, new THREE.LatheGeometry(pts.slice(0, 8), 28), x, y, z); const top = new THREE.CircleGeometry(r * 0.77, 28), tu = top.attributes.uv; for (let i = 0; i < tu.count; i++) tu.setXY(i, tu.getX(i) * r * 1.1, tu.getY(i) * r * 1.1); k.add(M.wood, top, x, y + h * 0.94, z, -Math.PI / 2, 0, 0.4);
   for (const t of [0.12, 0.36, 0.64, 0.88]) k.add(M.black, new THREE.TorusGeometry(r * (t > 0.3 && t < 0.7 ? 1.0 : 0.92), 0.012, 5, 22), x, y + h * t, z, Math.PI / 2);
   k.cylinder(x, z, r, y + h, y);
 };
@@ -76,78 +80,28 @@ export function buildBarn(level, M) {
   // Lantern
   const L = k.world(0.4, 3.35, 2.6); k.box(M.black, 0.02, 0.4, 0.02, 0.4, 3.55, 2.6, { solid: false }); k.box(M.black, 0.16, 0.03, 0.16, 0.4, 3.52, 2.6, { solid: false }); k.box(M.black, 0.16, 0.03, 0.16, 0.4, 3.22, 2.6, { solid: false });
   const glow = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 2.6, 0.9) })); glow.position.copy(L); level.scene.add(glow);
-  const pl = new THREE.PointLight(0xffa858, 9, 11, 1.7); pl.position.copy(L); level.scene.add(pl);
   // Outside: churns, cart
   const churn = (x, z) => { const p = [[0, 0], [0.17, 0], [0.18, 0.42], [0.1, 0.56], [0.1, 0.64], [0.13, 0.68], [0, 0.7]].map((q) => new THREE.Vector2(...q)); k.add(M.metal, new THREE.LatheGeometry(p, 18), x, 0, z); k.cylinder(x, z, 0.18, 0.7, 0); };
   churn(5.4, 5.7); churn(5.85, 5.85); churn(5.6, 6.2);
   k.finish(level.scene);
-  addShafts(level, k);
+  addShafts(level, Array.from({ length: 6 }, (_, i) => { const x = -2 + i * 0.72; return [k.world(x, 0.7 + (i % 3) * 0.3, 4.9), k.world(x + 0.55, 3.2, 4.9)]; }), YARD_Y + 0.02, 6.5, 0.085);
+  level.lampAt = { ...level.lampAt, barn: L };
   return k;
 }
 
-/** Soft beams of sunlight through the barn door and window. */
-function addShafts(level, k) {
+/** Soft beams of sunlight. Each pair of points is one edge-to-edge slice of an opening. */
+export function addShafts(level, pairs, floorY, length, strength) {
   const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
     vertexShader: 'varying vec2 vU; void main(){ vU=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-    fragmentShader: 'varying vec2 vU; void main(){ float a = sin(vU.x*3.1416)*pow(max(1.-vU.y,0.),1.4)*smoothstep(0.,.08,vU.y); gl_FragColor=vec4(vec3(1.,.78,.48)*a*.085,1.); }' });
+    fragmentShader: `varying vec2 vU; void main(){ float a = sin(vU.x*3.1416)*pow(max(1.-vU.y,0.),1.4)*smoothstep(0.,.08,vU.y); gl_FragColor=vec4(vec3(1.,.78,.48)*a*${strength.toFixed(3)},1.); }` });
   const sun = level.sunDir, pos = [], uv = [], ix = [];
-  for (let i = 0; i < 6; i++) {
-    const x = -2 + i * 0.72, a = k.world(x, 0.7 + (i % 3) * 0.3, 4.9), b = k.world(x + 0.55, 3.2, 4.9), n = pos.length / 3;
-    for (const [p, u] of [[a, 0], [b, 1]]) for (const v of [0, 1]) { const q = p.clone().addScaledVector(sun, -v * 6.5); pos.push(q.x, Math.max(q.y, YARD_Y + 0.02), q.z); uv.push(u, v); }
+  for (const [a, b] of pairs) {
+    const n = pos.length / 3;
+    for (const [p, u] of [[a, 0], [b, 1]]) for (const v of [0, 1]) { const q = p.clone().addScaledVector(sun, -v * Math.min(length, (p.y - floorY) / sun.y)); pos.push(q.x, q.y, q.z); uv.push(u, v); }
     ix.push(n, n + 1, n + 2, n + 2, n + 1, n + 3);
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix);
-  const m = new THREE.Mesh(g, mat); m.renderOrder = 5; level.scene.add(m);
-}
-
-export function buildCottage(level, M) {
-  const P = PLACES.cottage, k = new Kit(level.physics, { ...P, y: YARD_Y }), w = 11, d = 5.4, H = 2.5, R = 5.1;
-  k.box(M.plaster, w, H + 0.6, d, 0, -0.4, 0); k.box(M.slate, w + 0.05, 0.75, d + 0.05, 0, -0.4, 0, { solid: false });
-  for (const s of [-1, 1]) { k.add(M.plaster, triPrism(d / 2, R - H - 0.2, 0.5), s * (w / 2 - 0.25), H, 0); k.box(M.plaster, 0.8, 1.35, 0.8, s * (w / 2 - 0.55), R - 0.45, 0); k.box(M.slate, 0.95, 0.12, 0.95, s * (w / 2 - 0.55), R + 0.9, 0); k.add(M.clay, new THREE.CylinderGeometry(0.13, 0.16, 0.36, 12), s * (w / 2 - 0.55), R + 1.18, 0); }
-  // Thatch: one soft, rounded sheet over the ridge
-  const nu = 60, prof = [], hd = d / 2 + 0.5, e = 2.3;
-  for (let i = 0; i <= 12; i++) { const t = i / 12; prof.push([-hd * (1 - t), lerp(e + 0.38, R + 0.32, t) + Math.sin(t * Math.PI) * 0.12 - smooth(0.85, 1, t) * 0.08]); }
-  const up = prof.concat(prof.slice(0, -1).reverse().map(([z, y]) => [-z, y])), full = [[-hd + 0.3, e - 0.02], [-hd + 0.02, e + 0.1], ...up, [hd - 0.02, e + 0.1], [hd - 0.3, e - 0.02]];
-  const pos = [], uv = [], ix = [], np = full.length; let run = 0;
-  for (let i = 0; i <= nu; i++) { run = 0; const x = lerp(-w / 2 - 0.35, w / 2 + 0.35, i / nu); for (let j = 0; j < np; j++) { if (j) run += Math.hypot(full[j][0] - full[j - 1][0], full[j][1] - full[j - 1][1]); const n = (fbm(x * 1.3 + 30, run * 1.3 + 30, 3) - 0.5) * 0.14; pos.push(x, full[j][1] + n, full[j][0]); uv.push(x * 0.4, Math.min(run, 7.1 - run) * 0.4); } }
-  for (let i = 0; i < nu; i++) for (let j = 0; j < np - 1; j++) { const a = i * np + j, b = a + np; ix.push(a, a + 1, b, a + 1, b + 1, b); }
-  for (const s of [0, nu]) { const c = pos.length / 3; pos.push(s ? w / 2 + 0.35 : -w / 2 - 0.35, R - 0.3, 0); uv.push(0, 0); for (let j = 0; j < np - 1; j++) { const a = s * np + j; s ? ix.push(c, a, a + 1) : ix.push(c, a + 1, a); } }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix); g.computeVertexNormals();
-  k.add(M.thatch, g);
-  for (const s of [-1, 1]) { k.solid(w + 0.7, hd, 0, s * hd / 2, s > 0 ? [R + 0.3, e + 0.4] : [e + 0.4, R + 0.3], s > 0 ? [R - 0.2, e] : [e, R - 0.2]);
-    for (let i = 0; i < 15; i++) { const x = -5.2 + i * 0.75; k.beam(M.card, [x, R + 0.33, s * 0.12], [x + 0.37, R + 0.02, s * 0.62], 0.03); k.beam(M.card, [x + 0.37, R + 0.02, s * 0.62], [x + 0.75, R + 0.33, s * 0.12], 0.03); } }
-  const F = d / 2;
-  // Half door
-  k.box(M.slate, 1.3, 0.12, 0.7, 0.4, -0.02, F + 0.3); k.box(M.plaster, 1.26, 2.12, 0.08, 0.4, 0, F, { solid: false }); k.box(M.blue, 1.1, 2.05, 0.1, 0.4, 0, F + 0.01, { solid: false });
-  k.box(M.red, 0.94, 1.0, 0.08, 0.4, 0.1, F + 0.045, { solid: false }); k.box(M.red, 0.94, 0.84, 0.06, 0.4, 1.13, F + 0.035, { solid: false }); k.box(M.black, 0.09, 0.03, 0.05, 0.74, 0.92, F + 0.1, { solid: false });
-  const horseshoe = new THREE.TorusGeometry(0.07, 0.014, 6, 16, Math.PI * 1.5); k.add(M.metal, horseshoe, 0.4, 1.75, F + 0.08, 0, 0, -Math.PI * 0.25 + Math.PI);
-  for (const x of [-3.4, 3.5]) {
-    k.box(M.blue, 1.1, 1.0, 0.08, x, 1.0, F, { solid: false }); k.box(M.glass, 0.92, 0.82, 0.08, x, 1.09, F + 0.012, { solid: false });
-    k.box(M.blue, 0.05, 0.84, 0.03, x, 1.08, F + 0.06, { solid: false }); k.box(M.blue, 0.92, 0.05, 0.03, x, 1.47, F + 0.06, { solid: false });
-    k.box(M.slate, 1.3, 0.08, 0.34, x, 0.92, F + 0.17);
-  }
-  // Bench with a cushion in the sun, water barrel, garden wall for flowerpots
-  k.box(M.wood, 1.5, 0.07, 0.45, -1.35, 0.42, F + 0.42); for (const x of [-1.95, -0.75]) k.box(M.wood, 0.08, 0.42, 0.4, x, 0, F + 0.42, { solid: false });
-  const cu = new THREE.SphereGeometry(0.36, 20, 12); cu.scale(1.15, 0.24, 0.62); k.add(M.cushion, cu, -1.35, 0.54, F + 0.42);
-  barrel(k, M, 5.2, F + 1.25);
-  k.box(M.plaster, 4.6, 1.15, 0.42, 4.1, -0.3, 7.1); k.box(M.slate, 4.75, 0.06, 0.5, 4.1, 0.85, 7.1);
-  // Wool basket
-  const bk = [[0.2, 0], [0.27, 0.2], [0.3, 0.22], [0.27, 0.24], [0.18, 0.04], [0, 0.03]].map((p) => new THREE.Vector2(...p)); k.add(M.card, new THREE.LatheGeometry(bk, 20), 1.5, 0, F + 0.7);
-  for (const [x, z, c, r] of [[1.42, 0.62, 'cushion', 0.12], [1.6, 0.75, 'blue', 0.11], [1.47, 0.82, 'thatch', 0.1]]) k.add(M[c], new THREE.SphereGeometry(r, 14, 10), x, 0.17, F + z);
-  k.finish(level.scene);
-  // Washing line
-  const a = k.world(7.2, 0, 1.5), b = k.world(11.6, 0, 3.2), line = new Kit(level.physics, {});
-  for (const p of [a, b]) { p.y = level.heightAt(p.x, p.z); line.beam(M.wood, [p.x, p.y - 0.2, p.z], [p.x, p.y + 2.3, p.z], 0.09); level.physics.addCylinder({ x: p.x, z: p.z, r: 0.07, top: p.y + 2.3, bottom: p.y }); }
-  line.beam(M.card, [a.x, a.y + 2.2, a.z], [b.x, b.y + 2.2, b.z], 0.012); line.finish(level.scene);
-  const cloth = (c, t, ww, hh) => {
-    const gg = new THREE.PlaneGeometry(ww, hh, 14, 12); gg.translate(0, -hh / 2, 0);
-    const mm = new THREE.MeshStandardMaterial({ color: c, side: THREE.DoubleSide, roughness: 1 });
-    mm.onBeforeCompile = (s) => { s.uniforms.uTime = level.shared.uTime; s.vertexShader = 'uniform float uTime;\n' + s.vertexShader.replace('#include <begin_vertex>', `vec3 transformed = position; float dn = -position.y; transformed.z += dn*(.18 + .16*sin(uTime*2.2+${t.toFixed(1)}*9.+position.x*2.) + .05*sin(uTime*5.+position.y*7.)); transformed.y += dn*dn*.06;`); };
-    const o = new THREE.Mesh(gg, mm); o.position.lerpVectors(a, b, t); o.position.y += 2.2; o.rotation.y = Math.atan2(-(b.z - a.z), b.x - a.x); o.castShadow = o.receiveShadow = true; level.scene.add(o);
-  };
-  cloth(0xf6f3ea, 0.2, 1.3, 1.35); cloth(0x5f8fb8, 0.47, 0.8, 0.95); cloth(0xe9c46a, 0.64, 0.5, 0.65); cloth(0xf6f3ea, 0.84, 1.1, 1.2);
-  level.chimney = k.world(-4.95, R + 1.4, 0);
-  return k;
+  const m = new THREE.Mesh(g, mat); m.renderOrder = 5; level.scene.add(m); return m;
 }
 
 function stoneGeos() {
@@ -201,20 +155,6 @@ export function buildCircle(level, M) {
   const lintel = standingStone(33, 0.72, 4.6, 0.85); lintel.translate(0, -2.3, 0); lintel.rotateZ(Math.PI / 2); k.add(M.rock, lintel, 0, 3.3, 0); k.solid(4.3, 0.75, 0, 0, 3.62, 2.98);
   k.finish(level.scene);
   return { pos: new THREE.Vector3(x, y, z) };
-}
-
-export function buildTower(level, M) {
-  const { x, z } = PLACES.tower, y = level.heightAt(x, z), k = new Kit(level.physics, { x, y: y - 0.5, z });
-  const st = (g, su, sv) => { const u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * su, u.getY(i) * sv); return g; };
-  k.add(M.stone, st(new THREE.CylinderGeometry(1.85, 2.4, 19, 32, 8), 7, 9), 0, 9.5, 0); k.add(M.stone, st(new THREE.ConeGeometry(2.0, 3.6, 32, 4), 6, 2), 0, 20.8, 0);
-  k.cylinder(0, 0, 2.4, 19, -2);
-  for (const [a, h] of [[1.2, 4], [2.9, 9], [0.2, 13], [0.3, 17.5], [1.87, 17.5], [3.44, 17.5]]) { const r = lerp(2.4, 1.85, h / 19); k.add(M.black, new THREE.BoxGeometry(0.34, h === 4 ? 1.7 : 0.85, 0.2), Math.cos(a) * r, h, Math.sin(a) * r, 0, Math.PI / 2 - a); }
-  // Ruined chapel gable to climb about on
-  k.box(M.stone, 0.7, 6.4, 6, 6.6, -3.6, 1.5); k.box(M.stone, 5, 5.9, 0.7, 9.4, -4.6, 4.15); k.box(M.stone, 2.4, 5.2, 0.7, 8.1, -4.6, -1.15); k.box(M.stone, 1.2, 4.75, 0.7, 10.6, -4.6, -1.15); k.add(M.stone, triPrism(3, 2.4, 0.7), 6.6, 2.8, 1.5);
-  // High cross
-  const cx = 4, cz = -5, cy = level.heightAt(x + cx, z + cz) - y + 0.5;
-  k.box(M.rock, 1.1, 0.5, 0.9, cx, cy - 0.15, cz); k.box(M.rock, 0.42, 2.7, 0.3, cx, cy + 0.3, cz); k.box(M.rock, 1.5, 0.4, 0.28, cx, cy + 1.95, cz, { solid: false }); k.add(M.rock, new THREE.TorusGeometry(0.48, 0.09, 8, 28), cx, cy + 2.15, cz);
-  k.finish(level.scene);
 }
 
 export function buildBridge(level, M) {
@@ -306,6 +246,7 @@ export function buildPlants(level, M, quality) {
     names.forEach((n, j) => { const v = noise2(x * 0.075 + j * 37 + 50, z * 0.075 + j * 53 + 50) - (n === 'foxglove' ? 0.12 : 0); if (v > best) { best = v; bk = n; } });
     if (best < (inMeadow ? 0.45 : 0.66) || (bk === 'foxglove' && R() > 0.3)) continue; fL[bk].push({ x, y: h, z, s: R.range(0.7, 1.25), ry: R() * TAU, rx: R.range(-0.15, 0.15), rz: R.range(-0.15, 0.15) });
   }
-  for (const n in fL) level.scene.add(scatterTiled(F[n], fm, fL[n], 45, { cast: false }));
+  // Shuffled, so that lower graphics settings can thin them evenly by drawing fewer
+  const sh = rng(31); for (const n in fL) { const l = fL[n]; for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(sh() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } const g = scatterTiled(F[n], fm, l, 45, { cast: false }); level.flowers.push(...g.children.map((m) => [m, m.count])); level.scene.add(g); }
   return { mats };
 }

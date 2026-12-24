@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { buildCreature, instantiate, furShells, furMaterial } from '../world/creature.js';
-import { eyeTexture } from '../world/textures.js';
+import { eyeTexture, softDot } from '../world/textures.js';
 import { noise2, fbm, clamp, lerp, smooth, damp, TAU } from '../core/util.js';
 
 export const CAT_SCALE = 1.3;
@@ -135,7 +135,7 @@ const POSES = {
   run:    [0.275, -0.03, 0.02, 0.00, 0.00, 0.32, -0.28, 0.10, 0.03, 0.02, 0.13, 0, 0.02, -0.18, 0],
   stalk:  [0.185, -0.03, 0.04, -0.10, 0.00, 0.62, -0.55, -0.35, 0.02, 0.02, 0.15, 0, 0.02, -0.17, 0],
   sit:    [0.225, -0.03, -0.80, 0.05, 0.10, 0.42, 0.25, -0.45, 0.10, 0.02, 0.085, 0, 0.018, -0.035, -1.0],
-  loaf:   [0.115, -0.03, 0.00, 0.00, 0.00, 0.10, 0.00, -0.10, 0.02, 0.022, 0.17, -0.9, 0.018, -0.13, -1.0],
+  loaf:   [0.088, -0.03, 0.00, 0.00, 0.00, 0.10, 0.00, -0.46, 0.075, 0.012, 0.165, -0.9, 0.012, -0.13, -1.0],
   sleep:  [0.098, -0.03, 0.00, 0.00, 0.00, 1.05, -0.35, -0.10, 0.00, 0.022, 0.19, -0.9, 0.018, -0.10, -1.0],
   rise:   [0.31, -0.03, -0.38, 0.18, -0.12, 0.25, 0.10, -0.20, 0.10, 0.16, 0.27, -1.0, 0.03, -0.30, 0.9],
   fall:   [0.30, -0.03, 0.22, -0.14, 0.05, -0.20, 0.00, 0.75, 0.05, 0.03, 0.22, -0.5, 0.06, -0.22, 0.4],
@@ -160,11 +160,13 @@ export class CatModel {
     this.tilt.scale.setScalar(CAT_SCALE);
     this.tilt.rotation.order = 'YXZ';
     this.group.add(this.tilt); this.tilt.add(mesh);
+    // A soft shadow right underneath, darkest when lying down
+    this.under = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.84).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: softDot(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); this.under.position.set(0, 0.012, -0.01); this.tilt.add(this.under);
     this.#face();
     this.legs = [new Leg(HIND, 1, 'h', false), new Leg(FRONT, 1, 'f', true), new Leg(HIND, -1, 'h', false), new Leg(FRONT, -1, 'f', true)];
     this.p = POSES.stand.slice();
     this.phase = 0; this.time = 0; this.blink = 2; this.look = { yaw: 0, pitch: 0 }; this.lookT = { yaw: 0, pitch: 0 };
-    this.swat = 0; this.swatSide = 1; this.gait = 0; this.turn = 0; this.curl = 0; this.wiggle = 0; this.squash = 0;
+    this.swat = 0; this.swatSide = 1; this.gait = 0; this.turn = 0; this.curl = 0; this.wiggle = 0; this.squash = 0; this.tuck = 0;
     this.eyesClosed = 0; this.purr = 0;
   }
 
@@ -197,6 +199,24 @@ export class CatModel {
     head.add(new THREE.LineSegments(wg, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6 })));
   }
 
+  /** Gold collar with a bell. */
+  wearCollar(env) {
+    if (this.collar) return; const g = (this.collar = new THREE.Group()), gold = new THREE.MeshStandardMaterial({ color: 0xffb93a, roughness: 0.2, metalness: 1, envMap: env || null, envMapIntensity: 1.6, emissive: 0x4a2a00, emissiveIntensity: 0.5 }), gem = new THREE.MeshStandardMaterial({ color: 0x0f8a4c, roughness: 0.05, metalness: 0.1, emissive: 0x0a5a30, emissiveIntensity: 0.7 }), add = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; g.add(o); return o; };
+    const R = 0.0735; g.scale.x = 0.89; const band = add(new THREE.CylinderGeometry(R, R, 0.02, 40, 1, true), gold, 0, 0, 0); band.material.side = THREE.DoubleSide; for (const y of [-0.01, 0.01]) add(new THREE.TorusGeometry(R, 0.0026, 8, 44).rotateX(Math.PI / 2), gold, 0, y, 0); for (let i = 0; i < 10; i++) { const a = ((i + 0.5) / 10) * TAU; add(new THREE.SphereGeometry(0.0052, 10, 8), i % 2 ? gem : gold, Math.sin(a) * R, 0, Math.cos(a) * R); }
+    this.bell = new THREE.Group(); const bell = new THREE.Mesh(new THREE.SphereGeometry(0.0145, 20, 16), gold), slot = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.0026, 0.0135), new THREE.MeshStandardMaterial({ color: 0x1a0f00 })); bell.position.y = -0.016; bell.castShadow = true; slot.position.set(0, -0.021, 0.006); this.bell.add(bell, slot); this.bell.position.set(0, -0.009, R + 0.007); g.add(this.bell);
+    g.position.set(0, 0.032, 0.03); g.rotation.x = 0.72; this.bones.neck.add(g);
+  }
+  /** Hold an object crosswise in the mouth, or drop it with null. */
+  carry(o) { if (this.held) this.bones.head.remove(this.held); this.held = o; if (o) { o.position.set(0, -0.012, 0.118); o.rotation.set(0, 0, 0); this.bones.head.add(o); } }
+  /** Snow sitting on the head and back. `dusted` runs down from 1 as it is shaken off. */
+  #snow(dt) {
+    if (!this.dusted && !this.caps) return; if (!this.caps) { const m = new THREE.MeshStandardMaterial({ color: 0xf2f6fc, roughness: 1 }), g = new THREE.IcosahedronGeometry(1, 2); this.caps = [];
+      for (const [b, x, y, z, w, l, n] of [['head', 0, 0.082, 0.02, 0.03, 0.026, 11], ['head', 0, 0.022, 0.112, 0.004, 0.005, 2], ['chest', 0, 0.094, -0.01, 0.034, 0.065, 15], ['hips', 0, 0.09, -0.02, 0.036, 0.06, 15]]) for (let i = 0; i < n; i++) { const o = new THREE.Mesh(g, m), a = i * 2.4, q = Math.sqrt((i + 0.5) / n), r = 0.009 + ((i * 7) % 5) * 0.0024; o.position.set(x + Math.cos(a) * w * q, y - q * q * w * 0.45, z + Math.sin(a) * l * q); o.userData.r = n < 3 ? 0.008 : r * 1.4; o.castShadow = true; this.bones[b].add(o); this.caps.push(o); } }
+    this.dusted = Math.max(0, (this.dusted || 0) - dt / 6); this.caps.forEach((o, i) => { const c = ((i * 13) % 37) / 50, k = smooth(c, c + 0.25, this.dusted), r = o.userData.r * k; o.visible = k > 0.01; o.scale.set(r, r * 0.8, r); });
+  }
+  /** Sky light on the cat, from 0 (indoors) to 1. */
+  skylight(env, k) { if (!this.lit) { this.lit = []; this.group.traverse((o) => { if (o.material?.isMeshStandardMaterial && !this.lit.some((l) => l[0] === o.material)) { this.lit.push([o.material, o.material.envMapIntensity]); o.material.envMap ||= env; } }); } for (const [m, v] of this.lit) m.envMapIntensity = v * (0.36 + 0.74 * k); }
+
   noseWorld(out) { return this.bones.head.localToWorld(out.set(0, 0.03, 0.125)); }
   startSwat() { if (this.swat <= 0.25) { this.swat = 1; this.swatSide *= -1; } }
 
@@ -204,7 +224,7 @@ export class CatModel {
    * s: { pose, speed (m/s), slope, lean, dt, grounded, turn }
    */
   update(dt, s) {
-    this.time += dt;
+    this.time += dt; this.#snow(dt);
     const t = this.time, target = POSES[s.pose] || POSES.stand, P = this.p;
     const rate = { rise: 16, fall: 7, pounce: 20, sit: 5, sleep: 3, loaf: 4, hang: 12, scratch: 10 }[s.pose] ?? 11;
     for (let i = 0; i < P.length; i++) P[i] = damp(P[i], target[i], rate, dt);
@@ -225,12 +245,13 @@ export class CatModel {
     // Breathing, purring and settling
     const calm = 1 - G; by += calm * Math.sin(t * 2.1) * 0.0016 + this.purr * Math.sin(t * 70) * 0.0007;
     this.squash = damp(this.squash, 0, 9, dt); by -= this.squash * 0.09; na += this.squash * 0.3;
-    by = Math.max(by, 0.09);
+    by = Math.max(by, 0.082);
 
     const b = this.bones;
     b.body.position.set(0, by, bz); b.body.rotation.set(ba, 0, 0);
     this.turn = damp(this.turn, clamp(s.turn || 0, -1, 1), 8, dt);
     this.curl = damp(this.curl, s.pose === 'sleep' ? 1 : 0, 2.5, dt);
+    this.tuck = damp(this.tuck, s.pose === 'loaf' ? 1 : 0, 3, dt); this.under.material.opacity = damp(this.under.material.opacity, s.grounded ? lerp(1, 0.45, smooth(0.1, 0.28, by)) : 0, 12, dt); this.under.visible = this.under.material.opacity > 0.02;
     this.wiggle = damp(this.wiggle, s.wiggle ? 1 : 0, 8, dt);
     const walkSway = G * (1 - run) * Math.sin(ph * TAU) * 0.05;
     b.hips.rotation.set(ha, -this.turn * 0.28 + walkSway + this.curl * 0.55 + this.wiggle * Math.sin(t * 17) * 0.13, 0);
@@ -259,7 +280,7 @@ export class CatModel {
     // Head: look target, with a soft idle drift
     this.look.yaw = damp(this.look.yaw, clamp(this.lookT.yaw + calm * Math.sin(t * 0.37) * Math.sin(t * 0.83) * 0.5, -1.1, 1.1), 6, dt);
     this.look.pitch = damp(this.look.pitch, clamp(this.lookT.pitch, -0.7, 0.6), 6, dt);
-    const awake = 1 - this.curl;
+    const awake = 1 - this.curl; this.neckX = na;
     b.neck.rotation.set(na + this.look.pitch * 0.4 * awake, this.look.yaw * 0.45 * awake - this.curl * 0.6, 0);
     b.head.rotation.set(hd + this.look.pitch * 0.6 * awake, this.look.yaw * 0.55 * awake - this.curl * 0.4, this.look.yaw * -0.12 + this.curl * 0.35);
 
@@ -269,9 +290,10 @@ export class CatModel {
       const lag = t * lerp(1.7, 6, run) - i * 0.55;
       const tip = i / (TAIL_N - 1), down = s.pose === 'sit' ? 0.12 : 0;
       b['tail' + i].rotation.set((i === 0 ? ta - ba - ha : tc * (s.pose === 'stand' || s.pose === 'walk' ? (i > 4 ? -1.5 : 1.35) : 1) + down) + Math.sin(lag * 1.3) * 0.03,
-        Math.sin(lag) * sway * (0.5 + tip) - this.turn * 0.12 + (s.pose === 'sit' ? 0.3 : 0) + this.curl * 0.42, 0);
+        Math.sin(lag) * sway * (0.5 + tip) - this.turn * 0.12 + (s.pose === 'sit' ? 0.3 : 0) + this.curl * 0.42 + this.tuck * 0.34, 0);
     }
 
+    if (this.bell) { this.bell.rotation.x = Math.sin(t * 13) * 0.35 * G - this.neckX * 0.4; this.bell.rotation.z = Math.sin(t * 9) * 0.25 * G; }
     // Eyes and ears
     this.blink -= dt; if (this.blink < -0.13) this.blink = 1.5 + Math.random() * 4;
     this.eyesClosed = damp(this.eyesClosed, s.pose === 'sleep' ? 1 : s.happy ? 0.72 : 0, 5, dt);
@@ -282,5 +304,6 @@ export class CatModel {
 
     this.tilt.rotation.x = damp(this.tilt.rotation.x, s.slope || 0, 10, dt);
     this.tilt.rotation.z = damp(this.tilt.rotation.z, s.lean || 0, 8, dt);
+    if (this.cold > 0) { this.tilt.position.x = Math.sin(t * 74) * 0.0045 * this.cold; this.tilt.rotation.z += Math.sin(t * 61) * 0.012 * this.cold; }
   }
 }

@@ -2,38 +2,26 @@ import * as THREE from 'three';
 import { clamp, damp, dampAngle, lerp, rng, smooth, wrapAngle, TAU } from '../../core/util.js';
 import { moundTop } from '../../core/physics.js';
 import { STRAW, STAR, SOFT } from '../../core/particles.js';
-import { makeMouse, makeButterfly, makeSheep, makeBird, makeFish } from '../../entities/animals.js';
+import { makeMouse, makeRat, makeButterfly, makeSheep, makeBird, makeFish } from '../../entities/animals.js';
 import { hayHeap } from './build.js';
 import { PLACES, YARD_Y, riverX, riverW } from './layout.js';
+import { Toy } from '../toy.js';
 
 const V = THREE.Vector3, tmp = new V(), tmp2 = new V(), rnd = (a, b) => a + (b - a) * Math.random();
 const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
-/**
- * Something to play with. Override what you need:
- *  update(dt)   runs every frame
- *  target(p)    returns { pos, label, range, act, pounce? } when the cat could use it right now
- *  markers()    places to point at when the player uses Sense (Q)
- */
-class Toy {
-  constructor(level, id) { this.level = level; this.game = level.game; this.id = id; }
-  get cat() { return this.game.player; }
-  earn(points, label, pos) { return this.game.fulfill(this.id, points, label, pos || this.cat.pos); }
-  update() {} target() { return null; } markers() { return []; }
-}
-
 export class Mice extends Toy {
   constructor(level) {
-    super(level, 'mice'); const b = level.barn;
-    const homes = [b.world(2.6, 0, 1.6), b.world(-1.4, 0, -1.2), b.world(-4.6, 0, 2.2), new V(6, 0, -3), new V(-24, 0, 4), new V(19, 0, 12), new V(PLACES.haystacks[0][0] + 3, 0, PLACES.haystacks[0][1] + 1)];
-    this.list = homes.map((h, i) => { const m = makeMouse(); m.home = h; m.pos = h.clone(); m.yaw = i; m.v = 0; m.state = 'nibble'; m.t = rnd(0, 3); m.tired = 0; m.leash = i < 3 ? 6 : 11; level.scene.add(m.group); return m; });
+    super(level, 'mice'); this.prize = 7; this.said = 'Caught a mouse (and let it go)'; this.noun = 'mouse'; const b = level.barn;
+    this.settle(level, makeMouse, [b.world(2.6, 0, 1.6), b.world(-1.4, 0, -1.2), b.world(-4.6, 0, 2.2), new V(6, 0, -3), new V(-24, 0, 4), new V(19, 0, 12), new V(PLACES.haystacks[0][0] + 3, 0, PLACES.haystacks[0][1] + 1)], (i) => (i < 3 ? 6 : 11));
   }
+  settle(level, make, homes, leash) { this.list = homes.map((h, i) => { const m = make(); m.home = h; m.pos = h.clone(); m.yaw = i; m.v = 0; m.state = 'nibble'; m.t = rnd(0, 3); m.tired = 0; m.leash = leash(i); level.scene.add(m.group); return m; }); }
   target(p) {
     let best = null, bd = 4.6;
     for (const m of this.list) { if (m.state === 'caught' || m.state === 'hidden') continue; const d = p.pos.distanceTo(m.pos); if (d < bd) { bd = d; best = m; } }
-    return best && { pos: best.pos, label: 'Pounce on the mouse', range: 4.6, pounce: true, weight: 0.4 };
+    return best && { pos: best.pos, label: `Pounce on the ${this.noun}`, range: 4.6, pounce: true, weight: 0.4 };
   }
-  markers() { return this.list.filter((m) => m.state !== 'hidden').map((m) => ({ pos: m.pos, label: 'Mouse' })); }
+  markers() { return this.list.filter((m) => m.state !== 'hidden').map((m) => ({ pos: m.pos, label: this.noun === 'rat' ? 'Rat' : 'Mouse' })); }
   update(dt) {
     const c = this.cat, ph = this.level.physics;
     for (const m of this.list) {
@@ -44,8 +32,8 @@ export class Mice extends Toy {
       }
       if (m.state === 'hidden') { if (m.t < 0 && d > 7) { m.state = 'nibble'; m.pos.copy(m.home); m.group.visible = true; } continue; }
       m.immune = Math.max(0, (m.immune || 0) - dt);
-      // Stalking lets you get close; running gives you away
-      const fear = dy > 1.6 ? 0 : c.stalking ? 1.3 : c.speed > 6 ? 5 : c.speed > 0.4 ? 3.4 : 1.6;
+      // Stalking lets you get close, and a pounce from hiding is over before they notice. Running gives you away
+      const fear = dy > 1.6 || (c.lunging && c.sneak) ? 0 : c.stalking ? 1.3 : c.speed > 6 ? 5 : c.speed > 0.4 ? 3.4 : 1.6;
       if (m.state !== 'flee' && d < fear) { m.state = 'flee'; m.t = rnd(1.6, 2.8); m.tired = 0; this.game.audio.squeak(); }
       if (m.state === 'flee') {
         m.tired += dt; const away = Math.atan2(m.pos.x - c.pos.x, m.pos.z - c.pos.z), hd = Math.hypot(m.pos.x - m.home.x, m.pos.z - m.home.z), home = Math.atan2(m.home.x - m.pos.x, m.home.z - m.pos.z);
@@ -58,10 +46,18 @@ export class Mice extends Toy {
       if (ph.resolve(m.pos, 0.09, 0.15, 0.1)) m.want = m.yaw + 1.9; m.pos.y = ph.ground(m.pos.x, m.pos.z, m.pos.y + 0.35).y;
       m.group.position.copy(m.pos); m.group.position.y += Math.abs(Math.sin(this.level.time * 22)) * 0.022 * Math.min(1, m.v); m.group.rotation.set(m.state === 'nibble' ? -0.35 + Math.sin(this.level.time * 13 + m.home.x) * 0.03 : 0, m.yaw, 0); m.tail.rotation.y = Math.sin(this.level.time * 16) * 0.25 * Math.min(1, m.v) + Math.sin(this.level.time * 2) * 0.1;
       if ((c.lunging || c.swatT > 0) && !m.immune && c.front(tmp).distanceTo(tmp2.copy(m.pos).setY(m.pos.y + 0.1)) < 0.62) {
-        m.state = 'caught'; m.t = 1.3; m.v = 0; this.game.audio.squeak(); this.game.particles.sparkle(m.pos, 16); this.earn(7, 'Caught a mouse (and let it go)', m.pos);
+        m.state = 'caught'; m.t = 1.3; m.v = 0; this.game.audio.squeak(); this.game.particles.sparkle(m.pos, 16); this.earn(this.prize, this.said, m.pos);
       }
     }
   }
+}
+
+/** The tower's tenants. Bolder than mice, quicker on the turn, and worth more. */
+export class Rats extends Mice {
+  constructor(level) { super(level); this.list.forEach((m) => level.scene.remove(m.group)); this.id = 'rats'; this.prize = 12; this.said = 'Caught a rat! (It will think twice)'; this.noun = 'rat'; const t = level.tower, F = 5.45; this.settle(level, makeRat, [t.world(1.1, 0.5, 1.0), t.world(-0.4, 0.5, -1.5), t.world(-1.5, 0.5, -0.4), t.world(0.4, F, 1.3), t.world(-1.2, F, -0.6)], () => 1.5); }
+  target(p) { return this.level.towerOpen ? super.target(p) : null; }
+  markers() { return this.level.towerOpen ? super.markers() : []; }
+  update(dt) { const k = flat(this.cat.pos, this.list[0].home) < 40; for (const m of this.list) m.group.visible = k && m.state !== 'hidden'; if (k) super.update(dt); }
 }
 
 export class Rope extends Toy {
@@ -175,8 +171,8 @@ export class Yarn extends Toy {
 
 export class Sheep extends Toy {
   constructor(level) {
-    super(level, 'sheep'); this.home = PLACES.sheep; this.list = [];
-    for (let i = 0; i < 10; i++) { const s = makeSheep(i === 3); Object.assign(s, { pos: new V(this.home.x + rnd(-13, 13), 0, this.home.z + rnd(-13, 13)), yaw: rnd(0, TAU), v: 0, want: 0, state: 'graze', t: rnd(2, 9) }); if (i > 7) s.group.scale.setScalar(0.62); s.k = i > 7 ? 0.62 : 1; level.scene.add(s.group); this.list.push(s); }
+    super(level, 'sheep'); this.home = PLACES.sheep; this.list = []; level.flock = this;
+    for (let i = 0; i < 8; i++) { const s = makeSheep(i === 3); Object.assign(s, { pos: new V(this.home.x + rnd(-13, 13), 0, this.home.z + rnd(-13, 13)), yaw: rnd(0, TAU), v: 0, want: 0, state: 'graze', t: rnd(2, 9) }); s.k = 1; level.scene.add(s.group); this.list.push(s); }
   }
   markers() { return this.list.map((s) => ({ pos: s.pos, label: 'Sheep' })); }
   control(dt, p, input, mv) {

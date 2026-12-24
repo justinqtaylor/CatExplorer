@@ -1,10 +1,12 @@
 import { Game } from './core/game.js';
+import { LEVELS, DRAFTS } from './levels/index.js';
 
 const screen = document.getElementById('screen');
 try {
   const game = new Game(document.getElementById('view'));
   if (import.meta.env.DEV) window.game = game;
-  await game.load(0);
+  const draft = DRAFTS[new URLSearchParams(location.search).get('level')];
+  await game.load(draft ? draft.number - 1 : 0, draft || LEVELS[0]);
   game.title(); game.start(); window.ready = true;
 } catch (e) {
   console.error(e); screen.className = 'dim';

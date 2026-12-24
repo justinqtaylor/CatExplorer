@@ -14,7 +14,7 @@ export const PLACES = {
   plough: { x: 26, z: 50, hx: 17, hz: 14 },
   haystacks: [[-52, -14], [-61, -24], [-49, -31]],
   sheep: { x: -48, z: 50 },
-  cows: { x: -88, z: -34 },
+  cows: { x: -88, z: -34 }, calf: { x: -42, z: -4 },
   bridgeZ: 8, pondZ: 48,
 };
 

@@ -31,14 +31,20 @@ export class Physics {
   #insert(c, radius) {
     c.reach = radius;
     this.colliders.push(c);
-    const pad = radius + 0.7;
-    for (let i = Math.floor((c.x - pad) / CELL); i <= Math.floor((c.x + pad) / CELL); i++)
-      for (let j = Math.floor((c.z - pad) / CELL); j <= Math.floor((c.z + pad) / CELL); j++) {
-        const k = i * 4096 + j;
-        if (!this.grid.has(k)) this.grid.set(k, []);
-        this.grid.get(k).push(c);
-      }
+    this.#bin(c, (c.cells = this.#cells(c)));
     return c;
+  }
+  #cells({ x, z, reach }) { const p = reach + 0.7, f = (v) => Math.floor(v / CELL); return [f(x - p), f(x + p), f(z - p), f(z + p)]; }
+  #bin(c, [i0, i1, j0, j1], add = true) {
+    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
+      const k = i * 4096 + j; if (!this.grid.has(k)) this.grid.set(k, []);
+      const l = this.grid.get(k); if (add) l.push(c); else l.splice(l.indexOf(c), 1);
+    }
+  }
+  /** Move a collider, for things that wander about. */
+  move(c, x, z) {
+    c.x = x; c.z = z; const n = this.#cells(c); if (n.every((v, i) => v === c.cells[i])) return;
+    this.#bin(c, c.cells, false); this.#bin(c, (c.cells = n));
   }
   #near(x, z) { return this.grid.get(Math.floor(x / CELL) * 4096 + Math.floor(z / CELL)) || EMPTY; }
 

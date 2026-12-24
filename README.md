@@ -2,7 +2,7 @@
 
 A 3D game about being a cat. Find things to play with, fill your fulfillment meter, and a portal opens to the next level.
 
-Level 1 is a farm in the west of Ireland. Ideas for later levels are in [LEVELS.md](LEVELS.md).
+Level 1 is a farm in the west of Ireland, with a cottage and a round tower to get into. Level 2, a hut in the Swiss Alps, is an unfinished draft that players can't reach yet; see [LEVEL2.md](LEVEL2.md). Ideas for later levels are in [LEVELS.md](LEVELS.md).
 
 ## Play
 
@@ -14,6 +14,8 @@ npm start
 ```
 
 It needs Node 18 or newer, and a browser with hardware acceleration. `npm run build` writes a static site to `dist/` that any web host can serve.
+
+To try the Level 2 draft, double-click `Play Level 2 (testing).bat`.
 
 ## Publishing
 
@@ -49,6 +51,17 @@ Don't edit `public/cat` in the site repo; the next push replaces it. The work ha
 
 Gamepads work too.
 
+## Secrets in Level 1 (spoilers)
+
+- **The cottage** starts shut. Stand at the red half-door and paw it open.
+- **The shelves**: things don't break when you paw them. They shuffle to the edge, topple, and break on the floor.
+- **The old lady** by the fire pets you if you sit on her lap. A timer shows how long is left, then she sends you off.
+- **The gold key** is in the jug that rattles, on the dresser. It opens the round tower, out west past the sheep.
+- **The tower** has rats, worth more than mice, and a treasure chest at the top with a gold collar. The cat keeps the collar on in later levels.
+- **The dog** is asleep somewhere in the yard. Pounce on its tail.
+- **The chicks** follow one of the hens around. Stand still near them and they climb aboard.
+- **The lambs and the calf** are out with their mothers. Stand still and they come to see what you are.
+
 ## Where things are
 
 | Path | What it holds |
@@ -56,10 +69,13 @@ Gamepads work too.
 | `src/core/` | Game loop, input, sound, HUD, collisions, particles |
 | `src/entities/` | The cat, camera and animals |
 | `src/world/` | Reusable terrain, sky, water, plants, building kit and portal |
-| `src/levels/farm/` | Level 1. `layout.js` is the map, `toys.js` is everything you can play with |
+| `src/levels/farm/` | Level 1. `layout.js` is the map, `toys.js` holds the outdoor toys, `housetoys.js` the door, shelves, lap, high places, dog and tower. `babies.js` the chicks, lambs and calf. `cottage.js` and `tower.js` build the two interiors |
+| `src/levels/alps/` | Level 2, a draft. `layout.js` is the map, `weather.js` the storms, `urs.js` the man, `lines.js` everything he says |
+| `src/levels/toy.js` | What every toy and every lap has in common |
+| `src/core/music.js` | The soundtrack: three original tunes in the style of Irish slow airs, written as text you can edit |
 | `src/levels/index.js` | Level order |
 | `scripts/`, `.githooks/` | Publishing to the website |
 
 All models, textures and sounds are generated in code, so there are no asset files.
 
-To tune how fast the meter fills, change `cap` in `src/levels/farm/index.js` and the points passed to `earn(...)` in `toys.js`.
+To tune how fast the meter fills, change `cap` in `src/levels/farm/index.js` and the points passed to `earn(...)` in `toys.js` and `housetoys.js`.

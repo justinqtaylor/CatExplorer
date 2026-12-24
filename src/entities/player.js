@@ -10,10 +10,12 @@ export class Player {
   constructor(game, opts) {
     this.game = game; this.model = new CatModel(opts);
     this.pos = new THREE.Vector3(); this.vel = new THREE.Vector3(); this.yaw = 0; this.grounded = true; this.host = null; this.pose = 'stand';
-    this.coyote = 0; this.buffer = 0; this.idle = 0; this.air = 0; this.lunging = false; this.lungeAim = null; this.swatT = 0; this.happy = 0; this.safe = new THREE.Vector3(); this.safeT = 0; this.fallFrom = 0; this.speed = 0; this.turn = 0; this.slope = 0; this.stepPh = 0; this.surface = null; this.peak = 0; this.n = new THREE.Vector3(); this.wet = 0; this.stalking = false; this.lastLanding = null;
+    this.coyote = 0; this.buffer = 0; this.idle = 0; this.air = 0; this.lunging = false; this.lungeAim = null; this.swatT = 0; this.happy = 0; this.safe = new THREE.Vector3(); this.safeT = 0; this.fallFrom = 0; this.speed = 0; this.turn = 0; this.slope = 0; this.stepPh = 0; this.surface = null; this.peak = 0; this.n = new THREE.Vector3(); this.wet = 0; this.stalking = false; this.lastLanding = null; this.jammed = 0;
+    // Set by the level: something to look at, and a reason to lie down
+    this.gaze = null; this.nestle = false;
   }
   spawn({ x, z, yaw }) {
-    this.host = null; this.pos.set(x, this.game.level.physics.ground(x, z, 99).y, z); this.vel.set(0, 0, 0); this.yaw = yaw; this.safe.copy(this.pos); this.grounded = true; this.peak = this.pos.y; this.sync(0);
+    this.host = null; this.lunging = this.flung = false; this.lungeAim = null; this.swatT = 0; this.pos.set(x, this.game.level.physics.ground(x, z, 1e4).y, z); this.vel.set(0, 0, 0); this.yaw = yaw; this.safe.copy(this.pos); this.grounded = true; this.peak = this.pos.y; this.sync(0);
   }
   /** Point in front of the cat's chest, used for reach checks. */
   front(out, d = 0.35) { return out.set(this.pos.x + Math.sin(this.yaw) * d, this.pos.y + 0.25, this.pos.z + Math.cos(this.yaw) * d); }
@@ -26,7 +28,7 @@ export class Player {
     if (!this.grounded && this.coyote <= 0) { this.swat(); return; }
     const T = 0.42; let dx = Math.sin(this.yaw), dz = Math.cos(this.yaw), v = this.stalking ? 7.5 : 6 + this.speed * 0.25, vy = 3.6;
     if (aim) { dx = aim.x - this.pos.x; dz = aim.z - this.pos.z; const d = Math.hypot(dx, dz) || 1; dx /= d; dz /= d; v = clamp(d / T, 3, 10.5); vy = clamp((aim.y - this.pos.y - 0.25) / T + GRAVITY * T * 0.5, 3.2, 8.2); this.yaw = Math.atan2(dx, dz); }
-    this.vel.set(dx * v, vy, dz * v); this.lunging = true; this.lungeAim = aim; this.grounded = false; this.coyote = 0; this.air = 0; this.peak = this.pos.y; this.idle = 0; this.game.audio.jump(); this.swatT = 0.5;
+    this.vel.set(dx * v, vy, dz * v); this.lunging = true; this.sneak = this.stalking; this.lungeAim = aim; this.grounded = false; this.coyote = 0; this.air = 0; this.peak = this.pos.y; this.idle = 0; this.game.audio.jump(); this.swatT = 0.5;
   }
 
   update(dt, input, camYaw) {
@@ -40,7 +42,9 @@ export class Player {
     }
     this.stalking = input.is('stalk') && this.grounded;
     const top = this.stalking ? SPEED.stalk : input.is('sprint') ? SPEED.sprint : SPEED.walk, want = top * mag;
-    const rate = this.grounded ? (mag > 0.05 ? 7 : 11) : this.lunging ? 0.6 : 4.2;
+    // Ice has next to no grip
+    this.grip = this.grounded && !this.surface ? level.grip?.(this.pos) ?? 1 : 1;
+    const rate = this.grounded ? (mag > 0.05 ? 7 : 11) * this.grip : this.lunging ? 0.6 : 4.2;
     if (this.lunging && this.lungeAim) { const d = Math.hypot(this.lungeAim.x - this.pos.x, this.lungeAim.z - this.pos.z) || 1, v = Math.min(10.5, Math.max(2.5, d / 0.2)); this.vel.x = damp(this.vel.x, ((this.lungeAim.x - this.pos.x) / d) * v, 5, dt); this.vel.z = damp(this.vel.z, ((this.lungeAim.z - this.pos.z) / d) * v, 5, dt); }
     else if (this.grounded || mag > 0.05) { this.vel.x = damp(this.vel.x, mag ? (wx / mag) * want : 0, rate, dt); this.vel.z = damp(this.vel.z, mag ? (wz / mag) * want : 0, rate, dt); }
     // Letting go in mid-air brakes gently, so landing on small things is easy
@@ -58,9 +62,11 @@ export class Player {
     // Move in small sub-steps so fast falls cannot tunnel through floors
     const ph = level.physics, n = Math.max(1, Math.ceil((Math.max(this.speed, Math.abs(this.vel.y)) * dt) / 0.12)), h = dt / n; this.lastLanding = null;
     for (let i = 0; i < n; i++) {
-      this.pos.x += this.vel.x * h; this.pos.z += this.vel.z * h;
-      const ox = this.pos.x, oz = this.pos.z;
-      if (ph.resolve(this.pos, RADIUS, HEIGHT, this.grounded ? STEP : 0.12)) {
+      const fx = this.pos.x, fz = this.pos.z; this.pos.x += this.vel.x * h; this.pos.z += this.vel.z * h;
+      const ox = this.pos.x, oz = this.pos.z, touched = ph.resolve(this.pos, RADIUS, HEIGHT, this.grounded ? STEP : 0.12);
+      // Being shoved this far means the push went out the far side of something, such as a wall behind a shelf. Stay put instead.
+      if (touched && Math.hypot(this.pos.x - fx, this.pos.z - fz) > 0.45 && this.jammed++ < 40) { this.pos.x = fx; this.pos.z = fz; this.vel.x = this.vel.z = 0; }
+      else if (touched) { this.jammed = 0;
         // Slide along whatever we touched: drop only the velocity heading into it
         const px = this.pos.x - ox, pz = this.pos.z - oz, l = Math.hypot(px, pz);
         if (l > 1e-6) { const into = (this.vel.x * px + this.vel.z * pz) / l; if (into < 0) { this.vel.x -= (px / l) * into; this.vel.z -= (pz / l) * into; } }
@@ -72,7 +78,7 @@ export class Player {
       if (this.grounded) { if (this.pos.y - g.y > 0.36) { this.grounded = false; this.vel.y = 0; this.peak = this.pos.y; } else { this.pos.y = g.y; this.surface = g.col; } }
       else if (this.vel.y <= 0 && this.pos.y <= g.y) {
         this.pos.y = g.y; const v = -this.vel.y; this.vel.y = 0; this.grounded = true; this.surface = g.col; this.lunging = this.flung = false; this.lungeAim = null;
-        this.lastLanding = { v, drop: this.peak - g.y, col: g.col }; if (v > 3) { audio.land(v / 9); this.model.squash = clamp(v / 14); if (v > 6 && !g.col) this.game.particles.dust(this.pos, 6, [0.4, 0.45, 0.25]); }
+        this.lastLanding = { v, drop: this.peak - g.y, col: g.col }; if (v > 3) { audio.land(v / 9); this.model.squash = clamp(v / 14); if (v > 6 && !g.col) this.game.particles.dust(this.pos, 6, level.dust || [0.4, 0.45, 0.25]); }
         this.vel.x *= 0.8; this.vel.z *= 0.8;
       }
     }
@@ -81,10 +87,11 @@ export class Player {
     this.#bounds(dt, level);
 
     // Pose
+    this.sliding = this.grip < 0.5 && this.grounded && mag < 0.05 && !this.stalking && this.speed > 0.6;
     if (mag > 0.05 || !this.grounded || this.stalking || this.swatT > 0) this.idle = 0; else this.idle += dt;
     if (!this.grounded) this.pose = this.lunging ? 'pounce' : this.vel.y > 1 ? 'rise' : 'fall';
-    else if (this.stalking) { this.pose = 'stalk'; this.wiggle = mag < 0.05; } else if (this.speed > 5.6) this.pose = 'run'; else if (this.speed > 0.25) this.pose = 'walk'; else this.pose = this.idle > 22 ? 'loaf' : this.idle > 4.5 ? 'sit' : 'stand';
-    if (this.grounded && this.speed > 0.4 && !this.stalking) { const k = Math.floor(this.model.phase * 2); if (k !== this.stepPh) { this.stepPh = k; audio.step(this.surface || level.terrain.coverAt(this.pos.x, this.pos.z, 2) > 0.3 ? 'hard' : 'grass'); if (this.speed > 7 && !this.surface && level.terrain.coverAt(this.pos.x, this.pos.z, 2) > 0.25) this.game.particles.dust(this.pos, 2); } }
+    else if (this.sliding) this.pose = 'sit'; else if (this.stalking) { this.pose = 'stalk'; this.wiggle = mag < 0.05; } else if (this.speed > 5.6) this.pose = 'run'; else if (this.speed > 0.25) this.pose = 'walk'; else this.pose = this.idle > 22 || (this.nestle && this.idle > 0) ? 'loaf' : this.idle > 4.5 ? 'sit' : 'stand';
+    if (this.grounded && this.speed > 0.4 && !this.stalking) { const k = Math.floor(this.model.phase * 2); if (k !== this.stepPh) { this.stepPh = k; const bare = level.terrain.coverAt(this.pos.x, this.pos.z, 2); audio.step(this.surface ? 'hard' : level.footing?.(this.pos) || (bare > 0.3 ? 'hard' : 'grass')); if (this.speed > 7 && !this.surface && (level.dust || bare > 0.25)) this.game.particles.dust(this.pos, 2, level.dust); } }
     this.sync(dt);
   }
 
@@ -94,7 +101,7 @@ export class Player {
     if (this.grounded && this.safeT < 0 && (this.surface ? this.pos.y > 0.15 : ground > 0.75 && this.n.y > 0.7)) { this.safe.copy(this.pos); this.safeT = 0.4; }
     if (this.pos.y < -0.12 && ground < -0.1) { this.game.splash(this.pos); this.pos.copy(this.safe); this.vel.set(0, 0, 0); this.grounded = false; this.peak = this.pos.y; this.lunging = false; this.wet = 3; this.sync(0); }
     if (this.wet > 0) { this.wet -= dt; if (Math.random() < 0.5) this.game.particles.splash({ x: this.pos.x, y: this.pos.y + 0.3, z: this.pos.z }, 1); }
-    const r = Math.hypot(this.pos.x, this.pos.z), B = level.bound; if (r > B) { this.pos.x *= B / r; this.pos.z *= B / r; this.game.hud.hint('That is far enough from home. The farm is behind you.', 3); }
+    const r = Math.hypot(this.pos.x, this.pos.z), B = level.bound; if (r > B) { this.pos.x *= B / r; this.pos.z *= B / r; this.game.hud.hint(level.text.far, 3); }
   }
 
   sync(dt) {
@@ -102,7 +109,7 @@ export class Player {
     let slope = 0;
     if (this.grounded && !this.host) { const d = 0.3, s = Math.sin(this.yaw) * d, c = Math.cos(this.yaw) * d, ph = this.game.level.physics, a = ph.ground(this.pos.x + s, this.pos.z + c, this.pos.y + 0.35).y, b = ph.ground(this.pos.x - s, this.pos.z - c, this.pos.y + 0.35).y; if (Math.abs(a - b) < 0.62) slope = -Math.atan2(a - b, 2 * d); }
     this.slope = slope;
-    if (dt > 0) this.model.update(dt, { pose: this.pose, speed: this.host ? this.hostSpeed || 0 : this.speed, grounded: this.grounded && !this.host, slope: this.slope, lean: -this.turn * smooth(3, 8, this.speed) * 0.22, turn: this.turn, wiggle: this.wiggle, happy: this.happy > 0 });
+    if (dt > 0) this.model.update(dt, { pose: this.pose, speed: this.host ? this.hostSpeed || 0 : this.sliding ? 0 : this.speed, grounded: this.grounded && !this.host, slope: this.slope, lean: -this.turn * smooth(3, 8, this.speed) * 0.22, turn: this.turn, wiggle: this.wiggle, happy: this.happy > 0 });
   }
 }
 
@@ -116,15 +123,17 @@ export class CameraRig {
     this.wantDist = clamp(this.wantDist + input.zoom * 0.35, 1.5, 7);
     // Drift gently behind the cat when the player is not steering the camera
     if (this.idle > 1.6 && p.speed > 1.5 && !p.host) { const d = wrapAngle(p.yaw + Math.PI - this.yaw); if (Math.abs(d) < 2.4) this.yaw += d * (1 - Math.exp(-0.9 * dt)); this.pitch = damp(this.pitch, 0.26, 0.5, dt); }
-    const T = this.v.set(p.pos.x, p.pos.y + (p.stalking ? 0.38 : 0.52), p.pos.z);
+    const shot = p.host?.view; if (shot && this.idle > 0.8) { this.yaw = dampAngle(this.yaw, shot.yaw, 1.7, dt); this.pitch = damp(this.pitch, shot.pitch, 1.7, dt); }
+    const T = this.v.set(p.pos.x, p.pos.y + (p.stalking ? 0.38 : 0.52), p.pos.z); if (shot) T.copy(shot.look);
     this.focus.x = damp(this.focus.x, T.x, 16, dt); this.focus.z = damp(this.focus.z, T.z, 16, dt); this.focus.y = damp(this.focus.y, T.y, 9, dt);
-    const cp = Math.cos(this.pitch), dx = Math.sin(this.yaw) * cp, dy = Math.sin(this.pitch), dz = Math.cos(this.yaw) * cp;
-    const max = this.wantDist * (p.stalking ? 0.8 : 1) * (1 + smooth(5, 9, p.speed) * 0.14); let free = max;
-    for (let d = 0.35; d <= max; d += 0.09) if (physics.solid(this.focus.x + dx * d, this.focus.y + dy * d, this.focus.z + dz * d)) { free = Math.max(0.7, d - 0.14); break; }
+    this.room = damp(this.room || 0, p.game.level.indoors?.(p.pos) || 0, 3, dt); const max = shot ? shot.dist : this.wantDist * (1 - this.room * 0.26) * (p.stalking ? 0.8 : 1) * (1 + smooth(5, 9, p.speed) * 0.14); const sy = Math.sin(this.yaw), cy = Math.cos(this.yaw), clear = (a) => { const c = Math.cos(a), x = sy * c, y = Math.sin(a), z = cy * c; for (let d = 0.2; d <= max; d += 0.09) if (physics.solid(this.focus.x + x * d, this.focus.y + y * d, this.focus.z + z * d, 0.1)) return Math.max(0.3, d - 0.12); return max; };
+    // With a wall close behind, look down from higher up instead of pressing against the cat
+    let lift = 0, best = clear(this.pitch); if (best < 1.15) for (const k of [0.3, 0.6, 0.9]) { const v = this.pitch + k < 1.4 ? clear(this.pitch + k) : 0; if (v > best + 0.15) { best = v; lift = k; if (v > 1.3) break; } }
+    this.lift = damp(this.lift || 0, lift, lift > this.lift ? 9 : 3, dt); const pt = this.pitch + this.lift, free = Math.min(max, clear(pt)), cp = Math.cos(pt), dx = sy * cp, dy = Math.sin(pt), dz = cy * cp;
     this.dist = free < this.dist ? damp(this.dist, free, 30, dt) : damp(this.dist, free, 3.5, dt);
     this.shake = Math.max(0, this.shake - dt); const k = this.shake * 0.05;
     this.cam.position.set(this.focus.x + dx * this.dist + (Math.random() - 0.5) * k, this.focus.y + dy * this.dist + (Math.random() - 0.5) * k, this.focus.z + dz * this.dist);
-    this.cam.lookAt(this.focus.x, this.focus.y + 0.12, this.focus.z);
+    this.dip = damp(this.dip || 0, shot?.dip || 0, 2.5, dt); this.cam.lookAt(this.focus.x, this.focus.y + 0.12 - this.dip, this.focus.z);
     const f = lerp(54, 63, smooth(5, 9, p.speed)); this.cam.fov = damp(this.cam.fov, f, 4, dt); this.cam.updateProjectionMatrix();
   }
 }

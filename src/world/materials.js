@@ -77,6 +77,38 @@ export const translucency = (amount) => `
   reflectedLight.directDiffuse *= 1. + back * ${amount.toFixed(2)};
 }`;
 
+/** Bends a normal by a height (in metres) worked out per pixel, so procedural materials get real relief. */
+export const GLSL_BUMP = /* glsl */`
+vec3 bumpN(vec3 p, vec3 n, float h){
+  vec3 sx = dFdx(p), sy = dFdy(p), r1 = cross(sy, n), r2 = cross(n, sx); float det = dot(sx, r1);
+  return normalize(abs(det)*n - sign(det)*(dFdx(h)*r1 + dFdy(h)*r2) + n*1e-9);
+}`;
+
+/**
+ * Surface detail for materials that have no texture of their own: mottled colour, uneven shine and fine relief.
+ * It sticks to the object, so it works on anything, moving or not, without UVs.
+ *  scale   repeats per metre      amount  colour variation
+ *  relief  height in millimetres  tex     optional cloth texture used instead of noise
+ */
+export function detail(mat, { scale = 1.6, amount = 0.3, relief = 1.2, rough = 0.25, tex = null } = {}) {
+  return patch(mat, {
+    // Settings are uniforms, not constants, so every material shares one compiled shader
+    key: 'detail' + !!tex, uniforms: { uNoise: shared.uNoise, uCloth: { value: tex }, uDet: { value: new THREE.Vector4(scale, amount, relief * 0.001, rough) } },
+    vertHead: 'varying vec3 vDP; varying vec3 vDN;', vert: { begin_vertex: 'vDP = position; vDN = normal;' },
+    fragHead: `varying vec3 vDP; varying vec3 vDN; uniform sampler2D uNoise; uniform sampler2D uCloth; uniform vec4 uDet; ${GLSL_BUMP}
+      vec4 tri(sampler2D t, vec3 p, vec3 w){ return texture2D(t, p.zy)*w.x + texture2D(t, p.xz)*w.y + texture2D(t, p.xy)*w.z; }`,
+    frag: {
+      color_fragment: `
+        vec3 dw = pow(abs(normalize(vDN)), vec3(5.)); dw /= dw.x+dw.y+dw.z;
+        vec4 dA = tri(uNoise, vDP*uDet.x, dw), dB = tri(uNoise, vDP*uDet.x*4.7, dw); float dH = dA.g*.45 + dB.g*.4 + dB.a*.15;
+        diffuseColor.rgb *= 1. + ((dA.r-.5)*1.1 + (dB.g-.5)*.9)*uDet.y;
+        ${tex ? `vec3 cl = tri(uCloth, vDP*uDet.x*2., dw).rgb; dH = cl.g; diffuseColor.rgb *= mix(vec3(1.), pow(cl, vec3(.4545))*1.35, .85);` : ''}`,
+      roughnessmap_fragment: `roughnessFactor = clamp(roughnessFactor + (dA.g+dB.r-1.)*uDet.w, .05, 1.);`,
+      normal_fragment_maps: `normal = bumpN(-vViewPosition, normal, dH*uDet.z);`,
+    },
+  });
+}
+
 /** Weathered stone: world-space mottling, lichen, and moss on top faces. */
 export function rockMaterial(opts = {}) {
   const { moss = 0.6, ...rest } = opts;
@@ -93,16 +125,20 @@ export function rockMaterial(opts = {}) {
         #endif
         vWP = (rockM * vec4(position,1.)).xyz; vWN = normalize(mat3(rockM) * normal);`,
     },
-    fragHead: 'varying vec3 vWP; varying vec3 vWN; uniform sampler2D uNoise;',
+    fragHead: 'varying vec3 vWP; varying vec3 vWN; uniform sampler2D uNoise;' + GLSL_BUMP,
     frag: {
       color_fragment: `
         vec3 aw = abs(vWN); aw /= aw.x+aw.y+aw.z;
         vec4 nA = texture2D(uNoise, vWP.zy*.35)*aw.x + texture2D(uNoise, vWP.xz*.35)*aw.y + texture2D(uNoise, vWP.xy*.35)*aw.z;
         vec4 nB = texture2D(uNoise, vWP.zy*1.7)*aw.x + texture2D(uNoise, vWP.xz*1.7)*aw.y + texture2D(uNoise, vWP.xy*1.7)*aw.z;
-        diffuseColor.rgb *= .45 + nA.r*.55 + nB.g*.6;
+        vec4 nC = texture2D(uNoise, vWP.zy*5.3)*aw.x + texture2D(uNoise, vWP.xz*5.3)*aw.y + texture2D(uNoise, vWP.xy*5.3)*aw.z;
+        float crev = smoothstep(.34,.20,nB.r)*.45; float rockH = nA.g*.5 + nB.g*.34 + nC.g*.16 - crev*.22;
+        diffuseColor.rgb *= (.42 + nA.r*.52 + nB.g*.46 + nC.g*.22) * (1.-crev);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.50,.50,.36), smoothstep(.56,.66,nB.r)*smoothstep(.45,.6,nA.g)*.75);
         float mossy = smoothstep(.25,.9,vWN.y + (nA.r-.5)*1.4) * ${moss.toFixed(2)};
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.09,.15,.03)*(.6+nB.g), mossy);`,
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.09,.15,.03)*(.45+nB.g*.8+nC.r*.5), mossy);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.62,.43,.13)*(.7+nC.g*.5), smoothstep(.66,.72,nA.b*.4+nB.g*.62)*.45);`,
+      normal_fragment_maps: 'normal = bumpN(-vViewPosition, normal, rockH*.045);',
     },
   });
 }

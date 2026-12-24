@@ -50,7 +50,7 @@ export function makeSky() {
 export function skyEnvironment(renderer, sky) {
   const s = new THREE.Scene(), pm = new THREE.PMREMGenerator(renderer);
   const copy = new THREE.Mesh(sky.geometry, sky.material.clone());
-  Object.assign(copy.material.uniforms, { uSun: shared.uSun, uNoise: shared.uNoise, uTime: { value: 0 }, uSunDisc: { value: 0 }, uFog: { value: FOG_COLOR } });
+  Object.assign(copy.material.uniforms, { uSun: shared.uSun, uNoise: shared.uNoise, uTime: { value: 0 }, uSunDisc: { value: 0 }, uFog: sky.material.uniforms.uFog });
   copy.frustumCulled = false; s.add(copy);
   const env = pm.fromScene(s, 0.02, 0.1, 10).texture;
   pm.dispose();

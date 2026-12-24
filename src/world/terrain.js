@@ -4,7 +4,8 @@ import { shared, patch, GLSL_FIELD, GLSL_GRASS } from './materials.js';
 
 /** Heightfield with a fine near mesh and a coarse far mesh, plus the data texture grass and water read from. */
 export class Terrain {
-  constructor({ size, height, cover, paths, clearings = [] }) {
+  constructor({ size, height, cover, paths, clearings = [], material = terrainMaterial, farGrid = 220, sun = null }) {
+    this.material = material;
     const N = (this.N = size + 1);
     this.size = size; this.half = size / 2; this.height = height;
     const H = (this.H = new Float32Array(N * N));
@@ -28,13 +29,14 @@ export class Terrain {
     shared.uField.value = this.tex = tex; shared.uFieldSize.value = size; shared.uFieldRes.value = N;
     this.heightAt = this.heightAt.bind(this);
     this.group = new THREE.Group();
-    this.group.add(this.#near(), this.#far());
+    this.group.add(this.#near(), this.#far(farGrid, sun));
   }
 
-  heightAt(x, z) {
+  /** Height of the ground. Pass another grid of the same size to read that instead. */
+  heightAt(x, z, H = this.H) {
     const N = this.N, u = x + this.half, v = z + this.half;
     if (u < 0 || v < 0 || u >= N - 1 || v >= N - 1) return this.height(x, z);
-    const i = u | 0, j = v | 0, a = u - i, b = v - j, H = this.H, k = j * N + i;
+    const i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * N + i;
     // Matches the triangle split used by the mesh, so feet sit exactly on the ground.
     return a + b <= 1 ? H[k] + (H[k + 1] - H[k]) * a + (H[k + N] - H[k]) * b
       : H[k + N + 1] + (H[k + N] - H[k + N + 1]) * (1 - a) + (H[k + 1] - H[k + N + 1]) * (1 - b);
@@ -58,7 +60,7 @@ export class Terrain {
       nor[k * 3] = nx * l; nor[k * 3 + 1] = 2 * l; nor[k * 3 + 2] = nz * l;
     }
     // Chunked index so off-screen ground is culled
-    const g = new THREE.Group(), C = 50, P = new THREE.BufferAttribute(pos, 3), Q = new THREE.BufferAttribute(nor, 3), mat = terrainMaterial(true);
+    const g = new THREE.Group(), C = 50, P = new THREE.BufferAttribute(pos, 3), Q = new THREE.BufferAttribute(nor, 3), mat = this.material(true);
     for (let cj = 0; cj < N - 1; cj += C) for (let ci = 0; ci < N - 1; ci += C) {
       const ix = []; let lo = 1e9, hi = -1e9;
       for (let j = cj; j < cj + C; j++) for (let i = ci; i < ci + C; i++) { const a = j * N + i, b = a + N; ix.push(a, b, a + 1, a + 1, b, b + 1); lo = Math.min(lo, H[a]); hi = Math.max(hi, H[a]); }
@@ -69,14 +71,22 @@ export class Terrain {
     return g;
   }
 
-  #far() {
-    const S = 220, ext = 2200, pos = [], ix = [];
+  #far(S, sun) {
+    const ext = 2200, pos = [], ix = [];
     // Vertices bunch up toward the middle so nearby hills keep their shape
     const c = (i) => { const t = (i / S) * 2 - 1; return Math.sign(t) * (Math.abs(t) * 0.25 + Math.abs(t) ** 2.4 * 0.75) * ext; };
     for (let j = 0; j <= S; j++) for (let i = 0; i <= S; i++) { const x = c(i), z = c(j); pos.push(x, this.height(x, z), z); }
     for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) { const a = j * (S + 1) + i, b = a + S + 1; ix.push(a, b, a + 1, a + 1, b, b + 1); }
-    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(ix); geo.computeVertexNormals();
-    return new THREE.Mesh(geo, terrainMaterial(false));
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(ix); geo.computeVertexNormals(); if (sun) this.#shade(geo, S, c, sun);
+    return new THREE.Mesh(geo, this.material(false));
+  }
+  /** Shadows that far-off mountains throw on each other, worked out once: walk from every vertex toward the sun and see what is in the way. */
+  #shade(geo, S, c, sun) {
+    const P = geo.attributes.position.array, W = S + 1, lit = new Float32Array(W * W), xs = Array.from({ length: W }, (_, i) => c(i)), ext = -xs[0], lut = new Float32Array(1025);
+    for (let k = 0, i = 0; k <= 1024; k++) { const x = (k / 512 - 1) * ext; while (i < S - 1 && xs[i + 1] < x) i++; lut[k] = i + clamp((x - xs[i]) / (xs[i + 1] - xs[i])); }
+    const at = (x, z) => { const u = lut[Math.round((x / ext + 1) * 512)], v = lut[Math.round((z / ext + 1) * 512)], i = Math.min(S - 1, u | 0), j = Math.min(S - 1, v | 0), a = u - i, b = v - j, k = j * W + i; return lerp(lerp(P[k * 3 + 1], P[k * 3 + 4], a), lerp(P[(k + W) * 3 + 1], P[(k + W) * 3 + 4], a), b); };
+    for (let k = 0; k < W * W; k++) { let x = P[k * 3], y = P[k * 3 + 1] + 6, z = P[k * 3 + 2], l = 1; for (let d = 26, n = 0; n < 26 && l > 0; n++, d *= 1.07) { x += sun.x * d; y += sun.y * d; z += sun.z * d; if (Math.abs(x) >= ext || Math.abs(z) >= ext || y > 900) break; l = Math.min(l, clamp((y - at(x, z)) / 14 + 0.5)); } lit[k] = l; }
+    geo.setAttribute('aLit', new THREE.BufferAttribute(lit, 1));
   }
 }
 
@@ -98,9 +108,11 @@ function terrainMaterial(near) {
         ${near ? `
           vec4 fd = fieldAt(vW.xz); path = fd.b; plough = fd.a;
           col *= mix(.62, .95, smoothstep(14., 80., distance(vW, cameraPosition)));
-          vec4 n3 = texture2D(uNoise, vW.xz*1.9);
-          vec3 dirt = mix(vec3(.205,.150,.092), vec3(.36,.29,.195), n2.r*.6+n1.g*.4) * (.72+n3.g*.5);
+          vec4 n3 = texture2D(uNoise, vW.xz*1.9), n4 = texture2D(uNoise, vW.xz*6.7); float nearK = smoothstep(26., 5., distance(vW, cameraPosition));
+          col *= 1. + ((n3.g-.5)*.5 + (n4.g-.5)*.7)*nearK;
+          vec3 dirt = mix(vec3(.205,.150,.092), vec3(.36,.29,.195), n2.r*.6+n1.g*.4) * (.72+n3.g*.5)*(1.+(n4.g-.5)*.8*nearK);
           dirt = mix(dirt, vec3(.40,.375,.33)*(.75+n3.r*.4), smoothstep(.30,.16,n2.b)*step(.52,n1.b+n3.r*.3)*.42);
+          dirt = mix(dirt, mix(vec3(.30,.28,.25),vec3(.52,.49,.44),n4.a), smoothstep(.26,.16,n3.b)*nearK*.75);
           col = mix(col, dirt, smoothstep(.12,.62,path + (n2.g-.5)*.45));
           vec3 soil = vec3(.095,.058,.034)*(.55+n2.g*.9) * (.62+.5*sin(vW.x*5.2+n1.r*1.5));
           col = mix(col, soil, plough);` : `
@@ -126,6 +138,7 @@ function terrainMaterial(near) {
           float h0 = texture2D(uNoise,q).g, hx = texture2D(uNoise,q+e.xy).g, hz = texture2D(uNoise,q+e.yx).g;
           float amt = mix(.3, 1.5, rock) * mix(1., 1.6, smoothstep(.2,.6,path)) * bs;
           vec3 bump = vec3(h0-hx, 0., h0-hz)*amt;
+          ${near ? 'vec2 q4 = vW.xz*6.7; bump += vec3(n4.g-texture2D(uNoise,q4+vec2(.008,0.)).g, 0., n4.g-texture2D(uNoise,q4+vec2(0.,.008)).g)*1.5*nearK;' : ''}
           bump.x += plough * cos(vW.x*5.2+n1.r*1.5)*.55;
           normal = normalize(normal + (viewMatrix*vec4(bump,0.)).xyz); }`,
     },

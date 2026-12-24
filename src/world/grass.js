@@ -26,7 +26,7 @@ export function makeGrass({ count, tile, width, segments = 3, inner = 0 }) {
   const mat = patch(new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.78, envMapIntensity: 0.8 }), {
     key: 'grass' + tile,
     uniforms: { ...shared, uCenter: center },
-    vertHead: `attribute vec4 aOff; attribute vec4 aRnd; uniform vec2 uCenter; uniform vec3 uCat; uniform sampler2D uNoise; varying vec3 vCol; ${GLSL_FIELD}${GLSL_GRASS}${GLSL_WIND}`,
+    vertHead: `attribute vec4 aOff; attribute vec4 aRnd; uniform vec2 uCenter; uniform vec3 uCat; uniform sampler2D uNoise; varying vec3 vCol; varying vec2 vBl; ${GLSL_FIELD}${GLSL_GRASS}${GLSL_WIND}`,
     vertReplace: {
       beginnormal_vertex: 'vec3 objectNormal = vec3(0.,1.,0.);',
       begin_vertex: `
@@ -49,12 +49,12 @@ export function makeGrass({ count, tile, width, segments = 3, inner = 0 }) {
         vec3 tint = grassTint(base, uNoise);
         float dry = step(.93, aRnd.w);
         tint = mix(tint, vec3(.36,.31,.12), dry*.55) * (.86+aRnd.x*.30);
-        vCol = tint * mix(${inner ? '.72, 1.12' : '.42, 1.32'}, yy) + vec3(.045,.05,.0)*yy*yy;
+        vBl = position.xy; vCol = tint * mix(${inner ? '.72, 1.12' : '.42, 1.32'}, yy) + vec3(.045,.05,.0)*yy*yy;
         vNormal = normalize(normalMatrix * normalize(vec3(dir.y*(aRnd.x-.5)*.9 + lean.x*.25, 1., -dir.x*(aRnd.x-.5)*.9 + lean.y*.25)));`,
     },
-    fragHead: 'varying vec3 vCol; uniform vec3 uSun;',
+    fragHead: 'varying vec3 vCol; varying vec2 vBl; uniform vec3 uSun;',
     fragReplace: { normal_fragment_begin: FOLIAGE_NORMAL },
-    frag: { color_fragment: 'diffuseColor.rgb = vCol;', lights_fragment_end: translucency(2.2) },
+    frag: { color_fragment: 'float rib = abs(vBl.x); diffuseColor.rgb = vCol * (mix(1.14, .84, smoothstep(.0,.9,rib)) + smoothstep(.16,.02,rib)*.13) * (.96+.08*sin(vBl.y*38.));', lights_fragment_end: translucency(2.2) },
   });
   const m = new THREE.Mesh(g, mat);
   m.frustumCulled = false; m.receiveShadow = true;

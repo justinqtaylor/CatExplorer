@@ -1,27 +1,35 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { buildCreature, instantiate, furShells, furMaterial } from '../world/creature.js';
 import { noise2, fbm, smooth, lerp, damp, TAU } from '../core/util.js';
 import { canvasTexture } from '../world/textures.js';
 
-const skin = (o = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, ...o });
-const near = (x, y, z, a, r) => Math.hypot(Math.abs(x) - a[0], y - a[1], z - a[2]) < r;
+export const skin = (o = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, ...o });
+export const near = (x, y, z, a, r) => Math.hypot(Math.abs(x) - a[0], y - a[1], z - a[2]) < r;
 const cache = {};
-const once = (k, f) => (cache[k] ||= f());
+export const once = (k, f) => (cache[k] ||= f());
 
-const legs = (h, xs, zf, zb, r0, r1, k) => { const bones = {}, prims = []; for (const [n, x, z] of [['fl', xs, zf], ['fr', -xs, zf], ['bl', xs, zb], ['br', -xs, zb]]) { bones[n] = { parent: 'body', pos: [x, h, z] }; bones[n + '2'] = { parent: n, pos: [x, h * 0.5, z + 0.01] }; prims.push({ a: [x, h, z], b: [x, h * 0.5, z + 0.01], r: r0, r2: (r0 + r1) / 2, bone: n, k }, { a: [x, h * 0.5, z + 0.01], b: [x, r1 * 0.9, z], r: (r0 + r1) / 2.1, r2: r1, bone: n + '2', k: k * 0.6 }); } return { bones, prims }; };
+/** A pair of glossy bead eyes with a glint in each, for a head bone resting at `head`. They blink by squashing flat. */
+export function beads(bone, head, [x, y, z], r) {
+  const ball = (px, py, pz, q, c) => { const g = new THREE.SphereGeometry(q, 14, 10).translate(px, py, pz), n = g.attributes.position.count; g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3).fill(c), 3)); return g; };
+  const geo = once('beads' + [x, y, z, r], () => mergeGeometries([1, -1].flatMap((s) => [ball(s * x, 0, 0, r, 0.012), ball(s * (x + r * 0.55), r * 0.5, r * 0.62, r * 0.3, 1)])));
+  const m = new THREE.Mesh(geo, once('bead', () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.12 }))); m.position.set(0, y - head[1], z - head[2]); bone.add(m); return m;
+}
+
+export const legs = (h, xs, zf, zb, r0, r1, k) => { const bones = {}, prims = []; for (const [n, x, z] of [['fl', xs, zf], ['fr', -xs, zf], ['bl', xs, zb], ['br', -xs, zb]]) { bones[n] = { parent: 'body', pos: [x, h, z] }; bones[n + '2'] = { parent: n, pos: [x, h * 0.5, z + 0.01] }; prims.push({ a: [x, h, z], b: [x, h * 0.5, z + 0.01], r: r0, r2: (r0 + r1) / 2, bone: n, k }, { a: [x, h * 0.5, z + 0.01], b: [x, r1 * 0.9, z], r: (r0 + r1) / 2.1, r2: r1, bone: n + '2', k: k * 0.6 }); } return { bones, prims }; };
 
 /** Four-legged grazer: walks, grazes and looks up. Shared by sheep and cows. */
-class Grazer {
-  constructor(model, mats, scale, legH) {
+export class Grazer {
+  constructor(model, mats, scale, legH, eyes) {
     const { mesh, bones, skeleton } = instantiate(model.geo, mats[0]); this.b = bones; this.mesh = mesh; this.legH = legH;
     if (mats[1]) { const f = new THREE.SkinnedMesh(model.shell, mats[1]); f.bind(skeleton, mesh.bindMatrix); f.receiveShadow = true; f.boundingSphere = mesh.boundingSphere; mesh.add(f); }
-    this.group = new THREE.Group(); this.group.add(mesh); this.group.scale.setScalar(scale); this.phase = Math.random(); this.graze = 1; this.t = Math.random() * 20;
+    if (eyes) beads(bones.head, model.geo.bones.head.pos, ...eyes); this.group = new THREE.Group(); this.group.add(mesh); this.group.scale.setScalar(scale); this.phase = Math.random(); this.graze = 1; this.clock = Math.random() * 20;
   }
   animate(dt, speed, headDown) {
-    this.t += dt; this.phase += dt * (0.7 + speed * 0.55) * (speed > 0.05 ? 1 : 0); this.graze = damp(this.graze, headDown ? 1 : 0, 2.5, dt);
+    this.clock += dt; this.phase += dt * (0.7 + speed * 0.55) * (speed > 0.05 ? 1 : 0); this.graze = damp(this.graze, headDown ? 1 : 0, 2.5, dt);
     const A = Math.min(0.6, speed * 0.42), p = this.phase * TAU;
     [['fl', 0], ['br', 0.25], ['fr', Math.PI], ['bl', Math.PI + 0.25]].forEach(([n, o]) => { const s = Math.sin(p + o); this.b[n].rotation.x = s * A; this.b[n + '2'].rotation.x = Math.max(0, Math.cos(p + o)) * A * 1.3; });
-    this.b.body.position.y = this.legH + Math.abs(Math.sin(p)) * A * 0.05; this.b.neck.rotation.x = this.graze * 1.05 + Math.sin(this.t * 0.7) * 0.05; this.b.head.rotation.x = this.graze * 0.35 + this.graze * Math.sin(this.t * 7) * 0.05; this.b.neck.rotation.y = Math.sin(this.t * 0.31) * 0.3 * (1 - this.graze * 0.5);
+    this.b.body.position.y = this.legH + Math.abs(Math.sin(p)) * A * 0.05; this.b.neck.rotation.x = this.graze * 1.05 + Math.sin(this.clock * 0.7) * 0.05; this.b.head.rotation.x = this.graze * 0.35 + this.graze * Math.sin(this.clock * 7) * 0.05; this.b.neck.rotation.y = Math.sin(this.clock * 0.31) * 0.3 * (1 - this.graze * 0.5);
   }
 }
 
@@ -36,19 +44,20 @@ export function makeSheep(black) {
     } });
     return { geo, shell: furShells(geo.geo, 9) };
   });
-  return new Grazer(m, [once('skin', skin), once('wool', () => furMaterial({ length: 0.055, density: 62, curl: 0.9 }))], 1, 0.6);
+  return new Grazer(m, [once('skin', skin), once('wool', () => furMaterial({ length: 0.055, density: 62, curl: 0.9 }))], 1, 0.6, [[0.064, 0.822, 0.54], 0.0135]);
 }
 
 export function makeCow(seed = 1) {
   const m = once('cow' + seed, () => {
     const L = legs(0.72, 0.21, 0.45, -0.5, 0.1, 0.06, 0.09), bones = { body: { pos: [0, 1.05, 0] }, neck: { parent: 'body', pos: [0, 1.15, 0.55] }, head: { parent: 'neck', pos: [0, 1.36, 0.85] }, ...L.bones };
     const prims = [{ a: [0, 1.06, 0.42], b: [0, 1.04, -0.48], r: 0.31, r2: 0.32, bone: 'body', sq: [0.84, 1, 1] }, { a: [0, 0.99, 0], r: 0.32, bone: 'body', sq: [1, 1, 1.3] }, { a: [0, 1.18, 0.5], b: [0, 1.36, 0.85], r: 0.23, r2: 0.15, bone: 'neck', sq: [0.75, 1, 1] }, { a: [0, 1.38, 0.88], b: [0, 1.2, 1.2], r: 0.135, r2: 0.095, bone: 'head', k: 0.05 }, { a: [0.1, 1.46, 0.84], b: [0.27, 1.42, 0.8], r: 0.05, r2: 0.03, bone: 'head', k: 0.03 }, { a: [-0.1, 1.46, 0.84], b: [-0.27, 1.42, 0.8], r: 0.05, r2: 0.03, bone: 'head', k: 0.03 }, { a: [0, 0.74, -0.38], r: 0.14, bone: 'body', k: 0.06 }, { a: [0, 1.28, -0.82], b: [0, 0.6, -0.9], r: 0.045, r2: 0.04, bone: 'body', k: 0.04 }, { a: [0, 0.6, -0.9], b: [0, 0.46, -0.9], r: 0.06, r2: 0.045, bone: 'body', k: 0.02 }, ...L.prims];
-    return { geo: buildCreature({ prims, bones, cell: 0.042, k: 0.13, color: (x, y, z) => {
+    const geo = buildCreature({ prims, bones, cell: 0.034, k: 0.13, color: (x, y, z) => {
       const p = fbm(x * 2.4 + y * 1.9 + seed * 13 + 20, z * 2.7 + seed * 7 + 20, 2), blaze = z > 0.86 && Math.abs(x) < 0.045 && y > 1.2; let c = p > 0.5 && y > 0.45 && !blaze ? [0.03, 0.027, 0.026] : [0.78, 0.75, 0.7];
-      if (z > 1.2 || Math.hypot(x, y - 0.72, z + 0.38) < 0.15) c = [0.62, 0.36, 0.3]; if (near(x, y, z, [0.105, 1.4, 0.97], 0.045) || y < 0.07) c = [0.02, 0.02, 0.02]; return c;
-    } }) };
+      if (z > 1.2 || Math.hypot(x, y - 0.72, z + 0.38) < 0.15) c = [0.62, 0.36, 0.3]; if (y < 0.07) c = [0.02, 0.02, 0.02]; const k = 0.92 + noise2(x * 40 + 9, z * 40 + y * 26 + 9) * 0.14; return [...c.map((v) => v * k), z > 1.15 ? 0.05 : lerp(0.2, 0.8, smooth(0.45, 0.8, y))];
+    } });
+    return { geo, shell: furShells(geo.geo, 4) };
   });
-  return new Grazer(m, [once('hide', () => skin({ roughness: 0.75 }))], 1, 1.05);
+  return new Grazer(m, [once('hide', () => skin({ roughness: 0.75 })), once('cowhair', () => furMaterial({ length: 0.016, density: 120, curl: 0.3 }))], 1, 1.05, [[0.112, 1.405, 0.955], 0.026]);
 }
 
 export function makeHen(tone) {
@@ -65,6 +74,14 @@ export function makeMouse() {
   const group = new THREE.Group(), { mesh } = instantiate(m, once('mskin', skin)); mesh.boundingSphere.radius = 0.5; group.add(mesh);
   const tail = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0, 0.035, -0.055], [0.012, 0.03, -0.1], [-0.012, 0.022, -0.15], [0.008, 0.03, -0.2]].map((p) => new THREE.Vector3(...p))), 14, 0.0045, 5), once('tail', () => new THREE.MeshStandardMaterial({ color: 0xc08a80, roughness: 0.7 }))); group.add(tail);
   group.scale.setScalar(1.55); return { group, tail };
+}
+
+export function makeRat() {
+  const m = once('rat', () => buildCreature({ cell: 0.0068, k: 0.022, bones: { body: { pos: [0, 0.04, 0] } }, prims: [{ a: [0, 0.052, -0.045], b: [0, 0.058, 0.045], r: 0.052, r2: 0.038, bone: 'body' }, { a: [0, 0.066, 0.06], b: [0, 0.052, 0.142], r: 0.033, r2: 0.009, bone: 'body' }, ...[1, -1].flatMap((q) => [{ a: [q * 0.026, 0.098, 0.068], r: 0.0165, bone: 'body', sq: [1, 1, 0.42], k: 0.006 }, { a: [q * 0.032, 0.026, 0.055], b: [q * 0.034, 0.008, 0.075], r: 0.0125, r2: 0.0085, bone: 'body', k: 0.012 }, { a: [q * 0.036, 0.036, -0.05], b: [q * 0.042, 0.008, -0.03], r: 0.021, r2: 0.0095, bone: 'body', k: 0.014 }])],
+    color: (x, y, z) => { if (near(x, y, z, [0.02, 0.077, 0.098], 0.0072)) return [0.02, 0.004, 0.003]; if (z > 0.142) return [0.62, 0.28, 0.26]; if (y > 0.092 && z > 0.06) return [0.5, 0.3, 0.27]; if (y < 0.019) return [0.55, 0.36, 0.33]; const k = 0.7 + noise2(x * 170 + 9, z * 170 + y * 90 + 9) * 0.5, b = smooth(0.05, 0.022, y); return [lerp(0.115, 0.34, b) * k, lerp(0.1, 0.3, b) * k, lerp(0.092, 0.27, b) * k]; } }));
+  const group = new THREE.Group(), { mesh } = instantiate(m, once('mskin', skin)); mesh.boundingSphere.radius = 0.5; group.add(mesh);
+  const tail = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0, 0.042, -0.085], [0.016, 0.03, -0.15], [-0.02, 0.016, -0.22], [0.014, 0.014, -0.3], [0, 0.022, -0.35]].map((p) => new THREE.Vector3(...p))), 20, 0.0062, 6), once('tail', () => new THREE.MeshStandardMaterial({ color: 0xc08a80, roughness: 0.7 }))); group.add(tail);
+  group.scale.setScalar(1.95); return { group, tail };
 }
 
 export function makeBird(white) {
