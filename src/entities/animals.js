@@ -9,10 +9,10 @@ export const near = (x, y, z, a, r) => Math.hypot(Math.abs(x) - a[0], y - a[1], 
 const cache = {};
 export const once = (k, f) => (cache[k] ||= f());
 
-/** A pair of glossy bead eyes with a glint in each, for a head bone resting at `head`. They blink by squashing flat. */
-export function beads(bone, head, [x, y, z], r) {
+/** A pair of glossy bead eyes with a glint in each (`glint`: its size), for a head bone resting at `head`. They blink by squashing flat. */
+export function beads(bone, head, [x, y, z], r, glint = 0.3) {
   const ball = (px, py, pz, q, c) => { const g = new THREE.SphereGeometry(q, 14, 10).translate(px, py, pz), n = g.attributes.position.count; g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3).fill(c), 3)); return g; };
-  const geo = once('beads' + [x, y, z, r], () => mergeGeometries([1, -1].flatMap((s) => [ball(s * x, 0, 0, r, 0.012), ball(s * (x + r * 0.55), r * 0.5, r * 0.62, r * 0.3, 1)])));
+  const geo = once('beads' + [x, y, z, r], () => mergeGeometries([1, -1].flatMap((s) => [ball(s * x, 0, 0, r, 0.012), ball(s * (x + r * 0.55), r * 0.5, r * 0.62, r * glint, 1)])));
   const m = new THREE.Mesh(geo, once('bead', () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.12 }))); m.position.set(0, y - head[1], z - head[2]); bone.add(m); return m;
 }
 
@@ -45,19 +45,6 @@ export function makeSheep(black) {
     return { geo, shell: furShells(geo.geo, 9) };
   });
   return new Grazer(m, [once('skin', skin), once('wool', () => furMaterial({ length: 0.055, density: 62, curl: 0.9 }))], 1, 0.6, [[0.064, 0.822, 0.54], 0.0135]);
-}
-
-export function makeCow(seed = 1) {
-  const m = once('cow' + seed, () => {
-    const L = legs(0.72, 0.21, 0.45, -0.5, 0.1, 0.06, 0.09), bones = { body: { pos: [0, 1.05, 0] }, neck: { parent: 'body', pos: [0, 1.15, 0.55] }, head: { parent: 'neck', pos: [0, 1.36, 0.85] }, ...L.bones };
-    const prims = [{ a: [0, 1.06, 0.42], b: [0, 1.04, -0.48], r: 0.31, r2: 0.32, bone: 'body', sq: [0.84, 1, 1] }, { a: [0, 0.99, 0], r: 0.32, bone: 'body', sq: [1, 1, 1.3] }, { a: [0, 1.18, 0.5], b: [0, 1.36, 0.85], r: 0.23, r2: 0.15, bone: 'neck', sq: [0.75, 1, 1] }, { a: [0, 1.38, 0.88], b: [0, 1.2, 1.2], r: 0.135, r2: 0.095, bone: 'head', k: 0.05 }, { a: [0.1, 1.46, 0.84], b: [0.27, 1.42, 0.8], r: 0.05, r2: 0.03, bone: 'head', k: 0.03 }, { a: [-0.1, 1.46, 0.84], b: [-0.27, 1.42, 0.8], r: 0.05, r2: 0.03, bone: 'head', k: 0.03 }, { a: [0, 0.74, -0.38], r: 0.14, bone: 'body', k: 0.06 }, { a: [0, 1.28, -0.82], b: [0, 0.6, -0.9], r: 0.045, r2: 0.04, bone: 'body', k: 0.04 }, { a: [0, 0.6, -0.9], b: [0, 0.46, -0.9], r: 0.06, r2: 0.045, bone: 'body', k: 0.02 }, ...L.prims];
-    const geo = buildCreature({ prims, bones, cell: 0.034, k: 0.13, color: (x, y, z) => {
-      const p = fbm(x * 2.4 + y * 1.9 + seed * 13 + 20, z * 2.7 + seed * 7 + 20, 2), blaze = z > 0.86 && Math.abs(x) < 0.045 && y > 1.2; let c = p > 0.5 && y > 0.45 && !blaze ? [0.03, 0.027, 0.026] : [0.78, 0.75, 0.7];
-      if (z > 1.2 || Math.hypot(x, y - 0.72, z + 0.38) < 0.15) c = [0.62, 0.36, 0.3]; if (y < 0.07) c = [0.02, 0.02, 0.02]; const k = 0.92 + noise2(x * 40 + 9, z * 40 + y * 26 + 9) * 0.14; return [...c.map((v) => v * k), z > 1.15 ? 0.05 : lerp(0.2, 0.8, smooth(0.45, 0.8, y))];
-    } });
-    return { geo, shell: furShells(geo.geo, 4) };
-  });
-  return new Grazer(m, [once('hide', () => skin({ roughness: 0.75 })), once('cowhair', () => furMaterial({ length: 0.016, density: 120, curl: 0.3 }))], 1, 1.05, [[0.112, 1.405, 0.955], 0.026]);
 }
 
 export function makeHen(tone) {

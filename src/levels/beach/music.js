@@ -1,30 +1,34 @@
-import { clamp, lerp, smooth } from '../../core/util.js';
+import { clamp, lerp } from '../../core/util.js';
 import { hz, pluckedString } from '../../core/music.js';
 
 /**
- * Music for the end of a warm day: a nylon-string guitar, a ukulele, a lap steel guitar that slides from note to note, warm strings and a shaker
- * that breathes like the waves. The tunes are original. Letters are notes, lower case is an octave higher, a number is the length in quavers,
- * z is a rest, = makes a note natural, and F and C are sharp by default. One chord per bar, eight quavers in a bar.
+ * Music in the manner of the island's own, which is called ripsaw: a small concertina, a box guitar, a goatskin drum played with the hands, and a
+ * carpenter's saw that is scraped with a screwdriver. Slow and warm, for an afternoon in the shade. The tunes are original. Letters are notes, lower
+ * case is an octave higher, a number is the length in quavers, z is a rest, = makes a note natural, and F and C are sharp by default. One chord per
+ * bar, eight quavers in a bar, and most bars go three, three, two.
  */
 const TUNES = {
-  lowTide: { quaver: 0.41, swing: 0.10,
-    A: ['f3 e d4 | B3 d G4 | A3 B d2 f2 | e6 z2 | f3 a f2 d2 | B3 d e2 d2 | c3 d e4 | d6 z2', 'D G D A Bm G A D'],
-    B: ['g3 f d4 | f3 e A4 | B2 d2 g2 b2 | a6 z2 | g3 f e2 g2 | f3 e d4 | B2 d2 e2 f2 | e6 z2', 'G D G D Em Bm G A'] },
-  driftwood: { quaver: 0.47, swing: 0,
-    A: ['d2 B2 G4 | A3 B d4 | e2 g2 B4 | =c6 z2 | d2 g2 b4 | a2 g2 e4 | d3 e A4 | G6 z2', 'G D Em C G C D G'],
-    B: ['e3 d =c4 | B3 A G4 | A2 B2 =c2 e2 | d6 z2 | e3 g e2 =c2 | d3 B G4 | A2 B2 A2 F2 | G6 z2', 'C G Am D C G D G'] },
-  sixOClock: { quaver: 0.44, swing: 0.06,
-    A: ['z2 A2 d2 f2 | e4 c4 | z2 B2 d2 g2 | f6 z2 | z2 f2 g2 a2 | b4 g4 | f2 e2 d2 c2 | d6 z2', 'D A G D D G A D'] },
+  kerb: { quaver: 0.335, swing: 0.05,
+    A: ['f3 e3 d2 | A3 d3 f2 | g3 f3 d2 | e6 z2 | f3 e3 d2 | B3 d3 g2 | f2 e2 c2 e2 | d6 z2', 'D D G A D G A D'],
+    B: ['a3 g3 f2 | e3 f3 g2 | f3 d3 A2 | d6 z2 | b3 a3 g2 | f3 e3 d2 | e2 f2 e2 c2 | d6 z2', 'A A D D G D A D'] },
+  ponds: { quaver: 0.40, swing: 0.03,
+    A: ['d2 g3 a b2 | a3 g3 e2 | g3 e3 d2 | B6 z2 | =c2 e3 g a2 | g3 e3 d2 | B3 A3 d2 | G6 z2', 'G C G Em C G D G'],
+    B: ['b3 b3 a2 | g3 a3 b2 | a3 g3 e2 | d6 z2 | =c3 e3 g2 | b3 a3 g2 | a2 b2 a2 f2 | g6 z2', 'G Em C G C G D G'] },
+  lateShade: { quaver: 0.365, swing: 0.06,
+    A: ['d2 f3 f3 | e3 d3 B2 | d2 f3 a3 | b6 z2 | a2 f3 f3 | e3 d3 e2 | f2 e3 c3 | d6 z2', 'D G D G D G A D'],
+    B: ['b3 a3 f2 | a3 f3 d2 | e3 f3 g2 | f6 z2 | b3 a3 g2 | a3 f3 d2 | e3 d3 c2 | d6 z2', 'Bm D A D G D A D'] },
 };
 /** The running order. Long rests in between, because the sea is worth hearing too. */
 const PROGRAMME = [
-  { t: 'lowTide', p: 'A', lead: 'guitar', pad: 0.4 }, { t: 'lowTide', p: 'A', lead: 'steel', pad: 0.8, shake: 0.7 }, { t: 'lowTide', p: 'B', lead: 'steel', pad: 1, shake: 1 }, { t: 'lowTide', p: 'A', lead: 'uke', pad: 0.8, shake: 0.7 }, { rest: 14 },
-  { t: 'driftwood', p: 'A', lead: 'guitar', pad: 0.5 }, { t: 'driftwood', p: 'B', lead: 'steel', pad: 0.9 }, { t: 'driftwood', p: 'A', lead: 'steel', pad: 1, shake: 0.5 }, { rest: 16 },
-  { t: 'sixOClock', p: 'A', lead: 'uke', pad: 0.6, shake: 0.8 }, { t: 'sixOClock', p: 'A', lead: 'steel', pad: 0.9, shake: 1 }, { t: 'lowTide', p: 'B', lead: 'guitar', pad: 0.8, shake: 0.7 }, { rest: 18 },
+  { t: 'kerb', p: 'A', lead: 'guitar' }, { t: 'kerb', p: 'A', lead: 'reed', saw: 0.6, drum: 0.6 }, { t: 'kerb', p: 'B', lead: 'reed', two: 1, saw: 1, drum: 1 }, { t: 'kerb', p: 'A', lead: 'reed', two: 1, saw: 0.8, drum: 0.8 }, { rest: 15 },
+  { t: 'ponds', p: 'A', lead: 'reed' }, { t: 'ponds', p: 'B', lead: 'reed', two: 1, drum: 0.6 }, { t: 'ponds', p: 'A', lead: 'guitar', saw: 0.5, drum: 0.6 }, { rest: 17 },
+  { t: 'lateShade', p: 'A', lead: 'guitar', drum: 0.6 }, { t: 'lateShade', p: 'A', lead: 'reed', saw: 0.7, drum: 0.8 }, { t: 'lateShade', p: 'B', lead: 'reed', two: 1, saw: 1, drum: 0.9 }, { t: 'lateShade', p: 'A', lead: 'reed', two: 1, saw: 0.5, drum: 0.6 }, { rest: 19 },
 ];
 const STEP = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
-/** Where the picking hand puts the notes of the chord: [quaver, step up the chord]. */
-const PICKS = [[[1, 1], [2, 2], [3, 1], [5, 1], [6, 3], [7, 2]], [[2, 1], [3, 2], [5, 3], [6, 2]], [[1, 1], [2, 3], [4, 2], [5, 1], [7, 2]], [[2, 2], [3, 1], [6, 2]]];
+/** What the scraping hand does in a bar: [quaver, which stroke, how strong]. */
+const SAW = [[[0, 0, 0.8], [1, 1, 0.45], [1.5, 1, 0.6], [2, 0, 1], [3, 1, 0.5], [4, 0, 0.8], [5, 1, 0.45], [5.5, 1, 0.6], [6, 0, 1], [7, 1, 0.5]], [[0, 0, 0.8], [1.5, 1, 0.6], [2, 2, 1], [4, 0, 0.8], [5, 1, 0.45], [5.5, 1, 0.6], [6, 2, 1]]];
+/** And the drum: 0 is the flat hand in the middle, 1 the fingers at the edge. */
+const DRUM = [[[0, 0, 1], [3, 1, 0.55], [4, 0, 0.7], [6, 1, 0.75], [7, 1, 0.4]], [[0, 0, 1], [3, 0, 0.55], [4, 1, 0.5], [6, 1, 0.8]]];
 
 function parse([abc, chords]) {
   const notes = []; let at = 0; for (const [, nat, l, n] of abc.matchAll(/(=?)([A-Ga-gz])(\d*)/g)) { const up = l.toUpperCase(), len = +n || 1; if (l !== 'z') notes.push({ m: 60 + STEP[up] + (l === up ? 0 : 12) + (!nat && 'FC'.includes(up) ? 1 : 0), at, len }); at += len; }
@@ -34,39 +38,47 @@ function parse([abc, chords]) {
 /** Same interface as the farm's Music. Plays through any audio context, so tests can render it to a buffer. */
 export class BeachMusic {
   constructor(ctx, out, reverb, noise) {
-    this.c = ctx; this.noise = noise; this.joy = 0; this.storm = 0; this.i = 0; this.bar = 0; this.next = ctx.currentTime + 1.4; this.strings = new Map(); this.tunes = {}; this.built = ctx.currentTime;
-    const bus = (gain, wet) => { const g = this.#gain(gain, out); g.connect(this.#gain(wet, reverb)); return g; }, peak = (f, db, to, q = 0.9, type = 'peaking') => { const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; b.gain.value = db; b.Q.value = q; b.connect(to); return b; };
-    this.guitar = peak(190, 4, peak(2600, -5, bus(0.80, 0.55))); this.uke = peak(620, 4, peak(300, -4, bus(0.62, 0.6))); this.shaker = peak(5200, 0, bus(0.5, 0.25), 0.8, 'bandpass');
-    // Lap steel: one voice that never quite lets go of the last note
-    const S = (this.steel = { env: this.#gain(0), f: [], m: 74 }), soft = ctx.createBiquadFilter(); soft.type = 'lowpass'; soft.frequency.value = 2100; soft.Q.value = 0.6; S.env.connect(soft).connect(bus(0.36, 1.25)); for (const [type, k, g, cents] of [['triangle', 1, 0.6, 0], ['sawtooth', 1, 0.12, 5], ['sine', 2, 0.16, 0], ['sine', 3, 0.05, 2]]) { const o = ctx.createOscillator(); o.type = type; o.detune.value = cents; o.frequency.value = hz(74) * k; o.connect(this.#gain(g, S.env)); o.start(); S.f.push([o.frequency, k]); } const l = ctx.createOscillator(); l.frequency.value = 5.1; S.vib = this.#gain(0); l.connect(S.vib); for (const [p, k] of S.f) S.vib.connect(this.#gain(k, p)); l.start();
-    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 620; lp.Q.value = 0.4; lp.connect(bus(0.40, 1.0)); this.padG = this.#gain(0, lp); this.pads = [50, 57, 62, 66].map((m, i) => { const pan = ctx.createStereoPanner(); pan.pan.value = [0, -0.4, 0.4, 0.1][i]; pan.connect(this.padG); const g = this.#gain([0.26, 0.17, 0.15, 0.12][i], pan); return { m, o: [-6, 5].map((d) => { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.detune.value = d; o.frequency.value = hz(m); o.connect(g); o.start(); return o; }) }; });
-    this.todo = []; for (let m = 38; m <= 86; m++) if ([0, 2, 4, 6, 7, 9, 11, 1].includes(m % 12)) this.todo.push(m);
+    this.c = ctx; this.noise = noise; this.joy = 0; this.storm = 0; this.i = 0; this.bar = 0; this.next = ctx.currentTime + 1.4; this.strings = new Map(); this.tunes = {}; this.scrapes = []; this.built = ctx.currentTime;
+    const bus = (gain, wet) => { const g = this.#gain(gain, out); g.connect(this.#gain(wet, reverb)); return g; }, eq = (f, db, to, q = 0.9, type = 'peaking') => { const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; b.gain.value = db; b.Q.value = q; b.connect(to); return b; };
+    // A guitar made from a box: less at the bottom, a bump in the middle
+    this.guitar = eq(110, -4, eq(430, 4, eq(2600, -4, bus(0.74, 0.35))), 0.7, 'lowshelf'); this.saw = eq(1500, 0, eq(6800, -5, bus(0.42, 0.22), 0.7, 'highshelf'), 0.6, 'highpass'); this.drum = eq(900, 0, bus(0.52, 0.30), 0.5, 'lowpass'); this.edge = eq(1300, 0, bus(0.27, 0.35), 0.7, 'bandpass');
+    // The concertina: two reeds to a note, a hair apart, behind a small wooden box
+    const box = eq(240, 0, eq(1150, 3, eq(2500, 0, bus(0.18, 0.55), 0.5, 'lowpass')), 0.6, 'highpass'), n = 14, im = new Float32Array(n); for (let k = 1; k < n; k++) im[k] = (k % 2 ? 1 : 0.62) / k ** 1.05; const wave = ctx.createPeriodicWave(new Float32Array(n), im);
+    this.reeds = [0, 1].map((v) => { const p = ctx.createStereoPanner(); p.pan.value = v ? 0.22 : -0.12; p.connect(box); const env = this.#gain(0, p), f = [-4, 5].map((d) => { const o = ctx.createOscillator(); o.setPeriodicWave(wave); o.detune.value = d; o.frequency.value = 440; o.connect(env); o.start(); return o.frequency; }); return { env: env.gain, f }; });
+    this.todo = []; for (let m = 38; m <= 84; m++) if ([0, 1, 2, 4, 6, 7, 9, 11].includes(m % 12)) this.todo.push(m);
   }
   #gain(v, to) { const g = this.c.createGain(); g.gain.value = v; if (to) g.connect(to); return g; }
-  #string(m) { let b = this.strings.get(m); if (!b) { const y = pluckedString(this.c.sampleRate, hz(m), clamp(4.6 - (m - 40) * 0.05, 2, 4.6), true); b = this.c.createBuffer(1, y.length, this.c.sampleRate); b.copyToChannel(y, 0); this.strings.set(m, b); } return b; }
-  pluck(m, vel, when, uke) {
-    const s = this.c.createBufferSource(), g = this.#gain(vel), p = this.c.createStereoPanner(), f = this.c.createBiquadFilter(); s.buffer = this.#string(m); p.pan.value = uke ? 0.25 : clamp((m - 60) / 50, -0.35, 0.3); f.type = 'lowpass'; f.frequency.value = (uke ? 2400 : 1100) + vel * 6500; if (uke) { g.gain.setValueAtTime(vel, when); g.gain.setTargetAtTime(0, when + 0.18, 0.42); } s.connect(f).connect(g).connect(p).connect(uke ? this.uke : this.guitar); s.start(Math.max(0, when)); if (uke) s.stop(when + 2.4);
+  #string(m) { let b = this.strings.get(m); if (!b) { const y = pluckedString(this.c.sampleRate, hz(m), clamp(3.4 - (m - 40) * 0.045, 1.4, 3.4), true); b = this.c.createBuffer(1, y.length, this.c.sampleRate); b.copyToChannel(y, 0); this.strings.set(m, b); } return b; }
+  pluck(m, vel, when, off) { const s = this.c.createBufferSource(), g = this.#gain(vel), p = this.c.createStereoPanner(), f = this.c.createBiquadFilter(); s.buffer = this.#string(m); p.pan.value = clamp((m - 60) / 60, -0.3, 0.3); f.type = 'lowpass'; f.frequency.value = 1000 + vel * 6200; if (off) { g.gain.setValueAtTime(vel, when); g.gain.setTargetAtTime(0, when + off, 0.045); } s.connect(f).connect(g).connect(p).connect(this.guitar); s.start(Math.max(0, when)); if (off) s.stop(when + off + 0.4); }
+  /** One note on the concertina. The bellows swell a little on the long ones. */
+  reed(v, m, when, len, vel) { const { env: e, f } = this.reeds[v]; for (const p of f) p.setValueAtTime(hz(m), when); e.setTargetAtTime(vel * 0.8, when, 0.016); e.setTargetAtTime(len > 0.8 ? vel * 1.12 : vel * 0.92, when + 0.09, 0.22); e.setTargetAtTime(0, when + len * 0.90, 0.030); }
+  /** Teeth of the saw going by under the screwdriver, each of them a small ring of steel. Stroke 0 is long, 1 short, 2 with the blade bent, which lifts the tone. */
+  #scrape(kind) {
+    if (this.scrapes[kind]) return this.scrapes[kind]; const R = this.c.sampleRate, T = [0.21, 0.085, 0.30][kind], n = Math.floor((T + 0.12) * R), b = this.c.createBuffer(1, n, R), y = b.getChannelData(0), tones = [[2350, 0.010, 0.8], [3710, 0.008, 1], [5230, 0.006, 0.8], [7900, 0.004, 0.55]].map(([f, d, g]) => ({ f, r: Math.exp(-1 / (d * R)), g, a: 0, b: 0 })); let tooth = 0, peak = 0, seed = 7 + kind;
+    for (let i = 0; i < n; i++) { const t = i / R, u = t / T, speed = lerp(kind === 1 ? 190 : 120, kind === 1 ? 240 : 175, u), env = u < 1 ? Math.min(1, u * 9, (1 - u) * 14) * (1 - u * 0.55) : 0; tooth += speed / R; let x = 0; if (tooth >= 1) { tooth -= 1; seed = (seed * 16807) % 2147483647; x = env * (0.7 + 0.6 * (seed / 2147483647)); } seed = (seed * 16807) % 2147483647; x += env * 0.055 * (seed / 1073741823 - 1); let s = 0; const bend = kind === 2 ? 1 + 0.16 * Math.sin(Math.min(1, u) * Math.PI) : 1; for (const q of tones) { const v = x + 2 * q.r * Math.cos((6.2832 * q.f * bend) / R) * q.a - q.r * q.r * q.b; q.b = q.a; q.a = v; s += v * q.g; } y[i] = s; peak = Math.max(peak, Math.abs(s)); }
+    for (let i = 0; i < n; i++) y[i] /= peak || 1; return (this.scrapes[kind] = b);
   }
-  /** The bar slides up or down to the next note, and shakes a little once it is there. */
-  slide(m, when, len, vel, last) { const S = this.steel, far = Math.abs(m - S.m), e = S.env.gain; for (const [p, k] of S.f) p.setTargetAtTime(hz(m) * k, when - 0.03, 0.022 + Math.min(5, far) * 0.008); S.m = m; S.vib.gain.setTargetAtTime(0, when - 0.02, 0.04); if (len > 0.7) S.vib.gain.setTargetAtTime(hz(m) * 0.0062, when + 0.35, 0.3); e.setTargetAtTime(vel * 0.55, when - 0.03, 0.02); e.setTargetAtTime(vel, when + 0.02, 0.06); e.setTargetAtTime(vel * 0.62, when + 0.25, 0.5); if (last) e.setTargetAtTime(0, when + len * 0.8, 0.32); }
-  shake(when, vel, len) { const s = this.c.createBufferSource(), g = this.#gain(0, this.shaker); s.buffer = this.noise; s.connect(g); g.gain.setValueAtTime(0, when); g.gain.linearRampToValueAtTime(vel, when + len * 0.55); g.gain.exponentialRampToValueAtTime(0.0005, when + len); s.start(when, Math.random()); s.stop(when + len + 0.02); }
-  chord(ch, when, level) { this.padG.gain.setTargetAtTime(level, when, 0.8); if (!level) return; const used = new Set(); this.pads.forEach((p, i) => { let best = p.m, bd = 99; for (let m = [38, 52, 57, 62][i]; m <= [50, 62, 68, 73][i]; m++) { const pc = m % 12; if (i ? !ch.tones.includes(pc) || (used.has(pc) && i < 3) : pc !== ch.root) continue; const d = Math.abs(m - p.m); if (d < bd) { bd = d; best = m; } } used.add(best % 12); p.m = best; p.o.forEach((o) => o.frequency.setTargetAtTime(hz(best), when, 0.07)); }); }
+  rasp(kind, when, vel) { const s = this.c.createBufferSource(); s.buffer = this.#scrape(kind); s.playbackRate.value = 0.95 + Math.random() * 0.1; s.connect(this.#gain(vel, this.saw)); s.start(Math.max(0, when)); }
+  thump(kind, when, vel) {
+    const o = this.c.createOscillator(), g = this.#gain(0, this.drum), [f0, f1, d] = kind ? [250, 188, 0.055] : [158, 86, 0.13]; o.frequency.setValueAtTime(f0, when); o.frequency.exponentialRampToValueAtTime(f1, when + 0.07); g.gain.setValueAtTime(0, when); g.gain.linearRampToValueAtTime(vel * (kind ? 0.5 : 1), when + 0.004); g.gain.setTargetAtTime(0, when + 0.008, d); o.connect(g); o.start(when); o.stop(when + 0.8);
+    const s = this.c.createBufferSource(), h = this.#gain(0, this.edge); s.buffer = this.noise; s.connect(h); h.gain.setValueAtTime(vel * (kind ? 0.55 : 0.20), when); h.gain.setTargetAtTime(0, when + 0.003, 0.018); s.start(when, Math.random()); s.stop(when + 0.15);
+  }
 
   /** Queue whole bars until `until`. Call often; each call does very little. */
   schedule(until) {
     const now = this.c.currentTime; if (this.todo.length && now > this.built + 0.12) { this.built = now; this.#string(this.todo.shift()); }
     while (this.next < until) {
-      if (this.next < now + 0.05) this.next = now + 0.1; const S = PROGRAMME[this.i]; if (S.rest) { this.chord({ root: 2, tones: [2, 9] }, this.next, 0); this.next += S.rest; this.#advance(); continue; }
-      const T = TUNES[S.t], tune = (this.tunes[S.t + S.p] ||= parse(T[S.p])), n = tune.chords.length, b = this.bar, len = 8 * T.quaver * (b === n - 1 ? 1.16 : b % 4 === 3 ? 1.05 : 1); this.#play(S, T, tune, b, this.next); this.next += len; if (++this.bar >= n) this.#advance();
+      if (this.next < now + 0.05) this.next = now + 0.1; const S = PROGRAMME[this.i]; if (S.rest) { this.next += S.rest; this.#advance(); continue; }
+      const T = TUNES[S.t], tune = (this.tunes[S.t + S.p] ||= parse(T[S.p])), n = tune.chords.length, b = this.bar, len = 8 * T.quaver * (b === n - 1 ? 1.1 : 1); this.#play(S, T, tune, b, this.next); this.next += len; if (++this.bar >= n) this.#advance();
     }
   }
   #advance() { this.bar = 0; this.i = (this.i + 1) % PROGRAMME.length; }
   #play(S, T, tune, b, t0) {
-    const q = T.quaver, ch = tune.chords[b], joy = clamp(this.joy), notes = tune.notes.filter((k) => k.at >= b * 8 && k.at < b * 8 + 8), last = b === tune.chords.length - 1, R = (x = 0.012) => (Math.random() - 0.5) * x, on = (a) => t0 + (a + (a % 2 ? T.swing : 0)) * q;
-    notes.forEach((k, i) => { const w = on(k.at - b * 8), len = k.len * q, beat = k.at % 4 === 0; if (S.lead === 'steel') this.slide(k.m, w, len, beat ? 0.40 : 0.34, i === notes.length - 1 && (k.at + k.len) % 8 !== 0); else if (S.lead === 'uke') { this.pluck(k.m, (beat ? 0.40 : 0.32) + R(0.04), w + R(), true); if (beat && k.len > 2) this.pluck(k.m + this.#below(ch, k.m), 0.18, w + 0.02, true); } else { this.pluck(k.m, (beat ? 0.42 : 0.33) + R(0.04), w + R()); if (beat && k.len > 2 && joy > 0.3) this.pluck(k.m + this.#below(ch, k.m), 0.14, w + 0.015); } });
-    if (S.lead !== 'steel') this.steel.env.gain.setTargetAtTime(0, t0, 0.2); const bass = 38 + ((ch.root + 10) % 12), root = bass > 47 ? bass - 12 : bass, up = []; for (let m = root + 9; up.length < 5; m++) if (ch.tones.includes(m % 12)) up.push(m);
-    this.pluck(root, 0.32, t0 + R()); if (!last) this.pluck(ch.root === 2 || ch.root === 4 ? root + 7 : root + 12, 0.17, on(4) + R()); if (last) up.slice(0, 4).forEach((m, i) => this.pluck(m, 0.16, t0 + 0.06 + i * 0.09)); else for (const [a, k] of PICKS[(b + this.i) % (S.lead === 'guitar' ? 2 : 4)]) this.pluck(up[Math.min(k, 4)], 0.115 + R(0.03), on(a) + R());
-    this.chord(ch, t0 - 0.1, (S.pad || 0) * 0.30 * (0.8 + joy * 0.35)); if (S.shake && !last) for (let i = 0; i < 4; i++) this.shake(on(i * 2 + 1) - 0.06, 0.05 * S.shake * (i % 2 ? 1 : 0.6) * lerp(0.6, 1, smooth(0, 0.5, joy)), 0.16);
+    const q = T.quaver, ch = tune.chords[b], joy = clamp(this.joy), notes = tune.notes.filter((k) => k.at >= b * 8 && k.at < b * 8 + 8), last = b === tune.chords.length - 1 && !!PROGRAMME[(this.i + 1) % PROGRAMME.length].rest, R = (x = 0.012) => (Math.random() - 0.5) * x, on = (a) => t0 + (a + (a % 2 ? T.swing : 0)) * q;
+    for (const k of notes) { const w = on(k.at - b * 8), len = k.len * q, beat = k.at % 8 === 0; if (S.lead === 'reed') { this.reed(0, k.m, w, len, beat ? 0.36 : 0.30); if (S.two && k.len > 1) this.reed(1, k.m + this.#below(ch, k.m), w + 0.008, len, 0.17); } else { this.pluck(k.m, (beat ? 0.46 : 0.38) + R(0.04), w + R()); if (k.len > 2) this.pluck(k.m + this.#below(ch, k.m), 0.15, w + 0.012); } }
+    // The guitar: the root, then small dry chords after the beat
+    const bass = 38 + ((ch.root + 10) % 12), root = bass > 47 ? bass - 12 : bass, up = []; for (let m = 55; up.length < 3; m++) if (ch.tones.includes(m % 12)) up.push(m); this.pluck(root, 0.34, t0 + R(), last ? 0 : q * 2.4); if (last) { up.forEach((m, i) => this.pluck(m, 0.17, t0 + 0.05 + i * 0.07)); } else { this.pluck(root + 7 > 50 ? root - 5 : root + 7, 0.24, on(4) + R(), q * 1.8); for (const [a, v] of (b % 2 ? [[2, 0.12], [3, 0.08], [6, 0.12]] : [[2, 0.12], [5, 0.08], [6, 0.12], [7, 0.06]])) up.forEach((m, i) => this.pluck(m, v * lerp(0.85, 1.1, joy) + R(0.02), on(a) + i * 0.011 + R(0.006), q * 0.75)); }
+    if (S.saw) for (const [a, k, v] of last ? [[0, 2, 0.8]] : SAW[b % 2]) this.rasp(k, on(a) + R(0.01), v * S.saw * 0.30 * lerp(0.8, 1, joy)); if (S.drum) for (const [a, k, v] of last ? [[0, 0, 0.8]] : DRUM[b % 4 === 3 ? 1 : 0]) this.thump(k, on(a) + R(0.008), v * S.drum * 0.34);
   }
   /** How many steps down to the next note of the chord, for a second voice. */
   #below(ch, m) { let d = -3; while (!ch.tones.includes((m + d + 24) % 12)) d--; return d; }

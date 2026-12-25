@@ -9,6 +9,8 @@ import { Audio } from './audio.js';
 import { dedicate } from './dedication.js';
 import { Hud, CONTROLS } from './hud.js';
 import { Pockets, REMEMBERED } from './pockets.js';
+import { Progress } from './progress.js';
+import { AWARDS, AWARD_COUNT } from './awards.js';
 import { Particles } from './particles.js';
 import { Player, CameraRig } from '../entities/player.js';
 import { CatModel } from '../entities/catModel.js';
@@ -20,6 +22,8 @@ import { smooth } from './util.js';
 
 /** Stands in for the controls while a dialogue is open. */
 const STILL = { move: { x: 0, y: 0 }, is: () => false, hit: () => false };
+/** Typed under the list of levels, this opens all of them. */
+const CODE = 'CAP';
 const SAVE = 'catexplorer.settings', GO = 'catexplorer.go', screen = document.getElementById('screen');
 const Grade = {
   uniforms: { tDiffuse: { value: null }, uV: { value: 0.3 } }, vertexShader: 'varying vec2 vU; void main(){ vU=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
@@ -32,16 +36,26 @@ export class Game {
     this.canvas = canvas; this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false });
     const r = this.renderer; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 0.82; setAnisotropy(r.capabilities.getMaxAnisotropy());
     this.camera = new THREE.PerspectiveCamera(54, 1, 0.08, 3600); this.rig = new CameraRig(this.camera); this.input = new Input(canvas); this.audio = new Audio(); this.audio.volume = this.settings.volume; this.audio.music = this.settings.music;
-    this.hud = new Hud(this); this.state = 'loading'; this.fulfillment = 0; this.levelIndex = 0; this.pockets = new Pockets(); this.past = new Pockets('catexplorer_past', REMEMBERED); this.reached = new Pockets('catexplorer_levels', Object.fromEntries(LEVELS.map((l) => [l.id, l]))); this.reached.add(LEVELS[0].id); this.hud.pockets(this.pockets.list); this.titleT = 0; this.clock = new THREE.Clock(); this.fps = []; this.scene = null;
+    this.hud = new Hud(this); this.state = 'loading'; this.fulfillment = 0; this.levelIndex = 0; this.pockets = new Pockets(); this.past = new Pockets('catexplorer_past', REMEMBERED); this.reached = new Pockets('catexplorer_levels', Object.fromEntries(LEVELS.map((l) => [l.id, l]))); this.reached.add(LEVELS[0].id); this.awards = new Pockets('catexplorer_awards', AWARDS); for (const k in AWARDS) if (this.pockets.has(AWARDS[k].keep)) this.awards.add(k); this.hud.pockets(this.pockets.list); this.titleT = 0; this.clock = new THREE.Clock(); this.fps = []; this.scene = null;
     addEventListener('resize', () => this.resize()); this.input.onLockLost = () => { if (this.state === 'play') this.pause(); };
-    // Cmd+W or Ctrl+W closes the page, and W is the key to walk with, so in the middle of playing the browser asks first. From the pause screen one can leave freely
-    addEventListener('beforeunload', (e) => { if (!['play', 'dialog', 'cutscene'].includes(this.state)) return; e.preventDefault(); e.returnValue = true; if (this.state === 'play') this.pause(); });
+    // Cmd+W or Ctrl+W closes the page, and W is the key to walk with, so once a level has begun the browser asks first, on the pause screen too. The words in that question are the browser's own
+    addEventListener('beforeunload', (e) => { if (this.leaving || ['loading', 'title', 'choose'].includes(this.state)) return; e.preventDefault(); e.returnValue = 'Your cat is still playing'; if (this.state === 'play') this.pause(); });
+    addEventListener('pagehide', () => this.remember());
     addEventListener('keydown', (e) => { if (this.state === 'dialog' && (e.code === 'Enter' || e.code === 'Escape')) this.closeFound(); else if (e.code === 'Escape' && this.state === 'play' && !this.input.locked) this.pause(); }); document.addEventListener('visibilitychange', () => { if (document.hidden && this.state === 'play') this.pause(); });
   }
   save() { localStorage.setItem(SAVE, JSON.stringify(this.settings)); }
   get collar() { return this.pockets.has('collar'); }
   /** Something for the cat to keep, for good or until it is used. See pockets.js. */
-  keep(id) { if (this.pockets.add(id)) this.hud.pockets(this.pockets.list, id); }
+  keep(id) { if (this.pockets.add(id)) this.hud.pockets(this.pockets.list, id); for (const k in AWARDS) if (AWARDS[k].keep === id) this.award(k); }
+  /** An achievement, once and for good. See awards.js. */
+  award(id) { if (this.awards.add(id)) this.hud.award(id); }
+  /** Something to remember about this level for next time, and whether it has been remembered. */
+  note(k) { this.progress.notes.add(k); this.remember(); }
+  noted(k) { return this.progress.notes.has(k); }
+  /** Is this thing in the list still hidden behind a door or in a cave that nobody has found? */
+  hides(a) { return !!a.behind && !this.level.found[a.behind] && !this.noted(a.behind); }
+  /** Writes down how far the cat has got in this level. */
+  remember() { if (this.leaving || !this.level?.activities || this.state === 'loading') return; for (const k in this.level.found) if (this.level.found[k]) this.progress.notes.add(k); this.progress.save(this.fulfillment, this.level.activities); }
   lose(id) { this.pockets.remove(id); this.hud.pockets(this.pockets.list); }
 
   /** The level to open with: the one played last. An address like /?level=alps opens another, if it has been reached. The development server opens any (see "Play Level 2 (testing).bat"). */
@@ -49,15 +63,15 @@ export class Game {
     const at = (id, any) => ALL.findIndex((l) => l.id === id && (any || this.reached.has(id))), asked = at(new URLSearchParams(location.search).get('level'), import.meta.env.DEV); try { this.chosen = !!sessionStorage.getItem(GO); sessionStorage.removeItem(GO); } catch { /* she will be asked for her cat again */ }
     return asked >= 0 ? asked : Math.max(0, at(this.settings.level));
   }
-  /** Leaves for a level, or starts this one again. The page is loaded afresh, which is the only sure way to give all the memory of a level back. */
-  go(id) { this.settings.level = id; this.save(); if (this.chosen) try { sessionStorage.setItem(GO, '1'); } catch { /* the same */ } this.input.unlock(); history.replaceState(null, '', location.pathname); location.reload(); }
+  /** Leaves for a level, or starts this one again. The page is loaded afresh, which is the only sure way to give all the memory of a level back. `fresh` forgets how far this level had got. */
+  go(id, fresh) { this.remember(); if (fresh) this.progress.forget(); this.leaving = true; this.settings.level = id; this.save(); if (this.chosen) try { sessionStorage.setItem(GO, '1'); } catch { /* the same */ } this.input.unlock(); history.replaceState(null, '', location.pathname); location.reload(); }
 
   async load(index) {
     const entry = ALL[index];
     this.state = 'loading'; this.levelIndex = index; this.fulfillment = 0; this.hud.set(0); this.hud.show(false); screen.className = 'title';
     screen.innerHTML = '<div><h1>CatExplorer</h1><div class="loading" style="margin-top:28px"><p>Preparing the journey…</p><div class="bar"><i></i></div></div></div>'; const bar = screen.querySelector('.bar i');
     const step = async (k) => { bar.style.width = k * 100 + '%'; await new Promise((ok) => setTimeout(ok, 30)); };
-    this.level = await entry.create(this); this.dedication = this.chosen ? null : await entry.dedication?.(); this.level.id = entry.id; this.hud.frame(this.level.frame || 'knot'); this.goal = this.level.goal || 100; this.hud.set(0, this.goal); this.scene = this.level.scene; this.level.activities.forEach((a) => { a.got = 0; }); this.particles = new Particles(this.scene);
+    this.progress = new Progress(entry.id); this.level = await entry.create(this); this.dedication = this.chosen ? null : await entry.dedication?.(); this.level.id = entry.id; this.hud.frame(this.level.frame || 'knot'); this.goal = this.level.goal || 100; this.level.activities.forEach((a) => { a.got = Math.min(a.cap, this.progress.got[a.id] || 0); }); this.fulfillment = Math.min(this.goal, this.progress.points); this.hud.set(this.fulfillment, this.goal); this.scene = this.level.scene; this.particles = new Particles(this.scene);
     const shells = { high: 14, medium: 9, low: 0 }[this.settings.quality]; this.cats = Object.fromEntries(Object.keys(CATS).map((look) => [look, new CatModel({ shells, look })])); this.player = new Player(this, this.cats[this.who], ANY); this.pup = null; await this.level.build(step); if (this.pockets.has('pup')) { this.pup ||= new (await import('../entities/pup.js')).Pup(this); this.pup.join(); } this.#be(this.who); this.player.spawn(this.level.spawn);
     this.composer = null; this.applyQuality(); this.level.titleCamera(this.camera, 0); this.level.update(0.016); this.player.model.update(0.016, { pose: 'stand', speed: 0, grounded: true }); await step(0.93); await this.#warmUp(); this.#render(); this.clock.getDelta();
   }
@@ -90,38 +104,47 @@ export class Game {
   #render() { const s = this.renderer.shadowMap; s.autoUpdate = this.settings.quality !== 'low'; if (!s.autoUpdate) s.needsUpdate = (this.odd = !this.odd); this.composer.render(); }
 
   title() {
-    this.state = 'title'; screen.className = 'title'; screen.innerHTML = '<div><h1>CatExplorer</h1><p class="lead"></p><button id="go">Start exploring</button><div class="levels"></div></div>'; screen.querySelector('.lead').textContent = this.level.text.lead; const b = document.getElementById('go'); b.onclick = () => this.begin(); this.#levels((id) => (id === this.level.id ? this.begin() : this.go(id))); b.focus({ preventScroll: true });
+    this.state = 'title'; screen.className = 'title'; screen.innerHTML = `<div><h1>CatExplorer</h1><p class="lead"></p><button id="go">${this.fulfillment ? 'Keep exploring' : 'Start exploring'}</button><div class="levels"></div></div>`; screen.querySelector('.lead').textContent = this.level.text.lead; const b = document.getElementById('go'); b.onclick = () => this.begin(); this.#levels((id) => (id === this.level.id ? this.begin() : this.go(id))); b.focus({ preventScroll: true });
   }
   /** Fills in the list of levels. The ones that have not been reached yet keep their names to themselves. */
   #levels(pick) {
-    screen.querySelector('.levels').innerHTML = LEVELS.map((l, i) => { const here = l.id === this.level.id, open = here || this.reached.has(l.id); return `<button data-level="${l.id}" class="${here ? 'on' : ''}" ${open ? '' : 'disabled'} ${here ? 'aria-current="true"' : ''}><img src="${l.picture}" alt="">${open ? '' : '<svg aria-hidden="true"><use href="#i-lock"/></svg>'}<span><small>Level ${i + 1}</small><b>${open ? l.name : 'Not reached yet'}</b></span></button>`; }).join('');
-    for (const b of screen.querySelectorAll('[data-level]')) b.onclick = () => pick(b.dataset.level, b);
+    screen.querySelector('.levels').innerHTML = LEVELS.map((l, i) => { const here = l.id === this.level.id, open = here || this.reached.has(l.id), n = Math.floor(here ? this.fulfillment : new Progress(l.id).points); return `<button data-level="${l.id}" class="${here ? 'on' : ''}" ${open ? '' : 'disabled'} ${here ? 'aria-current="true"' : ''}><img src="${l.picture}" alt="">${open ? '' : '<svg aria-hidden="true"><use href="#i-lock"/></svg>'}<span><small>Level ${i + 1}${open && n ? `, ${n} points` : ''}</small><b>${open ? l.name : 'Not reached yet'}</b></span></button>`; }).join('');
+    for (const b of screen.querySelectorAll('[data-level]')) b.onclick = () => pick(b.dataset.level, b); this.#code(pick);
+  }
+  /** Under the list, as long as anything in it is locked: a link that turns into a field for the code. */
+  #code(pick) {
+    screen.querySelector('.code')?.remove(); if (LEVELS.every((l) => l.id === this.level.id || this.reached.has(l.id))) return;
+    const f = document.createElement('form'); f.className = 'code'; f.innerHTML = '<button type="button" class="link">Unlock all levels with a code</button>'; screen.querySelector('.levels').after(f);
+    f.firstChild.onclick = () => {
+      f.innerHTML = '<label for="code">Code</label><input id="code" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false"><button>Unlock</button><span role="status"></span>'; const i = f.querySelector('input'); i.focus({ preventScroll: true }); i.oninput = () => { f.lastChild.textContent = ''; };
+      f.onsubmit = (e) => { e.preventDefault(); if (i.value.trim().toUpperCase() !== CODE) { f.lastChild.textContent = 'That is not the code'; i.select(); return; } for (const l of LEVELS) this.reached.add(l.id); this.audio.ctx && this.audio.gain(5); this.#levels(pick); };
+    };
   }
   begin() {
     this.audio.start(this.level.score); if (this.dedication) { const d = this.dedication; this.dedication = null; dedicate(screen, d, () => this.begin()); return; }
     if (!this.chosen) { this.#choose(); return; }
-    this.reached.add(this.level.id); this.settings.level = this.level.id; this.save(); this.hud.fade(true, '#1b2917'); setTimeout(() => { screen.innerHTML = ''; screen.className = ''; this.chooser = null; this.player.spawn(this.level.spawn); this.rig.snap(this.player); this.playT = 0; this.hud.show(true); this.hud.fade(false, '#1b2917'); this.resume(); this.hud.banner('Level ' + (this.levelIndex + 1), this.level.name, this.level.tagline, 4.5); this.audio.trill(); }, 700); this.input.lock();
+    this.reached.add(this.level.id); this.settings.level = this.level.id; this.save(); this.hud.fade(true, '#1b2917'); setTimeout(() => { screen.innerHTML = ''; screen.className = ''; this.chooser = null; this.player.spawn(this.level.spawn); this.rig.snap(this.player); this.playT = 0; this.hud.show(true); this.hud.fade(false, '#1b2917'); this.resume(); this.hud.banner('Level ' + (this.levelIndex + 1), this.level.name, this.level.tagline, 4.5); this.audio.trill(); if (this.fulfillment >= this.goal) { this.level.openPortal(); this.hud.hint('The portal is still open', 5); } }, 700); this.input.lock();
   }
   resume() { screen.innerHTML = ''; screen.className = ''; this.input.enabled = true; this.input.held.clear(); this.input.endFrame(); this.state = 'play'; this.audio.ctx?.resume(); this.input.lock(); if (this.swapped) { this.swapped = false; this.audio.meow(); this.particles.sparkle(this.player.pos.clone().setY(this.player.pos.y + 0.3), 16); this.player.happy = 2; } }
   pause() {
     this.state = 'pause'; this.input.enabled = false; this.input.unlock(); this.audio.ctx?.suspend(); this.hud.journal(false); const s = this.settings; screen.className = 'dim';
-    screen.innerHTML = `<div class="card"><h2>Paused</h2><button id="res">Keep playing</button><button id="again" class="quiet">Restart level</button><h3>Your cat</h3><div class="cats">${Object.entries(CATS).map(([k, c]) => `<button data-cat="${k}">${this.hud.portrait(k)}<span><b>${c.name}</b><small>${c.gift}</small></span></button>`).join('')}</div><h3>Levels</h3><div class="levels"></div>${this.pockets.list.length ? `<h3>What you have found</h3><ul class="kept">${this.hud.kept(this.pockets.list)}</ul><p class="small">You keep these between levels and visits. <button id="empty" class="link">Give everything back</button></p>` : ''}<h3>Settings</h3><div class="set"><label for="q">Graphics</label><select id="q">${['high', 'medium', 'low'].map((k) => `<option value="${k}" ${k === s.quality ? 'selected' : ''}>${k[0].toUpperCase() + k.slice(1)}</option>`).join('')}</select><label for="vol">Volume</label><input id="vol" type="range" min="0" max="1" step=".05" value="${s.volume}"><label for="sen">Mouse sensitivity</label><input id="sen" type="range" min=".3" max="2.5" step=".1" value="${s.sens}"><label for="mus">Music</label><input id="mus" type="checkbox" ${s.music ? 'checked' : ''}><label for="inv">Invert vertical look</label><input id="inv" type="checkbox" ${s.invert ? 'checked' : ''}></div><h3>Controls</h3><dl class="controls">${CONTROLS.map(([k, t]) => `<dt><kbd>${k}</kbd></dt><dd>${t}</dd>`).join('')}</dl></div>`;
+    screen.innerHTML = `<div class="card"><h2>Paused</h2><button id="res">Keep playing</button><button id="again" class="quiet">Restart level</button><h3>Your cat</h3><div class="cats">${Object.entries(CATS).map(([k, c]) => `<button data-cat="${k}">${this.hud.portrait(k)}<span><b>${c.name}</b><small>${c.gift}</small></span></button>`).join('')}</div><h3>Levels</h3><div class="levels"></div>${this.pockets.list.length ? `<h3>What you have found</h3><ul class="kept">${this.hud.kept(this.pockets.list)}</ul>` : ''}<h3>Achievements, ${this.awards.list.length} of ${AWARD_COUNT}</h3><ul class="kept">${this.hud.medals(this.awards)}</ul><p class="small">Finds, achievements and points are kept for next time. <button id="empty" class="link">Give everything back</button></p><h3>Settings</h3><div class="set"><label for="q">Graphics</label><select id="q">${['high', 'medium', 'low'].map((k) => `<option value="${k}" ${k === s.quality ? 'selected' : ''}>${k[0].toUpperCase() + k.slice(1)}</option>`).join('')}</select><label for="vol">Volume</label><input id="vol" type="range" min="0" max="1" step=".05" value="${s.volume}"><label for="sen">Mouse sensitivity</label><input id="sen" type="range" min=".3" max="2.5" step=".1" value="${s.sens}"><label for="mus">Music</label><input id="mus" type="checkbox" ${s.music ? 'checked' : ''}><label for="inv">Invert vertical look</label><input id="inv" type="checkbox" ${s.invert ? 'checked' : ''}></div><h3>Controls</h3><dl class="controls">${CONTROLS.map(([k, t]) => `<dt><kbd>${k}</kbd></dt><dd>${t}</dd>`).join('')}</dl></div>`;
     const $ = (i) => document.getElementById(i), on = (i, e, f) => $(i).addEventListener(e, f); const cats = [...screen.querySelectorAll('[data-cat]')], mark = () => cats.forEach((b) => { const me = b.dataset.cat === this.who; b.classList.toggle('on', me); b.setAttribute('aria-pressed', me); }); mark(); for (const b of cats) b.onclick = () => { if (this.swap(b.dataset.cat)) { mark(); this.swapped = true; } };
-    this.#levels((id, b) => { if (id === this.level.id) this.resume(); else if (b.sure) this.go(id); else { b.sure = true; b.classList.add('sure'); b.querySelector('small').textContent = 'What you did here starts over'; b.querySelector('b').textContent = 'Click again to leave'; } });
-    on('res', 'click', () => this.resume()); on('again', 'click', () => this.go(this.level.id)); if ($('empty')) on('empty', 'click', (e) => { const b = e.target; if (!b.sure) { b.sure = true; b.textContent = 'Really? This cannot be undone. Click again to do it'; return; } this.pockets.empty(); this.past.empty(); this.go(this.level.id); });
+    this.#levels((id) => (id === this.level.id ? this.resume() : this.go(id))); this.remember();
+    on('res', 'click', () => this.resume()); on('again', 'click', (e) => { const b = e.target; if (!b.sure && this.fulfillment) { b.sure = true; b.textContent = 'Start again at 0 points?'; return; } this.go(this.level.id, true); }); on('empty', 'click', (e) => { const b = e.target; if (!b.sure) { b.sure = true; b.textContent = 'Really? Every find, achievement and point in every level goes. Click again to do it'; return; } for (const k of [this.pockets, this.past, this.awards]) k.empty(); for (const l of ALL) new Progress(l.id).forget(); this.go(this.level.id, true); });
     on('q', 'change', (e) => { s.quality = e.target.value; s.auto = false; this.applyQuality(); this.save(); }); on('vol', 'input', (e) => { s.volume = +e.target.value; this.audio.setVolume(s.volume); this.save(); }); on('sen', 'input', (e) => { s.sens = +e.target.value; this.save(); }); on('mus', 'change', (e) => { s.music = e.target.checked; this.audio.setMusic(s.music); this.save(); }); on('inv', 'change', (e) => { s.invert = e.target.checked; this.save(); }); $('res').focus({ preventScroll: true });
   }
 
   /** Called by toys. Returns the points actually earned. */
   fulfill(id, points, label, pos) {
     const a = this.level.activities.find((k) => k.id === id), got = Math.min(points, a.cap - a.got); if (got <= 0) { if (!a.told) { a.told = true; this.hud.hint(`You have had your fill of this. Press Q to sense something new.`, 4); } else this.hud.pop(0, label, pos); return 0; }
-    a.got += got; this.bonus += got * (this.player.gifts.joy - 1); const more = Math.floor(this.bonus + 1e-6); this.bonus -= more; this.hud.pop(got + more, label, pos); if (this.fulfillment >= this.goal) return got;
-    this.fulfillment = Math.min(this.goal, this.fulfillment + got + more); this.hud.set(this.fulfillment, this.goal); this.hud.pulse(); this.audio.gain(Math.floor(this.fulfillment / 10)); if (this.fulfillment >= this.goal) this.#portal(); return got;
+    a.got += got; this.bonus += got * (this.player.gifts.joy - 1); const more = Math.floor(this.bonus + 1e-6); this.bonus -= more; this.hud.pop(got + more, label, pos); if (this.fulfillment >= this.goal) { this.remember(); return got; }
+    this.fulfillment = Math.min(this.goal, this.fulfillment + got + more); this.hud.set(this.fulfillment, this.goal); this.hud.pulse(); this.audio.gain(Math.floor(this.fulfillment / 10)); this.remember(); if (this.fulfillment >= this.goal) this.#portal(); return got;
   }
   /** Points slip away again. They go back to things that can be done more than once (`again`), so a level can always be finished. Returns how many went. */
   drain(points) {
     const lost = this.fulfillment >= this.goal || this.pending > 0 ? 0 : Math.min(points, this.fulfillment); let k = lost; for (const a of this.level.activities) if (a.again && k > 0) { const n = Math.min(k, a.got); a.got -= n; k -= n; if (n) a.told = false; }
-    if (lost) { this.fulfillment -= lost; this.hud.set(this.fulfillment, this.goal); } return lost;
+    if (lost) { this.fulfillment -= lost; this.hud.set(this.fulfillment, this.goal); this.remember(); } return lost;
   }
   #portal() { this.pending = 1.4; }
   #openPortal() { this.level.openPortal(); this.audio.portal(); this.player.happy = 6; this.cut = { t: 0, from: this.camera.position.clone(), look: this.rig.focus.clone() }; this.state = 'cutscene'; this.input.enabled = false; this.hud.journal(false); this.hud.prompt(null); this.hud.banner('Fulfilled', 'A portal has opened', this.level.text.portal, 6.5); }
@@ -133,7 +156,7 @@ export class Game {
   complete() {
     if (this.state === 'complete') return; this.state = 'complete'; this.input.enabled = false; this.audio.portal(); this.hud.fade(true, '#dfffe9'); const t = Math.round(this.playT), tried = this.level.activities.filter((a) => a.got > 0).length, next = LEVELS[this.levelIndex + 1]; if (next) this.reached.add(next.id);
     setTimeout(() => { this.input.unlock(); this.hud.show(false); this.hud.fade(false, '#dfffe9'); screen.className = 'dim'; screen.innerHTML = `<div class="card"><h2>One fulfilled cat</h2><dl class="stats"><dt>${this.level.text.time}</dt><dd>${Math.floor(t / 60)} min ${t % 60} s</dd><dt>Kinds of play enjoyed</dt><dd>${tried} of ${this.level.activities.length}</dd></dl>${next ? `<h3>Next: ${next.name}</h3>` : `<h3>The portal hums, but the other side is still being built</h3><p style="margin:4px 0 0">Ideas for what comes next:</p><ul style="margin:6px 0 20px;padding-left:20px">${UPCOMING.filter((u) => u.name !== ALL[this.levelIndex].name).map((u) => `<li><b>${u.name}.</b> ${u.blurb}</li>`).join('')}</ul>`}${next ? '<button id="nx">Step through</button>' : ''}<button id="stay" class="${next ? 'quiet' : ''}">${this.level.text.stay}</button><button id="re" class="quiet">Play again</button></div>`;
-      const $ = (i) => document.getElementById(i); if (next) { $('nx').onclick = () => { this.hud.fade(true, '#dfffe9'); setTimeout(() => this.go(next.id), 450); }; $('nx').focus({ preventScroll: true }); } $('re').onclick = () => this.go(this.level.id); $('stay').onclick = () => { this.player.pos.z += 3; this.player.yaw = 0; this.player.sync(0); this.rig.snap(this.player); this.hud.show(true); this.resume(); }; }, 1100);
+      const $ = (i) => document.getElementById(i); if (next) { $('nx').onclick = () => { this.hud.fade(true, '#dfffe9'); setTimeout(() => this.go(next.id), 450); }; $('nx').focus({ preventScroll: true }); } $('re').onclick = () => this.go(this.level.id, true); $('stay').onclick = () => { this.player.pos.z += 3; this.player.yaw = 0; this.player.sync(0); this.rig.snap(this.player); this.hud.show(true); this.resume(); }; }, 1100);
   }
 
   start() { this.renderer.setAnimationLoop(() => this.frame(Math.min(this.clock.getDelta(), 0.05))); }

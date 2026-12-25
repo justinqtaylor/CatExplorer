@@ -179,7 +179,7 @@ export class Sheep extends Toy {
     const s = this.rider; this.rideT += dt; s.v = damp(s.v, 4.6 + Math.sin(this.rideT * 1.7) * 1.2, 2, dt); if (mv.mag > 0.1) s.want = dampAngle(s.want, Math.atan2(mv.x, mv.z), 2, dt); else s.want += Math.sin(this.rideT * 1.3) * dt * 1.4;
     p.pos.set(s.pos.x, s.pos.y + 0.88 * s.k + Math.abs(Math.sin(s.phase * TAU)) * 0.05, s.pos.z); p.yaw = dampAngle(p.yaw, s.yaw, 12, dt); p.pose = 'stalk'; p.hostSpeed = 0; p.happy = 1;
     if (this.rideT - this.paid > 1.4) { this.paid = this.rideT; this.earn(3, 'Riding a sheep!', p.pos); }
-    if (input.hit('jump') || this.rideT > 9) { s.state = 'flee'; s.t = 2.5; this.rider = null; this.rest = 1; p.vel.set(Math.sin(s.yaw) * 4, 6.5, Math.cos(s.yaw) * 4); this.game.audio.baa(); return false; }
+    if (input.hit('jump') || this.rideT > 9) { if (this.rideT > 9) this.game.award('sheep'); s.state = 'flee'; s.t = 2.5; this.rider = null; this.rest = 1; p.vel.set(Math.sin(s.yaw) * 4, 6.5, Math.cos(s.yaw) * 4); this.game.audio.baa(); return false; }
     return true;
   }
   update(dt) {

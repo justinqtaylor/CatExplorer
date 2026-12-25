@@ -1,0 +1,21 @@
+// Where the buildings of Balfour Town stand. The sea is toward -z (west), so +x is north and +z is inland. No imports here: the land reads this list to make level ground.
+// x, z is the middle, yaw the turn, hw and hd half the size along local x and z, y the ground there above middle water (without SEA).
+export const SITES = [
+  { id: 'whitehouse', x: -52, z: 16.2, yaw: 0, hw: 7.6, hd: 17, y: 2.2 },     // the house with its kitchen at the sea end
+  { id: 'warehouse', x: -39.5, z: 15, yaw: 0, hw: 4.9, hd: 10, y: 2.2 },      // roofless walls and the wooden deck
+  { id: 'basin', x: -42, z: -13, yaw: 0, hw: 1.3, hd: 4.2, y: -0.95 },        // dug out: the basin in the pier, half under the boathouse
+  { id: 'slip', x: -51.2, z: -15.5, yaw: 0, hw: 1.6, hd: 6, y: -0.95 },       // dug out: the slip between the two piers
+  { id: 'church', x: 0, z: 21, yaw: 0, hw: 15, hd: 11.8, y: 2.2 },            // churchyard, with its wall along the road
+  { id: 'brown', x: 30, z: 20.5, yaw: 0, hw: 8, hd: 12, y: 2.2 },
+  { id: 'society', x: 48, z: 21, yaw: 0, hw: 5, hd: 4.4, y: 2.2 },
+  { id: 'shed', x: 27.4, z: 50.2, yaw: 0, hw: 7.4, hd: 9.2, y: 2.05 },
+  { id: 'cottageA', x: -26, z: 21, yaw: 0, hw: 5, hd: 5.4, y: 2.2 },
+  { id: 'cart', x: -21.4, z: 29.8, yaw: 0, hw: 1.2, hd: 1.8, y: 2.2 },
+  { id: 'cottageB', x: 45, z: 47.5, yaw: 0, hw: 5.4, hd: 5, y: 2 },
+  { id: 'cottageC', x: 60, z: 48, yaw: 0, hw: 5.4, hd: 5, y: 2 },
+  { id: 'cottageD', x: 64, z: 25, yaw: 0, hw: 5.2, hd: 5, y: 2.2 },
+  { id: 'mill', x: -46.8, z: 63, yaw: 0, hw: 1.2, hd: 1.6, y: 1.72 },        // the restored windmill, on the bank beside the causeway
+  { id: 'cannon', x: 78, z: -15, yaw: 0, hw: 1.7, hd: 1.9, y: 7.45 },        // top of Little Bluff
+  { id: 'light', x: 86, z: -8, yaw: 0, hw: 1.5, hd: 1.5, y: 7.5 },           // what is left of the light tower
+];
+export const site = (id) => SITES.find((s) => s.id === id);

@@ -141,9 +141,24 @@ export const LINES = {
     L('So, you found another roof. I am not jealous. I only ask.'),
     L('Next time you may be late. But then you tell me first, gäll?', 'gäll'),
   ],
+  // The second carving, one line a visit: a block of wood, legs, a tail
+  second: [
+    L('I have started a new one. It will be a fox. The ears are also difficult.'),
+    L('It has four legs now. With wood, this is not certain until the end.'),
+    L('Today it got its tail. I had to make it shorter, twice. So it is a young fox.'),
+  ],
+  secondPup: L('Your Füchsli has looked at the wooden one for a long time. It has no complaints.', 'Füchsli'),
+  // And the visit on which it is finished. He holds it out at the third line
+  fox: [
+    L('Good that you come. It is finished. I have been sitting next to it since this morning.'),
+    L('The cat has taken me eleven years. The fox was quicker. I had somebody to show it to.'),
+    L('He used to live at my station. Every night the last train, and never a ticket.'),
+  ],
+  foxed: [
+    L('Put him next to the cat, please. He should not stand on a shelf alone. I know how that is.'),
+  ],
   // After he has given the carving away
   next: [
-    L('I have started a new one. It will be a fox. The ears are also difficult.'),
     L('I have packed one bag for my sister. Then I unpacked it. Then I packed it again.'),
     L('The train goes at seven minutes past nine. I know, because I wrote it down.'),
   ],

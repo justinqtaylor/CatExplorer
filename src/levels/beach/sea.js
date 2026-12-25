@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { clamp, damp, lerp, smooth } from '../../core/util.js';
 import { shared } from '../../world/materials.js';
-import { SEA, SIZE, LOW, HIGH, RUN, edgeAt, outAt } from './layout.js';
+import { SEA, SIZE, LOW, HIGH, POND, RUN, edgeAt, outAt, salinaAt } from './layout.js';
 
 // The sea: a tide that comes and goes, waves that roll in and run up the sand, and the sky they mirror.
 // The waves are worked out twice, here for the cat's paws and in GLSL for the picture. Change both together.
@@ -9,9 +9,11 @@ import { SEA, SIZE, LOW, HIGH, RUN, edgeAt, outAt } from './layout.js';
 const V = THREE.Vector3, WAVE = 7.5, LONG = 15;
 
 /** Read by every shader on this beach. uTide: water level, how far out its edge is, the height up to which the sand is still wet, foam left behind. */
-export const sea = { uBed: { value: null }, uTide: { value: new THREE.Vector4(HIGH, 1, 1, 0) }, uHaze: { value: new THREE.Color(0.86, 0.72, 0.60) } };
+export const sea = { uBed: { value: null }, uTide: { value: new THREE.Vector4(HIGH, 1, 1, 0) }, uHaze: { value: new THREE.Color(0.62, 0.78, 0.92) } };
 
-const size = (k, x) => 0.62 + 0.38 * Math.sin(k * 2.399 + x * 0.06), bend = (x) => 0.35 * Math.sin(x * 0.045);
+/** Every sixth wave is a big one. */
+export const SET = 6, BIG = 1.75, isBig = (k) => ((k % SET) + SET) % SET === 3;
+const size = (k, x) => (isBig(k) ? 1.6 + 0.15 * Math.sin(x * 0.06 + k) : 0.62 + 0.38 * Math.sin(k * 2.399 + x * 0.06)), bend = (x) => 0.35 * Math.sin(x * 0.045);
 /** How far a wave has run up: quickly up, slowly back. 0 to 1 over one wave. */
 const wash = (g) => (g < 0.3 ? Math.sin((g / 0.3) * Math.PI / 2) : 0.5 + 0.5 * Math.cos(((g - 0.3) / 0.7) * Math.PI));
 
@@ -24,14 +26,14 @@ export class Tide {
   until(y) { if (this.y >= y) return 0; const f = (y - LOW) / (HIGH - LOW), at = 0.5 - Math.sin(Math.asin(clamp(1 - 2 * f, -1, 1)) / 3); if (this.phase === 'in') return Math.max(0, this.t - this.secs.in * (1 - at)); return (this.phase === 'low' ? this.t : this.t + this.secs.low) + this.secs.in * at; }
   update(dt, time) {
     if (!this.held && (this.t -= dt) <= 0) this.next(); const u = 1 - clamp(this.t / this.secs[this.phase]), k = u * u * (3 - 2 * u);
-    this.y = { low: LOW, high: HIGH, in: lerp(LOW, HIGH, k), out: lerp(HIGH, LOW, k) }[this.phase]; this.edge = edgeAt(this.y); this.wet = Math.max(this.wet - dt * 0.012, this.y + RUN * 0.85); this.time = time; sea.uTide.value.set(this.y, this.edge, this.wet, 0);
+    this.y = { low: LOW, high: HIGH, in: lerp(LOW, HIGH, k), out: lerp(HIGH, LOW, k) }[this.phase]; this.edge = edgeAt(this.y); this.wet = Math.max(this.wet - dt * 0.012, this.y + RUN * 1.3); this.time = time; sea.uTide.value.set(this.y, this.edge, this.wet, 0);
   }
   /** Which wave the edge of the water at x is at, counted, and how far that one has got (0 to 1). */
   beat(x) { const q = this.time / WAVE + this.edge / LONG + bend(x), k = Math.floor(q); return { k, g: q - k, size: size(k, x) }; }
   /** Height of the water at x, z over ground of height h, all counted from SEA. */
   surf(x, z, h) {
     const u = outAt(x, z), t = this.time / WAVE, w = bend(x), ph = t + u / LONG + w, k = Math.floor(ph + 0.5), f = ph - k, d = this.y - h, b = this.beat(x);
-    const roll = 0.44 * smooth(-0.1, 0.9, d) * size(k, x) * (1 - smooth(90, 170, u)) * (f > 0 ? Math.exp(-7 * f) : Math.exp(26 * f));
+    const roll = 0.32 * smooth(-0.1, 0.9, d) * size(k, x) * (1 - smooth(90, 170, u)) * (f > 0 ? Math.exp(-7 * f) : Math.exp(26 * f));
     return this.y + roll + RUN * b.size * wash(b.g) * (1 - smooth(8, 24, u - this.edge)) - 0.015;
   }
   /** The highest point the water reaches at x with the wave that is running now, or with one that comes `later`. */
@@ -42,25 +44,27 @@ export class Tide {
 
 export const GLSL_SURF = /* glsl */`
 uniform sampler2D uBed; uniform vec4 uTide;
-float shoreZ(float x){ float X = min(abs(x), 80.); return -.0026*X*X + 1.8*sin(x*.055+.6); }
+float shoreZ(float x){ float X = min(abs(x), 80.), n = max(x-97., 0.), d = (x+28.)/11.; return -.0026*X*X + 1.8*sin(x*.055+.6) - 5.*exp(-d*d) + .05*n*n; }
+/** The sea bed far off: shallows, then the edge. */
+float farBed(vec2 p){ float u = max(shoreZ(p.x) - p.y, max(p.y - 640. - 60.*sin(p.x*.006), -p.x - 1300.)); if (u < 0.) return 2.; float h = .9; h = mix(h, 0.32, clamp((u-0.)/6., 0., 1.)); h = mix(h, -0.12, clamp((u-6.)/6., 0., 1.)); h = mix(h, -0.82, clamp((u-12.)/22., 0., 1.)); h = mix(h, -1.16, clamp((u-34.)/16., 0., 1.)); h = mix(h, -2.7, clamp((u-50.)/34., 0., 1.)); h = mix(h, -3.7, clamp((u-84.)/36., 0., 1.)); h = mix(h, -5., clamp((u-120.)/50., 0., 1.)); h = mix(h, -7., clamp((u-170.)/35., 0., 1.)); h = mix(h, -14., clamp((u-205.)/30., 0., 1.)); h = mix(h, -34., clamp((u-235.)/65., 0., 1.)); return h; }
 float bedAt(vec2 p){ return texture2D(uBed, (p + ${(SIZE / 2).toFixed(1)})/${(SIZE + 1).toFixed(1)} + ${(0.5 / (SIZE + 1)).toFixed(7)}).r; }
-float sizeOf(float k, float x){ return .62 + .38*sin(k*2.399 + x*.06); }
+float sizeOf(float k, float x){ return abs(mod(k + .5, 6.) - 3.5) < .25 ? 1.6 + .15*sin(x*.06 + k) : .62 + .38*sin(k*2.399 + x*.06); }
 float washOf(float g){ return g < .3 ? sin(g/.3*1.5708) : .5 + .5*cos((g-.3)/.7*3.14159); }
 /** Height of the water. roll: x how high the breaking wave is here, y where on that wave this is, -.5 before it to .5 behind it. run: x how far up the sand, y the time in that wave. */
 float surf(vec2 p, float h, float time, out vec2 roll, out vec2 run){
   float u = shoreZ(p.x) - p.y, w = .35*sin(p.x*.045), t = time/${WAVE.toFixed(1)}, ph = t + u/${LONG.toFixed(1)} + w, k = floor(ph+.5), f = ph - k, d = uTide.x - h;
-  float A = .44*smoothstep(-.1, .9, d)*sizeOf(k, p.x)*(1.-smoothstep(90., 170., u)), P = f > 0. ? exp(-7.*f) : exp(26.*f);
+  float A = .32*smoothstep(-.1, .9, d)*sizeOf(k, p.x)*(1.-smoothstep(90., 170., u)), P = f > 0. ? exp(-7.*f) : exp(26.*f);
   float q = t + uTide.y/${LONG.toFixed(1)} + w, kq = floor(q), g = q - kq, R = sizeOf(kq, p.x)*washOf(g)*(1.-smoothstep(8., 24., u - uTide.y));
   roll = vec2(A, f); run = vec2(R, g); return uTide.x + A*P + ${RUN.toFixed(2)}*R - .015;
 }`;
 
-/** Late sun over the water: gold where it stands, lilac behind the cat. */
+/** Trade-wind sky over a flat island: pale at the horizon, deep blue overhead. */
 export const GLSL_AIR = /* glsl */`
 uniform vec3 uSun; uniform sampler2D uNoise;
-vec3 hazeAt(vec3 d){ float a = .5 + .5*dot(normalize(d.xz + 1e-5), normalize(uSun.xz)); return mix(vec3(.75,.72,.73), vec3(1.05,.77,.49), a*a*a); }
+vec3 hazeAt(vec3 d){ float a = .5 + .5*dot(normalize(d.xz + 1e-5), normalize(uSun.xz)); return mix(vec3(.50,.70,.90), vec3(.66,.81,.93), a*a); }
 vec3 airAt(vec3 d){
-  float h = max(d.y, 0.), s = max(dot(d, uSun), 0.); vec3 col = mix(hazeAt(d), vec3(.36,.55,.80), 1.-exp(-h*5.2)); col = mix(col, vec3(.10,.27,.60), smoothstep(.16, .95, h));
-  return col + vec3(1.,.60,.26)*pow(s, 7.)*.34*exp(-h*1.2) + vec3(1.,.78,.46)*pow(s, 90.)*.9;
+  float h = max(d.y, 0.), s = max(dot(d, uSun), 0.); vec3 col = mix(hazeAt(d), vec3(.080,.295,.78), 1.-exp(-h*5.2)); col = mix(col, vec3(.025,.120,.48), smoothstep(.25, 1., h));
+  return col + vec3(1.,.93,.80)*(pow(s, 12.)*.12 + pow(s, 220.)*.8);
 }`;
 
 export function makeBeachSky() {
@@ -68,16 +72,24 @@ export function makeBeachSky() {
     side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false, uniforms: { uSun: shared.uSun, uNoise: shared.uNoise, uTime: shared.uTime, uSunDisc: { value: 1 }, uFog: sea.uHaze },
     vertexShader: 'varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position,1.); gl_Position = p.xyww; }',
     fragmentShader: `varying vec3 vD; uniform float uTime; uniform float uSunDisc; ${GLSL_AIR}
+      // One row of small fair-weather clouds: flat underneath, heaped up on top. M: places for clouds in the full circle, many: how many of them are taken. x how white, y how lit, z distance from its edge
+      float hash(float n){ return fract(sin(n*12.9898)*43758.5453); }
+      vec3 row(float a, float e, float base, float M, float seed, float many){
+        float size = 3.927/M, u = a/size, v = (e - base)/size, L = 1.6*M; if (v < -.25 || v > 1.5) return vec3(0.); vec2 q = vec2(u, v);
+        #define F(f) floor(f*L + .5)/L
+        float n = texture2D(uNoise, q*F(.09) + seed).r*.45 + texture2D(uNoise, q*F(.26) + seed*.7).r*.33 + texture2D(uNoise, q*F(.8) + seed).g*.22, best = -1., H = 1.;
+        for (int j = -1; j <= 1; j++) { float id = floor(u/1.6) + float(j), k = mod(id, M) + seed*31.; if (hash(k) > many) continue; float w = .40 + .85*hash(k+.37), h = w*(.42 + .34*hash(k+.71)), x = (u - (id + .5 + (hash(k+.13)-.5)*.7)*1.6)/w, r = 1. - sqrt(x*x + pow(max(v,0.)/h, 2.)); if (r > best) { best = r; H = h; } }
+        float edge = best + (n-.5)*2.1; return vec3(smoothstep(.02, .30, edge)*smoothstep(-.08 + (n-.5)*.3, .05 + (n-.5)*.3, v)*step(-.9, best), clamp(.30 + v/H*.62 + (n-.5)*2.0, 0., 1.), edge); }
       void main(){ vec3 d = normalize(vD); float s = max(dot(d, uSun), 0.); vec3 col = airAt(d);
-        if (d.y > .003) {
-          // High feathers of ice, combed one way, lit from below by the low sun
-          vec2 p = d.xz/(d.y+.13), f = mat2(.80,.60,-.60,.80)*p; vec2 w = f + (texture2D(uNoise, f*.05 + uTime*.0005).rg-.5)*vec2(1.6,.6); float n = texture2D(uNoise, w*vec2(.05,.19) + uTime*vec2(.0009,0.)).g*.5 + texture2D(uNoise, w*vec2(.13,.9)).r*.3 + texture2D(uNoise, f*.03+.2).r*.32;
-          float ci = smoothstep(.55, .86, n); vec3 lit = mix(vec3(1.02,.90,.88), vec3(1.30,.92,.56), pow(s, 3.)); col = mix(col, lit, ci*.72*smoothstep(.02,.24,d.y));
-          // A low bank far out over the water
-          float a = atan(d.x, -d.z), hp = texture2D(uNoise, vec2(a*.9 + uTime*.0002, d.y*2.6)).r*.6 + texture2D(uNoise, vec2(a*2.6, d.y*7.)+.4).g*.4, bank = smoothstep(.47,.60, hp + .22*smoothstep(.13,.03,d.y) - .10)*smoothstep(.012,.035,d.y)*smoothstep(.20,.08,d.y);
-          vec3 body = mix(vec3(.58,.52,.62), vec3(1.10,.80,.62), clamp((hp-.5)*3.2 + d.y*5., 0., 1.)); col = mix(col, body + vec3(.9,.45,.15)*pow(s,10.), bank*.72);
-          col += vec3(1.,.84,.56)*smoothstep(.99945,.99970,s)*30.*uSunDisc;
-        } else col = mix(hazeAt(d), vec3(.42,.33,.22), smoothstep(0.,-.35,d.y));
+        if (d.y > .001) {
+          float a = atan(d.x, -d.z), e = asin(clamp(d.y, 0., 1.)), t = uTime*.0011;
+          // High wisps, then the rows from far to near
+          vec2 p = d.xz/(d.y+.2), f = mat2(.86,.51,-.51,.86)*p; float ci = smoothstep(.56,.86, texture2D(uNoise, f*vec2(.05,.17) + uTime*vec2(.0006,0.)).g*.55 + texture2D(uNoise, f*vec2(.16,.8)).r*.25 + texture2D(uNoise, f*.035+.2).r*.3); col = mix(col, vec3(.86,.93,1.), ci*.34*smoothstep(.1,.35,d.y));
+          vec3 lo = mix(vec3(.56,.66,.78), hazeAt(d), .35), hi = vec3(1.24,1.23,1.20);
+          for (int i = 0; i < 5; i++) { float k = float(i); vec3 c = i == 0 ? row(a + t, e, .022, 77., 3.1, .60) : i == 1 ? row(a + t*1.3, e, .048, 44., 7.7, .50) : i == 2 ? row(a - t*.4 + 1., e, .105, 25., 1.3, .38) : i == 3 ? row(a + t*2., e, .22, 16., 5.2, .34) : row(a + t*2.6, e, .44, 11., 9.4, .28);
+            vec3 cc = mix(lo, hi, smoothstep(.15,.85,c.y)); cc = mix(cc, col, .45*exp(-k*.9)); cc += vec3(.35,.32,.26)*pow(s, 8.)*smoothstep(.35,.0,c.z); col = mix(col, cc, c.x*.94); }
+          col += vec3(1.,.95,.84)*smoothstep(.99955,.99975,s)*40.*uSunDisc;
+        } else col = mix(hazeAt(d), vec3(.55,.56,.50), smoothstep(0.,-.35,d.y));
         gl_FragColor = vec4(col, 1.); }`,
   });
   const m = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), mat); m.frustumCulled = false; m.renderOrder = -10; return m;
@@ -89,38 +101,41 @@ export function makeSea(terrain, q) {
   // Heights counted from the water, because half floats are only fine enough near zero
   const tex = new THREE.DataTexture(bed, N, N, THREE.RedFormat, THREE.HalfFloatType); tex.magFilter = tex.minFilter = THREE.LinearFilter; tex.needsUpdate = true; sea.uBed.value = tex;
   const step = q === 'low' ? 2 : 1.25, line = (a, b, l, h) => { const out = []; for (let v = a; v <= b + 1e-6; v += step) out.push(v); for (let i = 1, v = a, d = step; v > l; i++) out.unshift((v = Math.max(l, v - (d *= 1.32)))); for (let v = out[out.length - 1], d = step; v < h; ) out.push((v = Math.min(h, v + (d *= 1.32)))); return out; };
-  const X = line(-85, 85, -3600, 3600), Z = line(-112, 14, -3600, 40), pos = [], ix = [], W = X.length; for (const z of Z) for (const x of X) pos.push(x, 0, z); for (let j = 0; j < Z.length - 1; j++) for (let i = 0; i < W - 1; i++) { const a = j * W + i, b = a + W; ix.push(a, b, a + 1, a + 1, b, b + 1); }
+  const X = line(-85, 85, -3600, 3600), Z = line(-112, 14, -3600, 3600), pos = [], ix = [], W = X.length; for (const z of Z) for (const x of X) pos.push(x, 0, z); for (let j = 0; j < Z.length - 1; j++) for (let i = 0; i < W - 1; i++) { const a = j * W + i, b = a + W; ix.push(a, b, a + 1, a + 1, b, b + 1); }
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(ix);
   const mat = new THREE.ShaderMaterial({
     transparent: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2, uniforms: { ...sea, uTime: shared.uTime, uSun: shared.uSun, uNoise: shared.uNoise, uRipple: { value: Array.from({ length: 6 }, () => new THREE.Vector4(0, 0, -99, 0)) } },
     vertexShader: `uniform float uTime; varying vec3 vW; ${GLSL_SURF} void main(){ vec4 w = modelMatrix*vec4(position,1.); vec2 a, b; bool near = max(abs(w.x),abs(w.z)) < 122.; w.y = ${SEA.toFixed(1)} + (near ? surf(w.xz, bedAt(w.xz), uTime, a, b) : uTide.x); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`,
     fragmentShader: `varying vec3 vW; uniform float uTime; uniform vec4 uRipple[6]; ${GLSL_AIR} ${GLSL_SURF}
       void main(){
-        vec3 V = cameraPosition - vW; float dist = length(V); V /= dist; vec2 p = vW.xz; bool near = max(abs(p.x),abs(p.y)) < 122.; float bed = near ? bedAt(p) : -9.; vec2 roll, run, r2, r3;
+        vec3 V = cameraPosition - vW; float dist = length(V); V /= dist; vec2 p = vW.xz; bool near = max(abs(p.x),abs(p.y)) < 122.; float bed = near ? bedAt(p) : farBed(p); vec2 roll, run, r2, r3;
         float y = near ? surf(p, bed, uTime, roll, run) : uTide.x; if (!near) { roll = vec2(0., .5); run = vec2(0.); }
-        vec4 n1 = texture2D(uNoise, p*.13), n2 = texture2D(uNoise, p*.61 + .3); float rag = (n1.g-.5)*.05 + (n2.g-.5)*.03, depth = y - bed + rag*step(-2., bed); if (depth < .0) discard;
+        vec4 n1 = texture2D(uNoise, p*.13), n2 = texture2D(uNoise, p*.61 + .3), n0 = texture2D(uNoise, p*.0085), nb = texture2D(uNoise, p*.031 + .2); float rag = (n1.g-.5)*.05 + (n2.g-.5)*.03, depth = y - bed + rag*step(-2., bed); if (depth < .0) discard;
         // Slope of the waves, then smaller ripples in three directions that never line up into a grid
         float e = .3; vec2 sl = vec2(0.); if (near && dist < 160.) sl = vec2(surf(p+vec2(e,0.), bed, uTime, r2, r3) - y, surf(p+vec2(0.,e), bed, uTime, r2, r3) - y)/e;
         vec2 p1 = mat2(.83,.56,-.56,.83)*p, p2 = mat2(.42,-.91,.91,.42)*p, p3 = mat2(.96,-.28,.28,.96)*p; vec2 fl = vec2(.10,.42)*uTime; float open = smoothstep(.1, 2.4, depth);
-        vec2 rp = (texture2D(uNoise, p1*.043 + fl*.03).rg + texture2D(uNoise, p2*.13 + fl.yx*.05).rg - 1.)*mix(.10,.34,open) + (texture2D(uNoise, p3*.41 + fl*.13).rg - .5)*mix(.12,.24,open) + (texture2D(uNoise, p1*1.3 - fl*.2).rg - .5)*.10*smoothstep(60., 8., dist);
+        vec2 rp = (texture2D(uNoise, p1*.043 + fl*.03).rg + texture2D(uNoise, p2*.13 + fl.yx*.05).rg - 1.)*mix(.08,.26,open) + (texture2D(uNoise, p3*.41 + fl*.13).rg - .5)*mix(.12,.24,open) + (texture2D(uNoise, p1*1.3 - fl*.2).rg - .5)*.10*smoothstep(60., 8., dist);
         for (int i=0;i<6;i++){ vec2 d = p-uRipple[i].xy; float age = uTime-uRipple[i].z, l = length(d); rp += d/max(l,.05)*sin((l-age*1.7)*9.)*exp(-abs(l-age*1.7)*2.2)*exp(-age*1.1)*uRipple[i].w*.35; }
         rp *= mix(1., .35, smoothstep(60., 700., dist)); vec3 N = normalize(vec3(-sl.x*1.1 + rp.x, 1., -sl.y*1.1 + rp.y));
-        float nv = clamp(dot(N,V), 0., 1.), fres = .02 + .98*pow(1.-nv, 5.); vec3 R = reflect(-V, N); R.y = abs(R.y)*.96 + .04; float sp = max(dot(R, uSun), 0.);
-        vec3 refl = airAt(normalize(R))*.94 + vec3(1.,.80,.50)*(pow(sp, mix(700., 160., smoothstep(10., 300., dist)))*7. + pow(sp, 40.)*.30);
-        // Light that has been through the water: sand colour at the edge, green in the shallows, blue further out
-        vec3 deep = vec3(.006,.060,.095), mid = vec3(.020,.215,.225), shoal = vec3(.115,.36,.31); vec3 body = mix(shoal, mid, smoothstep(.1, 1.3, depth)); body = mix(body, deep, smoothstep(1.2, 6.5, depth + (n1.r-.5)*1.4));
-        float crest = roll.x*(roll.y > 0. ? exp(-7.*roll.y) : exp(26.*roll.y)); body += vec3(.05,.34,.25)*smoothstep(.10,.40,crest)*(.35 + 1.1*pow(max(dot(-V, normalize(vec3(uSun.x,.05,uSun.z))), 0.), 2.));
-        vec3 col = mix(body, refl, clamp(fres, 0., 1.));
+        // From far off one looks at the near sides of the waves and into the water, so it mirrors the sky much less than a flat sheet would
+        float nv = clamp(dot(N,V), 0., 1.), fres = .02 + .98*pow(1.-nv, 5.); fres = min(fres, mix(.60, .20, smoothstep(6., 70., dist))); vec3 R = reflect(-V, N); R.y = abs(R.y)*.96 + .04; float sp = max(dot(R, uSun), 0.);
+        vec3 refl = airAt(normalize(R))*.92; vec3 glint = vec3(1.,.96,.88)*(pow(sp, mix(900., 260., smoothstep(10., 300., dist)))*9. + pow(sp, 60.)*.10);
+        // Light that goes down through the water, comes back from white sand or dark reef, and loses its red, then its green, on the way
+        float D = max(depth, 0.), reef = smoothstep(.565,.64, n0.g*.55 + nb.r*.45 + (n1.g-.5)*.16)*smoothstep(1.7, 2.6, D)*smoothstep(9., 5., D); vec3 floorC = mix(vec3(.80,.77,.66), vec3(.115,.125,.080), reef*.86)*(1. + (n1.r-.5)*.22);
+        float net = 1.-abs(texture2D(uNoise, p*.31 + uTime*.021).g + texture2D(uNoise, p*.37 - uTime*.026).r - 1.)*2.; floorC *= 1. + .5*smoothstep(.72,1.,net)*smoothstep(.05,.5,D)*smoothstep(4.,1.2,D)*smoothstep(60.,10.,dist);
+        vec3 body = floorC*exp(-vec3(1.45,.155,.115)*D) + vec3(.004,.085,.235)*(1.-exp(-vec3(.5,.30,.26)*D))*(1. + (n0.r-.5)*.35);
+        float crest = roll.x*(roll.y > 0. ? exp(-7.*roll.y) : exp(26.*roll.y)); body += vec3(.02,.22,.20)*smoothstep(.08,.30,crest);
+        vec3 col = mix(body, refl, clamp(fres, 0., 1.)) + glint;
         // Foam: a white roller on the breaking front, lace behind it, a bright line at the edge of the run-up, scraps left on the sheet
         float l1 = texture2D(uNoise, p2*.33 + vec2(0.,uTime*.02)).b, l2 = texture2D(uNoise, p1*.95 - vec2(0.,uTime*.03)).b, lace = l1*.55 + l2*.45, fine = texture2D(uNoise, p*2.7 + uTime*.05).g, stat = uTide.x - bed;
-        float brk = near ? smoothstep(1.55, .55, stat)*smoothstep(.02, .30, stat)*smoothstep(.05,.2,roll.x) : 0., front = smoothstep(-.085,-.02,roll.y)*smoothstep(.075,.0,roll.y), trail = roll.y > 0. ? exp(-4.2*roll.y) : 0.;
-        float foam = brk*max(front*(.72+fine*.6), smoothstep(1.02 - trail*.62, 1.14 - trail*.42, lace + fine*.18)*trail*1.25);
-        float edge = smoothstep(.075, .0, depth)*step(-2.,bed)*(.45 + .55*step(run.y,.34))*smoothstep(.30,.55,fine*.6+n2.g*.5 + .12); float sheet = smoothstep(.34,.03,depth)*(1.-run.y*.75)*smoothstep(.62,.86,lace + fine*.12)*step(-2.,bed); foam = clamp(foam + edge*.85 + sheet*.55, 0., 1.);
-        col = mix(col, vec3(.96,.93,.88)*(.80+fine*.28), foam*.92);
-        // Specks of white far out, where the wind catches a crest
-        col += vec3(.5,.46,.40)*smoothstep(.86,.97, texture2D(uNoise, p1*.017 - fl*.004).r*.62 + n1.g*.5)*smoothstep(2.,5.,depth)*.7;
-        float a = mix(1.-exp(-depth*2.1), 1., max(clamp(fres*1.15,0.,1.), foam*.9)); a = max(a, smoothstep(0.,.02,depth)*.12); float f = 1.-exp(-dist*dist*7.5e-7);
-        gl_FragColor = vec4(min(mix(col, hazeAt(-V), f), vec3(2.6, 2.2, 1.7)), max(a, f*step(1., depth)));
+        float brk = near ? smoothstep(1.35, .55, stat)*smoothstep(.02, .30, stat)*smoothstep(.05,.2,roll.x) : 0., front = smoothstep(-.085,-.02,roll.y)*smoothstep(.075,.0,roll.y), trail = roll.y > 0. ? exp(-4.2*roll.y) : 0.;
+        float foam = brk*max(front*(.62+fine*.6), smoothstep(1.02 - trail*.56, 1.14 - trail*.40, lace + fine*.18)*trail*1.1);
+        float edge = smoothstep(.075, .0, depth)*step(-2.,bed)*(.45 + .55*step(run.y,.34))*smoothstep(.30,.55,fine*.6+n2.g*.5 + .12); float sheet = smoothstep(.34,.03,depth)*(1.-run.y*.75)*smoothstep(.62,.86,lace + fine*.12)*step(-2.,bed); foam = clamp(foam + edge*.85 + sheet*.5, 0., 1.);
+        col = mix(col, vec3(.97,.98,.97)*(.84+fine*.28), foam*.92);
+        // Specks of white far out, where the trade wind catches a crest
+        col += vec3(.55)*smoothstep(.86,.96, texture2D(uNoise, p1*.017 - fl*.004).r*.62 + n1.g*.5)*smoothstep(5.,10.,depth)*.7;
+        float a = mix(1.-exp(-depth*1.35), 1., max(clamp(fres*1.1,0.,1.), foam*.9)); a = max(a, smoothstep(0.,.02,depth)*.10); a = max(a, clamp(glint.g*.5, 0., 1.)); float f = (1.-exp(-dist*dist*1.1e-7))*.75;
+        gl_FragColor = vec4(min(mix(col, hazeAt(-V), f), vec3(2.6, 2.5, 2.3)), max(a, f*step(1., depth)));
       }`,
   });
   const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; m.renderOrder = 1; let i = 0; m.ripple = (x, z, s = 1) => mat.uniforms.uRipple.value[i++ % 6].set(x, z, shared.uTime.value, s); return m;
@@ -134,13 +149,17 @@ export class Soak {
   constructor(level) { this.level = level; this.game = level.game; this.id = 'soak'; this.n = 0; this.told = 0; this.shake = 0; this.ease = 0; this.tmp = new V(); }
   get chase() { return this.state === 'dash'; }
   /** How deep the water is over the cat's paws, in metres. */
-  depth(p) { const L = this.level, h = L.heightAt(p.pos.x, p.pos.z) - SEA; if (L.sheltered(p.pos.x, p.pos.z)) return L.tide.y - 0.02 - (p.pos.y - SEA); return L.tide.surf(p.pos.x, p.pos.z, h) - (p.pos.y - SEA); }
+  depth(p) { if (p.pos.z > 30) return salinaAt(p.pos.x, p.pos.z) > -1 ? POND - (p.pos.y - SEA) : -1; const L = this.level, h = L.heightAt(p.pos.x, p.pos.z) - SEA; if (L.sheltered(p.pos.x, p.pos.z)) return L.tide.y - 0.02 - (p.pos.y - SEA); return L.tide.surf(p.pos.x, p.pos.z, h) - (p.pos.y - SEA); }
   update(dt) {
-    const p = this.game.player, L = this.level; this.ease = Math.max(0, this.ease - dt); if (this.game.state !== 'play' || p.host) return; const d = this.depth(p); this.wade = d;
+    const p = this.game.player, L = this.level, brine = p.pos.z > 30; this.ease = Math.max(0, this.ease - dt); this.#paws(dt, p); if (this.game.state !== 'play' || p.host) return; const d = this.depth(p); this.wade = d;
     if (d > 0.02 && p.grounded && p.speed > 0.5 && Math.random() < dt * 16) { this.game.particles.splash(this.tmp.copy(p.pos).setY(p.pos.y + Math.min(d, 0.1)), 3); if (Math.random() < 0.3) this.game.audio.hiss({ f0: 1800, f1: 3200, t: 0.09, g: 0.05, q: 0.8 }); }
-    if (d > 0.05 && !this.damp) { this.damp = true; if (this.told < 2) { this.told++; this.game.hud.hint('Wet paws. No', 2); } } else if (d < 0) this.damp = false;
-    if (d > 0.21 && p.pos.y - SEA < L.tide.y + 0.35) this.catch(p, d);
+    if (d > 0.05 && !this.damp) { this.damp = true; if (this.told < 2) { this.told++; this.game.hud.hint(brine ? 'Salt water, up to the ankles. No' : 'Wet paws. No', 2.4); } } else if (d < 0 && this.damp && p.grounded) { this.damp = false; this.shiver = 0.75; }
+    // Brine is thick, and she lifts every paw out of it. The sea is different: over the knees, and she is off. With something in her mouth her nose is nearer to the water
+    if (brine) { this.heavy = d > 0.04 && p.grounded ? 0.45 : d < 0 && p.grounded ? 0 : (this.heavy || 0) - dt; if (this.heavy > 0) { const k = Math.exp(-(p.grounded ? 7 : 2.6) * dt); p.vel.x *= k; p.vel.z *= k; if (p.grounded && p.speed > 0.4 && (this.pat = (this.pat || 0) - dt) < 0) { this.pat = 0.3; L.salina?.drop(p.pos.x, p.pos.z, 0.7); } } return; }
+    if (d > (L.glass?.carry ? 0.13 : 0.21) && p.pos.y - SEA < L.tide.y + 0.5) this.catch(p, d);
   }
+  /** Out of the water again: a quick shake from the paws up. */
+  #paws(dt, p) { if (!(this.shiver > 0)) return; const G = p.model.group; this.shiver -= dt; if (p.host || this.shiver <= 0) { this.shiver = 0; if (p.host !== this) G.rotation.z = 0; return; } const k = Math.sin((this.shiver / 0.75) * Math.PI); G.rotation.z = Math.sin(this.shiver * 48) * 0.09 * k; if (Math.random() < dt * 40) this.game.particles.splash(this.tmp.copy(p.pos).setY(p.pos.y + 0.05), 1); }
   catch(p) {
     this.state = 'dash'; this.t = 0; this.stuck = 0; this.n++; this.v = Math.max(5, p.speed); p.attach(this); p.happy = 0; const A = this.game.audio, at = this.tmp.set(p.pos.x, this.level.tide.y + SEA + 0.05, p.pos.z); A.splash(); this.game.particles.splash(at, 60); this.level.water.ripple(p.pos.x, p.pos.z, 1.6); this.level.later(0.25, () => A.meow(1.1)); if (this.n < 3) this.game.hud.hint('Cats do not do water!', 2.4); this.way = this.level.wayHome(p.pos); this.last = p.pos.clone(); this.lastT = 0;
   }

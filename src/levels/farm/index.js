@@ -9,7 +9,8 @@ import { makeNoiseTexture, makeSurfaces } from '../../world/synth.js';
 import { shared, FOG_COLOR } from '../../world/materials.js';
 import { Friend } from '../friend.js';
 import { Portal } from '../../world/portal.js';
-import { makeHen, makeCow, makeBird } from '../../entities/animals.js';
+import { makeHen, makeBird } from '../../entities/animals.js';
+import { makeCow } from '../../entities/cattle.js';
 import { SIZE, YARD_Y, BOUND, PLACES, PATHS, height, cover, riverX, riverW, coastX } from './layout.js';
 import { makeMaterials, buildBarn, buildWalls, buildCircle, buildBridge, buildPlants } from './build.js';
 import { buildCottage, HOUSE, roofAt } from './cottage.js';
@@ -87,7 +88,7 @@ export class FarmLevel {
 
   #livestock() {
     this.hens = Array.from({ length: 7 }, (_, i) => { const h = makeHen(i % 3); Object.assign(h, { brood: i === 0, pos: new THREE.Vector3(-3 + Math.cos(i) * 5, YARD_Y, 5 + Math.sin(i * 2) * 3.5), yaw: i, want: i, v: 0, t: i * 0.6, state: 'peck', ph: i }); this.scene.add(h.group); return h; });
-    this.cows = Array.from({ length: 6 }, (_, i) => { const c = makeCow(i % 3), mum = i === 5, home = mum ? PLACES.calf : PLACES.cows, k = mum ? 0 : 1; Object.assign(c, { mum, home, roam: mum ? 9 : 22, pos: new THREE.Vector3(home.x + k * Math.cos(i * 1.4) * (6 + i * 1.8), 0, home.z + k * Math.sin(i * 1.4) * (5 + i * 1.5)), yaw: i * 2.1, v: 0, t: 3 + i * 2, walk: false }); this.scene.add(c.group); c.col = this.physics.addCylinder({ x: c.pos.x, z: c.pos.z, r: 0.55, top: 0, bottom: 0, tag: 'nocam' }); c.pos.y = this.heightAt(c.pos.x, c.pos.z); c.col.t0 = c.pos.y + 1.42; c.col.b0 = c.pos.y; return c; });
+    this.cows = Array.from({ length: 6 }, (_, i) => { const c = makeCow(i), mum = i === 5, home = mum ? PLACES.calf : PLACES.cows, k = mum ? 0 : 1; Object.assign(c, { mum, home, roam: mum ? 9 : 22, pos: new THREE.Vector3(home.x + k * Math.cos(i * 1.4) * (6 + i * 1.8), 0, home.z + k * Math.sin(i * 1.4) * (5 + i * 1.5)), yaw: i * 2.1, v: 0, t: 3 + i * 2, walk: false }); this.scene.add(c.group); c.col = this.physics.addCylinder({ x: c.pos.x, z: c.pos.z, r: 0.55, top: 0, bottom: 0, tag: 'nocam' }); c.pos.y = this.heightAt(c.pos.x, c.pos.z); c.col.t0 = c.pos.y + 1.42; c.col.b0 = c.pos.y; return c; });
     this.gulls = Array.from({ length: 9 }, (_, i) => { const g = makeBird(true); g.o = i * 1.7; this.scene.add(g.group); return g; });
   }
 

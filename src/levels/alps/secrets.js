@@ -11,10 +11,11 @@ const ALL = { hat: 'A tree with candles', sock: 'The other sock', carving: 'J \u
 
 /** Seven small things that nobody tells you about. */
 export class Secrets extends Toy {
-  constructor(level) { super(level, 'secrets'); level.secrets = this; this.got = new Set(); this.t = 0; this.#duck(); this.#bench(); this.#sheep(); this.#signs(); }
+  constructor(level) { super(level, 'secrets'); level.secrets = this; this.got = new Set(Object.keys(ALL).filter((k) => this.game.noted('secret_' + k))); this.t = 0; this.#duck(); this.#bench(); this.#sheep(); this.#signs(); this.#count(); }
   has(k) { return this.got.has(k); }
+  #count() { if (this.got.size) this.activity.name = `Small secrets, ${this.got.size} of ${COUNT}`; }
   find(k, pos) {
-    if (this.got.has(k)) return false; this.got.add(k); const n = this.got.size, G = this.game; this.earn(2, ALL[k], pos); this.activity.name = `Small secrets, ${n} of ${COUNT}`; this.level.later(1.2, () => { G.hud.hint(n === COUNT ? 'That was the last secret. Nobody has ever found them all before' : `A secret! ${n} of ${COUNT}`, 4); G.audio.gain(n); }); return true;
+    if (this.got.has(k)) return false; this.got.add(k); const n = this.got.size, G = this.game; G.note('secret_' + k); if (n >= 4) G.award('secrets4'); if (n === COUNT) G.award('secrets7'); this.earn(2, ALL[k], pos); this.#count(); this.level.later(1.2, () => { G.hud.hint(n === COUNT ? 'That was the last secret. Nobody has ever found them all before' : `A secret! ${n} of ${COUNT}`, 4); G.audio.gain(n); }); return true;
   }
   markers() { const near = [['duck', this.duckAt, 'Something yellow in the ice'], ['bench', this.seat, 'A bench'], ['sheep', this.sheep.pos, 'Is that a sheep?']].filter(([k]) => !this.got.has(k)); return near.map(([, pos, label]) => ({ pos, label })); }
 

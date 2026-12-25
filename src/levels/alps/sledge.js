@@ -29,7 +29,7 @@ export class Sledge extends Glide {
     this.#show(); this.group.updateMatrixWorld(); this.group.localToWorld(this.seat.set(0, SEAT, -0.06)); if (u < 1) { p.pos.lerpVectors(this.from, this.seat, u); p.pos.y += Math.sin(u * Math.PI) * 0.3; } else p.pos.copy(this.seat);
     const m = p.model.group; m.rotation.x = this.tilt * u; m.rotation.z = this.roll * u; p.yaw += wrapAngle(this.head - p.yaw) * (1 - Math.exp(-14 * dt)); p.pose = u < 1 ? 'rise' : this.speed > 7.5 || !this.on ? 'loaf' : 'sit'; p.hostSpeed = 0; p.speed = u < 1 ? 0 : this.speed; p.happy = 1; p.vel.set(this.v.x, 0, this.v.z);
     // Down one side of the lake and out at the other
-    if (!this.crossed && this.x0 < PLACES.lake.x - 20 && this.body.x > PLACES.lake.x + PLACES.lake.rx * 0.72) { this.crossed = true; G.audio.gain(5); this.earn(4, 'All the way across the lake', p.pos); }
+    if (!this.crossed && this.x0 < PLACES.lake.x - 20 && this.body.x > PLACES.lake.x + PLACES.lake.rx * 0.72) { this.crossed = true; G.award('lake'); G.audio.gain(5); this.earn(4, 'All the way across the lake', p.pos); }
     const hop = this.t > 0.8 && input.hit('jump'); if (!(u >= 1 && this.slow > 0.45) && !hop && !this.thrown) return true;
     p.vel.set(this.v.x * 0.8, hop || this.thrown ? 6 : 2.6, this.v.z * 0.8); if (hop) { G.audio.jump(); p.vel.x += Math.cos(this.head) * 1.6; p.vel.z -= Math.sin(this.head) * 1.6; } return false;
   }

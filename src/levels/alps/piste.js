@@ -50,7 +50,7 @@ export class Belly extends Glide {
   passed(x0, z0) {
     const p = this.cat; GATES.forEach((g, i) => { if (i < this.next) return; const s = Math.sin(g.yaw), c = Math.cos(g.yaw), a = (x0 - g.x) * s + (z0 - g.z) * c, b = (p.pos.x - g.x) * s + (p.pos.z - g.z) * c, side = Math.abs((p.pos.x - g.x) * c - (p.pos.z - g.z) * s); if (a >= 0 || b < 0 || side > HALF + 0.3) return;
       this.next = i + 1; if (this.first < 0) this.first = i; this.gates++; const n = [0, 2, 4, 5, 7, 9, 11, 12][Math.min(7, this.gates - 1)]; this.game.audio.tone({ f: 660 * 2 ** (n / 12), t: 0.4, g: 0.07, wet: 1, type: 'triangle' }); this.game.particles.sparkle(tmp.set(p.pos.x, p.pos.y + 0.5, p.pos.z), 8, [1.2, 1.6, 2.6], 0.6); this.earn(1, `Gate ${this.gates}`, p.pos);
-      if (this.gates === GATES.length) this.level.later(0.6, () => { this.game.audio.gain(6); this.earn(4, 'The whole run! Magnifique', this.cat.pos); }); });
+      if (this.gates === GATES.length) this.game.award('gates'); if (this.gates === GATES.length) this.level.later(0.6, () => { this.game.audio.gain(6); this.earn(4, 'The whole run! Magnifique', this.cat.pos); }); });
   }
   released(p) {
     const g = p.model.group; g.rotation.x = g.rotation.z = 0; this.rest = 0.6; this.was2 = false; this.was = true; if (this.d < 7.5) return; p.model.dusted = Math.max(p.model.dusted || 0, 0.6); this.earn(Math.min(5, Math.round(this.d / 11)), this.tally('on your belly'), p.pos);

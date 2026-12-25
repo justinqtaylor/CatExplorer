@@ -55,10 +55,14 @@ Gamepads work too.
 
 ## What is remembered
 
-- **Levels:** any level you have reached can be picked from the title screen or the pause menu. The game opens with the one you played last. What you did inside a level is not kept, except how far the story of the man in the hut has got.
+- **Levels:** any level you have reached can be picked from the title screen or the pause menu. The game opens with the one you played last. The link under the list unlocks all levels with a code (`CODE` in `src/core/game.js`).
+- **Points:** the fulfillment of each level and how far every thing in the Tab list has got, so she can stop and go on another day. A level that was finished opens its portal again. "Restart level" in the pause menu starts that level at 0. (`src/core/progress.js`)
 - **Things you found:** the gold collar, the penguin card, the Santa hat, the fox pup, the wooden cat and the rest stay with you in every level. The list is in `src/core/pockets.js`.
+- **Achievements:** listed in the pause menu, and announced in the top right corner when one is earned. Each is given once. The list is in `src/core/awards.js`; `game.award('name')` gives one.
 
-Both are kept in a cookie for the game's own folder, with a copy in the browser's storage. "Give everything back" in the pause menu empties the pockets and makes the man in the hut forget his story, but does not lock any levels.
+All of it is kept in cookies for the game's own folder, with a copy in the browser's storage, because Safari deletes cookies after seven days. "Give everything back" in the pause menu clears finds, achievements, points and the story of the man in the hut, but does not lock any levels.
+
+Closing the page once a level has begun asks first, because Cmd+W is so close to walking.
 
 ## Secrets in Level 1 (spoilers)
 

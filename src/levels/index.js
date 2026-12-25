@@ -16,11 +16,12 @@ export const LEVELS = [
  * They are loaded by their address rather than by name so that the website build does not even look at them.
  */
 const draft = (path) => import(/* @vite-ignore */ path);
-export const DRAFTS = import.meta.env.DEV ? [{ id: 'beach', name: 'The Beach', picture: alps, create: async (game) => new (await draft('/src/levels/beach/index.js')).BeachLevel(game) }] : [];
+export const DRAFTS = import.meta.env.DEV ? [{ id: 'beach', name: 'Salt Cay', picture: '/src/levels/beach/beach.jpg', create: async (game) => new (await draft('/src/levels/beach/index.js')).BeachLevel(game) }] : [];
 export const ALL = [...LEVELS, ...DRAFTS];
 
+// Shown to whoever finishes the last level. Which beach it is stays a surprise until it opens.
 export const UPCOMING = [
-  { name: 'The Beach', blurb: 'Sun, sand, and a great deal of water.' },
+  ...(import.meta.env.DEV ? [] : [{ name: 'The Beach', blurb: 'Sun, sand, and a great deal of water.' }]),
   { name: 'The Cat Colony', blurb: 'Other cats want your toys. Get there first.' },
   { name: 'The Lava Level', blurb: 'Treacherous ground. Very hot paws.' },
 ];

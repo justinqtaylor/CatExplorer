@@ -1,0 +1,24 @@
+// The achievements. Each is given once and kept for good, like the things in pockets.js.
+// `keep`: it comes with that find. `secret`: what the list says while it has not been earned, where the name alone would give something away.
+
+export const AWARDS = {
+  tower: { name: 'The round tower', about: 'Find out what is at the top', keep: 'collar' },
+  shelves: { name: 'Clean shelves', about: 'Knock down everything on the shelves in the cottage' },
+  sheep: { name: 'Sheep rider', about: 'Stay on a sheep until it has had enough' },
+  chicks: { name: 'Covered in chicks', about: 'All of them on you at the same time' },
+  cave: { name: 'The penguin cave', about: 'Find the way in', secret: 'Something in the snow only shows from one side' },
+  secrets4: { name: 'Four secrets', about: 'Find 4 of the 7 small secrets on the mountain' },
+  secrets7: { name: 'All seven secrets', about: 'Find every small secret on the mountain' },
+  snowball: { name: 'A very big snowball', about: 'Smash one of 190 cm or more' },
+  lake: { name: 'Across the lake', about: 'By sledge, from the slope to the far shore' },
+  gates: { name: 'The whole penguin run', about: 'Through every gate in one slide' },
+  tooth: { name: 'The Tooth', about: 'Reach the book at the summit', keep: 'pin' },
+  story: { name: 'The man in the hut', about: 'Hear his story to the end', keep: 'wood' },
+  fox: { name: 'A wooden fox', about: 'Go on visiting him when there is nothing more to hear', keep: 'fox', secret: 'He has not put his knife away' },
+  // Level 3 is still a draft (see DRAFTS in levels/index.js). On the website nobody could earn these two yet, so they are not in its list.
+  ...(import.meta.env.DEV && {
+    ponds: { name: 'Dry paws', about: 'Cross the salt ponds on the walls, from the road to the far side' },
+    glass: { name: 'Six colors', about: 'Bring up sea glass of every color in one visit' },
+  }),
+};
+export const AWARD_COUNT = Object.keys(AWARDS).length;

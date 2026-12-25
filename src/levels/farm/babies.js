@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { clamp, damp, dampAngle, TAU } from '../../core/util.js';
-import { makeCalf, makeChick, makeLamb } from '../../entities/babies.js';
+import { makeChick, makeLamb } from '../../entities/babies.js';
+import { makeCalf } from '../../entities/cattle.js';
 import { Toy } from '../toy.js';
 
 const V = THREE.Vector3, tmp = new V(), rnd = (a, b) => a + (b - a) * Math.random(), flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), to = (a, b) => Math.atan2(b.x - a.x, b.z - a.z);
@@ -16,7 +17,7 @@ export class Babies extends Toy {
     this.chicks = PERCH.map((_, i) => { const k = makeChick(i % 3 === 2 ? 1 : 0); Object.assign(k, { i, pos: this.hen.pos.clone().add(tmp.set(rnd(-0.6, 0.6), 0, rnd(-0.6, 0.6))), vel: new V(), from: new V(), yaw: rnd(0, TAU), v: 0, state: 'mum', t: 0, wait: 0, spot: new V(), look: 0, peck: 0, flap: 0, paid: -99 }); level.scene.add(k.group); return k; });
     const F = level.flock.list, add = (a, mum, o) => { Object.assign(a, { mum, pos: mum.pos.clone().add(tmp.set(rnd(-1, 1), 0, 1)), y: 0, vy: 0, yaw: rnd(0, TAU), want: 0, v: 0, state: 'near', t: rnd(0, 4), cool: 3, side: 1, ph: rnd(0, 9), sniff: 0, next: 0, ...o }); level.scene.add(a.group); return a; };
     this.lambs = [[0, 0], [0, 1], [3, 2], [5, 0], [6, 1]].map(([m, kind], i) => add(makeLamb(kind), F[m], { K: LAMB, side: i % 2 ? 1 : -1 }));
-    const cow = level.cows.find((c) => c.mum); this.calf = add(makeCalf(2), cow, { K: CALF });
+    const cow = level.cows.find((c) => c.mum); this.calf = add(makeCalf(5), cow, { K: CALF });
   }
   markers() { return [{ pos: this.hen.pos, label: 'Chicks' }, { pos: this.calf.pos, label: 'Calf' }, ...this.lambs.map((l) => ({ pos: l.pos, label: 'Lamb' }))]; }
 
@@ -67,7 +68,7 @@ export class Babies extends Toy {
     }
     // The cat lies down to be climbed on, and the hen comes to see where everybody went
     c.nestle = this.still && on + out > 0; H.call = on + out > 1; if (on) { c.happy = Math.max(c.happy, 0.6); if (c.speed < 0.1) c.idle = Math.max(c.idle, 1.4); }
-    if (on === this.chicks.length && this.t - (this.full ?? -99) > 60) { this.full = this.t; A.trill(); this.game.particles.hearts(c.pos.clone().setY(c.pos.y + 0.55), 7); this.earn(4, 'Covered in chicks', c.pos); this.game.hud.hint('Creep along slowly (hold C) and they will stay on.', 5); }
+    if (on === this.chicks.length && this.t - (this.full ?? -99) > 60) { this.full = this.t; A.trill(); this.game.particles.hearts(c.pos.clone().setY(c.pos.y + 0.55), 7); this.game.award('chicks'); this.earn(4, 'Covered in chicks', c.pos); this.game.hud.hint('Creep along slowly (hold C) and they will stay on.', 5); }
   }
   #shoo(k, c) { const a = c.yaw + (PERCH[k.i][1] < 0 ? -1 : 1) * rnd(1.1, 2); k.state = 'off'; k.vel.set(Math.sin(a) * 1.3 + c.vel.x * 0.3, 1.5, Math.cos(a) * 1.3 + c.vel.z * 0.3); this.shy = 2.5; this.game.audio.peep(1.2); }
 

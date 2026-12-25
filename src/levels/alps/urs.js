@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { clamp, dampAngle, lerp, smooth } from '../../core/util.js';
-import { CHAPTERS } from '../../core/pockets.js';
+import { CHAPTERS, SECOND } from '../../core/pockets.js';
 import { Hermit, STROKE, CAMEO } from '../../entities/hermit.js';
 import { LapSeat, Toy } from '../toy.js';
 import { LINES } from './lines.js';
@@ -25,7 +25,7 @@ export class Urs extends LapSeat {
     // What he remembers from the last time the game was played
     this.part = this.game.pockets.has('wood') ? 5 : CHAPTERS.map((k) => P.has(k)).lastIndexOf(true) + 1; this.done = this.part > 0; this.out = this.trip = this.done ? 999 : 0; this.far = this.done; this.trust = [0, 2, 4, 4, 4, 4][this.part]; this.named = this.done; this.again = this.part === 5;
     this.g = new Hermit(level.M, level.env); this.g.group.position.copy(S.pos); this.g.group.rotation.y = S.yaw; level.scene.add(this.g.group); this.g.group.updateMatrixWorld(true); this.g.lap(this.pos); this.g.group.traverse((o) => { if (o.isMesh) o.receiveShadow = true; });
-    if (this.part === 4) this.#carved(2); else if (this.part === 5) this.#carved(0);
+    if (this.part === 4) this.#carved(2); else if (this.part === 5) this.#carved(this.#fox());
     const k = level.hut, at = (d) => ({ x: S.pos.x + Math.sin(S.yaw) * d, z: S.pos.z + Math.cos(S.yaw) * d }), y = S.pos.y; level.physics.addCylinder({ ...at(-0.05), r: 0.34, top: y + 1.55, bottom: y, tag: 'nocam' }); this.knees = level.physics.addBox({ ...at(0.4), hx: 0.24, hz: 0.2, top: this.pos.y + 0.02, bottom: y, yaw: S.yaw, tag: 'nocam' });
     this.view = { yaw: S.yaw + 0.55, pitch: 0.2, dist: 2.35, dip: 0.42, look: new V(S.pos.x + Math.sin(S.yaw) * 0.2, y + 1.02, S.pos.z + Math.cos(S.yaw) * 0.2) };
     this.words = { first: LINES.lap[0], more: LINES.lap.slice(1), done: LINES.lapEnd[0] }; this.milk = new Milk(level, this); this.model = new Sitting(level, this);
@@ -35,7 +35,7 @@ export class Urs extends LapSeat {
   /** The cat has been away long enough for the next chapter. */
   get ready() { return this.done && this.far && this.out > (this.level.portal?.isOpen ? HURRY : AWAY); }
   /** For the list of things to do. */
-  get hint() { const D = this.done; return this.part === 5 && D ? 'Old friends now. The door is open' : D && this.ready ? 'He keeps looking at the door. Go and see him' : D ? 'He needs time. Go out and play, then come back' : ['', 'Keep him company for a while', 'He has made room on his knees', 'He wants to tell you something', 'He needs a cat to look at', 'He has something for you'][this.part]; }
+  get hint() { const D = this.done; return this.part === 5 && D ? (this.game.pockets.has('fox') ? 'Old friends now. The door is open' : 'Old friends now. He is carving again') : D && this.ready ? 'He keeps looking at the door. Go and see him' : D ? 'He needs time. Go out and play, then come back' : ['', 'Keep him company for a while', 'He has made room on his knees', 'He wants to tell you something', 'He needs a cat to look at', 'He has something for you'][this.part]; }
 
   // ---- Talking ----
   /** Speaks one line. With `next` it stays until it is clicked away. His name appears once he has given it. */
@@ -70,13 +70,21 @@ export class Urs extends LapSeat {
     if (this.part === 0) { this.part = this.trust = 1; this.mood = 'startled'; this.t0 = 0; this.gap = 3; G.hud.banner('Discovered', 'The Mountain Hut', 'Somebody lives here', 3); this.level.later(0.9, () => { this.say('startled'); this.queue = [this.pick('startled')]; }); return; }
     if (this.play) return; this.shown = 0; this.poured = false; const greet = carried ? [] : [L.greet[this.part + 1]].filter(Boolean);
     if (!next) { if (trip > 20 && !carried && !hello.length) hello.push(...(this.#deed() || [this.pick('back')])); this.queue = hello; return; }
-    this.out = 0; this.far = false; if (this.part === 5) { this.#pay(4, 'Good to see you'); this.queue = hello.length || carried || (this.level.portal.isOpen && !this.bye) ? hello : [this.again ? L.old : this.pick('back')]; if (!carried) this.again = false; return; }
+    this.out = 0; this.far = false; if (this.part === 5) { this.#pay(4, 'Good to see you'); if (this.#second(hello, carried)) return; this.queue = hello.length || carried || (this.level.portal.isOpen && !this.bye) ? hello : [this.again ? L.old : this.pick('back')]; if (!carried) this.again = false; return; }
     this.part++; this.done = false; this.sat = false; this.trust = Math.max(this.trust, this.part === 2 ? 3 : 4); this.gap = 2;
     if (this.part === 2) this.queue = [...hello, ...greet];
     if (this.part === 3) this.tell([...hello, ...greet, ...this.#thing(), ...L.story, L.hook[3]], () => this.#finish());
     if (this.part === 4) this.tell([...hello, ...this.#thing(), L.greet[4]]);
     if (this.part === 5) this.tell([...hello, ...L.gift.slice(carried ? 1 : 0, 2), () => { this.giving = true; }, L.gift[2], () => this.#give(), ...L.gave], () => this.#finish());
   }
+  /** His second carving. Nobody asks for it, it only gets on when the cat keeps coming: three visits to see it grow, and one to take it away. */
+  #second(hello, carried) {
+    const G = this.game, L = LINES, k = SECOND.findIndex((s) => !G.past.has(s)); if (G.pockets.has('fox') || (this.level.portal.isOpen && !this.bye)) return false; this.again = false;
+    if (k >= 0) { G.past.add(SECOND[k]); this.#carved(this.#fox()); this.queue = [...hello, ...(carried ? [] : [L.second[k]]), ...(k === 2 && !carried && G.pockets.has('pup') ? [L.secondPup] : [])]; return true; }
+    this.#carved(5); this.tell([...hello, ...L.fox.slice(0, 2), () => { this.giving = true; }, L.fox[2], () => this.#give('fox', 'He has carved a fox!', 'It is made from the same block as the cat, and it holds one paw up, as if it were stepping onto a train.'), ...L.foxed]); return true;
+  }
+  /** How far the second carving is, as a stage for carvingGeo. */
+  #fox() { const P = this.game.past; return this.game.pockets.has('fox') ? 0 : P.has('tail') ? 4 : P.has('legs') ? 3 : 0; }
   /** The chapter is over. Now the cat has to go out before he takes the next step. */
   #finish() { const k = this.part; this.done = true; this.out = 0; this.far = false; if (CHAPTERS[k - 1]) this.game.past.add(CHAPTERS[k - 1]); this.#pay(PAY[k], PAID[k]); }
   #pay(points, label) { const a = this.model.activity; if (a.got < a.cap) this.game.fulfill('urs', points, label, this.cat.pos); }
@@ -91,11 +99,11 @@ export class Urs extends LapSeat {
   #deed() { const k = Object.keys(LINES.deeds).find((k) => this.level.deeds.has(k) && !this.told[k]); if (!k || this.level.weather.phase === 'storm') return null; this.told[k] = true; return LINES.deeds[k]; }
   /** The cat has sat still for long enough. The ears are on. */
   posed() { this.#carved(2); this.game.particles.sparkle(this.g.carving.getWorldPosition(new V()), 26); this.game.audio.gain(4); this.tell([LINES.pose.done, (this.foul && LINES.hookStorm[4]) || LINES.hook[4]], () => this.#finish()); }
-  #give() {
+  #give(id = 'wood', title = 'He has carved you!', text = 'A small wooden cat, sitting up very straight. The ears took eleven years. Urs says it is yours now, and that it probably always was.') {
     const G = this.game; let had = false; G.audio.fanfare(); G.particles.sparkle(this.g.carving.getWorldPosition(new V()), 40);
-    G.found({ icon: 'wood', title: 'He has carved you!', text: 'A small wooden cat, sitting up very straight. The ears took eleven years. Urs says it is yours now, and that it probably always was.', then: () => { G.keep('wood'); this.giving = false; this.#carved(0); had = true; } }); return () => had;
+    G.found({ icon: id, title, text, then: () => { G.keep(id); this.giving = false; this.#carved(0); had = true; } }); return () => had;
   }
-  /** 0 a new block of wood, 1 a cat without ears, 2 the cat that is playing. */
+  /** 0 a new block of wood, 1 a cat without ears, 2 the cat that is playing, 3 to 5 a fox that gets its tail and then its ears. */
   #carved(stage) { this.g.carve(stage, this.game.who); }
   /** He would like the cat to sit for him. */
   get wants() { return this.part === 4 && !this.done && !this.play; }

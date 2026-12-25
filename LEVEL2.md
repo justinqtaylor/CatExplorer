@@ -41,6 +41,8 @@ He speaks English with bits of Swiss German, and the odd word of French, Italian
 4. **The ears.** He cannot finish the carving, because he had no cat to look at. The cat sits still in front of him for nine seconds, while he looks up, cuts, and looks up again. "It is a surprise, and you have a very honest face."
 5. **Yours now.** He holds out a small wooden cat with the player's own markings. "It was always going to be a cat. I only did not know which one." It goes into the cat's pocket. And he has written to his sister: this Christmas, somebody will sit at the plate.
 
+**The second carving.** Nothing tells the player to go on visiting him, except the line "He is carving again" in the list. If the cat does, the next piece of wood gets a little further each time: a block, a fox on four legs, a fox with a tail. On the fourth visit it is finished, and he gives it away: "The cat has taken me eleven years. The fox was quicker. I had somebody to show it to." It is a find of its own (`fox`) and an achievement. How far he has got is remembered between sessions.
+
 **What the cat brings with it.** Each find reminds him of something from his life, the newest one first, one or two a visit:
 
 | Find | What it makes him think of |

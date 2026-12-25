@@ -41,24 +41,6 @@ export function makeLamb(kind) {
   return new Young(m, [once('skin', skin), once('lambwool', () => furMaterial({ length: 0.026, density: 105, curl: 1 }))], 0.375, [[0.05, 0.588, 0.258], 0.0135], 0.115, 0.55);
 }
 
-/** Black-and-white like its mother (`seed` picks the same markings), with a white face and very long legs. */
-export function makeCalf(seed) {
-  const m = once('calf' + seed, () => {
-    const L = legs(0.56, 0.1, 0.24, -0.27, 0.058, 0.03, 0.07), bones = { body: { pos: [0, 0.71, 0] }, neck: { parent: 'body', pos: [0, 0.79, 0.25] }, head: { parent: 'neck', pos: [0, 0.965, 0.42] }, el: { parent: 'head', pos: [0.082, 1.045, 0.41] }, er: { parent: 'head', pos: [-0.082, 1.045, 0.41] }, tail: { parent: 'body', pos: [0, 0.83, -0.38] }, ...L.bones };
-    const prims = [{ a: [0, 0.72, 0.2], b: [0, 0.725, -0.25], r: 0.165, r2: 0.162, bone: 'body', sq: [0.84, 1, 1] }, { a: [0, 0.69, -0.02], r: 0.165, bone: 'body', sq: [0.95, 1, 1.3] }, { a: [0, 0.78, 0.26], b: [0, 0.95, 0.42], r: 0.118, r2: 0.09, bone: 'neck', sq: [0.8, 1, 1] }, { a: [0, 1.005, 0.45], r: 0.104, bone: 'head', sq: [0.98, 1, 1] }, { a: [0, 0.975, 0.51], b: [0, 0.925, 0.64], r: 0.078, r2: 0.063, bone: 'head', k: 0.045, sq: [1.05, 1, 1] },
-      ...both({ a: [0.085, 1.045, 0.41], b: [0.235, 1.015, 0.385], r: 0.044, r2: 0.024, bone: 'el', boneR: 'er', sq: [1, 1, 0.5], k: 0.02 }), { a: [0, 0.83, -0.385], b: [0, 0.5, -0.455], r: 0.026, r2: 0.018, bone: 'tail', k: 0.025 }, { a: [0, 0.48, -0.457], b: [0, 0.41, -0.457], r: 0.028, r2: 0.022, bone: 'tail', k: 0.012 }, ...L.prims,
-      // Knobbly knees, and a haunch to hang the back legs on
-      ...both({ a: [0.1, 0.285, 0.255], r: 0.044, bone: 'fl2', boneR: 'fr2', k: 0.03 }), ...both({ a: [0.1, 0.3, -0.275], r: 0.041, bone: 'bl2', boneR: 'br2', k: 0.03 }), ...both({ a: [0.09, 0.66, -0.25], b: [0.1, 0.52, -0.265], r: 0.098, r2: 0.06, bone: 'bl', boneR: 'br', k: 0.08 })];
-    const geo = buildCreature({ prims, bones, cell: 0.0195, k: 0.075, color: (x, y, z, n, bone) => {
-      const ear = bone === 'el' || bone === 'er', p = fbm(x * 3.6 + y * 2.8 + seed * 13 + 20, z * 4 + seed * 7 + 20, 2), k = 0.92 + noise2(x * 60 + 9, z * 60 + y * 40 + 9) * 0.14, ink = [0.036, 0.03, 0.028], milk = [0.84, 0.79, 0.71], ax = Math.abs(x);
-      let c = (p > 0.455 && y > 0.36) || bone === 'tail' ? ink : milk; if (bone === 'head') c = mix(ink, milk, smooth(0.094, 0.08, ax * (1.12 - smooth(0.5, 0.6, z) * 0.6))); if (ear) c = n[2] > 0.3 ? [0.72, 0.42, 0.36] : ink; if (bone === 'tail' && y < 0.5) c = milk;
-      if (bone === 'head' && z > 0.655) c = [0.78, 0.43, 0.38]; if (bone === 'head' && z > 0.665 && Math.hypot(ax - 0.026, y - 0.945) < 0.012) c = [0.16, 0.07, 0.06]; if (y < 0.05) c = [0.05, 0.04, 0.035]; return [...c.map((v) => v * k), bone === 'head' && z > 0.6 ? 0.1 : lerp(0.18, 0.75, smooth(0.3, 0.6, y))];
-    } });
-    return { geo, shell: furShells(geo.geo, 5) };
-  });
-  return new Young(m, [once('hide', () => skin({ roughness: 0.75 })), once('calfhair', () => furMaterial({ length: 0.013, density: 150, curl: 0.35 }))], 0.71, [[0.079, 1.02, 0.522], 0.0205], 0.2, 1.15);
-}
-
 /** A ball of fluff on two legs. kind: 0 yellow, 1 yellow with brown stripes. */
 export function makeChick(kind) {
   const m = once('chick' + kind, () => {

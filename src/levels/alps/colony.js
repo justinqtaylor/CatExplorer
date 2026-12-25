@@ -109,7 +109,7 @@ export class Colony extends Toy {
 
   // ---- Every frame ----
   update(dt) {
-    const L = this.level, C = L.cave, p = this.cat, u = C.u || 0; this.talk -= dt; if (!this.line) this.gap -= dt; this.#line(dt, p); this.#outside(dt, p, u); if (u > 0.3 && !L.found.cave && p.grounded) { L.found.cave = true; this.earn(4, 'A way in!'); L.journal(); this.game.hud.banner('Discovered', 'A cave in the ice', 'Somebody has swept the floor', 2.6); }
+    const L = this.level, C = L.cave, p = this.cat, u = C.u || 0; this.talk -= dt; if (!this.line) this.gap -= dt; this.#line(dt, p); this.#outside(dt, p, u); if (u > 0.3 && !L.found.cave && p.grounded) { L.found.cave = true; this.game.award('cave'); this.earn(4, 'A way in!'); L.journal(); this.game.hud.banner('Discovered', 'A cave in the ice', 'Somebody has swept the floor', 2.6); }
     const see = C.k > 0.15 || u > 0; if (!see) { if (L.beacon === this.flag) L.beacon = null; return; } this.t += dt; if (u >= 0.99 && this.stage === 0 && this.game.state === 'play') this.#caught(); this.hush = Math.max(0, (this.hush || 0) - dt); this.party = Math.max(0, (this.party || 0) - dt); if (u > 0.5) this.#script(dt);
     // Going down on foot turns into going down on the belly
     if (!p.host && this.near && this.stage > 0 && p.grounded && !this.ride.rest) { const r = along(p.pos.x, p.pos.z, RUN); if (r.d < 0.75 && r.u > 0.09 && r.u < 0.6) { const w = track(this.#nearest(p.pos), this.w ||= spot()); if (p.vel.x * Math.sin(w.yaw) + p.vel.z * Math.cos(w.yaw) > 0.9) this.ride.go(p, this.#nearest(p.pos)); } } this.ride.rest = Math.max(0, (this.ride.rest || 0) - dt);
