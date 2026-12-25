@@ -159,7 +159,9 @@ export class Game {
       const $ = (i) => document.getElementById(i); if (next) { $('nx').onclick = () => { this.hud.fade(true, '#dfffe9'); setTimeout(() => this.go(next.id), 450); }; $('nx').focus({ preventScroll: true }); } $('re').onclick = () => this.go(this.level.id, true); $('stay').onclick = () => { this.player.pos.z += 3; this.player.yaw = 0; this.player.sync(0); this.rig.snap(this.player); this.hud.show(true); this.resume(); }; }, 1100);
   }
 
-  start() { this.renderer.setAnimationLoop(() => this.frame(Math.min(this.clock.getDelta(), 0.05))); }
+  start() { this.renderer.setAnimationLoop(() => { const dt = Math.min(this.clock.getDelta(), 0.05); try { this.frame(dt); } catch (e) { this.#stumble(e); } }); }
+  /** One bad frame must not stop the game for good, and it would: three.js only asks for the next frame when this one has come to its end. */
+  #stumble(e) { const seen = (this.stumbles ||= new Set()); if (!seen.has(e.message)) { seen.add(e.message); console.error(e); } this.input.endFrame(); try { this.#render(); } catch { /* drawn again next time */ } }
 
   /** One tick of the whole game. Split out so tests can step time directly. */
   frame(dt, draw = true) {
