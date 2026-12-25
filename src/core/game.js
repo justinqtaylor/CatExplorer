@@ -83,7 +83,7 @@ export class Game {
     this.airPass?.dispose(); this.airPass = air; this.composer?.dispose(); this.composer = new EffectComposer(this.renderer, rt); this.composer.addPass(new RenderPass(this.scene, this.camera)); if (air) this.composer.addPass(air); this.bloom = new UnrealBloomPass(new THREE.Vector2(s.x / 2, s.y / 2), 0.22, 0.65, 0.92); this.composer.addPass(this.bloom); this.composer.addPass(new ShaderPass(Grade)); this.composer.addPass(new OutputPass()); this.resize();
   }
   applyQuality() { const q = this.settings.quality; this.renderer.setPixelRatio(Math.min(devicePixelRatio, { high: 1.75, medium: 1.25, low: 1 }[q]) * (q === 'low' ? 0.85 : 1)); this.level.setQuality(q); this.#compose(); }
-  resize() { const w = innerWidth, h = innerHeight; this.renderer.setSize(w, h, false); this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); if (this.composer) { this.composer.setPixelRatio(this.renderer.getPixelRatio()); this.composer.setSize(w, h); } if (this.particles) this.particles.points.material.uniforms.uH.value = h * this.renderer.getPixelRatio() * 0.95; }
+  resize() { const w = innerWidth, h = innerHeight; this.hud.draw(); this.renderer.setSize(w, h, false); this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); if (this.composer) { this.composer.setPixelRatio(this.renderer.getPixelRatio()); this.composer.setSize(w, h); } if (this.particles) this.particles.points.material.uniforms.uH.value = h * this.renderer.getPixelRatio() * 0.95; }
   // On Low the shadows are redrawn every other frame
   #render() { const s = this.renderer.shadowMap; s.autoUpdate = this.settings.quality !== 'low'; if (!s.autoUpdate) s.needsUpdate = (this.odd = !this.odd); this.composer.render(); }
 

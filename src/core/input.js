@@ -24,7 +24,8 @@ export class Input {
       const m = Math.hypot(e.movementX, e.movementY), wild = this.fresh > 0 || (m > 150 && m > this.pace * 6 + 90); this.fresh = Math.max(0, this.fresh - 1); this.pace += (Math.min(m, 400) - this.pace) * 0.25;
       if (!wild && this.enabled && (this.locked || this.dragging)) { this.lookX += e.movementX; this.lookY += e.movementY; }
     });
-    addEventListener('wheel', (e) => { if (this.enabled) this.zoom += Math.sign(e.deltaY); }, { passive: true });
+    // With Ctrl held, or two fingers pinching, a browser would zoom the page and push the meter off the screen
+    addEventListener('wheel', (e) => { if (!this.enabled) return; if (e.ctrlKey) e.preventDefault(); this.zoom += Math.sign(e.deltaY); }, { passive: false });
     document.addEventListener('pointerlockchange', () => {
       const was = this.locked; this.locked = document.pointerLockElement === el; if (this.locked && !was) { this.fresh = 2; this.pace = 0; }
       if (was && !this.locked && this.enabled) this.onLockLost?.();

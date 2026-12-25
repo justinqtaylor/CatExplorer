@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { KEEPSAKES } from './pockets.js';
+import { damp } from './util.js';
 import { FACES } from '../entities/cats.js';
 const $ = (id) => document.getElementById(id), v = new THREE.Vector3();
 
@@ -18,7 +19,7 @@ function papercut() {
 const edelweiss = () => '<svg viewBox="-34 -34 68 68" aria-hidden="true"><g fill="#fffdf4" stroke="#a3222a" stroke-width="2" stroke-linejoin="round">' + [[0, 28, 9], [22.5, 21, 9]].map(([o, l, n]) => Array.from({ length: n }, (_, i) => `<path transform="rotate(${o + (i * 360) / n})" d="M0-5C7-10 5-${l - 6} 0-${l}C-5-${l - 6}-7-10 0-5Z"/>`).join('')).join('') + '</g><g fill="#e2b04a" stroke="#8a5a14" stroke-width="1">' + Array.from({ length: 6 }, (_, i) => `<circle cx="${(Math.cos((i * Math.PI) / 3) * 5).toFixed(1)}" cy="${(Math.sin((i * Math.PI) / 3) * 5).toFixed(1)}" r="2.8"/>`).join('') + '<circle r="2.9"/></g></svg>';
 
 export class Hud {
-  constructor(game) { this.game = game; this.root = $('hud'); this.hintT = 0; this.senseT = 0; this.pool = []; this.mood = -1; this.set(0); this.frame('knot'); $('keys').innerHTML = [['W A S D', 'Move'], ['Shift', 'Sprint'], ['Space', 'Jump'], ['Click', 'Pounce and play'], ['C', 'Stalk'], ['Q', 'Sense nearby fun'], ['Tab', 'What is there to do?']].map(([k, t]) => `<div><kbd>${k}</kbd>${t}</div>`).join(''); }
+  constructor(game) { this.game = game; this.root = $('hud'); this.hintT = 0; this.senseT = 0; this.pool = []; this.faces = {}; this.shown = 0; this.redrawT = 0; this.calm = matchMedia('(prefers-reduced-motion: reduce)').matches; this.set(0); this.frame('knot'); $('keys').innerHTML = [['W A S D', 'Move'], ['Shift', 'Sprint'], ['Space', 'Jump'], ['Click', 'Pounce and play'], ['C', 'Stalk'], ['Q', 'Sense nearby fun'], ['Tab', 'What is there to do?']].map(([k, t]) => `<div><kbd>${k}</kbd>${t}</div>`).join(''); }
   show(on) { this.root.classList.toggle('hidden', !on); if (!on) $('journal').classList.add('hidden'); }
   /** Dresses the speech box to suit the level: Celtic knotwork, or a Swiss papercut. */
   frame(style) {
@@ -32,16 +33,24 @@ export class Hud {
   hideKeys() { $('keys').classList.add('off'); }
   /** `points` so far, out of the `goal` that opens the portal. */
   set(points, goal = 100) {
-    const n = (points / goal) * 100, bar = document.querySelector('#meter .bar'); $('fill').style.width = n + '%'; $('pct').textContent = `${Math.floor(points)} / ${goal}`; bar.setAttribute('aria-valuenow', Math.floor(points)); bar.setAttribute('aria-valuemax', goal);
-    const m = n >= 100 ? 3 : n >= 60 ? 2 : n >= 25 ? 1 : 0; if (m === this.mood) return; this.mood = m;
-    $('mouth').setAttribute('d', MOUTH[m]); $('eyes').innerHTML = eyes(m);
+    const n = points / goal, m = $('meter'); this.full = n; this.tally = `${Math.floor(points)} / ${goal}`; this.mood = n >= 1 ? 3 : n >= 0.6 ? 2 : n >= 0.25 ? 1 : 0; m.setAttribute('aria-valuenow', Math.floor(points)); m.setAttribute('aria-valuemax', goal); m.setAttribute('aria-valuetext', this.tally); this.draw();
   }
+  /** Draws the meter. It has a canvas of its own because a browser that is short of graphics memory leaves ordinary bits of the page out without a word, and the meter was the first to go. */
+  draw() {
+    const c = $('bar'), x = (this.cx ||= c.getContext('2d')), d = devicePixelRatio || 1, W = Math.round(Math.min(440, innerWidth * 0.82)), H = 69, L = this.lose; if (c.width !== Math.round(W * d) || c.height !== Math.round(H * d)) { c.width = Math.round(W * d); c.height = Math.round(H * d); c.style.width = W + 'px'; c.style.height = H + 'px'; }
+    const pill = (a, b, w, h, r, fill) => { x.fillStyle = fill; x.beginPath(); x.roundRect(a, b, w, h, r); x.fill(); }, text = (t, a, align, fill) => { x.fillStyle = fill; x.textAlign = align; x.fillText(t, a, 32); }; x.setTransform(d, 0, 0, d, 0, 0); x.clearRect(0, 0, W, H); pill(0, 0, W, H, H / 2, L ? 'rgba(28, 66, 110, .85)' : 'rgba(22, 32, 20, .62)');
+    this.mug = this.#picture(this.cat, this.mood) || this.mug; if (this.mug) x.drawImage(this.mug, 12, 9, 54, 50.6); x.font = '600 16px "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif'; x.shadowColor = 'rgba(0, 0, 0, .55)'; x.shadowOffsetY = d; x.shadowBlur = 3 * d;
+    text(L ? 'The storm is taking it!' : 'Fulfillment', 78, 'left', '#fff6e3'); x.globalAlpha = L && !this.calm ? 0.75 + 0.25 * Math.cos(performance.now() / 127) : 1; text(this.tally, W - 20, 'right', L ? '#bfe4ff' : '#fff6e3'); x.globalAlpha = 1; x.shadowColor = 'transparent';
+    const w = W - 98, k = Math.min(1, this.shown) * w; pill(78, 42, w, 11, 5.5, 'rgba(0, 0, 0, .42)'); if (k < 0.5) return; const g = x.createLinearGradient(78, 0, 78 + k, 0); g.addColorStop(0, L ? '#5fa8e0' : '#f2b54a'); g.addColorStop(1, L ? '#d8efff' : '#7bc86a'); x.save(); x.beginPath(); x.roundRect(78, 42, w, 11, 5.5); x.clip(); pill(78, 42, k, 11, 5.5, g); x.restore();
+  }
+  /** One of a cat's four faces, ready to draw, or nothing while it is still being made. */
+  #picture(k, m) { if (!FACES[k]) return null; let i = this.faces[k + m]; if (!i) { i = this.faces[k + m] = new Image(); i.onload = () => this.draw(); i.src = 'data:image/svg+xml,' + encodeURIComponent(this.portrait(k, m).replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="60"')); } return i.complete && i.naturalWidth ? i : null; }
   /** The portrait beside the meter is whoever is playing. */
-  face(k) { const svg = FACES[k]; if (svg) $('face').innerHTML = svg; this.mood = -1; this.set(this.game.fulfillment, this.game.goal || 100); }
-  /** A cat's face as a picture of its own, for a menu: wide awake and content. */
-  portrait(k) { return FACES[k] ? `<svg viewBox="0 0 64 60" aria-hidden="true">${FACES[k].replace(/id="eyes"([^>]*)>/, `$1>${eyes(1)}`).replace('id="mouth"', `d="${MOUTH[1]}"`)}</svg>` : ''; }
+  face(k) { this.cat = k; for (let m = 0; m < 4; m++) this.#picture(k, m); this.set(this.game.fulfillment, this.game.goal || 100); }
+  /** A cat's face as a picture of its own, for a menu: wide awake and content, unless told otherwise. */
+  portrait(k, m = 1) { return FACES[k] ? `<svg viewBox="0 0 64 60" aria-hidden="true">${FACES[k].replace(/id="eyes"([^>]*)>/, `$1>${eyes(m)}`).replace('id="mouth"', `d="${MOUTH[m]}"`)}</svg>` : ''; }
   /** The meter while points are being lost: cold, and it says why. */
-  losing(on) { if (on === this.lose) return; this.lose = on; $('meter').classList.toggle('losing', !!on); document.querySelector('#meter .row span').textContent = on ? 'The storm is taking it!' : 'Fulfillment'; }
+  losing(on) { if (on === this.lose) return; this.lose = on; $('meter').classList.toggle('losing', !!on); this.draw(); }
   pulse() { const m = $('meter'); m.classList.remove('pulse'); void m.offsetWidth; m.classList.add('pulse'); }
   pop(points, label, pos) {
     v.copy(pos); v.y += 0.75; v.project(this.game.camera); const s = document.createElement('span'); if (points > 0) { const e = document.createElement('em'); e.textContent = '+' + Math.round(points); s.append(e); } s.append(label);
@@ -82,6 +91,8 @@ export class Hud {
   sense() { this.senseT = 6; }
   /** Floating labels over toys while sensing, and always over an open portal. */
   update(dt) {
+    // The meter is always there while playing. It is drawn afresh every second even if nothing has changed, so it cannot stay away
+    if (this.game.state !== 'complete') this.root.classList.remove('hidden'); const was = this.shown; this.shown = Math.abs(this.full - was) < 1e-3 ? this.full : damp(was, this.full, 7, dt); if (this.shown !== was || this.lose || (this.redrawT -= dt) <= 0) { this.redrawT = 1; this.draw(); }
     if (this.hintT > 0 && (this.hintT -= dt) <= 0) $('hint').classList.remove('on'); this.senseT -= dt;
     const { level, camera, player } = this.game, list = [];
     if (this.senseT > 0) for (const t of level.toys) { const a = level.activities.find((k) => k.id === t.id); if (a.behind && !level.found[a.behind]) continue; const m = t.markers().map((k) => ({ ...k, d: k.pos.distanceTo(player.pos) })).sort((x, y) => x.d - y.d)[0]; if (m) list.push({ ...m, cls: a.got >= a.cap ? 'done' : '' }); }
