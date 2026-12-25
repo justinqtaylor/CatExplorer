@@ -399,3 +399,5 @@ export class Squirrel {
     const [l, r] = this.ear.map((e) => { if ((e.next -= dt) < -0.2) e.next = 0.8 + Math.random() * 4; e.a = damp(e.a, e.next < 0 ? 1 : 0, 28, dt); return e.a; }); b.earl.rotation.set(-zz * 0.5 - l * 0.3, l * 0.3, -l * 0.25); b.earr.rotation.set(-zz * 0.5 - r * 0.3, -r * 0.3, r * 0.25); this.blink -= dt; if (this.blink < -0.09) this.blink = 1.2 + Math.random() * 4; this.eyes.set(Math.min(lid, this.blink < 0 ? 0 : 1));
   }
 }
+
+export { PAINT, both, tube, sculpt, hide, pelt, Eyes, face };

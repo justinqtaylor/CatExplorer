@@ -79,6 +79,15 @@ function snowCap(w, d, h, seed = 1) {
 /** Build something in its own space, then set it down turned and tilted. */
 function put(k, [x, y, z], [rx, ry, rz], fn) { const s = new Kit(null), m = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')), new THREE.Vector3(1, 1, 1)); fn(s); s.parts.forEach((l, mat) => l.forEach((g) => k.add(mat, g.applyMatrix4(m)))); }
 
+/** A sledge from Davos: ash runners that curl up in front, slatted seat. It points along +z and stands on y = 0. */
+export function sledge(k, W, M) {
+  const s = { add: (mat, g, x = 0, y = 0, z = 0) => k.add(mat, g.translate(x, y, z).rotateX(Math.PI / 2).rotateZ(Math.PI).translate(0, 0.022, -0.52)) }; // drawn standing on its tail
+  for (const q of [-1, 1]) { const c = [[q * 0.17, 0, 0.0], [q * 0.17, 0.5, -0.002], [q * 0.17, 0.92, 0.0], [q * 0.15, 1.12, 0.1], [q * 0.14, 1.17, 0.22]]; s.add(W.split, tube(c, 0.021, 0.017, 22, 8)); s.add(M.metal, tube(c.map(([a, b, d]) => [a, b, d - 0.018]), 0.008, 0.008, 20, 5)); for (const y of [0.2, 0.52, 0.84]) spar(s, W.split, [q * 0.17, y, 0], [q * 0.13, y, 0.2], 0.026); }
+  for (const y of [0.2, 0.52, 0.84]) spar(s, W.split, [-0.17, y, 0.2], [0.17, y, 0.2], 0.03); for (let i = 0; i < 6; i++) s.add(W.split, stick(0.92, 0.042, 0.014, 0.005).rotateZ(Math.PI / 2), -0.145 + i * 0.058, 0.54, 0.222);
+  s.add(W.rope, tube([[-0.15, 1.12, 0.12], [-0.16, 0.9, 0.26], [0, 0.62, 0.25], [0.15, 0.86, 0.26], [0.15, 1.12, 0.12]], 0.007, 0.007, 26, 5));
+}
+export { spar, bar, tube, snowCap, sock };
+
 // ---- Materials ----
 
 /** Real timber worked out per pixel: grain, growth rings, knots and long drying cracks. `weather` silvers it. */
@@ -199,7 +208,7 @@ export function buildHut(level, M, { x, y, z, yaw = 0, snow }) {
   const at = (v) => k.world(...v), S = H.stove, B = H.bench;
   k.doorAt = k.world(0, H.floor + 0.35, H.F + 0.1); k.seat = { pos: k.world(H.seat.x, H.floor, H.seat.z), yaw: yaw + H.seat.yaw };
   k.bench = k.world(-2.45, B.y + 0.04, S.z1 + B.d / 2); k.warm = [{ pos: k.bench.clone(), r: 0.95 }, { pos: k.world(S.x1 + 0.35, H.floor, S.fire[1] + 0.15), r: 1.0 }, { pos: k.world(-2.7, S.top, -1.9), r: 0.9 }, { pos: k.world(-1.9, H.floor, -0.35), r: 0.9 }];
-  k.glow = [W.windows, W.lantern, W.fire].map((mat) => ({ mat, base: mat.userData.base })); k.fire = k.world(S.x1 + 0.08, S.fire[0], S.fire[1]); k.lamp = k.world(H.lamp[0], H.lamp[1] - 0.12, H.lamp[2]);
+  k.woods = W; k.glow = [W.windows, W.lantern, W.fire].map((mat) => ({ mat, base: mat.userData.base })); k.fire = k.world(S.x1 + 0.08, S.fire[0], S.fire[1]); k.lamp = k.world(H.lamp[0], H.lamp[1] - 0.12, H.lamp[2]);
   halo(level, at(H.lamp), 0.9); halo(level, k.world(-0.98, 2.0, H.F + 0.2), 0.7);
   k.chimney = k.world(H.chimney.x, H.chimney.y, H.chimney.z); k.saucer = k.world(-1.28, H.floor + 0.02, -0.42); k.clock = k.world(0.5, 2.3, -H.iz + 0.2);
   // Under the snow lip, over the bench, the woodpiles and the big drift. The last four are round the sides.
@@ -343,7 +352,7 @@ function lantern(k, W, M, x, y, z, lit = true) {
   k.add(M.pane, new THREE.CylinderGeometry(0.045, 0.045, 0.16, 16, 1, true), x, y, z); k.add(lit ? W.lantern : W.trim, ball(0.022, 1, lit ? 1.9 : 2.4, 1, 10), x, y - 0.03, z); k.add(W.iron, new THREE.TorusGeometry(0.05, 0.005, 6, 18, Math.PI), x, y + 0.155, z);
 }
 
-/** Everything leaning on or lying about the outside: bench, firewood, sledge, skis, shovel, door bell. */
+/** Everything leaning on or lying about the outside: bench, firewood, skis, shovel, door bell. */
 function yard(k, W, M, R) {
   const { F, X, pile: P } = H, art0 = { solid: false };
   // Bench: half a log on two stumps, swept clean at one end
@@ -354,9 +363,6 @@ function yard(k, W, M, R) {
   k.solid(P.x1 - P.x0, hz * 2 + 0.1, (P.x0 + P.x1) / 2, cz, P.y + 0.06, -0.2); k.add(W.snow, snowCap(P.x1 - P.x0 + 0.04, hz * 2, 0.13, 3), (P.x0 + P.x1) / 2, P.y - 0.05, cz);
   // Chopping block with the axe in it
   k.add(W.bark, new THREE.CylinderGeometry(0.24, 0.27, 0.6, 18, 1, true), 4.9, 0.22, -0.45); const ct = new THREE.CircleGeometry(0.24, 18), cu = ct.attributes.uv; for (let i = 0; i < cu.count; i++) cu.setXY(i, 0.03 + cu.getX(i) * 0.43, cu.getY(i)); k.add(W.end, ct, 4.9, 0.52, -0.45, -Math.PI / 2); k.cylinder(4.9, -0.45, 0.25, 0.52, -0.3); put(k, [4.93, 0.53, -0.42], [0.1, 0.7, -0.75], (s) => { bar(s, W.split, 0.028, 0.62, 0.04, 0, 0, 0, { c: 0.012 }); s.add(W.iron, cutout([[-0.13, -0.05], [-0.02, -0.03], [0.05, -0.03], [0.05, 0.03], [-0.02, 0.03], [-0.13, 0.06]], [], 0.03), 0, 0.03, 0); });
-  // Sledge from Davos: ash runners that curl up in front, slatted seat. It leans with its runners to the wall.
-  put(k, [-3.36, 0.03, F + 0.45], [-0.24, 0.1, 0.04], (s) => { for (const q of [-1, 1]) { const c = [[q * 0.17, 0, 0.0], [q * 0.17, 0.5, -0.02], [q * 0.17, 0.92, 0.0], [q * 0.15, 1.12, 0.1], [q * 0.14, 1.17, 0.22]]; s.add(W.split, tube(c, 0.021, 0.017, 22, 8)); s.add(M.metal, tube(c.map(([a, b, d]) => [a, b, d - 0.018]), 0.008, 0.008, 20, 5)); for (const y of [0.2, 0.52, 0.84]) spar(s, W.split, [q * 0.17, y, 0], [q * 0.13, y, 0.2], 0.026); } for (const y of [0.2, 0.52, 0.84]) spar(s, W.split, [-0.17, y, 0.2], [0.17, y, 0.2], 0.03); for (let i = 0; i < 6; i++) bar(s, W.split, 0.042, 0.92, 0.014, -0.145 + i * 0.058, 0.08, 0.222, { c: 0.005 }); s.add(W.rope, tube([[-0.15, 1.12, 0.12], [-0.16, 0.85, 0.3], [0, 0.55, 0.27], [0.15, 0.8, 0.3], [0.15, 1.12, 0.12]], 0.007, 0.007, 26, 5)); });
-  k.solid(0.44, 0.3, -3.36, F + 0.33, 1.0, 0, 0, 'nocam');
   // Skis and poles, stuck in the snow
   for (const [x, a, c] of [[3.24, 0.03, 0], [3.38, -0.02, 1]]) put(k, [x, -0.05, F + 0.36], [-0.13, a * 2, a], (s) => { const g = new THREE.BoxGeometry(0.085, 1.95, 0.016, 1, 30, 1), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const t = p.getY(i) / 1.95 + 0.5, e = Math.max(0, (t - 0.88) / 0.12); p.setXYZ(i, p.getX(i) * (1 - 0.92 * e ** 3) * (1 - 0.12 * Math.sin(t * Math.PI)), p.getY(i), p.getZ(i) + e * e * 0.12); } const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getY(i) * 1.95, uv.getX(i) * 0.085 + 4 * (900 + c)); g.computeVertexNormals(); s.add(W.pine, g, 0, 0.975, 0); s.box(W.red, 0.087, 0.05, 0.019, 0, 1.55, 0, art0); s.box(W.red, 0.087, 0.02, 0.019, 0, 1.63, 0, art0); s.box(W.leather, 0.075, 0.2, 0.03, 0, 0.8, 0.016, art0); });
   for (const x of [3.14, 3.47]) { spar(k, W.pine, [x, -0.05, F + 0.42], [x + 0.03, 1.35, F + 0.08], 0.02); k.add(W.leather, new THREE.TorusGeometry(0.055, 0.007, 6, 18), x + 0.003, 0.1, F + 0.385, Math.PI / 2 - 0.25); k.add(W.leather, new THREE.TorusGeometry(0.04, 0.006, 6, 14), x + 0.03, 1.32, F + 0.1); } k.solid(0.4, 0.3, 3.3, F + 0.26, 1.7, 0, 0, 'nocam');

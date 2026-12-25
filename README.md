@@ -79,7 +79,7 @@ Both are kept in a cookie for the game's own folder, with a copy in the browser'
 | `src/entities/` | The two cats (`cats.js`, `catModel.js`), the camera and the animals. `pup.js` is the fox pup that follows the cat |
 | `src/world/` | Reusable terrain, sky, water, plants, building kit and portal |
 | `src/levels/farm/` | Level 1. `layout.js` is the map, `toys.js` holds the outdoor toys, `housetoys.js` the door, shelves, lap, high places, dog and tower. `babies.js` the chicks, lambs and calf. `cottage.js` and `tower.js` build the two interiors |
-| `src/levels/alps/` | Level 2. `layout.js` is the map, `weather.js` the storms, `urs.js` the man, `lines.js` everything he says, `wood.js` the wood and the fox, `tooth.js` the rock tower, `secrets.js` the seven secrets, `cave.js` and `colony.js` the penguins |
+| `src/levels/alps/` | Level 2. `layout.js` is the map, `weather.js` the storms, `urs.js` the man, `lines.js` everything he says, `wood.js` the wood and the fox, `tooth.js` the rock tower, `secrets.js` the seven secrets, `horn.js`, `sledge.js`, `washing.js` and `ermine.js` the toys around the hut, `rocks.js` the rocks and the shelter they give, `cave.js` and `colony.js` the penguins |
 | `src/levels/toy.js` | What every toy and every lap has in common |
 | `src/core/music.js` | The soundtrack: three original tunes in the style of Irish slow airs, written as text you can edit |
 | `src/levels/index.js` | Level order, and the picture of each level |

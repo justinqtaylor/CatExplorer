@@ -2,7 +2,7 @@
 
 **Status: built.** Players get here through the portal on the farm. After that they can pick it from the list of levels, on the title screen or in the pause menu.
 
-`Play Level 2 (testing).bat` opens it directly on your own computer, reached or not. While testing, press **N** to skip to the next kind of weather, so you don't have to wait for a storm. The first storm comes about 2½ minutes in. Press **P** to jump to the one spot from which the secret cave can be seen. Press **U** to make the man ready for his next chapter. None of these keys exist outside testing.
+`Play Level 2 (testing).bat` opens it directly on your own computer, reached or not. While testing, press **N** to skip to the next kind of weather, so you don't have to wait for a storm. The first storm comes a little over 3 minutes in. Press **P** to jump to the one spot from which the secret cave can be seen. Press **U** to make the man ready for his next chapter. None of these keys exist outside testing.
 
 A cat steps out of a portal onto a snowy mountain in the Swiss Alps. There is one light on the mountainside: a hut, and a man who came up here so that nobody would bother him.
 
@@ -14,13 +14,16 @@ Level 1 has no pressure. Here the mountain sets the rhythm: **play outside while
 
 | Phase | About | What the player notices |
 |---|---|---|
-| Clear | 2½ min | Blue sky, sparkling snow, long views. Go and play |
+| Clear | 3 min | Blue sky, sparkling snow, long views. Go and play |
 | Warning | 20 s | Light goes flat, wind rises, choughs fly down the valley, the man rings a bell at his door |
-| Storm | 50 s | Whiteout. The hut window glows. The cat gets cold |
+| Storm | 38 s | Whiteout. The hut window glows. The cat gets cold |
 | Clearing | 15 s | Sun breaks through onto fresh, untouched snow |
 
 - **A cat out in the storm loses fulfillment**, a little at a time, until it finds shelter. The points go back to things that can be done again, so the level can always be finished.
-- **Warmth** only appears on screen while the cat is getting cold. The stove, the man's lap and sheltering under a spruce bring it back.
+- **Warmth** only appears on screen while the cat is getting cold. The stove, the man's lap and any shelter bring it back.
+- **There is shelter all over the mountain.** From most places the nearest is about six metres away, and it is marked as soon as the cat is out in a storm.
+  - *Fully sheltered:* the hut, the cave, the hollow tree, the small shelter on the Tooth, and nine rock formations with a roof (a slab on two stones, a leaning slab, a boulder jammed between two others). It does not snow in there, and the cat warms up quickly.
+  - *Out of the wind:* close beside any larger rock, or under a spruce. Nothing more is lost there, and the cat warms up slowly.
 - **There is no losing.** If the cat gets too cold, the man comes out with a lantern and carries it in. It wakes up by the stove, wrapped in his scarf. The scarf stays on for the rest of the level.
 - Every storm resets the snow: tracks fill in and the icicles grow back.
 
@@ -50,6 +53,8 @@ He speaks English with bits of Swiss German, and the odd word of French, Italian
 | Santa hat | The tree they had as children, and him next to it with a bucket |
 | Fox pup | The station fox, who took the last train every night without a ticket |
 | Summit pin | The day he came down from the Tooth and saw an empty hut with one chair |
+
+**He hears what the cat has been up to.** On a visit that brings nothing new in his story, he has something to say about the alphorn, the washing or the sledge if the cat has been at it. Each of them once, and it is kept only as long as the visit to the level lasts.
 
 **The rest of the time:** he notices if the cat sat out a storm somewhere else ("I rang the bell, and then I counted the minutes"). When the portal opens, the wait between visits is 8 seconds, and he says a proper goodbye once his story is told. It is worth 18 points in all, and the level can be finished without it.
 
@@ -83,7 +88,7 @@ It is worth up to 26 points of the 150 that open the portal, and the level can b
 ## The place
 
 - **The hut:** dark logs, snow on the roof, red shutters with a light behind them, smoke from the chimney. One room: tiled stove with a warm bench, table, bunk, cowbells on a beam, a cuckoo clock. A cat can get from the bench to the stove to the roof beams.
-- **Around it:** a woodpile, boulders, a frozen lake, spruces and stone pines, a sea of cloud in the valley, and the big peak behind everything.
+- **Around it:** a woodpile, an alphorn on its stand, a washing line, a sledge at the top of the slope, boulders, a frozen lake, spruces and stone pines, a sea of cloud in the valley, and the big peak behind everything.
 - **The way out:** a ring of ice on the ridge above the hut.
 - **The music:** its own soundtrack of original tunes in an alpine style, with a distant alphorn, zither and hammered dulcimer. It thins out in a storm and comes back with the sun.
 
@@ -97,15 +102,18 @@ It is worth up to 26 points of the 150 that open the portal, and the level can b
 | Hut | The door, which starts shut | Yes |
 | Hut | Cuckoo clock: catch the bird when it comes out | Later |
 | Hut | A wheel of cheese that rolls | Later |
-| Hut | Urs's beard, and his socks on the drying line | Later |
+| Hut | Urs's beard | Later |
 | Outside | Icicles along the eaves | Yes |
 | Outside | Diving into deep powder | Yes |
 | Outside | A snowball that grows as it rolls | Yes |
 | Outside | Sliding on the frozen lake | Yes |
 | Outside | Making tracks in untouched snow | Yes |
 | Outside | Rubbing against a loaded spruce until the snow comes down | Yes |
+| Outside | The alphorn: blow the snow out, then play. The birds come down for it | Yes |
+| Outside | The sledge: down the slope and across the lake. A and D steer, Space jumps off, and rocks do not move | Yes |
+| Outside | Frozen washing: five stiff pieces to knock soft again. The next storm freezes them | Yes |
+| Outside | An ermine in a white coat: it looks out of eight holes and is always a little faster, and then it dances | Yes |
 | Outside | Marmots that pop up and whistle | Later |
-| Outside | The sledge, all the way down | Later |
 | Wood | The fox, her den and her pup | Yes |
 | Rocks | The Tooth: up the ledges to the summit book, and an ibex | Yes |
 | Secret | The penguins under the snow: the slide, the card, the sardine, a hello to each of them | Yes |
@@ -127,7 +135,7 @@ It is worth up to 26 points of the 150 that open the portal, and the level can b
 
 - Is the man called Urs?
 - One storm in a visit, or a repeating cycle? The draft repeats.
-- Is 50 seconds the right length for a storm?
+- Is 38 seconds the right length for a storm, and 3 minutes the right time between them? Both are in the first lines of `weather.js`.
 
 ## Not checked yet
 

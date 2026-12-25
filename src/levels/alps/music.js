@@ -122,9 +122,9 @@ export class AlpineMusic {
   }
 
   /** A distant alphorn, slurring from one harmonic to the next. Returns the length of the call. */
-  horn(call, when, vel) {
+  horn(call, when, vel, to = this.far) {
     // Two oscillators a hair apart: a single steady tone would vanish wherever the reverb happens to have a dip
-    const e = this.#gain(0, this.far), g = e.gain, l = this.c.createOscillator(), sway = this.#gain(0), pair = [-3, 3].map((d) => { const o = this.c.createOscillator(); o.setPeriodicWave(this.hornWave); o.detune.value = d; o.connect(e); sway.connect(o.detune); return o; }), pitch = (n, at, tc) => pair.forEach((o) => (tc ? o.frequency.setTargetAtTime(HORN * n, at, tc) : o.frequency.setValueAtTime(HORN * n, at)));
+    const e = this.#gain(0, to), g = e.gain, l = this.c.createOscillator(), sway = this.#gain(0), pair = [-3, 3].map((d) => { const o = this.c.createOscillator(); o.setPeriodicWave(this.hornWave); o.detune.value = d; o.connect(e); sway.connect(o.detune); return o; }), pitch = (n, at, tc) => pair.forEach((o) => (tc ? o.frequency.setTargetAtTime(HORN * n, at, tc) : o.frequency.setValueAtTime(HORN * n, at)));
     let t = when; l.frequency.value = 4.4; l.connect(sway); pitch(call[0][0] * 0.985, when); g.setValueAtTime(0, when);
     call.forEach(([n, d], i) => { const v = vel * (n > 10 ? 0.42 : 0.5); pitch(n, t, i ? 0.014 : 0.03); if (i) g.setTargetAtTime(v * 0.7, t - 0.04, 0.02); g.setTargetAtTime(v, i ? t + 0.02 : t, i ? 0.06 : 0.1); if (d > 1.3) { g.setTargetAtTime(v * 0.65, t + d * 0.5, d * 0.25); sway.gain.setTargetAtTime(4, t + 0.6, 0.4); sway.gain.setTargetAtTime(0, t + d - 0.1, 0.05); } t += d; });
     g.setTargetAtTime(0, t, 0.16); for (const x of [...pair, l]) { x.start(when); x.stop(t + 1.6); } return t - when;

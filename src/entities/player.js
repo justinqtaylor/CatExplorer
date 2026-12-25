@@ -107,10 +107,10 @@ export class Player {
 
   sync(dt) {
     const g = this.model.group; g.position.copy(this.pos); g.rotation.y = this.yaw;
-    let slope = 0;
-    if (this.grounded && !this.host) { const d = 0.3, s = Math.sin(this.yaw) * d, c = Math.cos(this.yaw) * d, ph = this.game.level.physics, a = ph.ground(this.pos.x + s, this.pos.z + c, this.pos.y + 0.35).y, b = ph.ground(this.pos.x - s, this.pos.z - c, this.pos.y + 0.35).y; if (Math.abs(a - b) < 0.62) slope = -Math.atan2(a - b, 2 * d); }
+    let slope = 0; const down = this.host ? !!this.host.stands : this.grounded; // whether her paws are on the ground
+    if (down) { const d = 0.3, s = Math.sin(this.yaw) * d, c = Math.cos(this.yaw) * d, ph = this.game.level.physics, a = ph.ground(this.pos.x + s, this.pos.z + c, this.pos.y + 0.35).y, b = ph.ground(this.pos.x - s, this.pos.z - c, this.pos.y + 0.35).y; if (Math.abs(a - b) < 0.62) slope = -Math.atan2(a - b, 2 * d); }
     this.slope = slope;
-    if (dt > 0) this.model.update(dt, { pose: this.pose, speed: this.host ? this.hostSpeed || 0 : this.sliding ? 0 : this.speed, grounded: this.grounded && !this.host, slope: this.slope, lean: -this.turn * smooth(3, 8, this.speed) * 0.22, turn: this.turn, wiggle: this.wiggle, happy: this.happy > 0 });
+    if (dt > 0) this.model.update(dt, { pose: this.pose, speed: this.host ? this.hostSpeed || 0 : this.sliding ? 0 : this.speed, grounded: down, slope: this.slope, lean: -this.turn * smooth(3, 8, this.speed) * 0.22, turn: this.turn, wiggle: this.wiggle, happy: this.happy > 0 });
   }
 }
 
@@ -126,7 +126,7 @@ export class CameraRig {
     let turn = 0; const ride = p.host?.chase; if (this.idle > (p.host ? 0.7 : 1.2) && p.speed > 1.5 && (!p.host || ride)) { const d = wrapAngle(p.yaw + Math.PI - this.yaw), ahead = ride ? 1 : smooth(-0.35, 0.75, input.move.y - Math.abs(input.move.x) * 0.25), most = ride ? 1.7 : 0.75; turn = clamp(d * (ride ? 2.4 : 1.1), -most, most) * ahead * smooth(p.host ? 0.7 : 1.2, 2.4, this.idle); this.pitch = damp(this.pitch, 0.26, 0.5, dt); }
     this.swing = damp(this.swing || 0, turn, moved ? 30 : 4, dt); this.yaw += this.swing * dt;
     const shot = p.host?.view; if (shot && this.idle > 0.8) { this.yaw = dampAngle(this.yaw, shot.yaw, 1.7, dt); this.pitch = damp(this.pitch, shot.pitch, 1.7, dt); }
-    const T = this.v.set(p.pos.x, p.pos.y + (p.stalking ? 0.38 : 0.52), p.pos.z); if (shot) T.copy(shot.look);
+    const T = this.v.set(p.pos.x, p.pos.y + (p.stalking ? 0.38 : 0.52), p.pos.z); if (shot) T.copy(shot.look); else T.y = Math.min(T.y, physics.ceiling(p.pos.x, p.pos.z, p.pos.y + 0.3) - 0.16); // not up inside a low roof
     this.focus.x = damp(this.focus.x, T.x, 16, dt); this.focus.z = damp(this.focus.z, T.z, 16, dt); this.focus.y = damp(this.focus.y, T.y, 9, dt);
     this.room = damp(this.room || 0, p.game.level.indoors?.(p.pos) || 0, 3, dt); const max = shot ? shot.dist : this.wantDist * (1 - this.room * 0.26) * (p.stalking ? 0.8 : 1) * (1 + smooth(5, 9, p.speed) * 0.14); const sy = Math.sin(this.yaw), cy = Math.cos(this.yaw), clear = (a, side = 0) => { const c = Math.cos(a), x = (side ? Math.sin(this.yaw + side) : sy) * c, y = Math.sin(a), z = (side ? Math.cos(this.yaw + side) : cy) * c; for (let d = 0.12; d <= max; d += 0.09) if (physics.solid(this.focus.x + x * d, this.focus.y + y * d, this.focus.z + z * d, 0.1)) return Math.max(0.12, d - 0.13); return max; };
     // Rising ground behind the cat: look down from just high enough to see over it. This changes smoothly, because the ground does

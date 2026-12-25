@@ -7,7 +7,7 @@ import { DOOR } from './cavern.js';
 const V = THREE.Vector3, tmp = new V(), tmp2 = new V(), C = (r, g, b) => new THREE.Color(r, g, b);
 
 /** What the mountain does, over and over. Seconds. */
-export const PHASES = [['clear', 150], ['warning', 20], ['storm', 50], ['clearing', 15]];
+export const PHASES = [['clear', 185], ['warning', 20], ['storm', 38], ['clearing', 15]];
 
 const FAIR = { fog: C(0.62, 0.76, 0.93), mist: C(0.80, 0.88, 1.0), dens: 0.0005, sun: 4.1, hemi: 0.22, env: 0.82 }, FOUL = { fog: C(0.40, 0.475, 0.59), mist: C(0.40, 0.475, 0.59), dens: 0.056, sun: 0.1, hemi: 1.25, env: 0.34 };
 
@@ -37,13 +37,13 @@ export class Weather {
 /** The cat's warmth, and what happens when it runs out. */
 export class Warmth {
   constructor(level) { this.level = level; this.v = 1; this.show = 0; this.told = false; this.lantern = halo(level, new V(0, -99, 0), 1.5); this.lantern.visible = false; this.core = halo(level, new V(0, -99, 0), 0.35); this.core.visible = false; this.rescues = 0; this.exposed = this.leak = this.lost = 0; frostPicture(); }
-  /** How sheltered a place is: 1 by the stove or in a nook, a bit under a tree, 0 in the open. */
+  /** How sheltered a place is: 1 by the stove, in a nook or with a rock overhead, a bit under a tree or beside a rock, 0 in the open. */
   shelter(p) {
-    const L = this.level; if (L.hut.inside(p) > 0.4 || L.cave.k > 0.4 || L.nooks.some((n) => Math.hypot(p.x - n.x, p.z - n.z) < n.r && Math.abs(p.y - n.y) < 1.4)) return 1; let s = 0; for (const t of L.lowTrees) { const d = Math.hypot(p.x - t.x, p.z - t.z); if (d < t.skirt) s = Math.max(s, 0.55); } return s;
+    const L = this.level; if (L.hut.inside(p) > 0.4 || L.cave.k > 0.4 || L.nooks.some((n) => Math.hypot(p.x - n.x, p.z - n.z) < n.r && Math.abs(p.y - n.y) < 1.4)) return 1; const rock = L.physics.lee(p.x, p.y, p.z); if (rock > 1) return 1; let s = rock ? 0.55 : 0; for (const t of L.lowTrees) { const d = Math.hypot(p.x - t.x, p.z - t.z); if (d < t.skirt) s = Math.max(s, 0.55); } return s;
   }
   /** The nearest place to hide, for the marker. */
   #nearest(p) {
-    const L = this.level, list = [{ pos: L.hut.doorAt.clone().setY(L.hut.doorAt.y + 1.2), label: 'The hut' }, ...L.nooks.map((n) => ({ pos: new V(n.x, n.y + 1, n.z), label: n.name })), ...L.lowTrees.map((t) => ({ pos: tmp2.set(t.x, t.y + 1.4, t.z), label: 'Under a spruce', far: 1.5, t }))]; if (L.found.cave) list.push({ pos: new V(DOOR.x, L.heightAt(DOOR.x, DOOR.z) + 1, DOOR.z), label: 'The penguins' });
+    const L = this.level, list = [{ pos: L.hut.doorAt.clone().setY(L.hut.doorAt.y + 1.2), label: 'The hut' }, ...L.nooks.map((n) => ({ pos: new V(n.x, n.y + 1, n.z), label: n.name })), ...L.lowTrees.map((t) => ({ pos: tmp2.set(t.x, t.y + 1.4, t.z), label: 'Under a spruce', far: 1.5, t })), ...L.lees.map((q) => ({ pos: new V(q.x, q.y + 1, q.z), label: q.name, far: q.name === 'Behind a rock' ? 1.3 : 1 }))]; if (L.found.cave) list.push({ pos: new V(DOOR.x, L.heightAt(DOOR.x, DOOR.z) + 1, DOOR.z), label: 'The penguins' });
     let best = null, bd = Infinity; for (const k of list) { const d = Math.hypot(k.t ? k.t.x - p.x : k.pos.x - p.x, k.t ? k.t.z - p.z : k.pos.z - p.z) * (k.far || 1); if (d < bd) { bd = d; best = k; } } return best.t ? { pos: new V(best.t.x, best.t.y + 1.4, best.t.z), label: best.label } : best;
   }
   /** Out in the storm the fun goes out of everything: points blow away until the cat finds shelter. */
@@ -56,9 +56,9 @@ export class Warmth {
   update(dt) {
     const L = this.level, p = L.game.player, h = L.game.hud, playing = L.game.state === 'play'; if (this.busy || p.host === this) return;
     const s = (this.safe = this.shelter(p.pos)), cold = L.weather.amount > 0.6 ? L.weather.amount : 0;
-    if (playing) this.v = clamp(this.v + dt * (s >= 1 ? 0.16 : s > 0 ? 0.03 : cold ? -cold / 34 : 0.07)); if (cold && s === 0 && this.v < 0.97) this.show = 2; else this.show -= dt;
+    if (playing) this.v = clamp(this.v + dt * (s >= 1 ? 0.16 : s > 0 ? 0.03 : cold ? -cold / 27 : 0.07)); if (cold && s === 0 && this.v < 0.97) this.show = 2; else this.show -= dt;
     h.warmth(this.show > 0 || this.v < 0.8 ? this.v : null); p.model.cold = smooth(0.6, 0.1, this.v);
-    if (cold && s < 1 && this.v < 0.72 && !this.told) { this.told = true; h.hint(L.hut.o && L.found.hut ? 'Cold paws! Get back to the stove, or hide under a spruce' : 'Cold paws! There is a light up there. Go to the hut, or hide under a spruce', 5); }
+    if (cold && s < 1 && this.v < 0.72 && !this.told) { this.told = true; h.hint(L.hut.o && L.found.hut ? 'Cold paws! Get back to the stove, or in under a rock or a spruce' : 'Cold paws! There is a light up there. Go to the hut, or get in under a rock or a spruce', 5); }
     if (playing) this.#blow(dt, cold > 0 && s === 0, s, cold); if (this.v <= 0 && playing && !p.host && p.grounded) this.#collapse(p);
   }
   #collapse(p) { const L = this.level; this.exposed = 0; L.game.hud.losing(false); if (this.mark) { if (L.beacon === this.mark) L.beacon = null; this.mark = null; } this.t = 0; this.step = 0; this.rescues++; this.from = p.pos.clone(); p.attach(this); L.game.hud.warmth(0); L.game.hud.hint('', 0.1); const d = tmp.copy(L.hut.doorAt).sub(p.pos).setY(0).normalize(); this.dir = d.clone(); this.view = { yaw: Math.atan2(-d.x, -d.z), pitch: 0.2, dist: 2.9, dip: 0.55, look: this.from.clone().setY(this.from.y + 0.45) }; }

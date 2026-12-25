@@ -100,6 +100,21 @@ export const LINES = {
       L('One chair, I thought. That is exactly enough. I was wrong about the chair.'),
     ],
   },
+  // What the cat has been up to outside, one of them on each visit that brings no new chapter
+  deeds: {
+    horn: [
+      L('That was you, on the alphorn? They have heard it down in the village, I think.'),
+      L('I have practised for four years. When I begin, the goats leave. When you begin, the birds come.'),
+    ],
+    washing: [
+      L('You have brought my long johns back to life. On Monday they could stand by themselves.'),
+      L('I did not dare to bend them. You did not ask. This is the difference between us.'),
+    ],
+    sledge: [
+      L('Somebody has taken the sledge down to the lake. I see the tracks from the window.'),
+      L('It has no brakes. On the railway, this would not have been allowed.'),
+    ],
+  },
   // The portal has opened, and his story is told
   goodbye: [
     L('That is your train, I think. Exactly on time, too.'),

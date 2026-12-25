@@ -21,7 +21,7 @@ const NUDGE = { 1: 'There is a light in the hut. He might like to see you again'
  */
 export class Urs extends LapSeat {
   constructor(level) {
-    super(level, 'lap'); level.urs = this; const S = level.hut.seat, P = this.game.past; this.yaw = S.yaw; this.secs = STROKE; this.said = {}; this.mood = 'carve'; this.t0 = 0; this.queue = []; this.eyes = 0; this.shown = 0;
+    super(level, 'lap'); level.urs = this; const S = level.hut.seat, P = this.game.past; this.yaw = S.yaw; this.secs = STROKE; this.said = {}; this.told = {}; this.mood = 'carve'; this.t0 = 0; this.queue = []; this.eyes = 0; this.shown = 0;
     // What he remembers from the last time the game was played
     this.part = this.game.pockets.has('wood') ? 5 : CHAPTERS.map((k) => P.has(k)).lastIndexOf(true) + 1; this.done = this.part > 0; this.out = this.trip = this.done ? 999 : 0; this.far = this.done; this.trust = [0, 2, 4, 4, 4, 4][this.part]; this.named = this.done; this.again = this.part === 5;
     this.g = new Hermit(level.M, level.env); this.g.group.position.copy(S.pos); this.g.group.rotation.y = S.yaw; level.scene.add(this.g.group); this.g.group.updateMatrixWorld(true); this.g.lap(this.pos); this.g.group.traverse((o) => { if (o.isMesh) o.receiveShadow = true; });
@@ -69,7 +69,7 @@ export class Urs extends LapSeat {
     const L = LINES, G = this.game, trip = this.trip, next = this.ready, carried = this.carried, hello = this.missed && !carried ? [this.pick('worried')] : []; this.here = true; this.carried = this.missed = false; this.trip = 0; this.fresh = carried;
     if (this.part === 0) { this.part = this.trust = 1; this.mood = 'startled'; this.t0 = 0; this.gap = 3; G.hud.banner('Discovered', 'The Mountain Hut', 'Somebody lives here', 3); this.level.later(0.9, () => { this.say('startled'); this.queue = [this.pick('startled')]; }); return; }
     if (this.play) return; this.shown = 0; this.poured = false; const greet = carried ? [] : [L.greet[this.part + 1]].filter(Boolean);
-    if (!next) { if (trip > 20 && !carried && !hello.length) hello.push(this.pick('back')); this.queue = hello; return; }
+    if (!next) { if (trip > 20 && !carried && !hello.length) hello.push(...(this.#deed() || [this.pick('back')])); this.queue = hello; return; }
     this.out = 0; this.far = false; if (this.part === 5) { this.#pay(4, 'Good to see you'); this.queue = hello.length || carried || (this.level.portal.isOpen && !this.bye) ? hello : [this.again ? L.old : this.pick('back')]; if (!carried) this.again = false; return; }
     this.part++; this.done = false; this.sat = false; this.trust = Math.max(this.trust, this.part === 2 ? 3 : 4); this.gap = 2;
     if (this.part === 2) this.queue = [...hello, ...greet];
@@ -87,6 +87,8 @@ export class Urs extends LapSeat {
     const G = this.game, S = this.level.secrets, id = [...G.pockets.list].reverse().find((k) => LINES.things[k] && (k === 'sock' || !G.past.has(k)) && !(k === 'scarf' && this.fresh)); if (!id || this.shown >= ROOM[this.part]) return []; this.shown++; G.past.add(id); const T = [...LINES.things[id]];
     if (id === 'sock') T.splice(2, 0, () => { G.lose('sock'); G.audio.trill(); S.find('sock', this.pos); this.earn(4, 'A pair again', this.pos); }); return T;
   }
+  /** Something it did outside that he has seen or heard, and has not mentioned yet. */
+  #deed() { const k = Object.keys(LINES.deeds).find((k) => this.level.deeds.has(k) && !this.told[k]); if (!k || this.level.weather.phase === 'storm') return null; this.told[k] = true; return LINES.deeds[k]; }
   /** The cat has sat still for long enough. The ears are on. */
   posed() { this.#carved(2); this.game.particles.sparkle(this.g.carving.getWorldPosition(new V()), 26); this.game.audio.gain(4); this.tell([LINES.pose.done, (this.foul && LINES.hookStorm[4]) || LINES.hook[4]], () => this.#finish()); }
   #give() {
@@ -102,7 +104,7 @@ export class Urs extends LapSeat {
   get foul() { return this.level.weather.phase === 'storm'; }
   #call() {
     if (this.level.cave.k > 0.5) return; const known = this.trust > 0; if (this.home) { this.game.hud.hint('The wind is getting up outside. This is a good place to be', 5); return; } const d = this.cat.pos.distanceTo(this.level.hut.doorAt); [0, 0.34, 0.68, 1.2, 1.54].forEach((t, i) => this.level.later(t, () => { this.level.door.ring(i % 2 ? -1 : 1); this.game.audio.cowbell(0.62, 1.1 * smooth(110, 5, d)); })); this.rang = known;
-    if (known && !this.cat.host) this.level.later(1.9, () => this.say('storm')); else this.game.hud.hint('The light has gone flat and the wind is getting up. Something is coming', 5);
+    if (known && !this.cat.host) this.level.later(1.9, () => this.say('storm')); else this.game.hud.hint('The light has gone flat and the wind is getting up. Something is coming. Rocks and spruces keep the worst of it off', 6);
   }
   /** He finds the cat in the snow, and it wakes up beside his stove. That counts as a visit, too. */
   rescue() { this.rang = false; if (this.play?.line) this.#shut(); this.queue = []; this.speak(LINES.rescued[0]); }

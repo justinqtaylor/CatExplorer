@@ -117,6 +117,15 @@ export class Physics {
     return hit;
   }
 
+  /** Shelter from the weather among rocks: 2 with one overhead, 1 close beside one that is a good deal higher than `y`, 0 in the open. */
+  lee(x, y, z, reach = 1.15, high = 0.75) {
+    let best = 0; const f = (v) => Math.floor(v / CELL); for (let i = f(x - reach); i <= f(x + reach); i++) for (let j = f(z - reach); j <= f(z + reach); j++) for (const c of this.grid.get(i * 4096 + j) || EMPTY) {
+      if (c.tag !== 'rock') continue; const dx = x - c.x, dz = z - c.z, lx = dx * c.cos - dz * c.sin, lz = dx * c.sin + dz * c.cos, ex = Math.max(0, Math.abs(lx) - c.hx), ez = Math.max(0, Math.abs(lz) - c.hz); if (ex * ex + ez * ez > reach * reach) continue;
+      const t = clamp((lz / c.hz + 1) / 2), under = c.b0 + (c.b1 - c.b0) * t - y; if (!ex && !ez && under > 0.3 && under < 6) return 2; if (c.t0 + (c.t1 - c.t0) * t > y + high) best = 1;
+    }
+    return best;
+  }
+
   /** True if the point is inside solid matter. Used to keep the camera out of walls. */
   solid(x, y, z, pad = 0.12) {
     const low = this.under?.solid(x, y, z, pad); if (low ?? y < this.heightAt(x, z) + pad) return true;

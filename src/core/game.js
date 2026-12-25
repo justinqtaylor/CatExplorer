@@ -14,7 +14,7 @@ import { Player, CameraRig } from '../entities/player.js';
 import { CatModel } from '../entities/catModel.js';
 import { wearHat } from '../entities/hat.js';
 import { ANY, CATS, Chooser } from './chooser.js';
-import { LEVELS, UPCOMING } from '../levels/index.js';
+import { ALL, LEVELS, UPCOMING } from '../levels/index.js';
 import { setAnisotropy } from '../world/textures.js';
 import { smooth } from './util.js';
 
@@ -34,6 +34,8 @@ export class Game {
     this.camera = new THREE.PerspectiveCamera(54, 1, 0.08, 3600); this.rig = new CameraRig(this.camera); this.input = new Input(canvas); this.audio = new Audio(); this.audio.volume = this.settings.volume; this.audio.music = this.settings.music;
     this.hud = new Hud(this); this.state = 'loading'; this.fulfillment = 0; this.levelIndex = 0; this.pockets = new Pockets(); this.past = new Pockets('catexplorer_past', REMEMBERED); this.reached = new Pockets('catexplorer_levels', Object.fromEntries(LEVELS.map((l) => [l.id, l]))); this.reached.add(LEVELS[0].id); this.hud.pockets(this.pockets.list); this.titleT = 0; this.clock = new THREE.Clock(); this.fps = []; this.scene = null;
     addEventListener('resize', () => this.resize()); this.input.onLockLost = () => { if (this.state === 'play') this.pause(); };
+    // Cmd+W or Ctrl+W closes the page, and W is the key to walk with, so in the middle of playing the browser asks first. From the pause screen one can leave freely
+    addEventListener('beforeunload', (e) => { if (!['play', 'dialog', 'cutscene'].includes(this.state)) return; e.preventDefault(); e.returnValue = true; if (this.state === 'play') this.pause(); });
     addEventListener('keydown', (e) => { if (this.state === 'dialog' && (e.code === 'Enter' || e.code === 'Escape')) this.closeFound(); else if (e.code === 'Escape' && this.state === 'play' && !this.input.locked) this.pause(); }); document.addEventListener('visibilitychange', () => { if (document.hidden && this.state === 'play') this.pause(); });
   }
   save() { localStorage.setItem(SAVE, JSON.stringify(this.settings)); }
@@ -44,14 +46,14 @@ export class Game {
 
   /** The level to open with: the one played last. An address like /?level=alps opens another, if it has been reached. The development server opens any (see "Play Level 2 (testing).bat"). */
   first() {
-    const at = (id, any) => LEVELS.findIndex((l) => l.id === id && (any || this.reached.has(id))), asked = at(new URLSearchParams(location.search).get('level'), import.meta.env.DEV); try { this.chosen = !!sessionStorage.getItem(GO); sessionStorage.removeItem(GO); } catch { /* she will be asked for her cat again */ }
+    const at = (id, any) => ALL.findIndex((l) => l.id === id && (any || this.reached.has(id))), asked = at(new URLSearchParams(location.search).get('level'), import.meta.env.DEV); try { this.chosen = !!sessionStorage.getItem(GO); sessionStorage.removeItem(GO); } catch { /* she will be asked for her cat again */ }
     return asked >= 0 ? asked : Math.max(0, at(this.settings.level));
   }
   /** Leaves for a level, or starts this one again. The page is loaded afresh, which is the only sure way to give all the memory of a level back. */
   go(id) { this.settings.level = id; this.save(); if (this.chosen) try { sessionStorage.setItem(GO, '1'); } catch { /* the same */ } this.input.unlock(); history.replaceState(null, '', location.pathname); location.reload(); }
 
   async load(index) {
-    const entry = LEVELS[index];
+    const entry = ALL[index];
     this.state = 'loading'; this.levelIndex = index; this.fulfillment = 0; this.hud.set(0); this.hud.show(false); screen.className = 'title';
     screen.innerHTML = '<div><h1>CatExplorer</h1><div class="loading" style="margin-top:28px"><p>Preparing the journey…</p><div class="bar"><i></i></div></div></div>'; const bar = screen.querySelector('.bar i');
     const step = async (k) => { bar.style.width = k * 100 + '%'; await new Promise((ok) => setTimeout(ok, 30)); };
@@ -130,7 +132,7 @@ export class Game {
 
   complete() {
     if (this.state === 'complete') return; this.state = 'complete'; this.input.enabled = false; this.audio.portal(); this.hud.fade(true, '#dfffe9'); const t = Math.round(this.playT), tried = this.level.activities.filter((a) => a.got > 0).length, next = LEVELS[this.levelIndex + 1]; if (next) this.reached.add(next.id);
-    setTimeout(() => { this.input.unlock(); this.hud.show(false); this.hud.fade(false, '#dfffe9'); screen.className = 'dim'; screen.innerHTML = `<div class="card"><h2>One fulfilled cat</h2><dl class="stats"><dt>${this.level.text.time}</dt><dd>${Math.floor(t / 60)} min ${t % 60} s</dd><dt>Kinds of play enjoyed</dt><dd>${tried} of ${this.level.activities.length}</dd></dl>${next ? `<h3>Next: ${next.name}</h3>` : `<h3>The portal hums, but the other side is still being built</h3><p style="margin:4px 0 0">Ideas for what comes next:</p><ul style="margin:6px 0 20px;padding-left:20px">${UPCOMING.map((u) => `<li><b>${u.name}.</b> ${u.blurb}</li>`).join('')}</ul>`}${next ? '<button id="nx">Step through</button>' : ''}<button id="stay" class="${next ? 'quiet' : ''}">${this.level.text.stay}</button><button id="re" class="quiet">Play again</button></div>`;
+    setTimeout(() => { this.input.unlock(); this.hud.show(false); this.hud.fade(false, '#dfffe9'); screen.className = 'dim'; screen.innerHTML = `<div class="card"><h2>One fulfilled cat</h2><dl class="stats"><dt>${this.level.text.time}</dt><dd>${Math.floor(t / 60)} min ${t % 60} s</dd><dt>Kinds of play enjoyed</dt><dd>${tried} of ${this.level.activities.length}</dd></dl>${next ? `<h3>Next: ${next.name}</h3>` : `<h3>The portal hums, but the other side is still being built</h3><p style="margin:4px 0 0">Ideas for what comes next:</p><ul style="margin:6px 0 20px;padding-left:20px">${UPCOMING.filter((u) => u.name !== ALL[this.levelIndex].name).map((u) => `<li><b>${u.name}.</b> ${u.blurb}</li>`).join('')}</ul>`}${next ? '<button id="nx">Step through</button>' : ''}<button id="stay" class="${next ? 'quiet' : ''}">${this.level.text.stay}</button><button id="re" class="quiet">Play again</button></div>`;
       const $ = (i) => document.getElementById(i); if (next) { $('nx').onclick = () => { this.hud.fade(true, '#dfffe9'); setTimeout(() => this.go(next.id), 450); }; $('nx').focus({ preventScroll: true }); } $('re').onclick = () => this.go(this.level.id); $('stay').onclick = () => { this.player.pos.z += 3; this.player.yaw = 0; this.player.sync(0); this.rig.snap(this.player); this.hud.show(true); this.resume(); }; }, 1100);
   }
 

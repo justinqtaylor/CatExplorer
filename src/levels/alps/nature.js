@@ -766,6 +766,12 @@ export function leaning(seed) {
   return { rock: stony(o), snow: snowy(S), layers: [[first, q.T.length]], snowLayers: [[s0, S.idx.length - s0]], dry: [0.05, 0, 0.36, 0.27] };
 }
 
+/** A slab, 1 across, to lie across other rocks: closed all round, its middle at y = 0, snow on top. `thick` is half its height. */
+export function capstone(seed, thick = 0.12) {
+  const R = rng(seed * 6121 + 23), o = heap(), S = bag(), a = [R.range(0.5, 0.57), thick, R.range(0.4, 0.48)], c = v(0, 0, 0), sd = R() * 60, tip = () => R.range(-0.06, 0.06), planes = [...egg(R, a, 13, c, { from: 0.88 }), [v(tip(), 1, tip()).normalize(), thick * 0.86], [v(tip(), -1, tip()).normalize(), thick * 0.8]];
+  const { P, T } = pebble(planes, { c, axes: a, sharp: R.range(11, 15), n: 8, rough: 0.024, sd, floor: -9 }), N = lay(o, P, T, { look: [0.8, R.range(0.1, 0.5), 0], foot: -9, warm: R.range(-0.02, 0.05) }); mantle(S, P, T, N, { thick: 0.045, from: 0.72, full: 0.95, sd }); return { rock: stony(o), snow: snowy(S), layers: [[0, T.length]], snowLayers: [[0, S.idx.length]] };
+}
+
 /** One broken block with sharp corners, 1 across, its middle at y = 0, so that it can lie any way up. */
 export function block(seed) {
   const R = rng(seed * 2381 + 5), K = bedding(R.range(0, 0.3), R() * TAU, R() * TAU), P = pile(R, K.B, { bevel: 0.022, chip: 0.2, rough: 0.03, long: 0.5, floor: -2, foot: -0.42, ao: 0.08 }), r = [R.range(0.24, 0.42), 0.5, R.range(0.3, 0.46)], dir = [K.B, K.X, K.Z];

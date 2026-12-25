@@ -5,8 +5,8 @@ import { CLOUD_Y } from './layout.js';
 
 // Everything white: the snow underfoot and the tracks in it, the sky, the sea of cloud in the valley, and falling flakes.
 
-/** Set by the weather, read by the shaders. `uHut` is the hut's position and turn, so that it never snows indoors. */
-export const air = { uStorm: { value: 0 }, uFog: { value: new THREE.Color(0.62, 0.76, 0.93) }, uMist: { value: new THREE.Color(0.80, 0.88, 1.0) }, uFall: { value: 0 }, uGust: { value: new THREE.Vector3() }, uHut: { value: new THREE.Vector4() } };
+/** Set by the weather, read by the shaders. `uHut` is the hut's position and turn, and `uRoof` has the places with a rock overhead (its height, and how wide), so that it never snows there. */
+export const air = { uStorm: { value: 0 }, uFog: { value: new THREE.Color(0.62, 0.76, 0.93) }, uMist: { value: new THREE.Color(0.80, 0.88, 1.0) }, uFall: { value: 0 }, uGust: { value: new THREE.Vector3() }, uHut: { value: new THREE.Vector4() }, uRoof: { value: Array.from({ length: 12 }, () => new THREE.Vector4(0, -999, 0, 0)) } };
 const track = { uTrail: { value: null }, uTrailAt: { value: new THREE.Vector3(0, 0, 80) } };
 
 /** Which way something lies, as a share of a full turn. Without a seam: patterns made with whole multiples of it close up. */
@@ -178,12 +178,12 @@ export function makeSnowfall(count) {
   g.setAttribute('position', new THREE.BufferAttribute(a, 3)); g.setAttribute('aRnd', new THREE.BufferAttribute(b, 3));
   const mat = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, uniforms: { ...air, uField: shared.uField, uFieldSize: shared.uFieldSize, uFieldRes: shared.uFieldRes, uTime: shared.uTime, uH: { value: 900 }, uSun: shared.uSun },
-    vertexShader: `${GLSL_FIELD} attribute vec3 aRnd; uniform vec3 uGust; uniform float uFall; uniform float uTime; uniform float uH; uniform float uStorm; uniform vec4 uHut; varying float vA; varying float vG;
+    vertexShader: `${GLSL_FIELD} attribute vec3 aRnd; uniform vec3 uGust; uniform float uFall; uniform float uTime; uniform float uH; uniform float uStorm; uniform vec4 uHut; uniform vec4 uRoof[12]; varying float vA; varying float vG;
       void main(){ const float T = ${T.toFixed(1)}; float rank = aRnd.z; vec3 p = position + uGust*(.75+aRnd.x*.5); p += vec3(sin(uTime*(.6+aRnd.y)+aRnd.x*40.), 0., cos(uTime*(.5+aRnd.x)+aRnd.y*40.))*.35;
         p = mod(p - cameraPosition, T) - T*.5 + cameraPosition; vec4 m = viewMatrix*vec4(p,1.); gl_Position = projectionMatrix*m; float d = -m.z;
         // Only the first uFall of the flakes are out. None are allowed inside the hut
         vA = smoothstep(uFall, uFall-.04, rank) * smoothstep(T*.5, T*.32, length(p-cameraPosition)) * smoothstep(.25, .9, d);
-        vec2 q = p.xz - uHut.xz; float c = cos(uHut.w), s = sin(uHut.w); vec2 l = vec2(q.x*c - q.y*s, q.x*s + q.y*c); if (abs(l.x) < 3.7 && abs(l.y) < 3.6 && p.y < uHut.y + 4.4 - .5*abs(l.y)) vA = 0.; if (max(abs(p.x), abs(p.z)) < 149. && p.y < fieldAt(p.xz).r - .7) vA = 0.;
+        vec2 q = p.xz - uHut.xz; float c = cos(uHut.w), s = sin(uHut.w); vec2 l = vec2(q.x*c - q.y*s, q.x*s + q.y*c); if (abs(l.x) < 3.7 && abs(l.y) < 3.6 && p.y < uHut.y + 4.4 - .5*abs(l.y)) vA = 0.; for (int i = 0; i < 12; i++) if (p.y < uRoof[i].y && distance(p.xz, uRoof[i].xz) < uRoof[i].w) vA = 0.; if (max(abs(p.x), abs(p.z)) < 149. && p.y < fieldAt(p.xz).r - .7) vA = 0.;
         vG = aRnd.x; gl_PointSize = (.015 + .022*aRnd.y*aRnd.y + uStorm*.02*aRnd.y) * uH / max(.2,d); if (vA < .01) gl_PointSize = 0.; }`,
     fragmentShader: 'varying float vA; varying float vG; uniform float uStorm; void main(){ vec2 q = gl_PointCoord*2.-1.; float a = pow(max(0.,1.-dot(q,q)),1.3)*vA; if (a < .01) discard; gl_FragColor = vec4(mix(vec3(1.35,1.38,1.45), vec3(.93,.96,1.02), uStorm), a*.92); }',
   });

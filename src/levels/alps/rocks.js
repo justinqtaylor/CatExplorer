@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { clamp, distToPath, lerp, noise2, rng, smooth, TAU } from '../../core/util.js';
-import { block, boulder, crag, erratic, fin, leaning, split, stones, whaleback } from './nature.js';
-import { BOULDERS, CRAGS, FOXWAY, PATHS, PISTE, PLACES, POWDER, ROCKS, lakeAt, quiet } from './layout.js';
+import { block, boulder, capstone, crag, erratic, fin, leaning, split, stones, whaleback } from './nature.js';
+import { BOULDERS, CRAGS, FOXWAY, PATHS, PISTE, PLACES, POWDER, ROCKS, ROOFS, WIND, lakeAt, quiet } from './layout.js';
+import { air } from './snow.js';
 
 // All the rock on the mountain. No two that can be seen together are of the same kind and shape, and all of it is put into one mesh per piece of map, so that variety costs nothing.
 
@@ -47,7 +48,7 @@ function collide(ph, H, { rock, snow }, { yaw, cell, hung = [], hungSnow = [] })
     const S = [], m = n * 3; let lo = 1e9; for (let b = 0; b < m; b++) for (let a = 0; a < m; a++) { const X = i * 3 + a, Z = j * 3 + b; if (X >= NX || Z >= NZ) continue; const k = Z * NX + X; if (F.hi[k] < -1e8) continue; const u = u0 + (X + 0.5) * step, w = w0 + (Z + 0.5) * step; if (F.hi[k] > H(ox + u * c + w * s, oz - u * s + w * c) + 0.05) { S.push([u, w, F.hi[k]]); lo = Math.min(lo, F.lo[k]); } }
     if (!S.length) return true; if (n > 1 ? S.length < m * m : S.length < 4) return n === 1;
     const N = S.length, avg = (d) => S.reduce((e, p) => e + p[d], 0) / N, M = [avg(0), avg(1), avg(2)], fit = (d) => { let e = 0, f = 0; for (const p of S) { e += (p[d] - M[d]) * (p[2] - M[2]); f += (p[d] - M[d]) ** 2; } return f ? e / f : 0; }, gu = fit(0), gw = fit(1), al = Math.abs(gu) > Math.abs(gw), r = al ? gu : gw, D = al ? 0 : 1, steep = Math.abs(r) > 1.35; if (n > 1 && (steep || S.some((p) => Math.abs(M[2] + r * (p[D] - M[D]) - p[2]) > 0.09))) return false;
-    const e = [0, 1].map((d) => [Math.min(...S.map((p) => p[d])) - step / 2, Math.max(...S.map((p) => p[d])) + step / 2]), mid = e.map((p) => (p[0] + p[1]) / 2), half = e.map((p) => (p[1] - p[0]) / 2), k = steep ? 0 : r * half[D], top = steep ? [...S].sort((p, o) => p[2] - o[2])[N >> 1][2] : M[2] + r * (mid[D] - M[D]), x = ox + mid[0] * c + mid[1] * s, z = oz - mid[0] * s + mid[1] * c, g = H(x, z); ph.addBox({ x, z, hx: half[1 - D], hz: half[D], top: [top - k, top + k], bottom: q && lo > g + 0.12 ? lo : g - 1, yaw: al ? yaw + Math.PI / 2 : yaw }); return true;
+    const e = [0, 1].map((d) => [Math.min(...S.map((p) => p[d])) - step / 2, Math.max(...S.map((p) => p[d])) + step / 2]), mid = e.map((p) => (p[0] + p[1]) / 2), half = e.map((p) => (p[1] - p[0]) / 2), k = steep ? 0 : r * half[D], top = steep ? [...S].sort((p, o) => p[2] - o[2])[N >> 1][2] : M[2] + r * (mid[D] - M[D]), x = ox + mid[0] * c + mid[1] * s, z = oz - mid[0] * s + mid[1] * c, g = H(x, z); ph.addBox({ x, z, hx: half[1 - D], hz: half[D], top: [top - k, top + k], bottom: q && lo > g + 0.12 ? lo : g - 1, yaw: al ? yaw + Math.PI / 2 : yaw, tag: 'rock' }); return true;
   };
   for (const [q, F] of layers.entries()) { const go = (i, j, n) => { if (i >= nx || j >= nz || box(q, F, i, j, n)) return; for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) go(i + (a * n) / 2, j + (b * n) / 2, n / 2); }; for (let j = 0; j < nz; j += 4) for (let i = 0; i < nx; i += 4) go(i, j, 4); }
 }
@@ -108,6 +109,25 @@ export function buildRocks(level) {
   });
   // Chips round their feet
   for (const b of [...ROCKS, ...CRAGS]) if (PLAN[CRAGS.indexOf(b)] !== 'whale') for (let i = 0; i < Math.min(4, b.s); i++) { const a = R() * TAU, r = b.s * R.range(0.5, 0.75), x = b.x + Math.cos(a) * r, z = b.z + Math.sin(a) * r; if (free(x, z, 0)) set({ rock: pick(lib.chip) }, { x, z, y: -0.02, s: R.range(0.5, 1.2) * Math.min(1.6, b.s ** 0.4), ry: R() * TAU, tint: tone('scree'), hit: false }); }
+
+  // Three ways to have a rock over one's head. Built last, so that nothing else moves
+  const under = {
+    /** One big slab leaning on a boulder. */
+    lean(c, i) { const g = leaning(20 + i); set(g, { x: c.x, z: c.z, s: c.s, base: foot(c.x, c.z, c.s * 0.35) - 0.02 * c.s, ry: c.ry, tint: tone('leaning'), cell: 0.36 }); dryGround(c.x, c.z, c.s, c.ry, g.dry, 20 + i); return 0.3; },
+    /** A flat stone lying across three others. */
+    table(c, i) {
+      const s = c.s, base = foot(c.x, c.z, s * 0.35), up = R.range(1.05, 1.2); [0.4, 2.5, 4.3].forEach((a, k) => { const e = c.ry + a + R.range(-0.2, 0.2), x = c.x + Math.sin(e) * s * 0.3, z = c.z + Math.cos(e) * s * 0.3, h = (base + up + 0.16 - H(x, z)) / 0.55; set(erratic(60 + i * 3 + k, { fine: 5 }), { x, z, s: R.range(1.35, 1.7), y: -0.06, ry: R() * TAU, sy: h / 1.5, tint: tone('erratics'), cell: 0.24 }); });
+      set(capstone(1 + i, 0.105), { x: c.x, z: c.z, s, base: base + up + s * 0.1, ry: c.ry, rx: R.range(-0.07, 0.07), rz: R.range(0.04, 0.11), tint: tone('split'), cell: 0.36 }); dryGround(c.x, c.z, s, c.ry, [0, 0, 0.36, 0.32], 30 + i); return 0.4;
+    },
+    /** A boulder that fell into the gap of a split one and stuck. */
+    jam(c, i) { const s = c.s, base = foot(c.x, c.z, s * 0.42); set(split(50 + i, { gap: 1.5 / s }), { x: c.x, z: c.z, s, base, y: -0.02 * s, ry: c.ry, tint: tone('split'), cell: 0.34 }); set(capstone(40 + i, 0.27), { x: c.x, z: c.z, s: 2.7, base: base + 2.05, ry: c.ry + R.range(-0.3, 0.3), rx: R.range(-0.12, 0.12), rz: R.range(-0.16, 0.16), tint: tone('erratics'), cell: 0.3 }); dryGround(c.x, c.z, s, c.ry, [0, 0, 0.2, 0.3], 40 + i); return 0.24; },
+  };
+  const dry = done.filter((d) => d.k === 'leaning').map((d) => ({ x: d.x, z: d.z, r: d.r * 0.26 })); ROOFS.forEach((c, i) => { dry.push({ x: c.x, z: c.z, r: under[c.k](c, i) * c.s }); done.push({ x: c.x, z: c.z, k: c.k, r: c.s }); }); dry.forEach((d, i) => air.uRoof.value[i]?.set(d.x, H(d.x, d.z) + 1.5, d.z, d.r));
+  // Where a cat gets out of the wind: one place for every rock that is big enough. Under it if there is room, or else beside it, best on the side away from the wind
+  level.lees = []; for (const d of done) {
+    let best = null, most = 0; for (let i = 0; i < 16; i++) for (let j = 0; j < 8; j++) { const a = (i / 16) * TAU, r = d.r * 0.15 * j, x = d.x + Math.cos(a) * r, z = d.z + Math.sin(a) * r, y = ph.heightAt(x, z), k = ph.lee(x, y, z, 0.85, 0.85), s = k * 3 + Math.cos(a) * WIND.x + Math.sin(a) * WIND.z - r * 0.1; if (!k || s <= most || ph.ceiling(x, z, y + 0.3) < y + 0.9 || ph.ground(x, z, y + 0.5).col || ph.resolve({ x, y, z }, 0.24, 0.5, 0.2)) continue; most = s; best = { x, y, z, name: k > 1 ? 'Under the rocks' : 'Behind a rock' }; }
+    if (best && !level.lees.some((q) => Math.hypot(q.x - best.x, q.z - best.z) < 2.5)) level.lees.push(best);
+  }
   const meshes = bake.finish(M); for (const m of meshes) { scene.add(m); level.woods?.push(m); }
   return done;
 }

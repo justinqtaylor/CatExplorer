@@ -1,4 +1,4 @@
-const MAP = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', Space: 'jump', ShiftLeft: 'sprint', ShiftRight: 'sprint', KeyC: 'stalk', ControlLeft: 'stalk', KeyE: 'act', KeyM: 'meow', KeyQ: 'sense', Tab: 'journal' };
+const MAP = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', Space: 'jump', ShiftLeft: 'sprint', ShiftRight: 'sprint', KeyC: 'stalk', KeyE: 'act', KeyM: 'meow', KeyQ: 'sense', Tab: 'journal' };
 
 /** Keyboard, mouse and gamepad merged into one set of actions. */
 export class Input {
@@ -7,9 +7,10 @@ export class Input {
     this.locked = false; this.dragging = false; this.enabled = false; this.onLockLost = null;
     addEventListener('keydown', (e) => {
       const a = MAP[e.code]; if (!a || !this.enabled) return;
-      e.preventDefault(); if (!e.repeat) this.pressed.add(a); this.held.add(a);
+      e.preventDefault(); if (e.metaKey) return; if (!e.repeat) this.pressed.add(a); this.held.add(a);
     });
-    addEventListener('keyup', (e) => { const a = MAP[e.code]; if (a) this.held.delete(a); });
+    // A Mac never says that a key was let go while Cmd is down, and the cat would run on by herself, so Cmd lets go of everything
+    addEventListener('keyup', (e) => { const a = MAP[e.code]; if (a) this.held.delete(a); if (e.key === 'Meta') this.held.clear(); });
     addEventListener('blur', () => this.held.clear());
     el.addEventListener('mousedown', (e) => {
       if (!this.enabled) return;
@@ -24,8 +25,8 @@ export class Input {
       const m = Math.hypot(e.movementX, e.movementY), wild = this.fresh > 0 || (m > 150 && m > this.pace * 6 + 90); this.fresh = Math.max(0, this.fresh - 1); this.pace += (Math.min(m, 400) - this.pace) * 0.25;
       if (!wild && this.enabled && (this.locked || this.dragging)) { this.lookX += e.movementX; this.lookY += e.movementY; }
     });
-    // With Ctrl held, or two fingers pinching, a browser would zoom the page and push the meter off the screen
-    addEventListener('wheel', (e) => { if (!this.enabled) return; if (e.ctrlKey) e.preventDefault(); this.zoom += Math.sign(e.deltaY); }, { passive: false });
+    // The browser must not use the wheel or trackpad for itself while playing: it would zoom the page, or swipe back to the page before
+    addEventListener('wheel', (e) => { if (!this.enabled) return; e.preventDefault(); this.zoom += Math.sign(e.deltaY); }, { passive: false });
     document.addEventListener('pointerlockchange', () => {
       const was = this.locked; this.locked = document.pointerLockElement === el; if (this.locked && !was) { this.fresh = 2; this.pace = 0; }
       if (was && !this.locked && this.enabled) this.onLockLost?.();

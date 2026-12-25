@@ -8,7 +8,7 @@ export const PLACES = {
   hut: { x: 0, z: -6, yaw: 0.12 },
   lake: { x: 58, z: 14, rx: 27, rz: 19 },
   portal: { x: 10, z: -98 },
-  ball: { x: 14, z: 13 },
+  ball: { x: 14, z: 13 }, sledge: { x: 18.6, z: 9.1, yaw: 1.48 }, washing: { x: 11.6, z: -1.6, yaw: 0.3 }, horn: { x: -7.6, z: 8.4, yaw: 0.32 }, ermine: { x: -14, z: 38 },
   tooth: { x: 76, z: -78 }, shelter: { x: 60.5, z: -73.5, yaw: 0.5 }, bench: { x: 38, z: -63, yaw: 0.25 },
   wood: { x: -75, z: 62, rx: 36, rz: 26 }, glade: { x: -79, z: 65, r: 8.5 }, hollow: { x: -66.5, z: 74 }, den: { x: -101.5, z: 49.5, yaw: 0.55 },
 };
@@ -54,6 +54,12 @@ export const CRAGS = [
   { x: 40, z: -88, s: 15, ry: 0.3 }, { x: -27, z: -95, s: 14, ry: -0.4 }, { x: -94, z: -58, s: 16, ry: 0.9 }, { x: -106, z: 6, s: 14, ry: 1.3 }, { x: 103, z: -42, s: 15, ry: -1.1 }, { x: 98, z: 34, s: 12, ry: -1.9 }, { x: -98, z: 34, s: 11, ry: 1.7 },
   { x: 27, z: -62, s: 8, ry: 0.5 }, { x: 50, z: -30, s: 8.5, ry: -0.3 }, { x: -52, z: -4, s: 8, ry: 0.8 }, { x: -24, z: 66, s: 9, ry: 2.9 }, { x: 46, z: 74, s: 12, ry: 3.4 }, { x: 101, z: -8, s: 9, ry: -1.4 }, { x: -72, z: -86, s: 13, ry: 0.4 }, { x: -58, z: 18, s: 7, ry: 1.2 },
   { x: 65, z: -88, s: 10, ry: 0.5 }, { x: 88, z: -90, s: 13, ry: -0.5 }, { x: 91, z: -73, s: 9, ry: -1.2 },
+];
+
+/** Rocks with room underneath, for sitting out a storm. They stand where there would be no other shelter for a long way. s is the width in metres, k the kind (see rocks.js). */
+export const ROOFS = [
+  { x: 4, z: -82, s: 4.6, ry: 2.2, k: 'table' }, { x: 16, z: -48, s: 6, ry: 4.2, k: 'lean' }, { x: -34, z: -10, s: 4.8, ry: 0.5, k: 'jam' }, { x: 30, z: 34, s: 5, ry: 4.1, k: 'table' }, { x: -42, z: 36, s: 4.4, ry: 0.6, k: 'table' },
+  { x: -8, z: 62, s: 5, ry: 1.9, k: 'jam' }, { x: -82, z: 0, s: 6, ry: 2.6, k: 'lean' }, { x: -48, z: -76, s: 5.6, ry: 3.9, k: 'lean' }, { x: 94, z: 12, s: 5.4, ry: 2.9, k: 'jam' },
 ];
 
 const softMax = (a, b, k) => { const h = clamp(0.5 + (a - b) / (2 * k)); return lerp(b, a, h) + k * h * (1 - h); };
