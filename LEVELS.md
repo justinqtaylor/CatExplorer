@@ -7,11 +7,11 @@ Each new level should add one twist to that loop.
 |---|-------|-------|--------|
 | 1 | The Irish Farm | Learn to play. No pressure, just explore. Hidden: a cottage, a gold key, a tower | Built |
 | 2 | [The Mountain Hut](LEVEL2.md) | Timing: play between snowstorms, and make friends with the man in the hut | Built |
-| 3 | [Salt Cay](LEVEL3.md) | The tide: the sea comes and goes, and what it uncovers is only there for a while | Being built |
+| 3 | [Salt Cay](LEVEL3.md) | The tide: the sea comes and goes, and what it uncovers is only there for a while | Built |
 | – | The Cat Colony | Competition: other cats use up the toys | Idea |
 | – | The Lava Level | Traversal: the ground is the danger | Idea |
 
-The order of the two remaining ideas is not decided. A level that is being built sits in `DRAFTS` in `src/levels/index.js`: it opens on your own computer only, and is not part of the website.
+The order of the two remaining ideas is not decided. A level that is being built goes into `DRAFTS` in `src/levels/index.js`: it opens on your own computer only, and is not part of the website.
 
 ## The ideas (from Justin)
 

@@ -1,6 +1,6 @@
 # Level 3: Salt Cay
 
-**Status: a complete first version, ready to play and to have opinions about.** Players cannot see it yet. `Play Level 3 (testing).bat` opens it on your own computer. While testing, press **N** to make the tide turn, so you don't have to wait for it.
+**Status: built.** Players get there through the portal in Level 2. `Play Level 3 (testing).bat` opens it directly on your own computer. While testing, press **N** to make the tide turn, so you don't have to wait for it.
 
 A cat steps out of the portal onto Salt Cay in the Turks and Caicos Islands: a flat, dry, very bright little island with one white road. On one side of the road is the turquoise sea, on the other are the old salt ponds. Nobody rakes salt here any more. The donkeys, the cattle, the chickens and the cats stayed.
 

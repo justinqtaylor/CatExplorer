@@ -158,7 +158,7 @@ const HOMES = [
 export class Strays extends Toy {
   constructor(level, folk) {
     super(level, 'strays'); this.folk = folk; const g = (x, z) => new V(x, level.physics.ground(x, z, SEA + 4.6).y, z), kerb = (x, z) => { let b = z, y = -9; for (let q = z - 1.4; q <= z + 1.4; q += 0.05) { const h = level.physics.ground(x, q, SEA + 3.2).y; if (h > y + 0.004) { y = h; b = q; } } return b + 0.14; };
-    this.list = HOMES.map((h, i) => { const m = makeStray(i, game.settings?.quality === 'low' ? 0 : 7), z = i === 3 ? kerb(h.at[0], roadZ(h.at[0]) + 3) : h.at[1], home = g(h.at[0], z); m.skylight?.(level.env, 1); level.scene.add(m.group); return { m, h, home, pos: home.clone(), yaw: h.at[2], way: h.way.map(([x, y]) => g(x, y)), state: 'rest', t: 0, calm: 0, fear: 0, v: 0, met: 0, again: 0, pose: h.pose }; });
+    this.list = HOMES.map((h, i) => { const m = makeStray(i, this.game.settings?.quality === 'low' ? 0 : 7), z = i === 3 ? kerb(h.at[0], roadZ(h.at[0]) + 3) : h.at[1], home = g(h.at[0], z); m.skylight?.(level.env, 1); level.scene.add(m.group); return { m, h, home, pos: home.clone(), yaw: h.at[2], way: h.way.map(([x, y]) => g(x, y)), state: 'rest', t: 0, calm: 0, fear: 0, v: 0, met: 0, again: 0, pose: h.pose }; });
   }
   markers() { return this.list.map((a) => ({ pos: a.pos, label: a.met ? 'A cat you have met' : 'A cat' })); }
   /** One step along a straight line; jumps where the ground does. Returns true on arrival. */

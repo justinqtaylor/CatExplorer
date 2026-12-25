@@ -4,7 +4,7 @@ A 3D game about being a cat. Find things to play with, fill your fulfillment met
 
 You play as Cali or Tabby, and can change cats at any time from the pause menu.
 
-Level 1 is a farm in the west of Ireland, with a cottage and a round tower to get into. Level 2 is a hut in the snow of the Swiss Alps; see [LEVEL2.md](LEVEL2.md). Ideas for later levels are in [LEVELS.md](LEVELS.md).
+Level 1 is a farm in the west of Ireland, with a cottage and a round tower to get into. Level 2 is a hut in the snow of the Swiss Alps; see [LEVEL2.md](LEVEL2.md). Level 3 is Salt Cay, a small island in the Turks and Caicos; see [LEVEL3.md](LEVEL3.md). Ideas for later levels are in [LEVELS.md](LEVELS.md).
 
 ## Play
 
@@ -17,7 +17,7 @@ npm start
 
 It needs Node 18 or newer, and a browser with hardware acceleration. `npm run build` writes a static site to `dist/` that any web host can serve.
 
-To go straight to Level 2 while testing, double-click `Play Level 2 (testing).bat`. For everybody else it opens once they have walked through the portal in Level 1.
+To go straight to Level 2 or 3 while testing, double-click `Play Level 2 (testing).bat` or `Play Level 3 (testing).bat`. For everybody else a level opens once they have walked through the portal in the one before it.
 
 ## Publishing
 
@@ -84,6 +84,7 @@ Closing the page once a level has begun asks first, because Cmd+W is so close to
 | `src/world/` | Reusable terrain, sky, water, plants, building kit and portal |
 | `src/levels/farm/` | Level 1. `layout.js` is the map, `toys.js` holds the outdoor toys, `housetoys.js` the door, shelves, lap, high places, dog and tower. `babies.js` the chicks, lambs and calf. `cottage.js` and `tower.js` build the two interiors |
 | `src/levels/alps/` | Level 2. `layout.js` is the map, `weather.js` the storms, `urs.js` the man, `lines.js` everything he says, `wood.js` the wood and the fox, `tooth.js` the rock tower, `secrets.js` the seven secrets, `horn.js`, `sledge.js`, `washing.js` and `ermine.js` the toys around the hut, `rocks.js` the rocks and the shelter they give, `cave.js` and `colony.js` the penguins |
+| `src/levels/beach/` | Level 3. `layout.js` is the map, `sea.js` the tide and the waves, `salina.js` and `ponds.js` the salt ponds, `town.js` and `town/` the buildings, `roamers.js` the donkeys and the island cats, `toys.js` and `wild.js` most of the play, `music.js` the music |
 | `src/levels/toy.js` | What every toy and every lap has in common |
 | `src/core/music.js` | The soundtrack: three original tunes in the style of Irish slow airs, written as text you can edit |
 | `src/levels/index.js` | Level order, and the picture of each level |
@@ -93,4 +94,4 @@ All models, textures and sounds are generated in code. The only pictures are the
 
 The message that opens Level 1 is in `src/levels/farm/dedication.js`; `src/core/dedication.js` puts it on the screen. On a phone or tablet it also says to open the game on a computer. To drop it, remove `dedication` from the farm in `src/levels/index.js`.
 
-To tune how long a level takes, change `goal` in `src/levels/farm/index.js` (150 points open the portal in both levels; a level without one uses 100). To tune each toy, change its `cap` there and the points passed to `earn(...)` in `toys.js` and `housetoys.js`.
+To tune how long a level takes, change `goal` in `src/levels/farm/index.js` (150 points open the portal in every level; a level without one uses 100). To tune each toy, change its `cap` there and the points passed to `earn(...)` in `toys.js` and `housetoys.js`.
