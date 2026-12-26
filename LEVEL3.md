@@ -30,6 +30,26 @@ If Urs has told his story to the end (see [LEVEL2.md](LEVEL2.md)), a letter from
 - His name is one of about fifteen family names that cover nearly everybody born on Salt Cay.
 - What he says is in `src/levels/beach/tales.js`, separate from the code, so it is easy to change.
 
+## The sea wall
+
+In front of the Brown House two people sit on the edge of the wall and look out at the water. The cat can sit down next to them. One of them strokes her, and every now and then a big wave breaks against the wall and showers all three. Sitting there until that happens is an achievement. The two have no names, on purpose.
+
+## Inside the two big houses
+
+**The Brown House** is open upstairs and underneath. Outside stairs lead up. In the long hall a rug slides on the polished boards when she takes a run at it. In the bedroom she can crawl under the quilt of the four-poster and has to find her way out again. Under the house, between the old posts, a hen has left her eggs, and they stay cold unless somebody sits on them.
+
+**The White House** has a living room, a bedroom and a dining room above the salt store, reached by the outside stair and the veranda. There is a window to sleep in, a piano nobody has tuned, a rocking chair that wants to be pushed at the right moment, and a sea chest with a heavy lid. The three rooms are built after a text and a few photographs; the bedroom and most of the furniture are made up.
+
+## Further out
+
+Tracks lead all the way round the island. In the south is the **power station**, with a warm engine to lie on and a patch of light to chase. In the north-east is the **airport**, with an open suitcase, a check-in counter that is much too tidy, and a small plane whose pilot has a free seat for one round over the island.
+
+## The Photo setting
+
+High, Medium and Low look the way the other two levels do. **Photo**, in the same list in the pause menu, is made for fast computers and only exists here: real ground, stone, wood and leaf textures, light that was calculated beforehand and bounces off walls and ceilings, softer shadows, and realistic people. A fast graphics chip gets it by itself (`src/core/fast.js`), anybody can choose it or leave it, and if it runs too slowly it makes itself lighter. The people load after the level has started. If something does not load, the ordinary version stays.
+
+The code is in `src/photo/`, the files are in `public/photo/`. After moving a building or a wall the light has to be calculated again, see [tools/README.md](tools/README.md).
+
 ## Getting around
 
 - **Golf carts** drive along Victoria Street with people in them, and stop. The cat can hop on and be driven to the other end of the town.
@@ -60,6 +80,12 @@ If Urs has told his story to the end (see [LEVEL2.md](LEVEL2.md)), a letter from
 | Ride a baby donkey | Always | See above. The sights on the way pay extra |
 | Catch a ride | Always | See above |
 | The island cats | Always | Come up slowly, sit still, and say hello |
+| The sea wall | Always | See above |
+| The long hall, the four-poster, the nest | Always | In and under the Brown House, see above |
+| The warm window, the piano, the rocking chair, the sea chest | Always | Upstairs in the White House, see above |
+| The seat beside the pilot, the suitcase, the check-in counter | Always | At the airport. The plane is not always there |
+| A warm place, a patch of light | Always | At the power station |
+| Washing day | Always | Clothes lines behind the houses, to jump at |
 | High places | Always | The top of the White House, the boat loft, Little Bluff |
 | The salt store | Always | A heap of salt in the ground floor of the White House, to slide down |
 | The church bell | Always | Jump at the rope and hang on |
@@ -71,7 +97,7 @@ If Urs has told his story to the end (see [LEVEL2.md](LEVEL2.md)), a letter from
 
 Without points, just to be seen: two pairs of oystercatchers at the edge of the water, pelicans that plunge, an osprey with a nest on an old windmill, cattle with their egrets, and now and then, far out, a humpback whale that jumps.
 
-The goal is 150 points. Everything together is worth 423, or 447 for a cat that comes with the fox pup. What can be done at any tide is worth 381, so nobody has to wait for the sea.
+The goal is 150 points. Everything together is worth 611, or 635 for a cat that comes with the fox pup. What can be done at any tide is worth 569, so nobody has to wait for the sea.
 
 When the cat first comes near the White House, St. John's Church, Little Bluff Lookout or the Town Salina, the name appears with one sentence about the place.
 
@@ -86,25 +112,26 @@ When the cat first comes near the White House, St. John's Church, Little Bluff L
 
 ## What was squeezed, changed or left out
 
-- **Distances.** Along the coast about seven real metres became one. The ponds are much smaller than the real ones.
+- **Distances.** Along the coast about seven real metres became one, and the ponds are much smaller than the real ones. The next step is the whole island at its true size, after the satellite picture.
 - **The tide.** The real one is under a metre. It uncovers far more here, because the game needs it to.
 - **The sea cave** in Little Bluff is invented.
 - **The seasons are mixed.** Humpback whales pass from January to April.
-- **Left out:** the large sluice inlet beside Deane's Dock, the Methodist church, the airport, North Bay and the whole south of the island, and the smaller herons and stilts. The inside of the church is closed. There are no names or signs of real businesses, and no real people.
+- **Left out:** the large sluice inlet beside Deane's Dock, the Methodist church, and the smaller herons and stilts. The inside of the church is closed. There are no names or signs of real businesses, and no real people.
 
 ## Still to decide
 
-1. **Is the list too long?** There are 21 entries now, 22 with the fox pup. If that is too many, ghost crabs, the hammock and the rooster are the easiest to do without.
+1. **Is the list too long?** There are 35 entries now, 36 with the fox pup. It fits on a small screen, but only just.
 2. **How strict the water is.** It costs only time. Should a soaking also cost a few points, like the storm on the mountain?
 4. **Anything you know about the island that is wrong here.** That is worth more than any photograph.
 
 ## Sources
 
-Pictures and texts were used for looking and reading only. Nothing from them is in the game.
+Pictures and texts were used for looking and reading only. Nothing from them is in the game. The textures and models of the Photo setting are free ones: textures from [Poly Haven](https://polyhaven.com) and [ambientCG](https://ambientcg.com) (CC0), people made from the [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) library (MIT, license in `public/photo/people/LICENSE.txt`).
 
 - Visit Turks and Caicos Islands: [Salt Cay](https://www.visittci.com/salt-cay), [history and overview](https://www.visittci.com/salt-cay/about), [Balfour Town](https://www.visittci.com/salt-cay/balfour-town), [the salinas](https://www.visittci.com/salt-cay/salt-cay-salinas)
 - Times of the Islands: [Inside the White House](https://www.timespub.tc/2007/01/inside-the-white-house/), [A Tour Back in Time](https://www.timespub.tc/2000/01/a-tour-back-in-time/), [Bringing the Past to Life](https://www.timespub.tc/2010/02/bringing-the-past-to-life/)
 - For what the old man says: Turks and Caicos National Museum on [the salt industry](https://www.tcmuseum.org/culture-history/salt-industry/) and [emancipation](https://www.tcmuseum.org/culture-history/slavery/emancipation-beyond/); Times of the Islands on [the salt ponds](https://www.timespub.tc/2008/09/toiling-in-the-salt-ponds/), [the flag](https://www.timespub.tc/2014/01/from-igloos-to-lobster-legs/), [the whalers](https://www.timespub.tc/2019/07/the-hunt-for-whales/), [the salt trade](https://www.timespub.tc/2022/06/shaking-it-out/) and [the families of Salt Cay](https://www.timespub.tc/2007/09/salt-cay-family-robinson/)
 - MaSS, the ship and coast archive of the Dutch heritage agency: [White House](https://mass.cultureelerfgoed.nl/white-house)
 - Don Wiss: [photographs of Salt Cay, May 2007](https://donwiss.com/pictures/Salt-Cay-2007/)
+- The shape of the island: satellite pictures (Esri World Imagery), for looking only
 - Map data: [OpenStreetMap](https://www.openstreetmap.org/#map=14/21.333/-71.208) and its contributors

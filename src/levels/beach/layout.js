@@ -1,6 +1,6 @@
 import { clamp, distToPath, distToSegment, fbm, lerp, noise2, smooth } from '../../core/util.js';
 import { FAR_WAYS, RUNWAY, farSalina, farWay, hillAt, outAt, pondAt, rockyAt, runwayAt } from './island.js';
-import { SITES } from './sites.js';
+import { CELLAR, SITES } from './sites.js';
 export { LAND, inLand, outAt, pondAt, shoreZ } from './island.js';
 
 // Salt Cay, Turks and Caicos: where everything is. The sea lies toward -z, and that is west: +x is north, +z is inland, over the road and the salt ponds.
@@ -42,9 +42,9 @@ export function wayAt(x, z) { const w = farWay(x, z); off2.d = w.d; off2.road = 
 export const streetAt = (x, z) => Math.abs(z - roadZ(x)) + Math.max(0, x - ROAD.x1, ROAD.x0 - x);
 
 /** The breakwater of Deane's Dock: from the shore out to sea, then hooked round to the south. Points of its middle line. */
-export const HOOK = [[54, -3], [52.5, -22], [47, -35], [36, -42], [22, -44]];
+export const HOOK = [[54, -3], [52.5, -22], [47, -35], [39, -41.5]];
 /** How calm the water is: 1 behind the breakwater, 0 in the open. The same in GLSL in sea.js; change both together. */
-export function calmAt(x, z) { if (x < 19 || x > 56 || z < -46) return 0; const n = x < 36 ? lerp(-44, -42, (x - 22) / 14) : x < 47 ? lerp(-42, -35, (x - 36) / 11) : lerp(-35, -22, (x - 47) / 5.5); return smooth(19, 28, x) * smooth(56, 52, x) * smooth(n - 1, n + 1, z); }
+export function calmAt(x, z) { if (x < 33 || x > 56 || z < -46) return 0; const n = x < 47 ? lerp(-41.5, -35, (x - 39) / 8) : lerp(-35, -22, (x - 47) / 5.5); return smooth(33, 41, x) * smooth(56, 52, x) * smooth(n - 1, n + 1, z); }
 
 /** Salt ponds: metres inside the edge of the Town Salina, negative outside. */
 export const salinaAt = (x, z) => Math.min(z - roadZ(x) - 5.4, 18.5 - x + 1.6 * Math.sin(z * 0.11) - Math.max(0, z - 95) * -0.35, farSalina(x, z));
@@ -128,7 +128,7 @@ export function whole(x, z) {
     const end = smooth(C.z1 + 0.6, C.z1 - 0.8, z), bed = POND - 0.10 - 0.16 * smooth(0, 5, s) + (noise2(x * 0.09 + 4, z * 0.09 + 2) - 0.42) * 0.42 + (noise2(x * 0.45, z * 0.45) - 0.5) * 0.05, way2 = smooth(C.half + 1.1, C.half, Math.abs(x - C.x)) * end, ditch = town ? smooth(1.5, 0.7, Math.abs(x - (DITCH.x0 + DITCH.x1) / 2)) : 0, heap = x > C.x && x < DITCH.x0 ? smooth(DITCH.x0 - 0.1, DITCH.x0 - 1, x) * end : 0, far = town && z > 60 ? smooth(3.1, 1.9, distToPath(x, z, BANK) + (noise2(x * 0.7, z * 0.7) - 0.5) * 0.7) : 0;
     h = lerp(h, lerp(lerp(lerp(lerp(bed, 1.6 + 0.12 * noise2(x * 0.6, z * 0.3), heap), POND - 0.24, ditch), C.y + 0.05 * noise2(x * 0.7, z * 0.7), way2), 1.9 + 0.16 * noise2(x * 0.5, z * 0.5), far), smooth(-1.5, 0.8, s)); }
   if (strip < 9) h = lerp(h, RUNWAY.y, smooth(9, 0, strip));
-  if (at.s && at.s.y != null) h = lerp(h, at.s.y, smooth(3, 0.2, at.d)); return h;
+  if (at.s && at.s.y != null) h = lerp(h, at.s.y, smooth(3, 0.2, at.d)); if (x > CELLAR.x0 && x < CELLAR.x1 && z > CELLAR.z0 && z < CELLAR.z1) h = CELLAR.y; return h;
 }
 
 /** The bluff with the way through it cut out. */

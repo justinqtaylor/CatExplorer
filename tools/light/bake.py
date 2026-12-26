@@ -103,7 +103,7 @@ def albedo(i,x,y,z,C,o):
 def sky(dy,ds,o,scale):
     h=max(dy,0.0);k=math.exp(-h*3.0);r=.105+.30*k;g=.185+.36*k;b=.36+.34*k;gl=max(ds,0.0)**8*.35;o[0]=(r+gl)*scale;o[1]=(g+gl*.9)*scale;o[2]=(b+gl*.75)*scale
 @njit(parallel=True,cache=True)
-def bake(PX,PY,PZ,R,V0,E1,E2,C,nlo,nhi,na,nb,SUN,SC,SK,RT,LP):
+def bake(PX,PY,PZ,R,V0,E1,E2,C,nlo,nhi,na,nb,SUN,SC,SK,RT,LP,NB,LC):
     nx,ny,nz=len(PX),len(PY),len(PZ);A=np.zeros((ny,nz,nx,3),np.float32);B=np.zeros((ny,nz,nx,3,3),np.float32);S=np.zeros((ny,nz,nx),np.float32);bad=np.zeros((ny,nz,nx),np.float32)
     for jj in prange(nz*ny):
         iz=jj%nz;iy=jj//nz;s=np.array([np.uint64(jj*7919+12345)*np.uint64(2654435761)+np.uint64(88172645463325252)],np.uint64);stack=np.empty(96,np.int64);o=np.zeros(3);thr=np.zeros(3);acc=np.zeros(3)
@@ -111,7 +111,7 @@ def bake(PX,PY,PZ,R,V0,E1,E2,C,nlo,nhi,na,nb,SUN,SC,SK,RT,LP):
             px,py,pz=RT[0]+PX[ixx]*RT[2]+PZ[iz]*RT[3],PY[iy],RT[1]-PX[ixx]*RT[3]+PZ[iz]*RT[2];back=0;solid=0;off=rnd(s);of2=rnd(s);sa=np.zeros(3);sb=np.zeros((3,3));early=False
             for r in range(R):
                 yy=1-2*((r+off)/R);rr=math.sqrt(max(0.0,1-yy*yy));ph=6.283185307*((r*0.61803398875+of2)%1.0);dx0=rr*math.cos(ph);dz0=rr*math.sin(ph);dy0=yy;dx,dy,dz=dx0,dy0,dz0;ox,oy,oz=px,py,pz;thr[:]=1.0;acc[:]=0.0
-                for bn in range(4):
+                for bn in range(NB):
                     t,i=hit(ox,oy,oz,dx,dy,dz,1e4,False,V0,E1,E2,C,nlo,nhi,na,nb,s,stack)
                     if i<0:
                         sky(dy,dx*SUN[0]+dy*SUN[1]+dz*SUN[2],o,SK)
@@ -135,8 +135,8 @@ def bake(PX,PY,PZ,R,V0,E1,E2,C,nlo,nhi,na,nb,SUN,SC,SK,RT,LP):
                         if c>0:
                             t2,i2=hit(hx,hy,hz,ax,ay,az,d-.08,True,V0,E1,E2,C,nlo,nhi,na,nb,s,stack)
                             if i2<0:
-                                for k in range(3):acc[k]+=thr[k]*LP[q0,3]*len(LP)*c/(d*d)*.31830988618
-                    if bn==3:break
+                                for k in range(3):acc[k]+=thr[k]*LC[k]*LP[q0,3]*len(LP)*c/(d*d)*.31830988618
+                    if bn==NB-1:break
                     # next direction: cosine-weighted
                     u1=rnd(s);u2=rnd(s)*6.283185307;zz=1-2*u1;q=math.sqrt(max(0.0,1-zz*zz));dx=gx+q*math.cos(u2);dy=gy+zz;dz=gz+q*math.sin(u2);l=1.0/math.sqrt(dx*dx+dy*dy+dz*dz+1e-20);dx*=l;dy*=l;dz*=l;ox,oy,oz=hx,hy,hz
                 for k in range(3):
@@ -154,7 +154,7 @@ def bake(PX,PY,PZ,R,V0,E1,E2,C,nlo,nhi,na,nb,SUN,SC,SK,RT,LP):
                     if i2<0:
                         e=LP[q0,3]/(d*d)/8
                         for k in range(3):
-                            A[iy,iz,ixx,k]+=e/4;B[iy,iz,ixx,k,0]+=e/2*ax;B[iy,iz,ixx,k,1]+=e/2*ay;B[iy,iz,ixx,k,2]+=e/2*az
+                            A[iy,iz,ixx,k]+=e/4*LC[k];B[iy,iz,ixx,k,0]+=e/2*ax*LC[k];B[iy,iz,ixx,k,1]+=e/2*ay*LC[k];B[iy,iz,ixx,k,2]+=e/2*az*LC[k]
             v=0
             for q in range(6):
                 t,i=hit(px+(rnd(s)-.5)*.5,py+(rnd(s)-.5)*.3,pz+(rnd(s)-.5)*.5,SUN[0]+(rnd(s)-.5)*.02,SUN[1],SUN[2]+(rnd(s)-.5)*.02,1e4,True,V0,E1,E2,C,nlo,nhi,na,nb,s,stack)
@@ -163,8 +163,11 @@ def bake(PX,PY,PZ,R,V0,E1,E2,C,nlo,nhi,na,nb,SUN,SC,SK,RT,LP):
     return A,B,S,bad
 if RM:
     M=.12;ln=lambda a,e:np.linspace(a,e,max(2,int(round((e-a)/ST))+1));PX=ln(-RM['hx']+M,RM['hx']-M);PZ=ln(-RM['hz']+M,RM['hz']-M);PY=ln(RM['y0']+M,RM['y1']-M);w=RM.get('yaw',0);RT=np.array([RM['x'],RM['z'],math.cos(w),math.sin(w),.97])
-    LP=np.array([[RT[0]+l[0]*RT[2]+l[2]*RT[3],l[1],RT[1]-l[0]*RT[3]+l[2]*RT[2],l[3],RT[2],-RT[3]] for l in RM.get('lamps',[])]).reshape(-1,6)
+    LP=np.array([[RT[0]+l[0]*RT[2]+l[2]*RT[3],l[1],RT[1]-l[0]*RT[3]+l[2]*RT[2],l[3],RT[2]*RM.get('tube',1),-RT[3]*RM.get('tube',1)] for l in RM.get('lamps',[])]).reshape(-1,6)
 else:
     TOP=float(sys.argv[11]) if len(sys.argv)>11 else 15.6;PX=np.arange(X0,X1+1e-6,ST);PZ=np.arange(Z0,Z1+1e-6,ST);PY=SEA-1.1+np.arange(0,int(round(TOP/SY))+1)*SY;RT=np.array([0.,0.,1.,0.,.8]);LP=np.zeros((0,6))
-SK=0.72;t1=time.time();A,B,S,bad=bake(PX,PY,PZ,RAYS,V0,E1,E2,C,nlo,nhi,na,nb,SUN,SC,SK,RT,LP);print('points',A.shape[:3],'light',round(time.time()-t1,1),'s; inside solids',round(float((bad>.3).mean()),3),'mean',np.round(A.mean((0,1,2)),2),flush=True)
+SK=0.72;t1=time.time();A,B,S,bad=bake(PX,PY,PZ,int(RAYS*RM.get('rays',1)) if RM else RAYS,V0,E1,E2,C,nlo,nhi,na,nb,SUN,SC,SK,RT,LP,RM.get('bounces',4) if RM else 4,np.array(RM.get('tint',[1,1,1]) if RM else [1,1,1],np.float64));print('points',A.shape[:3],'light',round(time.time()-t1,1),'s; inside solids',round(float((bad>.3).mean()),3),'mean',np.round(A.mean((0,1,2)),2),flush=True)
+for j in range(RM.get('lid',0) if RM else 0,0,-1): A[-j]=A[-j-1]*.8;B[-j]=B[-j-1]*.8 # layers up between the joists, where no light was found
+if RM and RM.get('gain'): A*=RM['gain'];B*=RM['gain'] # how far the eye opens in a dim room
+if RM and RM.get('used'): c=A[bad<.3].mean(0);c=(c@np.array([.3,.6,.1])/c)**RM['used'];A*=c;B*=c[:,None] # how far the eye gets used to the color of the light in there
 np.savez(out.replace('.bin','.npz'),A=A,B=B,S=S,bad=bad,PX=PX,PY=PY,PZ=PZ,room=json.dumps(RM))

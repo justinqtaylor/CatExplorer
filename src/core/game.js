@@ -11,6 +11,7 @@ import { Hud, CONTROLS } from './hud.js';
 import { Pockets, REMEMBERED, Tally } from './pockets.js';
 import { Progress } from './progress.js';
 import { AWARDS, AWARD_COUNT } from './awards.js';
+import { chip, fast } from './fast.js';
 import { Walls } from './walls.js';
 import { Particles } from './particles.js';
 import { Player, CameraRig } from '../entities/player.js';
@@ -72,7 +73,7 @@ export class Game {
     this.state = 'loading'; this.levelIndex = index; this.fulfillment = 0; this.hud.set(0); this.hud.show(false); screen.className = 'title';
     screen.innerHTML = '<div><h1>CatExplorer</h1><div class="loading" style="margin-top:28px"><p>Preparing the journey…</p><div class="bar"><i></i></div></div></div>'; const bar = screen.querySelector('.bar i');
     const step = async (k) => { bar.style.width = k * 100 + '%'; await new Promise((ok) => setTimeout(ok, 30)); };
-    if (entry.photo && this.settings.photo) { try { const P = await import('../photo/index.js'); if (P.able(this.renderer)) { await P.enter(this); this.photo = P; } } catch (e) { console.warn('Photo graphics could not be loaded', e); } }
+    if (entry.photo && (this.settings.photo ?? (this.settings.quality === 'high' && fast(chip(this.renderer))))) { try { const P = await import('../photo/index.js'); if (P.able(this.renderer)) { await P.enter(this); this.photo = P; } } catch (e) { console.warn('Photo graphics could not be loaded', e); } }
     this.progress = new Progress(entry.id); this.level = await entry.create(this); this.dedication = this.chosen ? null : await entry.dedication?.(); this.level.id = entry.id; this.hud.frame(this.level.frame || 'knot'); this.goal = this.level.goal || 100; this.level.activities.forEach((a) => { a.got = Math.min(a.cap, this.progress.got[a.id] || 0); }); this.fulfillment = Math.min(this.goal, this.progress.points); this.hud.set(this.fulfillment, this.goal); this.scene = this.level.scene; this.particles = new Particles(this.scene);
     const shells = { high: 14, medium: 9, low: 0 }[this.settings.quality]; this.cats = Object.fromEntries(Object.keys(CATS).map((look) => [look, new CatModel({ shells, look })])); this.player = new Player(this, this.cats[this.who], ANY); this.pup = null; await this.level.build(step); if (this.pockets.has('pup')) { this.pup ||= new (await import('../entities/pup.js')).Pup(this); this.pup.join(); } this.#be(this.who); this.player.spawn(this.level.spawn);
     this.composer = null; this.applyQuality(); this.level.titleCamera(this.camera, 0); this.level.update(0.016); this.player.model.update(0.016, { pose: 'stand', speed: 0, grounded: true }); await step(0.93); this.rig.walls = new Walls(this.level); await this.#warmUp(); this.#render(); this.clock.getDelta();
@@ -194,7 +195,7 @@ export class Game {
   /** Step graphics down if this computer cannot keep up, unless the player chose a setting. */
 #watch(dt) {
     if (this.playT < 3 || (!this.settings.auto && !this.photo)) return; this.fps.push(dt); if (this.fps.length < 150) return; const avg = this.fps.reduce((a, b) => a + b) / this.fps.length; this.fps.length = 0;
-    if (this.photo) { if (avg > 1 / 40) { const n = (this.eased = (this.eased || 0) + 1), f = this.photo.ease[n - 1]; if (f) { f(this); const k = this.photoRatio; this.applyQuality(); this.photoRatio = k; if (n > 1) this.airPass.light = true; } else if (n === this.photo.ease.length + 2) this.hud.hint('Photo graphics are heavy for this computer. High, in the menu, runs smoother', 6); } return; }
+    if (this.photo) { if (avg > 1 / 40) { const n = (this.eased = (this.eased || 0) + 1), f = this.photo.ease[n - 1]; if (f) { f(this); const k = this.photoRatio; this.applyQuality(); this.photoRatio = k; if (n > 1) this.airPass.light = true; } else if (n === this.photo.ease.length + 2) { const auto = this.settings.photo == null; if (auto) { this.settings.photo = false; this.save(); } this.hud.hint(auto ? 'Photo graphics are heavy for this computer. Next time this level opens in High' : 'Photo graphics are heavy for this computer. High, in the menu, runs smoother', 6); } } return; }
     if (avg > 1 / 36 && this.settings.quality !== 'low') { this.settings.quality = this.settings.quality === 'high' ? 'medium' : 'low'; this.applyQuality(); this.save(); }
   }
 }

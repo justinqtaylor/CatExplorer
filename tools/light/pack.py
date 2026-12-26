@@ -17,6 +17,7 @@ def clean(d):
         if not miss.any():break
         w=convolve(W,K,mode='constant');G=np.stack([convolve(F[...,i],K,mode='constant') for i in range(13)],-1)/np.maximum(w,1e-6)[...,None];new=miss&(w>0);F[new]=G[new];W[new]=1
     A=np.maximum(F[...,:3],1e-3);R=F[...,3:12].reshape(*A.shape[:3],3,3)/A[...,None]
+    if rm and 'side' in rm:R=R*np.minimum(1,rm['side']/np.maximum(np.linalg.norm(R,axis=-1,keepdims=True),1e-3)) # how much of the light may come from one side: the walls around a small window would be black otherwise
     t0=u(np.concatenate([np.sqrt(A/EM),F[...,12:13]],-1));bl=[t0]+[np.concatenate([u(R[...,k,:]/4+.5),np.full((*A.shape[:3],1),255,np.uint8)],-1) for k in range(3)]
     return np.concatenate(bl,0).transpose(1,0,2,3),A,R,F
 parts=[];boxes=[];ROOMS=[v for v in json.load(open('rooms.json')).values()]

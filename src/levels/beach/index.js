@@ -4,6 +4,7 @@ import { damp, lerp, smooth } from '../../core/util.js';
 import { Terrain } from '../../world/terrain.js';
 import { skyEnvironment } from '../../world/sky.js';
 import { photo } from '../../photo/state.js';
+import { folk } from '../../photo/folk.js';
 import { makeNoiseTexture, makeSurfaces } from '../../world/synth.js';
 import { shared } from '../../world/materials.js';
 import { makeMaterials } from '../farm/build.js';
@@ -22,6 +23,11 @@ import { Crabs, Fritters, Hunt, Lizards, Oysters, Turtle } from './wild.js';
 import { Mosaic } from './mosaic.js';
 import { Ponds, Waders } from './ponds.js';
 import { Elder } from './elder.js';
+import { SeaWall } from './wall.js';
+import { HallRug } from './rug.js';
+import { Covers } from './quilt.js';
+import { INDOOR_ACTIVITIES, indoorToys } from './indoors.js';
+import { Nest } from './nest.js';
 import { Hermits } from './hermits.js';
 import { Carts } from './carts.js';
 import { Afar } from './afar.js';
@@ -43,8 +49,9 @@ export class BeachLevel {
       { id: 'cart', name: 'Catch a ride', hint: 'On Victoria Street. They stop if you wait', cap: 14, again: true }, { id: 'glass', name: 'Sea glass', hint: 'On the wet sand, where the waves run up', cap: 30, again: true }, { id: 'mosaic', name: 'The glass window', hint: 'By the road, next to the Brown House', cap: 30 }, { id: 'ponds', name: 'The salt ponds', hint: 'Walk the walls, and keep your paws dry', cap: 30, again: true },
       { id: 'waders', name: 'Egrets and herons', hint: 'In the ponds. Creep up to them', cap: 22, again: true }, { id: 'dig', name: 'Buried things', hint: 'Small humps in the sand', cap: 26, again: true },
       { id: 'hermits', name: 'Hermit crabs', hint: 'Behind the beach. Bat ten before time is up', cap: 24, again: true }, { id: 'crabs', name: 'Ghost crabs', hint: 'On the beach. The claws are at the front', cap: 20, again: true }, { id: 'lizards', name: 'Curly-tailed lizards', hint: 'On the walls along the road', cap: 20, again: true }, ...(game.pockets?.has('pup') ? [{ id: 'hunt', name: 'The pup goes hunting', hint: 'Take it for a walk along the walls', cap: 24, again: true }] : []),
-      { id: 'chips', name: 'Conch fritters', hint: 'On the dock. They belong to a gull', cap: 20, again: true }, ...(Town.TOWN_ACTIVITIES || []), ...AIRPORT_ACTIVITIES, ...POWER_ACTIVITIES,
-      { id: 'hammock', name: 'A hammock', hint: 'In the shade by the Brown House', cap: 14, again: true }, { id: 'friend', name: 'A nap together', hint: 'In the shade of the parked golf cart', cap: 10, again: true },
+      { id: 'chips', name: 'Conch fritters', hint: 'On the dock. They belong to a gull', cap: 20, again: true }, ...(Town.TOWN_ACTIVITIES || []), ...(Town.TOWN_ACTIVITIES ? INDOOR_ACTIVITIES : []), ...AIRPORT_ACTIVITIES, ...POWER_ACTIVITIES,
+      { id: 'wall', name: 'The sea wall', hint: 'In front of the Brown House, where the waves end', cap: 14, again: true }, { id: 'rug', name: 'The long hall', hint: 'Upstairs in the Brown House. The boards are polished', cap: 16, again: true },
+      { id: 'quilt', name: 'The four-poster', hint: 'Upstairs in the Brown House. Somebody has made the bed', cap: 10, again: true }, { id: 'nest', name: 'Under the Brown House', hint: 'Look among the old things down there', cap: 12, again: true }, { id: 'hammock', name: 'A hammock', hint: 'In the shade by the Brown House', cap: 14, again: true }, { id: 'friend', name: 'A nap together', hint: 'In the shade of the parked golf cart', cap: 10, again: true },
       { id: 'pools', name: 'Rock pools', hint: 'On the flat rocks, while the sea is out', cap: 22, again: true }, { id: 'turtle', name: 'Somebody small', hint: 'In the sea cave. It would like some company', cap: 20, behind: 'cave', secret: 'When the sea goes out, it leaves a door open' },
     ];
   }
@@ -66,7 +73,7 @@ export class BeachLevel {
     await step(0.46); if (Town.buildTown) this.town = Town.buildTown(this); this.places = this.town ? [buildAirport(this, this.town.mats), buildPower(this, this.town.mats)] : [];
     await step(0.58); this.salina = buildSalina(this, q); buildNature(this, q);
     await step(0.75); this.soak = new Soak(this); const c = this.cart || (() => { const s = site('cart'); return { x: s.x, z: s.z, y: this.heightAt(s.x, s.z) + 0.02, yaw: 0.3 }; })(); this.friend = new Friend(this, new THREE.Vector3(c.x, c.y, c.z), c.yaw);
-    this.glass = new SeaGlass(this); this.buoy = new Buoy(this); this.afar = new Afar(this); this.toys = [this.glass, (this.mosaic = new Mosaic(this)), new Ponds(this), new Waders(this), new Dig(this), new Crabs(this), new Hermits(this), (this.lizards = new Lizards(this)), ...(this.activities.some((a) => a.id === 'hunt') ? [new Hunt(this, this.lizards)] : []), new Fritters(this), new Hammock(this), new Pools(this), new Turtle(this), new Oysters(this), (this.elder = new Elder(this)), (this.carts = new Carts(this)), this.friend, (this.letter = new Letter(this)), ...(this.town?.toys || []), ...this.places.flatMap((k) => k.toys)]; this.#signs();
+    this.glass = new SeaGlass(this); this.buoy = new Buoy(this); this.afar = new Afar(this); this.toys = [this.glass, (this.mosaic = new Mosaic(this)), new Ponds(this), new Waders(this), new Dig(this), new Crabs(this), new Hermits(this), (this.lizards = new Lizards(this)), ...(this.activities.some((a) => a.id === 'hunt') ? [new Hunt(this, this.lizards)] : []), new Fritters(this), new Hammock(this), new Pools(this), new Turtle(this), new Oysters(this), (this.elder = new Elder(this)), (this.wall = new SeaWall(this)), ...(this.town ? [new HallRug(this, this.town.brown.hall), new Covers(this, this.town.brown.bed), new Nest(this, this.town.brown.nest)] : []), (this.carts = new Carts(this)), this.friend, (this.letter = new Letter(this)), ...(this.town?.toys || []), ...indoorToys(this, this.town?.house?.rooms), ...this.places.flatMap((k) => k.toys)]; this.#signs();
     if (import.meta.env.DEV) addEventListener('keydown', (e) => { if (e.code === 'KeyN' && game.level === this && game.state === 'play') { this.tide.held = false; this.tide.next(); game.hud.hint(`Testing: the tide is now "${this.tide.phase}"`, 2.5); } if (e.code === 'KeyL' && game.level === this && game.state === 'play') { this.letter.come(); game.hud.hint('Testing: the letter from Urs has arrived', 2.5); } });
     await step(0.9);
   }
@@ -91,10 +98,10 @@ export class BeachLevel {
   /** The waves do not reach in here, only the tide does. */
   sheltered(x, z) { return x > 55 && x < 78 && z > -31 && z < -5 && tunnelAt(x, z).d < 0.8; }
   /** From anywhere on this beach to dry sand: a few points to run to, one after the other. */
-  wayHome(p) { const out = []; if (this.sheltered(p.x, p.z)) { const s = tunnelAt(p.x, p.z).s; if (s < 2) for (let i = Math.min(1, Math.floor(s)); i >= 0; i--) out.push({ x: TUNNEL[i][0], z: TUNNEL[i][1] }); else for (let i = Math.ceil(s); i < TUNNEL.length; i++) out.push({ x: TUNNEL[i][0], z: TUNNEL[i][1] }); } if (townSide(p.x, p.z) < 1 || p.x < -100 || p.x > 112) { const q = { x: p.x, z: p.z }; for (let i = 1; i < 60 && outAt(q.x, q.z) > -10; i++) { const [a, b] = seaward(q.x, q.z); q.x -= a * 2; q.z -= b * 2; if (i % 6 === 0) out.push({ ...q }); } out.push(q); return out; }
+  wayHome(p) { const out = []; if (p.x > 18 && p.x < 38 && p.z < 0.5 && p.z > -14) return [{ x: 16.8, z: -5.5 }, { x: 15.6, z: 1 }, { x: 15.2, z: 6 }]; if (this.sheltered(p.x, p.z)) { const s = tunnelAt(p.x, p.z).s; if (s < 2) for (let i = Math.min(1, Math.floor(s)); i >= 0; i--) out.push({ x: TUNNEL[i][0], z: TUNNEL[i][1] }); else for (let i = Math.ceil(s); i < TUNNEL.length; i++) out.push({ x: TUNNEL[i][0], z: TUNNEL[i][1] }); } if (townSide(p.x, p.z) < 1 || p.x < -100 || p.x > 112) { const q = { x: p.x, z: p.z }; for (let i = 1; i < 60 && outAt(q.x, q.z) > -10; i++) { const [a, b] = seaward(q.x, q.z); q.x -= a * 2; q.z -= b * 2; if (i % 6 === 0) out.push({ ...q }); } out.push(q); return out; }
     const x = Math.max(-58, Math.min(46, p.x)); if (p.x > 50 && p.z < -12 && !(out.length && out[out.length - 1].z > -12)) out.push({ x: 47, z: Math.min(p.z, -30) }); out.push({ x, z: shoreZ(x) + 9 }); return out; }
   /** How far inside a building: 0 outdoors, 1 in the middle of a room. */
-  room(at) { let k = this.town?.indoors?.(at) || 0; for (const q of this.places) k = Math.max(k, q.indoors(at)); return k; }
+  room(at) { let k = Math.max(this.town?.indoors?.(at) || 0, this.town?.house?.rooms?.indoors(at) || 0); for (const q of this.places) k = Math.max(k, q.indoors(at)); return k; }
   indoors(p) { return Math.max(this.cave.k, this.room(p.pos || p)); }
   footing(p) { return (p?.surface && this.town?.footing?.(p)) || 'sand'; }
   openPortal() { this.portal.open(); }
@@ -109,7 +116,7 @@ export class BeachLevel {
     if (this.all) this.#whole(false); this.time += dt; const p = this.game.player, cam = this.game.camera, t = this.time; shared.uTime.value = t; shared.uCat.value.copy(p.pos); for (const k of this.timers) if ((k.t -= dt) <= 0) { k.done = true; k.f(); } if (this.timers.some((k) => k.done)) this.timers = this.timers.filter((k) => !k.done);
     const f = this.sun.target.position, px = 76 / this.sun.shadow.mapSize.x; cam.getWorldDirection(this.fd ||= new THREE.Vector3()); f.set(p.pos.x + this.fd.x * 14, p.pos.y, p.pos.z + this.fd.z * 14); if (this.game.state === 'title') f.set(-30, SEA + 2, 8);
     this.sm ||= new THREE.Matrix4().lookAt(this.sunDir, new THREE.Vector3(), new THREE.Vector3(0, 1, 0)); this.si ||= this.sm.clone().invert(); f.applyMatrix4(this.si); f.x = Math.round(f.x / px) * px; f.y = Math.round(f.y / px) * px; f.applyMatrix4(this.sm); this.sun.position.copy(f).addScaledVector(this.sunDir, 120); if (photo.on) photo.followSun(this.sun);
-    if (this.game.state === 'play' && this.tide.held && this.game.playT > 1) this.tide.held = false; this.tide.update(dt, t); if ((this.lodT = (this.lodT || 0) - dt) < 0) { this.lodT = 0.2; this.see(cam.position); } this.cave.update(dt, p); this.soak.update(dt); this.toys.forEach((k) => k.update(dt)); this.boats.update(dt); this.buoy.update(dt); this.afar.update(dt); this.town?.update(dt); this.places.forEach((k) => k.update(dt)); this.#landmarks(dt, p); if (!this.found.cave && this.cave.k > 0.6 && this.game.state === 'play') { this.found.cave = true; this.game.hud.banner('Found', 'The sea cave', 'It has a dry way out at the back', 5); this.game.audio.gain(4); } this.#prints(dt, p);
+    if (this.game.state === 'play' && this.tide.held && this.game.playT > 1) this.tide.held = false; this.tide.update(dt, t); if ((this.lodT = (this.lodT || 0) - dt) < 0) { this.lodT = 0.2; this.see(cam.position); } this.cave.update(dt, p); this.soak.update(dt); this.toys.forEach((k) => k.update(dt)); this.boats.update(dt); this.buoy.update(dt); this.afar.update(dt); this.town?.update(dt); this.places.forEach((k) => k.update(dt)); folk.update(dt, this.game); this.#landmarks(dt, p); if (!this.found.cave && this.cave.k > 0.6 && this.game.state === 'play') { this.found.cave = true; this.game.hud.banner('Found', 'The sea cave', 'It has a dry way out at the back', 5); this.game.audio.gain(4); } this.#prints(dt, p);
     const room = this.room(p.pos); this.eye = damp(this.eye ?? 0, this.game.state === 'title' ? 0 : Math.max(this.cave.k, room * 0.38), 2.2, dt); this.game.renderer.toneMappingExposure = photo.on ? (this.seen = damp(this.seen ?? photo.exposure(cam, p.pos), photo.exposure(cam, p.pos), 1.4, dt)) : lerp(0.72, 1.4, this.eye); p.model.skylight(this.env, 1 - Math.max(this.cave.k * 0.75, room * 0.6)); const out = this.portal.update(dt, p); if (!this.shown) { this.shown = true; this.#whole(true); } return out;
   }
   /** A print under every paw as it comes down. */

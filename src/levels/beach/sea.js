@@ -31,6 +31,8 @@ export class Tide {
   }
   /** Which wave the edge of the water at x is at, counted, and how far that one has got (0 to 1). */
   beat(x) { const q = this.time / WAVE + this.edge / LONG + bend(x), k = Math.floor(q); return { k, g: q - k, size: size(k, x) }; }
+  /** Which wave is at x, z. A whole number means that its crest is right there. */
+  crest(x, z) { return this.time / WAVE + outAt(x, z) / LONG + bend(x); }
   /** Height of the water at x, z over ground of height h, all counted from SEA. */
   surf(x, z, h) {
     const u = outAt(x, z), t = this.time / WAVE, w = bend(x), ph = t + u / LONG + w, k = Math.floor(ph + 0.5), f = ph - k, d = this.y - h, b = this.beat(x), c = calmAt(x, z);
@@ -55,7 +57,7 @@ float farBed(vec2 p){ float u = outSea(p); if (u < 0.) return 2.; float h = .9; 
 float bedAt(vec2 p){ return texture2D(uBed, (p - vec2(${LAND.x0}., ${LAND.z0}.) + .5)/vec2(${LAND.w + 1}., ${LAND.d + 1}.)).r; }
 float sizeOf(float k, float x){ return abs(mod(k + .5, 6.) - 3.5) < .25 ? 1.6 + .15*sin(x*.06 + k) : .62 + .38*sin(k*2.399 + x*.06); }
 float washOf(float g){ return g < .3 ? sin(g/.3*1.5708) : .5 + .5*cos((g-.3)/.7*3.14159); }
-float calmAt(vec2 p){ float n = p.x < 36. ? mix(-44., -42., (p.x-22.)/14.) : p.x < 47. ? mix(-42., -35., (p.x-36.)/11.) : mix(-35., -22., (p.x-47.)/5.5); return smoothstep(19., 28., p.x)*(1.-smoothstep(52., 56., p.x))*smoothstep(n-1., n+1., p.y); }
+float calmAt(vec2 p){ float n = p.x < 47. ? mix(-41.5, -35., (p.x-39.)/8.) : mix(-35., -22., (p.x-47.)/5.5); return smoothstep(33., 41., p.x)*(1.-smoothstep(52., 56., p.x))*smoothstep(n-1., n+1., p.y); }
 /** Height of the water. roll: x how high the breaking wave is here, y where on that wave this is, -.5 before it to .5 behind it. run: x how far up the sand, y the time in that wave. */
 float surf(vec2 p, float h, float time, out vec2 roll, out vec2 run){
   float u = outSea(p), w = .35*sin(p.x*.045), t = time/${WAVE.toFixed(1)}, ph = t + u/${LONG.toFixed(1)} + w, k = floor(ph+.5), f = ph - k, d = uTide.x - h, c = calmAt(p);

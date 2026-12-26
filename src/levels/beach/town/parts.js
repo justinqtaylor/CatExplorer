@@ -14,10 +14,11 @@ const HEAD = `varying vec3 vP; varying vec3 vO; varying vec2 vT; uniform sampler
 /** `body` works out diffuseColor, relief (metres), sheen (roughness) and iron (metal). vColor.a is a setting of its own for each kind of surface. */
 function surface(key, o, body) {
   const scan = photo.on && photo.glsl.town[key]; if (scan) { body = scan; const { map, normalMap, normalScale, ...rest } = o; o = rest; }
-  const m = new THREE.MeshStandardMaterial({ roughness: 1, vertexColors: true, ...o });
-  return patch(m, { key: 'town-' + key, uniforms: { ...(scan ? photo.town : {}), uNoise: shared.uNoise }, vertHead: 'varying vec3 vP; varying vec3 vO; varying vec2 vT;', vert: { begin_vertex: 'vP = position; vO = normal; vT = uv;' }, fragHead: scan ? HEAD + photo.glsl.scan + ' vec2 pn; vec2 puv;' : HEAD,
+  // Indoors a polished floor mirrors walls, not the sky
+  const inside = !!o.envMap, m = new THREE.MeshStandardMaterial({ roughness: 1, vertexColors: true, ...o });
+  return patch(m, { key: 'town-' + key + (inside ? '-in' : ''), uniforms: { ...(scan ? photo.town : {}), uNoise: shared.uNoise }, vertHead: 'varying vec3 vP; varying vec3 vO; varying vec2 vT;', vert: { begin_vertex: 'vP = position; vO = normal; vT = uv;' }, fragHead: scan ? HEAD + photo.glsl.scan + ' vec2 pn; vec2 puv;' : HEAD,
     fragReplace: { color_fragment: `vec3 w = pow(abs(normalize(vO)), vec3(5.)); w /= w.x+w.y+w.z; relief = 0.; sheen = .9; iron = 0.; float k = vColor.a; ${body}` },
-    frag: { roughnessmap_fragment: 'roughnessFactor = clamp(sheen, .04, 1.);', metalnessmap_fragment: 'metalnessFactor = iron;', normal_fragment_maps: scan ? 'normal = bumpN(-vViewPosition, bent(-vViewPosition, normal, puv, pn), relief);' : 'normal = bumpN(-vViewPosition, normal, relief);' } });
+    frag: { ...(inside ? { lights_fragment_maps: photo.on ? 'radiance = vec3(1.04,1.,.92)*dot(radiance, vec3(.3,.6,.1));' : 'radiance *= vec3(.36,.29,.21);' } : {}), roughnessmap_fragment: 'roughnessFactor = clamp(sheen, .04, 1.);', metalnessmap_fragment: 'metalnessFactor = iron;', normal_fragment_maps: scan ? 'normal = bumpN(-vViewPosition, bent(-vViewPosition, normal, puv, pn), relief);' : 'normal = bumpN(-vViewPosition, normal, relief);' } });
 }
 
 // Limewash over coursed island stone. k: below 0.1 only weather, grey from the rain and sand from the ground; above that the plaster has come off too
@@ -48,10 +49,30 @@ const SHINGLE = `
 // Coarse salt, with a grain here and there that catches the sun
 const SALT = `vec4 A = tri(vP*.35, w), B = tri(vP*2.6, w), C = tri(vP*9.5, w); diffuseColor.rgb = vColor.rgb*(.84+.20*B.g+.16*(C.g-.3)); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb*vec3(.94,.91,.88), smoothstep(.5,.75,A.g)); relief = A.g*.05 + B.g*.030 + C.b*.010; sheen = .55 - .4*step(.93, h1(floor(vP.xz*70.)+floor(vP.y*70.)));`;
 
+// Painted boards laid side by side in a room, the seams along u. k: how much paint has come off, first along the seams. From 1 on it is a floor: wider boards that end somewhere, k-1 is how far feet have worn them
+const BOARDS = `
+  vec2 m = vT*2.; float flo = step(1., k), wide = mix(.172, .205, flo), v = m.y/wide, row = floor(v), id = h1(vec2(row, 5.)), e = min(fract(v), 1.-fract(v))*wide, p = fwidth(m.y)*.5+.0005, u = m.x/3.4+id*5., q = min(fract(u), 1.-fract(u))*3.4, p2 = fwidth(m.x)*.5+.0005; id = mix(id, h1(vec2(row, floor(u)+9.)), flo);
+  float gap = mix(.0016, .0026, flo), seam = clamp((gap+p-e)/(2.*p), 0., 1.)*min(1., gap/p); seam = max(seam, flo*clamp((.001+p2-q)/(2.*p2), 0., 1.)*min(1., .001/p2)); float near = smoothstep(.020, .004, p), fine = smoothstep(.005, .0012, p);
+  vec4 A = tri(vP*.31, w), B = tri(vP*1.3, w), C = tri(vP*7., w); float G = texture2D(uNoise, vec2(m.x*.32+id*7., m.y*4.3)).g*.6 + texture2D(uNoise, vec2(m.x*.9+id*3., m.y*13.)).r*.4, L = texture2D(uNoise, vec2(m.x*1.3+id*3., m.y*5.1)).g*.6+C.g*.25+A.r*.35;
+  float worn = smoothstep(.40, .66, A.g*.35+B.r*.35+G*.3)*clamp(k-1., 0., 1.)*flo, flake = (1.-flo)*smoothstep(0., .02, L+smoothstep(.035, .0, e)*.10*step(.02, k)-(1.02-k*.62)); vec3 c = vColor.rgb*(1.+(id-.5)*mix(.045, .34, flo))*(.94+(B.g-.5)*.10+(G-.5)*mix(.05, .75, flo)); c = mix(c, vColor.rgb*1.5+vec3(.045,.043,.040), worn*(.35+G*.8)); c = mix(c, vec3(.155,.115,.080)*(.6+G*.9), flake);
+  diffuseColor.rgb = c*(1.-seam*mix(.52, .86, flo)); relief = -smoothstep(mix(.006,.005,flo), 0., e)*.0022*fine + (G*mix(.0002, .0011, flo) - flake*.0006)*near; sheen = mix(.66+(C.g-.5)*.12+flake*.2, mix(.42, .80, worn)+(G-.5)*.25, flo);`;
+// Furniture wood with a polish on it, dull where the dust lies. k: 0 as good as new
+const VARNISH = `float wl = dot(diffuseColor.rgb, vec3(.35,.5,.15))*8.2; vec4 B = tri(vP*1.7, w), C = tri(vP*6.5, w); float dust = clamp(normalize(vO).y, 0., 1.)*(.35+.65*B.r); diffuseColor.rgb = vColor.rgb*(.74+clamp(wl, .2, 1.6)*.28)*(.80+B.g*.42); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.42,.38,.32), dust*.10*(.4+k)); relief = C.g*.0002; sheen = .24+k*.42+dust*.14+(C.g-.5)*.16;`;
+// Cloth. k: 0 plain, 1 woven rug, 2 sprigs of flowers on it, 3 cane
+const CLOTH = `
+  vec2 m = vT*2.; vec4 B = tri(vP*1.2, w), C = tri(vP*13., w); vec3 c = vColor.rgb*(.90+B.g*.14+(C.g-.5)*.16); relief = C.g*.0011+B.g*.0016; sheen = .96;
+  if (k > 2.5) { vec2 a = abs(fract(m/.0165)-.5), b = abs(fract(vec2(m.x+m.y, m.x-m.y)/.0233)-.5); float f = smoothstep(.55, .18, fwidth(m.x+m.y)/.0165), hole = smoothstep(.20, .13, max(a.x, a.y))*smoothstep(.47, .40, max(b.x, b.y)); c *= mix(.74, 1.12-hole*.92, f); relief = -hole*.0012*f; sheen = .6; }
+  else if (k > 1.5) { for (int j = 0; j < 3; j++) { float J = float(j); vec2 s = vec2(.125, .165)*(1.-J*.22), g = m/s+vec2(J*.37, J*.61); g.y += .5*mod(floor(g.x), 2.); vec2 id = floor(g)+J*17., f = (fract(g)-.5)*s/.125; float r = h1(id), a0 = r*6.28; f -= (vec2(h1(id+3.), h1(id+7.))-.5)*.34; float d = length(f), a = atan(f.y, f.x), px = fwidth(m.x+m.y)*7.;
+      for (int n = 0; n < 3; n++) { float t = a0+float(n)*2.1; vec2 l = f-vec2(cos(t), sin(t))*.20, q = vec2(l.x*cos(t)+l.y*sin(t), (l.y*cos(t)-l.x*sin(t))*2.5); c = mix(c, vec3(.17,.22,.13)*(1.2-J*.15), smoothstep(px, -px, length(q)-.115)*.72); }
+      float R = (.150-J*.028)*(1.+.17*cos(a*5.+a0)); vec3 rose = mix(vec3(.42,.13,.12), J > .5 ? vec3(.36,.24,.33) : vec3(.55,.30,.22), h1(id+11.)); c = mix(c, rose*(.75+.6*smoothstep(0., R, d)), smoothstep(px, -px, d-R)*.80); c = mix(c, vec3(.52,.36,.12), smoothstep(px, -px, d-.035)*.7); } }
+  else if (k > .5) { float f = smoothstep(.010, .002, fwidth(m.y)), rib = sin(m.y*448.); c *= 1.+rib*.07*f; c *= .92+.18*texture2D(uNoise, vec2(m.x*.12, m.y*2.1)).g; relief += rib*.0011*f; }
+  diffuseColor.rgb = c;`;
+
 export function townMaterials(M, env) {
   const maps = (m) => ({ map: m.map, normalMap: m.normalMap, normalScale: m.normalScale }), dim = { envMap: env, envMapIntensity: 0.68 }, side = THREE.DoubleSide, T = {};
   const both = (name, o, body) => { for (const [n, extra] of [[name, {}], [name + 'In', dim]]) { const base = surface(name, { ...o, ...extra }, body), cache = new Map(); base.shadowSide = side; T[n] = (hex, k = 0) => { const id = hex + '|' + k; let p = cache.get(id); if (!p) { const c = new THREE.Color(hex); if (extra === dim) c.multiply(WARM); cache.set(id, (p = { base, rgba: [c.r, c.g, c.b, k], userData: { grain: name === 'wood' } })); } return p; }; } };
   both('lime', {}, LIME); both('quay', {}, QUAY); both('wood', photo.on ? {} : maps(M.wood), WOOD); both('paint', { side }, PAINT); both('tin', { side }, TIN); both('shingle', { side }, SHINGLE); both('salt', {}, SALT);
+  both('boards', {}, BOARDS); both('varnish', photo.on ? {} : { map: M.wood.map }, VARNISH); both('cloth', { side }, CLOTH);
   const c = T.c = { white: T.lime(0xf6f4ec, 0.075), clean: T.lime(0xeceeef, 0.012), kerb: T.lime(0xf4f3ee, 0.035), roof: T.lime(0xe9e8e3, 0.045), tinWhite: T.tin(0xe6e6e2, 0.03), tinRed: T.tin(0xcc2a22, 0), tinRust: T.tin(0x8a4a30, 0.9), tinOld: T.tin(0xb0705c, 0.35), pole: T.wood(0x6d6457, 1), wicker: T.wood(0x9a7a48, 1), tinGrey: T.tin(0x8d8f90, 0.3), shake: T.shingle(0x8d867c), shakeBrown: T.shingle(0x9a6e50), ruin: T.lime(0xc2b6a3, 0.5), coral: T.lime(0xc8b592, 1), trim: T.paint(0xf4f3ee, 0.62), green: T.paint(0x24473a, 0.6), greenDoor: T.wood(0x2c5a49, 0.16), red: T.paint(0x8c1f1a, 0.55), redWood: T.wood(0x8f1d18, 0.22), teal: T.wood(0x79b9bd, 0.40), post: T.paint(0x7d2019, 0.55), post4: T.wood(0xe6e2d6, 0.34), grey: T.wood(0x8b867d, 1), dark: T.wood(0x55504a, 1), board: T.wood(0xe9e8e1, 0.10), brown: T.wood(0x8a6038, 1), boardUp: T.wood(0xe6e4dc, 0.12), brownDark: T.wood(0x5f432c, 1), ply: T.wood(0xc09a62, 1), weathered: T.wood(0x9a948b, 1), greenOld: T.wood(0x2b4a3a, 0.3), shed: T.lime(0xf4f2ee, 0.05), tank: T.paint(0x1f6a5c, 0.45), lilac: T.wood(0x9690d0, 0.18), lilacWall: T.lime(0xb9b2d8, 0.015), aqua: T.wood(0x6fc7bd, 0.2), yellow: T.paint(0xe6d24a, 0.6), conch: T.paint(0xb7a9d6, 0.4), pink: T.paint(0xe7b7a4, 0.4), tyre: T.paint(0x1c1c1d, 0.9), chrome: T.paint(0xb9bcbe, 2.3), seat: T.paint(0xcfc3a4, 0.6), cart: T.paint(0xf1f0ea, 0.3), cannon: T.paint(0x7e2f24, 0.75), pine: T.wood(0xb8995e, 1), sail: T.paint(0xc4201f, 0.5), glass: T.paint(0x141c22, 0.08), black: T.paint(0x17181a, 0.55), iron: T.paint(0x2a2b2d, 2.45), ruinPale: T.lime(0xcfc4b2, 0.32), sack: T.paint(0xa58d62, 1), boatWhite: T.paint(0xe9e6da, 0.55), boatTeal: T.paint(0x57a3ab, 0.6), boatRed: T.paint(0xa8362a, 0.55), rust: T.paint(0x7a3b22, 0.95), quay: T.quay(0xc9b796, 0.55), quayStone: T.quay(0xb9a684, 1), concrete: T.lime(0xb9b2a4, 0.05), tread: T.lime(0xd6d0c2, 0.03), rope: T.paint(0xb59a68, 1), salt: T.salt(0xf6f4f2) };
   T.i = { white: T.limeIn(0xeee9dd, 0.085), floor: T.limeIn(0xdccaae, 0.09), stone: T.limeIn(0xb9ad9a, 0.8), wood: T.woodIn(0x6f6456, 1), dark: T.woodIn(0x4a4038, 1), green: T.paintIn(0x24473a, 0.6), door: T.woodIn(0x2c5a49, 0.16), salt: T.saltIn(0xfff2e2), sack: T.paintIn(0xa58d62, 1), rope: T.paintIn(0xa08657, 1), iron: T.paintIn(0x2f2c2a, 2.6), wicker: T.woodIn(0x9a7a48, 1), black: T.paintIn(0x0d0d0e, 1) };
   // Salt throws back more light than anything else in the room
@@ -60,6 +81,9 @@ export function townMaterials(M, env) {
 
 const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), eu = new THREE.Euler(), one = new THREE.Vector3(1, 1, 1), at = new THREE.Vector3();
 
+/** A small flame or a bulb that is lit, and white glass or thin cloth with a light behind it. */
+export const flame = () => { const m = new THREE.MeshStandardMaterial({ color: 0xffd8a0, emissive: 0xffb25c, emissiveIntensity: 2.6, roughness: 1 }); m.userData.noCast = true; return m; };
+export const aglow = (color, k = 0.5) => { const m = new THREE.MeshStandardMaterial({ color, emissive: 0xffbe78, emissiveIntensity: k, roughness: 0.6, side: THREE.DoubleSide }); m.userData.noCast = true; return m; };
 /** A Kit whose parts bring their own colour. */
 export class TownKit extends Kit {
   constructor(physics, o = {}) { super(physics, { woodUv: 1, ...o }); }

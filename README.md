@@ -84,14 +84,16 @@ Closing the page once a level has begun asks first, because Cmd+W is so close to
 | `src/world/` | Reusable terrain, sky, water, plants, building kit and portal |
 | `src/levels/farm/` | Level 1. `layout.js` is the map, `toys.js` holds the outdoor toys, `housetoys.js` the door, shelves, lap, high places, dog and tower. `babies.js` the chicks, lambs and calf. `cottage.js` and `tower.js` build the two interiors |
 | `src/levels/alps/` | Level 2. `layout.js` is the map, `weather.js` the storms, `urs.js` the man, `lines.js` everything he says, `wood.js` the wood and the fox, `tooth.js` the rock tower, `secrets.js` the seven secrets, `huttoys.js` the cuckoo clock, the rolling cheese and the crockery, `horn.js`, `sledge.js`, `washing.js` and `ermine.js` the toys around the hut, `rocks.js` the rocks and the shelter they give, `cave.js` and `colony.js` the penguins |
-| `src/levels/beach/` | Level 3. `layout.js` is the map, `sea.js` the tide and the waves, `salina.js` and `ponds.js` the salt ponds, `town.js` and `town/` the buildings, `roamers.js` the donkeys and the island cats, `foals.js` the young donkeys to ride, `carts.js` the golf carts, `elder.js` the old man by the road and `tales.js` everything he says, `letter.js` the letter from Urs, `mosaic.js` the sea glass window, `hermits.js` the hermit crabs, `toys.js` and `wild.js` the rest of the play, `music.js` the music |
+| `src/levels/beach/` | Level 3. `layout.js` is the map, `island.js` and `sites.js` the land and what stands where, `sea.js` the tide and the waves, `salina.js` and `ponds.js` the salt ponds, `town.js` and `town/` the buildings, `roamers.js` the donkeys and the island cats, `foals.js` the young donkeys to ride, `carts.js` the golf carts, `elder.js` the old man by the road and `tales.js` everything he says, `letter.js` the letter from Urs, `mosaic.js` the sea glass window, `hermits.js` the hermit crabs, `wall.js` the two on the sea wall, `rug.js`, `quilt.js` and `nest.js` the Brown House, `indoors.js` the White House, `airport.js` and `power.js` the far ends of the island, `toys.js` and `wild.js` the rest of the play, `music.js` the music |
 | `src/levels/toy.js` | What every toy and every lap has in common |
 | `src/levels/knock.js`, `crockery.js` | Things that can be pushed off a shelf, and the pots, cups and books themselves. Used by the cottage and the hut |
+| `src/photo/` | The Photo setting of Level 3: textures, calculated light, realistic people. Its files are in `public/photo/` |
+| `tools/` | How those files were made. Not needed to play or to publish |
 | `src/core/music.js` | The soundtrack: three original tunes in the style of Irish slow airs, written as text you can edit |
 | `src/levels/index.js` | Level order, and the picture of each level |
 | `scripts/`, `.githooks/` | Publishing to the website |
 
-All models, textures and sounds are generated in code. The only pictures are the two in the list of levels, taken inside the game.
+All sounds, and all models and textures of the normal settings, are generated in code. The pictures in the list of levels were taken inside the game. Only the Photo setting of Level 3 uses free textures and models from elsewhere; [LEVEL3.md](LEVEL3.md) says which.
 
 The message that opens Level 1 is in `src/levels/farm/dedication.js`; `src/core/dedication.js` puts it on the screen. On a phone or tablet it also says to open the game on a computer. To drop it, remove `dedication` from the farm in `src/levels/index.js`.
 

@@ -5,7 +5,7 @@ import { photo } from './state.js';
 // Every lit material reads it in place of the even light it had before. Cats and carts read the same grid, so they stand in the same light as the walls beside them.
 // There are a few grids in one texture: fine ones where the buildings are, and a coarse one for the whole island. The first in the list that holds a place is the one that counts.
 
-const BOXES = 8, four = () => Array.from({ length: BOXES }, () => new THREE.Vector4());
+const BOXES = 10, four = () => Array.from({ length: BOXES }, () => new THREE.Vector4());
 /** uGIa: corner in the world, points per metre across. uGIb: how many points each way, points per metre upward. uGIg: where the grid begins in the texture. uGIr: for a room its turn, and how fast its ceiling falls to both sides; below zero for a piece of the open island. uGIopen: light in the open, where no grid reaches. */
 const U = { uGI: { value: null }, uGIc: { value: 0 }, uGIa: { value: four() }, uGIb: { value: four() }, uGIg: { value: four() }, uGIr: { value: four() }, uGIt: { value: new THREE.Vector3(1, 1, 1) }, uGIopen: { value: new THREE.Vector3(1, 1, 1) }, uGIsun: { value: new THREE.Matrix4() }, uGIk: { value: new THREE.Vector4(1.35, 1, 1, 0) } };
 
@@ -31,7 +31,8 @@ vec3 giAt(vec3 p, vec3 n, vec3 face, out float sun){
       q = vec3(q.x*r.x - q.z*r.y, q.y, q.x*r.y + q.z*r.x); vec3 s = vec3(uGIa[i].w, uGIb[i].w, uGIg[i].w), h = (uGIb[i].xyz - 1.)*.5/s, d = h + .12 - abs(q - h);
       w = step(-1., q.y)*step(r.w*abs(q.z - h.z), 2.*h.y + .14 - q.y)*smoothstep(-.12, .04, min(d.x, d.z)); c = q*s; }
     w = min(left, w); if (w < .004) continue;
-    vec4 a = giTap(i, c, 0.); vec3 A = a.rgb*a.rgb*6., k = 1. + vec3(dot((giTap(i, c, 1.).xyz-.5)*4., n), dot((giTap(i, c, 2.).xyz-.5)*4., n), dot((giTap(i, c, 3.).xyz-.5)*4., n)); E += w*A*max(k, vec3(.06)); sun += w*a.a; left -= w;
+    vec4 a = giTap(i, c, 0.); vec3 A = a.rgb*a.rgb*6., k = 1. + vec3(dot((giTap(i, c, 1.).xyz-.5)*4., n), dot((giTap(i, c, 2.).xyz-.5)*4., n), dot((giTap(i, c, 3.).xyz-.5)*4., n)); if (r.w >= 0.) k = max(mix(k, vec3((k.r+k.g+k.b)/3.), .8), vec3(.3)); // indoors the walls throw light at each other, also at the side away from the window
+    E += w*A*max(k, vec3(.06)); sun += w*a.a; left -= w;
   }
   if (left > .004) { E += left*uGIopen*(1. + n.y*vec3(-.42,-.32,.0)); sun += left; } return E;
 }`;

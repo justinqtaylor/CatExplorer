@@ -11,7 +11,7 @@ const V = THREE.Vector3, tmp = new V(), CRATE = 0.42, SIDE = 0.55;
 /** Before he tells the next piece: this many seconds away from him, and at some point this many metres. */
 const AWAY = 25, FAR = 16;
 /** A thin old man with a white beard, a straw hat and a walking stick. */
-const LOOK = { tone: 'deep', old: 1, stout: 0.8, stoop: 0.16, hair: { tint: [0.66, 0.65, 0.63], cut: 0.085, side: 0.034 }, beard: [0.62, 0.61, 0.59], brow: [0.42, 0.41, 0.40], hat: 'straw', hatColor: 0xefd6a2, band: 0x2c3440, top: { color: '#c9dbe6', print: 'stripes' }, bottom: { color: '#8d7a5c', print: '' }, cut: 0.1, size: 1.14, stick: true };
+const LOOK = { who: 'elder', tone: 'deep', old: 1, stout: 0.8, stoop: 0.16, hair: { tint: [0.66, 0.65, 0.63], cut: 0.085, side: 0.034 }, beard: [0.62, 0.61, 0.59], brow: [0.42, 0.41, 0.40], hat: 'straw', hatColor: 0xefd6a2, band: 0x2c3440, top: { color: '#c9dbe6', print: 'stripes' }, bottom: { color: '#8d7a5c', print: '' }, cut: 0.1, size: 1.14, stick: true };
 
 /** His chair, and an old salt crate next to it with a folded sack on top. Seen from the road the crate is on the right. */
 function chair(k, c) {

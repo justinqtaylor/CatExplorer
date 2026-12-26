@@ -95,8 +95,11 @@ export class Hud {
   }
   fade(on, color = '#fff') { const f = $('fade'); f.style.background = color; f.style.opacity = on ? 1 : 0; }
   journal(on) {
-    const j = $('journal'); j.classList.toggle('hidden', !on); if (!on) return;
+    const j = $('journal'), opens = on && j.classList.contains('hidden'); j.classList.toggle('hidden', !on); if (!on) return;
+    j.classList.toggle('many', this.game.level.activities.length > 27);
     j.innerHTML = `<h2>Things to play with<small>Achievements: ${this.game.awards.list.length} of ${AWARD_COUNT}, see the pause menu</small></h2><ul>` + this.game.level.activities.map((a) => { const hid = this.game.hides(a); return `<li class="${a.got >= a.cap ? 'full' : hid ? 'hid' : ''}"><b>${hid ? 'Not found yet' : a.name}</b><div class="bar"><i style="width:${(a.got / a.cap) * 100}%"></i></div><small>${a.got >= a.cap ? 'Thoroughly enjoyed' : hid ? a.secret || 'Behind a closed door' : a.hint}</small></li>`; }).join('') + '</ul>' + (this.game.pockets.list.length ? `<h2>What you have found</h2><ul class="kept">${this.kept(this.game.pockets.list)}</ul>` : '');
+    // A long list on a small screen: a little smaller, until all of it can be seen
+    if (opens) { j.style.removeProperty('--ui'); for (let u = parseFloat(getComputedStyle(j).getPropertyValue('--ui')) || 1; u > 0.74 && j.scrollHeight > j.clientHeight + 1;) j.style.setProperty('--ui', (u -= 0.03).toFixed(2)); }
   }
   sense() { this.senseT = 6; }
   /** Floating labels over toys while sensing, and always over an open portal. */

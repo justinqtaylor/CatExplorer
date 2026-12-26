@@ -3,6 +3,7 @@ import { clamp, distToSegment, noise2, rng, TAU } from '../../../core/util.js';
 import { addShafts } from '../../farm/build.js';
 import { pillow } from '../../farm/cottage.js';
 import { TownKit, boxGeo, carpet, faces, hipRoof, leaf, railing, rect, rubble, ruinWall, sash, shutter } from './parts.js';
+import { DOOR, buildRooms, isRoom, windowGlass } from './whiterooms.js';
 
 // The White House, 1835: salt below, the family above. Island stone and a stepped Bermuda roof. Its east end (+z) stands at the road, the other end looks at the sea.
 const W = 5.4, D = 10.25, F = 0.45, LOFT = 3.62, LEDGE = 3.85, UP = 4.0, EAVE = 6.95, T = 0.5, BACK = -3.5, SEAWARD = -13.24, S = -Math.PI / 2, N = Math.PI / 2;
@@ -25,8 +26,10 @@ export function buildWhiteHouse(level, mats, at) {
   k.box(c.white, 2 * W + 0.2, 0.87, 0.12, 0, b, D + 0.13); k.add(c.white, boxGeo(2 * W + 0.3, 0.10, 0.16), 0, LEDGE - 0.02, D + 0.06);
   // Upstairs: eight windows a side. The fourth and the sixth from the road have their shutters closed
   const uh = EAVE - LEDGE, win = Array.from({ length: 8 }, (_, i) => 8.75 - i * 2.47), wy = 4.42, wh = 1.55, ww = 0.98, wall = (l, holes, x, z, ry) => k.wall(c.white, [[-l, 0], [l, 0], [l, uh], [-l, uh]], holes, T, x, LEDGE, z, ry);
-  wall(D, win.map((z) => rect(z, wy - LEDGE, ww, wh)), -W + T / 2, 0, S); wall(D, win.map((z) => rect(-z, wy - LEDGE, ww, wh)), W - T / 2, 0, N); wall(W - 0.01, [], 0, D - T / 2, 0); wall(W - 0.01, [], 0, -D + T / 2, Math.PI);
-  for (const [s, ry] of [[-1, S], [1, N]]) win.forEach((z, i) => { if (i === 3 || i === 5) for (const e of [-1, 1]) shutter(k, c.green, ww / 2, wh, s * (W - 0.03), wy, z + (e * ww) / 4, ry, { back: c.black }); else { sash(k, mats, ww, wh, s * (W - 0.1), wy, z, ry); for (const e of [-1, 1]) shutter(k, c.green, 0.5, wh, s * (W + 0.045), wy, z + e * (ww / 2 + 0.27), ry); } });
+  wall(D, win.map((z) => rect(z, wy - LEDGE, ww, wh)), -W + T / 2, 0, S); wall(D, win.map((z) => rect(-z, wy - LEDGE, ww, wh)), W - T / 2, 0, N); wall(W - 0.01, [], 0, D - T / 2, 0); wall(W - 0.01, [rect(-DOOR.x, UP - LEDGE, DOOR.w, DOOR.h)], 0, -D + T / 2, Math.PI);
+  // Behind the four nearest the sea there are rooms: those have glass to look out through. From outside it is as dark as the rest
+  const panes = [], open = { add: (m, ...a) => m !== c.glass && k.add(m, ...a) };
+  for (const [s, ry] of [[-1, S], [1, N]]) win.forEach((z, i) => { const room = isRoom(z), shut = i === 3 || i === 5; if (room) { panes.push([s * (W - (shut ? 0.19 : 0.15)), wy, z, ry]); if (shut) sash(open, mats, ww, wh, s * (W - 0.14), wy, z, ry, { sill: false }); } if (shut) for (const e of [-1, 1]) shutter(k, c.green, ww / 2, wh, s * (W - 0.03), wy, z + (e * ww) / 4, ry, room ? {} : { back: c.black }); else { sash(room ? open : k, mats, ww, wh, s * (W - 0.1), wy, z, ry); for (const e of [-1, 1]) shutter(k, c.green, 0.5, wh, s * (W + 0.045), wy, z + e * (ww / 2 + 0.27), ry); } });
   for (const e of [-1, 1]) { for (const x of [-4.1, -2.05, 0, 2.05, 4.1]) shutter(k, c.green, 0.43, 1.55, x + e * 0.215, wy, D + 0.03, 0, { back: c.black }); for (const x of [-2.1, 2.1]) shutter(k, c.green, 0.4, 1.45, x + e * 0.2, 1.2, D - 0.06, 0, { slats: 12 }); }
   // Cornice, and the white roof laid in steps
   k.add(c.white, boxGeo(2 * W + 0.36, 0.13, 2 * D + 0.36), 0, EAVE - 0.16, 0); hipRoof(k, c.roof, { w: W + 0.36, d: D + 0.36, y: EAVE, rise: 3.55, ridge: 5.3, courses: 13, step: 0.045, thick: 0.13 }); k.add(c.roof, boxGeo(0.34, 0.12, 10.8), 0, EAVE + 3.55, 0);
@@ -41,11 +44,11 @@ export function buildWhiteHouse(level, mats, at) {
   leaf(k, c.greenDoor, 0.98, 2.25, -W - 0.02, F, -12.19, S, { solid: false }); k.box(c.white, 0.5, 0.42, 1.5, -W - 0.3, -0.2, -11.7);
   // What stops a cat: walls around the store, solid matter above and behind it
   for (const [s, list] of [[-1, SOUTH], [1, NORTH]]) { const x = s * (W - t / 2 + 0.08); for (const [p, q] of gaps(BACK - 0.3, D, list.map(([u]) => [u - DW / 2, u + DW / 2]))) k.solid(t, q - p, x, (p + q) / 2, LOFT + 0.2, b); for (const [u] of list) if (u > BACK) { k.solid(t, DW, x, u, LOFT + 0.2, F + DH); k.solid(t + 0.1, DW, x, u, F, b); } }
-  k.solid(2 * W, t, 0, D - t / 2 + 0.08, LOFT + 0.2, b); k.solid(2 * W + 0.16, BACK - SEAWARD, 0, (BACK + SEAWARD) / 2, UP, b); k.solid(2 * W, 2 * D, 0, 0, EAVE, LOFT);
+  k.solid(2 * W, t, 0, D - t / 2 + 0.08, LOFT + 0.2, b); k.solid(2 * W + 0.16, BACK - SEAWARD, 0, (BACK + SEAWARD) / 2, UP, b); buildRooms(level, k, mats, o, { W, D, T, UP, LOFT, EAVE, ww, wh, wy, win: win.filter(isRoom), panes });
   store(level, k, mats, o); veranda(k, mats, o); kitchen(k, mats); decks(k, mats);
   // The low white wall that goes on along the road
   k.box(c.white, 5.6, 1.45, 0.4, W + 2.9, b, D - 0.3); k.box(c.white, 5.7, 0.09, 0.5, W + 2.9, 1.0, D - 0.3); k.box(c.white, 0.55, 1.7, 0.55, W + 5.8, b, D - 0.3);
-  k.finish(level.scene); o.kit = k; return o;
+  k.finish(level.scene); windowGlass(k, panes, ww, wh); o.kit = k; return o;
 }
 
 /** The ground floor: one cool dim room, and in it a mountain of salt. */
@@ -91,8 +94,8 @@ function veranda(k, { c }, o) {
   const dz = -12.35; k.wall(c.board, [[-1.49, 0], [1.49, 0], [1.49, 2.42], [-1.49, 2.42]], [rect(-(dz - zm), 0.01, 0.95, 2.05)], 0.07, x1, UP, zm, N); for (const [p, q] of [[z0, dz - 0.475], [dz + 0.475, z1]]) k.solid(0.1, q - p, x1, (p + q) / 2, 6.9, UP); k.solid(0.1, 0.95, x1, dz, 6.9, UP + 2.05); leaf(k, c.greenDoor, 0.93, 2.02, x1 + 0.03, UP + 0.03, dz + 0.5, 0.18);
   // Its roof, tucked under the big one
   const a = Math.atan2(0.44, 3.4), l = Math.hypot(0.44, 3.4), rx = (x0 + W + 0.25) / 2 - 0.1, rw = W - x0 + 0.55; k.add(c.board, boxGeo(rw - 0.1, 0.03, l, 1, true), rx, 6.55, zm - 0.12, -a); k.add(c.tinWhite, boxGeo(rw, 0.035, l + 0.1), rx, 6.59, zm - 0.12, -a); k.solid(rw, 3.4, rx, zm - 0.12, [6.38, 6.82], [6.28, 6.72]); k.box(c.board, 0.12, 2.4, 0.12, W - 0.02, UP, z0 + 0.12);
-  // The closed door to the rooms, a bench, a coil of rope
-  for (const s of [-1, 1]) leaf(k, c.greenDoor, 0.58, 2.15, 1.2 + s * 0.59, UP + 0.03, z1 - 0.06, s < 0 ? 0 : Math.PI, { solid: false }); k.add(c.grey, boxGeo(1.7, 0.05, 0.42, 1, true), -2.6, UP + 0.445, z1 - 0.36); for (const s of [-1, 1]) k.add(c.grey, boxGeo(0.07, 0.42, 0.36, 1, true), -2.6 + s * 0.72, UP + 0.21, z1 - 0.36); k.solid(1.7, 0.42, -2.6, z1 - 0.36, UP + 0.47, UP); for (let i = 0; i < 4; i++) k.add(c.rope, new THREE.TorusGeometry(0.2 - i * 0.012, 0.028, 6, 20), -4.6, UP + 0.06 + i * 0.05, -11.0, N);
+  // The storm doors of the rooms, laid back against the wall, a bench, a coil of rope
+  for (const s of [-1, 1]) leaf(k, c.greenDoor, 0.58, 2.15, DOOR.x + s * (DOOR.w / 2 + 0.01), UP + 0.03, z1 - 0.06, Math.PI + s * 0.07, { side: -s, iron: c.iron }); k.add(c.grey, boxGeo(1.7, 0.05, 0.42, 1, true), -2.6, UP + 0.445, z1 - 0.36); for (const s of [-1, 1]) k.add(c.grey, boxGeo(0.07, 0.42, 0.36, 1, true), -2.6 + s * 0.72, UP + 0.21, z1 - 0.36); k.solid(1.7, 0.42, -2.6, z1 - 0.36, UP + 0.47, UP); for (let i = 0; i < 4; i++) k.add(c.rope, new THREE.TorusGeometry(0.2 - i * 0.012, 0.028, 6, 20), -4.6, UP + 0.06 + i * 0.05, -11.0, N);
   o.sill = [2, 7].map((i) => k.world(x0 + 0.05 + (i + 0.5) * w, sill + 0.03, z0 + 0.1)); o.up = { x0: k.o.x + x0, x1: k.o.x + x1, z0: k.o.z + z0, z1: k.o.z + z1, y: k.o.y + UP };
 }
 

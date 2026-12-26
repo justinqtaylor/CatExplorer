@@ -71,6 +71,16 @@ const H = (M) => ({
     diffuseColor.rgb = mix(clean, rust, r*step(.001,k)); diffuseColor.rgb *= (1.-seam*.5)*(1.+wv*.10*f); puv = vT; pn = r6.n*.35*r; relief = wv*.0085*f; sheen = mix(.36, .93, r) + (C.g-.5)*.2; iron = (1.-r)*.35;`,
 });
 const more = (M) => ({
+  // Painted boards in a room, and a floor of them: the same as in parts.js, with the grain of real wood
+  boards: /* glsl */`
+    vec2 m = vT*2.; float flo = step(1., k), wide = mix(.172, .205, flo), v = m.y/wide, row = floor(v), id = h1(vec2(row, 5.)), e = min(fract(v), 1.-fract(v))*wide, p = fwidth(m.y)*.5+.0005, u = m.x/3.4+id*5., q = min(fract(u), 1.-fract(u))*3.4, p2 = fwidth(m.x)*.5+.0005; id = mix(id, h1(vec2(row, floor(u)+9.)), flo);
+    float gap = mix(.0016, .0026, flo), seam = clamp((gap+p-e)/(2.*p), 0., 1.)*min(1., gap/p); seam = max(seam, flo*clamp((.001+p2-q)/(2.*p2), 0., 1.)*min(1., .001/p2)); float near = smoothstep(.020, .004, p), fine = smoothstep(.005, .0012, p);
+    vec4 A = tri(vP*.31, w), B = tri(vP*1.3, w), C = tri(vP*7., w); vec2 gx = dFdx(m), gy = dFdy(m), dx = vec2(gx.y, gx.x*.5)/.62, dy = vec2(gy.y, gy.x*.5)/.62; vec3 su = vec3((m.y+floor(id*31.)*.23)/.62, (m.x+id*9.)*.5/.62, 5.); vec4 gn = textureGrad(uPn, su, dx, dy); vec3 rg = textureGrad(uPc, su, dx, dy).rgb/${v3(M[5])}; float G = clamp(lum(rg)*.5, 0., 1.), L = texture2D(uNoise, vec2(m.x*1.3+id*3., m.y*5.1)).g*.6+C.g*.15+gn.z*.10+A.r*.35;
+    float worn = smoothstep(.40, .64, A.g*.35+B.r*.35+gn.z*.3)*clamp(k-1., 0., 1.)*flo, flake = (1.-flo)*smoothstep(0., .012, L+smoothstep(.035, .0, e)*.10*step(.02, k)-(1.02-k*.62)), rim = flake*(1.-flake)*4.; vec3 c = vColor.rgb*(1.+(id-.5)*mix(.04, .30, flo))*(.95+(B.g-.5)*.10)*mix(vec3(1.), rg, mix(.10, .85, flo)); c = mix(c, (vColor.rgb*1.5+vec3(.050,.047,.043))*mix(vec3(1.), rg, .6), worn*.75); c = mix(c, vec3(.150,.110,.076)*rg, flake)*(1.-rim*.25);
+    diffuseColor.rgb = c*(1.-seam*mix(.50, .86, flo)); relief = -smoothstep(mix(.006,.005,flo), 0., e)*.0022*fine - flake*.0006*near; puv = vec2(m.y, m.x); pn = (gn.xy-.50196)*2.*mix(.16+flake*.5, .60, flo)*near; sheen = mix(.62+(C.g-.5)*.12+flake*.25, mix(.40, .78, worn)+(G-.5)*.22, flo);`,
+  // Polished furniture
+  varnish: /* glsl */`
+    vec4 B = tri(vP*1.7, w), C = tri(vP*6.5, w); Scan g5 = scan(vec2(vT.x, vT.y*.5)/.60, 5.); vec3 rg = g5.c/${v3(M[5])}; float dust = clamp(normalize(vO).y, 0., 1.)*(.35+.65*B.r); diffuseColor.rgb = vColor.rgb*(.78+B.g*.42)*mix(vec3(1.), rg, .55); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.42,.38,.32), dust*.10*(.4+k)); puv = vT; pn = g5.n*.07; relief = 0.; sheen = .22+k*.42+dust*.14+(C.g-.5)*.14+(1.-lum(rg))*.08;`,
   // Shingles in rows of 14 cm. Each row is one out of the scan, moved sideways by chance
   shingle: /* glsl */`
     vec2 m = vT*2.; float y = m.y/.14, row = floor(y), fy = fract(y), f = smoothstep(.8,.25,fwidth(y)), warm = smoothstep(.02,.10,vColor.r-vColor.b*1.18), L = warm > .5 ? 11. : 10.; vec2 gx = dFdx(m)/1.12, gy = dFdy(m)/1.12, q = vec2(m.x/1.12 + h1(vec2(row,1.))*7., (fy + floor(h1(vec2(row,9.))*8.))/8.);

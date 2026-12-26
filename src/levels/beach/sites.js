@@ -12,6 +12,8 @@ export const SITES = [
   { id: 'slip', x: -51.2, z: -15.5, yaw: 0, hw: 1.6, hd: 6, y: -0.95 },       // dug out: the slip between the two piers
   { id: 'church', x: 0, z: 21, yaw: 0, hw: 15, hd: 11.8, y: 2.2 },            // churchyard, with its wall along the road
   { id: 'brown', x: 30, z: 20.5, yaw: 0, hw: 8, hd: 12, y: 2.2 },
+  { id: 'seayard', x: 29.1, z: 2.35, yaw: 0, hw: 8.6, hd: 2.45, y: 2.2 },     // the terrace behind the sea wall, in front of the Brown House
+  { id: 'seafoot', x: 29.1, z: -2.6, yaw: 0, hw: 8.6, hd: 1.6, y: -1.9 },     // dug out: deep water at the foot of that wall
   { id: 'elder', x: 38.1, z: 33.7, yaw: 0, hw: 1.1, hd: 0.9, y: 2.19 },        // the old man's chair by the road, and the crate beside it
   { id: 'window', x: 35, z: 34.75, yaw: 0, hw: 1.4, hd: 0.5, y: 2.18 },        // the window frame with the sea glass, in the sun just in front of the house's shadow
   { id: 'society', x: 48, z: 21, yaw: 0, hw: 5, hd: 4.4, y: 2.2 },
@@ -29,4 +31,6 @@ export const SITES = [
   { id: 'solar', x: -176, z: 54, yaw: 0, hw: 13, hd: 10, y: 2.2 },           // its solar panels, across the road
   ...HOMES,
 ];
+/** The sunken floor under the Brown House. Its edges lie under the concrete round the house. */
+export const CELLAR = { x0: 25.6, x1: 34.4, z0: 11.6, z1: 29.4, y: 1.33 };
 export const site = (id) => SITES.find((s) => s.id === id);

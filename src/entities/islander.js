@@ -5,6 +5,7 @@ import { patch, GLSL_BUMP } from '../world/materials.js';
 import { canvasTexture } from '../world/textures.js';
 import { noise2, lerp, damp, clamp, smooth, rng, TAU } from '../core/util.js';
 import { FINGERS, aim, bell, both, frame, grow, hairMat, handGeo, mix, trim, withHair } from './hermit.js';
+import { folk } from '../photo/folk.js';
 
 // The people of Salt Cay, sitting down: Mr. Lightbourne by the road, and whoever is out in a golf cart.
 // One body for everybody, in the same resting pose; faces, hair, hats and clothes differ. Units as in hermit.js: the seat is at 0.39.
@@ -22,6 +23,8 @@ const down = (x, y, z) => (Math.abs(x) - SH[0]) * UA[0] + (y - SH[1]) * UA[1] + 
 export const TONES = {
   brown: { skin: [0.168, 0.071, 0.037], warm: [0.235, 0.080, 0.045], dark: [0.080, 0.031, 0.018], lip: [0.205, 0.066, 0.052], palm: [0.42, 0.22, 0.14], nail: [0.36, 0.19, 0.13] },
   deep: { skin: [0.150, 0.066, 0.036], warm: [0.208, 0.073, 0.042], dark: [0.066, 0.026, 0.016], lip: [0.16, 0.052, 0.042], palm: [0.36, 0.18, 0.115], nail: [0.30, 0.155, 0.105] },
+  tan: { skin: [0.46, 0.255, 0.155], warm: [0.55, 0.245, 0.155], dark: [0.24, 0.115, 0.066], lip: [0.47, 0.165, 0.13], palm: [0.60, 0.38, 0.28], nail: [0.58, 0.36, 0.28] },
+  fair: { skin: [0.62, 0.395, 0.285], warm: [0.70, 0.35, 0.26], dark: [0.36, 0.20, 0.135], lip: [0.60, 0.24, 0.20], palm: [0.68, 0.45, 0.35], nail: [0.67, 0.45, 0.37] },
   honey: { skin: [0.33, 0.158, 0.083], warm: [0.42, 0.155, 0.088], dark: [0.15, 0.062, 0.034], lip: [0.36, 0.11, 0.085], palm: [0.50, 0.28, 0.19], nail: [0.46, 0.26, 0.19] },
 };
 
@@ -170,7 +173,7 @@ const band = (r, h, y) => { const g = new THREE.CylinderGeometry(r, r + 0.0045, 
 /** How hands lie on the top of the stick, and where that is. */
 const STICK = { rz: [0.3, -0.42, 0.9], ry: [-0.12, 0.9, 0.42], lz: [-0.3, -0.42, 0.9], ly: [0.12, 0.9, 0.42] }, KNOB = [0, 0.7, 0.366], TIP = [0.012, 0.012, 0.47];
 /** lean, bend: hips and chest forwards; R, L: wrists; rz, ry (lz, ly): where fingers and the back of the hand point; rf, lf: curl of fingers, thumb, spread; head: pitch, turn, tilt on top of looking; brow, lid, smile. */
-const POSES = {
+export const POSES = {
   // Both hands on a walking stick, watching the road
   rest: { lean: 0.1, bend: 0.04, R: [-0.04, 0.732, 0.302], L: [0.036, 0.76, 0.3], ...STICK, rf: [0.5, 0.4, 0.1], lf: [0.46, 0.4, 0.1], head: [-0.02, 0, 0.02], brow: [0.1, 0.05], lid: 0.8, smile: 0.4 },
   tell: { lean: 0.08, bend: 0.03, R: [-0.128, LAP + 0.055, 0.225], L: [0.0, 0.735, 0.302], rz: [0.45, -0.12, 0.9], ry: [0.1, 1, 0.1], lz: STICK.lz, ly: STICK.ly, rf: [0.36, 0.3, 0.1], lf: [0.46, 0.4, 0.1], head: [0.02, 0, 0.06], brow: [0.4, 0.05], lid: 0.98, smile: 0.7 },
@@ -201,7 +204,12 @@ export class Islander {
     if (L.stick) { const wood = new THREE.MeshStandardMaterial({ color: 0x4a2c18, roughness: 0.45, envMap: env, envMapIntensity: 0.55 }), A = new V(...KNOB), B = new V(...TIP), g = new THREE.CylinderGeometry(0.0115, 0.0088, A.distanceTo(B), 14, 6), P = g.attributes.position; for (let i = 0; i < P.count; i++) P.setX(i, P.getX(i) + Math.sin(P.getY(i) * 11) * 0.004); g.computeVertexNormals(); const s = new THREE.Mesh(mergeGeometries([g.toNonIndexed(), new THREE.SphereGeometry(0.0215, 18, 12).scale(1.05, 0.8, 1.05).translate(0, A.distanceTo(B) / 2 + 0.006, 0).toNonIndexed()]), wood); s.position.copy(A).add(B).multiplyScalar(0.5); s.quaternion.setFromUnitVectors(new V(0, 1, 0), A.clone().sub(B).normalize()); add(s); }
     this.#head(add, env); const T = TONES[L.tone], hg = cached('hand' + L.tone, () => handGeo({ back: T.skin, knuckle: T.dark, nail: T.nail, palm: T.palm })), big = f ? 0.96 : 1.08;
     this.arms = [-1, 1].map((s) => { const h = instantiate(hg, palm); add(h.mesh); h.mesh.scale.set(-s * big * (k < 0.9 ? 0.86 : 1), big * (k < 0.9 ? 0.86 : 1), big); const n = s < 0 ? 'R' : 'L', u = new V(s * UA[0], UA[1], UA[2]), a = new V(s * FA[0], FA[1], FA[2]), side = u.clone().cross(a).normalize(); return { s, n, hand: h.mesh, b: h.bones, up: this.bones['up' + n], lo: this.bones['lo' + n], u0: frame(u, side, new Q()).invert(), f0: frame(a, side, new Q()).invert(), at: new V(), q: new Q() }; });
-    const P = POSES[pose]; this.mood = pose; this.now = {}; for (const key of KEYS) this.now[key] = Array.isArray(P[key]) ? [...P[key]] : P[key]; this.nq = { R: P.Rq.clone(), L: P.Lq.clone() }; this.w = {}; for (const m in POSES) this.w[m] = m === pose ? 1 : 0; this.update(0.001, { mood: pose });
+    const P = POSES[pose]; this.mood = pose; this.now = {}; for (const key of KEYS) this.now[key] = Array.isArray(P[key]) ? [...P[key]] : P[key]; this.nq = { R: P.Rq.clone(), L: P.Lq.clone() }; this.w = {}; for (const m in POSES) this.w[m] = m === pose ? 1 : 0; this.update(0.001, { mood: pose }); this.env = env; this.pose = pose; this.bare = this.head.children.length; if (L.who) folk.all.add(this);
+  }
+  /** A real model (photo/people.js) takes the place of this one, with the same outside. What others have put on the head, like the pilot's headset, moves over. */
+  become(P) {
+    for (const c of this.head.children.slice(this.bare)) P.head.add(c); this.man.removeFromParent(); this.man.traverse((o) => o.geometry?.dispose()); this.group.add(P.man); this.real = P;
+    for (const k of ['man', 'head', 'mood', 'stroke', 'look', 'splash']) Object.defineProperty(this, k, { get: () => P[k], set: (v) => { P[k] = v; } }); this.update = (dt, s) => P.update(dt, s); this.facing = (out) => P.facing(out); this.detail = () => {};
   }
 
   #head(add, env) {
