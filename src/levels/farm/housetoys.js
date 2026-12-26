@@ -1,17 +1,18 @@
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { clamp, damp, dampAngle, lerp, rng, smooth, TAU } from '../../core/util.js';
 import { Kit, boxGeo } from '../../world/kit.js';
 import { buildCreature } from '../../world/creature.js';
-import { canvasTexture, softDot } from '../../world/textures.js';
+import { canvasTexture } from '../../world/textures.js';
 import { Granny, STROKE } from '../../entities/granny.js';
 import { Dog } from '../../entities/dog.js';
+import { glaze, POTS, potGeos, curve, centred, book } from '../crockery.js';
+import { Knock } from '../knock.js';
 import { Toy, LapSeat } from '../toy.js';
 import { HOUSE } from './cottage.js';
 import { TOWER } from './tower.js';
 import { PLACES, YARD_Y } from './layout.js';
 
-const V = THREE.Vector3, Q = THREE.Quaternion, UP = new V(0, 1, 0), tmp = new V(), tmp2 = new V(), q0 = new Q(), rnd = (a, b) => a + (b - a) * Math.random(), H = HOUSE;
+const V = THREE.Vector3, Q = THREE.Quaternion, tmp = new V(), tmp2 = new V(), rnd = (a, b) => a + (b - a) * Math.random(), H = HOUSE;
 const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 // ---------------------------------------------------------------- the cottage door
@@ -32,48 +33,9 @@ export class Doors extends Toy {
 
 // ---------------------------------------------------------------- things that live on shelves
 
-/** Glazes. The top fifth of each picture is the plain inside of the pot. */
-function glaze(style) {
-  return canvasTexture(512, 256, (g) => {
-    const R = rng(style.length * 7 + 3), W = 512, y = (v) => 256 - v * 0.8 * 256, band = (v, w, c) => { g.fillStyle = c; g.fillRect(0, y(v) - w / 2, W, w); }, base = { blue: '#f3f1ea', brown: '#d9c4a0', green: '#2f6b52', cream: '#efe4c8', tin: '#7d2430' }[style]; g.fillStyle = base; g.fillRect(0, 0, W, 256);
-    if (style === 'blue') { const c = '#2d4f9e'; band(0.1, 5, c); band(0.16, 2, c); band(0.93, 7, c); band(0.86, 2, c); for (let i = 0; i < 8; i++) { const cx = (i + 0.5) * 64, cy = y(0.5); g.strokeStyle = c; g.lineWidth = 2; g.beginPath(); g.moveTo(cx - 32, cy + 12); g.quadraticCurveTo(cx, cy - 26, cx + 32, cy + 12); g.stroke(); g.fillStyle = c; for (let p = 0; p < 6; p++) { const a = (p / 6) * TAU; g.beginPath(); g.ellipse(cx + Math.cos(a) * 9, cy + Math.sin(a) * 9 - 4, 6, 3.4, a, 0, TAU); g.fill(); } g.fillStyle = '#d9a93a'; g.beginPath(); g.arc(cx, cy - 4, 3.6, 0, TAU); g.fill(); g.fillStyle = '#5f83c8'; for (const s of [-1, 1]) { g.beginPath(); g.ellipse(cx + s * 22, cy + 4, 8, 3, s * 0.7, 0, TAU); g.fill(); } } }
-    if (style === 'brown') { g.fillStyle = '#6b3a1c'; g.beginPath(); g.moveTo(0, 0); g.lineTo(W, 0); g.lineTo(W, y(0.52)); for (let x = W; x >= 0; x -= 8) g.lineTo(x, y(0.52) + Math.sin((x / W) * TAU * 5) * 9 + Math.sin((x / W) * TAU * 13) * 5); g.fill(); for (let i = 0; i < 500; i++) { g.fillStyle = `rgba(${R() < 0.5 ? '40,20,8' : '255,225,170'},${R() * 0.25})`; g.fillRect(R() * W, R() * 256, 2, 2); } }
-    if (style === 'green') { band(0.94, 9, '#d8a93e'); band(0.06, 8, '#d8a93e'); g.strokeStyle = '#d8a93e'; g.lineWidth = 5; g.lineCap = 'round'; for (let i = 0; i < 3; i++) { const cx = (i + 0.5) * (W / 3), cy = y(0.48); for (let k = 0; k < 3; k++) { const a = (k / 3) * TAU - 0.5; g.beginPath(); for (let t = 0; t <= 1; t += 0.05) { const r = 25 * (1 - t), b = t * 4.6; g.lineTo(cx + Math.cos(a) * 25 + Math.cos(a + Math.PI + b) * r, cy + Math.sin(a) * 25 + Math.sin(a + Math.PI + b) * r); } g.stroke(); } } for (let i = 0; i < 700; i++) { g.fillStyle = `rgba(${R() < 0.5 ? '10,40,28' : '150,220,180'},${R() * 0.22})`; g.fillRect(R() * W, R() * 256, 2, 3); } }
-    if (style === 'cream') { band(0.9, 4, '#7a5a34'); band(0.84, 2, '#7a5a34'); band(0.12, 4, '#7a5a34'); g.fillStyle = '#5d7d3f'; for (let i = 0; i < 6; i++) { const cx = (i + 0.5) * (W / 6), cy = y(0.45); for (let k = 0; k < 3; k++) { const a = -Math.PI / 2 + (k - 1) * 1.9; g.beginPath(); g.arc(cx + Math.cos(a) * 9, cy + Math.sin(a) * 9, 8, 0, TAU); g.fill(); } g.fillRect(cx - 1.5, cy + 6, 3, 20); } }
-    if (style === 'tin') { band(0.94, 10, '#caa24a'); band(0.06, 10, '#caa24a'); for (let i = 0; i < 2; i++) { const cx = 128 + i * 256, cy = y(0.5); g.fillStyle = '#ead9ae'; g.beginPath(); g.ellipse(cx, cy, 82, 58, 0, 0, TAU); g.fill(); g.strokeStyle = '#caa24a'; g.lineWidth = 5; g.stroke(); g.fillStyle = '#5a1a22'; g.font = '700 50px Georgia'; g.textAlign = 'center'; g.fillText('TEA', cx, cy + 10); g.font = '600 17px Georgia'; g.fillText('FARMHOUSE BLEND', cx, cy + 32); } }
-  });
-}
-const curve = (pts, n = 24) => new THREE.SplineCurve(pts.map((p) => new THREE.Vector2(...p))).getPoints(n), PLAIN = 0.93;
-/** Thrown pot: outer wall, rim, and inside. `u0`/`len` cut a wedge out of it, `v0`/`v1` a ring. */
-function thrown(pts, { wall = 0.0045, h, u0 = 0, len = TAU, v0 = 0, v1 = 1, seg = 32, inside = true, spout = 0 } = {}) {
-  let out = curve(pts).filter((p) => p.y >= h * v0 - 1e-6 && p.y <= h * v1 + 1e-6); const prof = inside ? [new THREE.Vector2(0.0001, out[0].y), ...out, ...out.slice(3).reverse().map((p) => new THREE.Vector2(Math.max(0.001, p.x - wall), Math.max(p.y, h * v0 + wall))), new THREE.Vector2(0.0001, out[0].y + wall * 2)] : out, n = out.length;
-  const g = new THREE.LatheGeometry(prof, seg, u0, len), p = g.attributes.position, uv = g.attributes.uv, m = prof.length; for (let i = 0; i < p.count; i++) { const j = i % m, o = !inside || (j > 0 && j <= n), a = Math.atan2(p.getX(i), p.getZ(i)); uv.setXY(i, (u0 + uv.getX(i) * len) / TAU, o ? (p.getY(i) / h) * 0.8 : PLAIN); if (spout) { const k = Math.max(0, 1 - Math.abs(a - Math.PI / 2) / 0.55) * smooth(0.72, 1, p.getY(i) / h); p.setX(i, p.getX(i) * (1 + k * spout)); p.setY(i, p.getY(i) + k * 0.012); } } if (spout) g.computeVertexNormals(); return g;
-}
-const tube = (pts, r, seg = 20) => { const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((p) => new V(...p))), seg, r, 10), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setY(i, PLAIN); return g; };
-const POTS = {
-  cup: { h: 0.074, r: 0.05, pts: [[0.022, 0], [0.032, 0.005], [0.042, 0.034], [0.047, 0.074]], extra: () => tube([[-0.042, 0.06, 0], [-0.068, 0.058, 0], [-0.068, 0.03, 0], [-0.038, 0.022, 0]], 0.0045) },
-  jug: { h: 0.235, r: 0.085, spout: 0.4, pts: [[0.045, 0], [0.056, 0.008], [0.079, 0.07], [0.07, 0.135], [0.045, 0.185], [0.049, 0.212], [0.059, 0.235]], extra: () => tube([[-0.054, 0.218, 0], [-0.1, 0.222, 0], [-0.118, 0.16, 0], [-0.074, 0.085, 0]], 0.0085) },
-  keyjug: { h: 0.29, r: 0.11, spout: 0.4, pts: [[0.055, 0], [0.07, 0.01], [0.1, 0.09], [0.088, 0.17], [0.055, 0.228], [0.058, 0.26], [0.072, 0.29]], extra: () => tube([[-0.065, 0.27, 0], [-0.122, 0.275, 0], [-0.146, 0.2, 0], [-0.093, 0.11, 0]], 0.0105) },
-  bowl: { h: 0.082, r: 0.105, pts: [[0.036, 0], [0.042, 0.008], [0.086, 0.042], [0.108, 0.082]] },
-  vase: { h: 0.2, r: 0.055, pts: [[0.034, 0], [0.042, 0.01], [0.053, 0.06], [0.04, 0.12], [0.021, 0.165], [0.033, 0.2]] },
-  teapot: { h: 0.128, r: 0.095, pts: [[0.042, 0], [0.056, 0.006], [0.091, 0.058], [0.08, 0.102], [0.044, 0.128]], extra: () => mergeGeometries([tube([[0.078, 0.045, 0], [0.12, 0.06, 0], [0.135, 0.105, 0], [0.16, 0.13, 0]], 0.0125), tube([[-0.07, 0.105, 0], [-0.13, 0.115, 0], [-0.135, 0.05, 0], [-0.082, 0.035, 0]], 0.0075), (() => { const g = new THREE.LatheGeometry(curve([[0.047, 0.126], [0.036, 0.142], [0.012, 0.15], [0.01, 0.158], [0.015, 0.168], [0.0001, 0.176]], 16), 24), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setY(i, PLAIN); return g; })()].map((g) => g.toNonIndexed())) },
-  tin: { h: 0.14, r: 0.055, metal: true, pts: [[0.05, 0], [0.05, 0.02], [0.05, 0.07], [0.05, 0.12], [0.05, 0.14]], extra: () => { const g = new THREE.LatheGeometry([[0.0001, 0.148], [0.045, 0.148], [0.053, 0.143], [0.053, 0.122], [0.05, 0.12]].map((p) => new THREE.Vector2(...p)).reverse(), 32), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, 0.5, 0.756); return g; } },
-};
-const centred = (g, y = 0) => { g.computeBoundingBox(); const c = g.boundingBox.getCenter(new V()); if (!y) g.translate(-c.x, -c.y, -c.z); g.userData = { c }; return g; };
-function potGeos(name) {
-  const P = POTS[name], o = { h: P.h, spout: P.spout || 0 }, parts = [thrown(P.pts, o).toNonIndexed()], ex = P.extra?.(); if (ex) parts.push(ex.index ? ex.toNonIndexed() : ex); const whole = mergeGeometries(parts); whole.translate(0, -P.h / 2, 0);
-  const shards = []; if (!P.metal) { const R = rng(name.length), rows = P.h > 0.15 ? [0, 0.34, 0.67, 1] : [0, 0.5, 1]; for (let r = 0; r < rows.length - 1; r++) { let a = R() * TAU; const n = 4 + (r % 2), end = a + TAU; for (let i = 0; i < n; i++) { const w = i === n - 1 ? end - a : (TAU / n) * R.range(0.75, 1.25); if (w > 0.15) shards.push(centred(thrown(P.pts, { ...o, u0: a % TAU, len: Math.min(w, TAU), v0: rows[r], v1: rows[r + 1], seg: 6, inside: false }))); a += w; } } if (P.extra) shards.push(centred(P.extra())); shards.forEach((s) => { s.userData.c.y -= P.h / 2; }); }
-  return { whole, shards, h: P.h, r: P.r };
-}
-
 /** A pair of china spaniels, as found on every mantelpiece. */
 const spaniel = () => buildCreature({ cell: 0.0062, k: 0.014, bones: { b: { pos: [0, 0, 0] } }, prims: [{ a: [0, 0.03, -0.012], b: [0, 0.092, 0.006], r: 0.035, r2: 0.027, bone: 'b' }, { a: [0, 0.135, 0.018], r: 0.027, bone: 'b' }, { a: [0, 0.127, 0.032], b: [0, 0.122, 0.05], r: 0.015, r2: 0.012, bone: 'b' }, ...[1, -1].flatMap((s) => [{ a: [s * 0.026, 0.145, 0.012], b: [s * 0.031, 0.105, 0.016], r: 0.0095, r2: 0.013, bone: 'b', k: 0.006 }, { a: [s * 0.017, 0.07, 0.025], b: [s * 0.018, 0.012, 0.036], r: 0.0115, r2: 0.0115, bone: 'b', k: 0.008 }, { a: [s * 0.032, 0.028, -0.014], b: [s * 0.034, 0.012, 0.024], r: 0.02, r2: 0.012, bone: 'b', k: 0.01 }]), { a: [0, 0.006, 0], r: 0.045, bone: 'b', sq: [1, 0.18, 1.05], k: 0.004 }],
   color: (x, y, z) => { if (y < 0.012) return [0.12, 0.3, 0.2]; const ax = Math.abs(x); if (ax > 0.022 && y > 0.095) return [0.42, 0.16, 0.05]; if (y > 0.1 && y < 0.108) return [0.8, 0.55, 0.14]; if (Math.hypot(ax - 0.0105, y - 0.141, z - 0.044) < 0.0052 || (z > 0.055 && y > 0.12)) return [0.02, 0.02, 0.02]; if (Math.hypot(ax - 0.03, y - 0.055, z + 0.02) < 0.017) return [0.42, 0.16, 0.05]; return [0.9, 0.88, 0.82]; } }).geo;
-
-const book = (color, w, h, d) => {
-  const spine = canvasTexture(64, 256, (g) => { g.fillStyle = color; g.fillRect(0, 0, 64, 256); g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(0, 0, 7, 256); g.fillRect(57, 0, 7, 256); g.fillStyle = '#d9b45a'; for (const y of [18, 26, 78, 210, 232]) g.fillRect(8, y, 48, 3); g.save(); g.translate(32, 145); g.rotate(-Math.PI / 2); for (let i = -2; i < 3; i++) g.fillRect(i * 20 - 7, -5, 14, 9); g.restore(); }), page = canvasTexture(32, 32, (g) => { g.fillStyle = '#e8dcbc'; g.fillRect(0, 0, 32, 32); g.fillStyle = 'rgba(110,80,40,.28)'; for (let x = 0; x < 32; x += 3) g.fillRect(x, 0, 1, 32); });
-  const S = (o) => new THREE.MeshStandardMaterial({ roughness: 0.75, envMapIntensity: 0.4, ...o }), c = S({ color }), p = S({ map: page }), m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), [c, c, p, p, S({ map: spine }), p]); return m;
-};
 
 /** Old gold key with a trefoil bow, lying along x. */
 function makeKey(M) {
@@ -86,14 +48,13 @@ const D = H.dresser, SURF = {
   mantel: { y: 1.56, x0: -H.ix + 0.8, x1: -H.ix + 1.15, z0: -1.25, z1: 1.25, out: [[1, 0]] }, table: { y: H.table.y + 0.008, x0: H.table.x - 0.675, x1: H.table.x + 0.675, z0: H.table.z - 0.425, z1: H.table.z + 0.425, out: [[1, 0], [-1, 0], [0, 1], [0, -1]] },
 };
 
-/** Paw things toward the edge until they topple. Whatever is china breaks on the floor, never on the shelf. */
-export class Shelves extends Toy {
+/** Everything that stands about in the cottage, see knock.js. The green jug has the key in it. */
+export class Shelves extends Knock {
   constructor(level) {
-    super(level, 'shelves'); const M = level.M, k = level.cottage; this.k = k; this.list = []; this.shards = []; this.count = 0; this.rattle = 3;
-    this.root = new THREE.Group(); this.root.position.set(k.o.x, k.o.y, k.o.z); this.root.rotation.y = k.yaw; level.scene.add(this.root);
+    super(level, 'shelves', level.cottage, H); const M = level.M, k = this.k; this.rattle = 3;
     const mats = Object.fromEntries(['blue', 'brown', 'green', 'cream', 'tin'].map((s) => [s, new THREE.MeshStandardMaterial({ map: glaze(s), roughness: s === 'tin' ? 0.38 : 0.2, metalness: s === 'tin' ? 0.45 : 0, envMap: level.env, envMapIntensity: 0.6 })])), geos = {}, dogM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.16, envMap: level.env, envMapIntensity: 0.6 });
-    const add = (surf, x, z, o) => { const S = SURF[surf], it = { surf: S, x, z, vx: 0, vz: 0, y: S.y + o.h / 2, wob: 0, wv: 0, state: 'up', yaw: 0, base: new Q(), ...o }; it.g.position.set(x, it.y, z); it.g.quaternion.setFromAxisAngle(UP, it.yaw).multiply(it.base); it.g.traverse((m) => { m.receiveShadow = true; }); this.root.add(it.g); this.list.push(it); return it; };
-    const pot = (surf, x, z, kind, style, yaw = 0, o = {}) => { const G = (geos[kind] ||= potGeos(kind)), g = new THREE.Group(); g.add(new THREE.Mesh(G.whole, mats[style])); return add(surf, x, z, { g, h: G.h, r: G.r, yaw, kind, shards: G.shards, mat: mats[style], size: clamp(G.h * 3.6), metal: POTS[kind].metal, ...o }); };
+    const add = (surf, x, z, o) => this.put(SURF[surf], x, z, o);
+    const pot = (surf, x, z, kind, style, yaw = 0, o = {}) => { const G = (geos[kind] ||= potGeos(kind)), g = new THREE.Group(); g.add(new THREE.Mesh(G.whole, mats[style])); return add(surf, x, z, { g, h: G.h, r: G.r, yaw, kind, shards: G.shards, mat: mats[style], size: clamp(G.h * 3.6), metal: POTS[kind].metal, wet: kind === 'vase' || kind === 'teapot', name: { keyjug: 'jug' }[kind], ...o }); };
     pot('shelf', -1.98, -2.19, 'jug', 'blue', 0.5); pot('shelf', -1.74, -2.17, 'cup', 'blue', 2.4); pot('shelf', -1.6, -2.21, 'cup', 'blue', 0.7); pot('shelf', -1.34, -2.18, 'teapot', 'brown', 0.35);
     [['#6d2b22', 0.036, 0.2, 0.14, -1.06], ['#27463a', 0.03, 0.215, 0.15, -1.018], ['#3a3f63', 0.042, 0.19, 0.135, -0.976]].forEach(([c, w, h, d, x]) => { const g = new THREE.Group(); g.add(book(c, w, h, d)); add('shelf', x, -2.2, { g, h, r: 0.04, soft: true, flatX: true, name: 'book' }); });
     pot('shelf', -0.7, -2.19, 'tin', 'tin', 0.4); pot('shelf', -0.5, -2.2, 'bowl', 'cream', 0.4).name = 'bowl'; pot('shelf', -0.14, -2.18, 'jug', 'brown', -0.4); pot('shelf', 0.1, -2.17, 'cup', 'cream', 1); { const v = pot('shelf', 0.34, -2.19, 'vase', 'cream', 0); this.#posy(v.g, 0.1); } pot('shelf', 0.62, -2.2, 'jug', 'blue', 2.6);
@@ -105,8 +66,7 @@ export class Shelves extends Toy {
     for (const z of [-1.02, 1.02]) { const g = new THREE.Group(), c = new THREE.LatheGeometry([[0.0001, 0], [0.05, 0.002], [0.045, 0.016], [0.014, 0.03], [0.02, 0.06], [0.011, 0.085], [0.014, 0.12], [0.03, 0.13], [0.018, 0.14], [0.018, 0.155], [0.0001, 0.155]].map((p) => new THREE.Vector2(...p)), 24), cn = new THREE.CylinderGeometry(0.0125, 0.0135, 0.1, 12); c.translate(0, -0.12, 0); cn.translate(0, 0.08, 0); g.add(new THREE.Mesh(c, M.brass), new THREE.Mesh(cn, M.cream)); add('mantel', -4.18, z, { g, h: 0.24, r: 0.045, metal: true, name: 'candlestick' }); }
     pot('mantel', -4.19, 0.32, 'cup', 'cream', 1.8); pot('mantel', -4.19, -0.33, 'tin', 'tin', 1.4); this.#clock(k, M);
     pot('table', 1.72, 1.2, 'cup', 'blue', 0.4); pot('table', 2.28, 1.24, 'cup', 'blue', 2.2); pot('table', 1.98, 0.78, 'jug', 'cream', -0.5); pot('table', 2.4, 0.86, 'bowl', 'brown');
-    // One soft shadow under each thing, so nothing looks as if it floats
-    this.blob = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: softDot(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }), this.list.length); this.blob.frustumCulled = false; this.blob.renderOrder = 1; this.root.add(this.blob); this.ob = new THREE.Object3D(); this.#blobs();
+    this.shade();
     this.key = makeKey(M); this.key.visible = false; this.key.scale.setScalar(1.35); this.root.add(this.key); this.keyState = 'jug'; this.kp = new V(); this.kv = new V();
     // Found on an earlier visit: the cat arrives with it, and the jug is only a jug
     if (this.game.pockets.has('key')) { this.keyState = 'mouth'; this.keyjug.holds = null; this.keyjug.name = 'jug'; this.root.remove(this.key); this.key.scale.setScalar(1); this.key.visible = true; level.hasKey = true; }
@@ -119,68 +79,21 @@ export class Shelves extends Toy {
     const face = canvasTexture(256, 256, (g) => { g.fillStyle = '#f1e8d2'; g.fillRect(0, 0, 256, 256); g.translate(128, 128); g.fillStyle = '#2a2018'; g.font = '600 27px Georgia'; g.textAlign = 'center'; g.textBaseline = 'middle'; 'XII I II III IIII V VI VII VIII IX X XI'.split(' ').forEach((n, i) => { const a = (i / 12) * TAU; g.fillText(n, Math.sin(a) * 94, -Math.cos(a) * 94); }); g.lineWidth = 3; g.strokeStyle = '#2a2018'; g.beginPath(); g.arc(0, 0, 116, 0, TAU); g.stroke(); for (const [a, l, w] of [[1.9, 52, 7], [4.4, 82, 5]]) { g.save(); g.rotate(a); g.fillRect(-w / 2, -l, w, l + 12); g.restore(); } g.beginPath(); g.arc(0, 0, 7, 0, TAU); g.fill(); }), g = new THREE.Group(), c = new Kit(null);
     c.box(M.woodIn, 0.2, 0.03, 0.14, 0, 0, 0); c.box(M.woodIn, 0.17, 0.16, 0.11, 0, 0.03, 0); c.add(M.woodIn, new THREE.CylinderGeometry(0.085, 0.085, 0.11, 32, 1, false, -Math.PI / 2, Math.PI), 0, 0.19, 0, -Math.PI / 2); c.add(M.brass, new THREE.TorusGeometry(0.066, 0.006, 8, 36), 0, 0.165, 0.056); c.finish(g); const f = new THREE.Mesh(new THREE.CircleGeometry(0.064, 36), new THREE.MeshStandardMaterial({ map: face, roughness: 0.3, envMapIntensity: 0.4 })); f.position.set(0, 0.165, 0.057); g.add(f); g.position.set(-4.22, 1.56, 0); g.rotation.y = Math.PI / 2; this.root.add(g);
   }
-  #blobs() { this.list.forEach((o, i) => { const on = o.state === 'up', b = this.ob; b.position.set(o.x, o.surf.y + 0.003, o.z); b.scale.setScalar(on ? o.r * 3.1 : 0); b.updateMatrix(); this.blob.setMatrixAt(i, b.matrix); }); this.blob.instanceMatrix.needsUpdate = true; }
-
-  /** Cat position in the room's own coordinates. */
-  local(p, out = tmp) { return out.copy(p).sub(this.root.position).applyAxisAngle(UP, -this.k.yaw); }
   markers() {
     const m = []; if (this.keyState === 'jug') m.push({ pos: this.root.localToWorld(tmp.set(this.keyjug.x, this.keyjug.y, this.keyjug.z)).clone(), label: 'This jug rattles' }); if (this.keyState === 'floor') return [{ pos: this.root.localToWorld(tmp.copy(this.kp)).clone(), label: 'A gold key!' }];
-    return this.list.filter((o) => o.state === 'up' && !o.holds).slice(0, 12).map((o) => ({ pos: this.root.localToWorld(tmp.set(o.x, o.y, o.z)).clone(), label: 'Breakables' })).concat(m);
+    return super.markers().concat(m);
   }
-  #reach(p) { const c = this.local(p.pos, tmp2); let best = null, bd = 0.98; if (Math.abs(c.x) > 6 || Math.abs(c.z) > 3.4) return null; const fx = Math.sin(p.yaw - this.k.yaw), fz = Math.cos(p.yaw - this.k.yaw); for (const o of this.list) { if (o.state !== 'up') continue; const up = o.surf.y - c.y; if (up > 0.82 || up < -0.3) continue; const dx = o.x - c.x, dz = o.z - c.z, d = Math.hypot(dx, dz), f = d > 0.05 ? (dx * fx + dz * fz) / d : 1, s = d * (1.35 - f * 0.35) + Math.max(0, up) * 0.15; if (d < 0.92 && s < bd) { bd = s; best = o; } } return best; }
   target(p) {
     if (this.keyState === 'floor') { const w = this.root.localToWorld(tmp.copy(this.kp)).clone(); if (p.pos.distanceTo(w) < 1.3) return { pos: w, label: 'Pick up the gold key', range: 1.3, weight: -1, act: () => this.#take() }; }
-    const o = this.#reach(p); return o && { pos: this.root.localToWorld(tmp.set(o.x, o.y, o.z)).clone(), label: `Nudge the ${o.name || { keyjug: 'jug' }[o.kind] || o.kind}`, range: 1, act: () => this.nudge(o) };
+    return super.target(p);
   }
-  /** Which way is off? Down on the floor a paw hooks things toward the cat; up on the shelf it pushes them away. */
-  #way(o, c) { const S = o.surf; if (S.out.length === 1) return S.out[0]; const pull = c.y < S.y - 0.3 ? -1 : 1, dx = (o.x - c.x) * pull, dz = (o.z - c.z) * pull; let best = S.out[0], b = -9; for (const w of S.out) { const s = w[0] * dx + w[1] * dz; if (s > b) { b = s; best = w; } } return best; }
-  nudge(o) {
-    const p = this.cat, c = this.local(p.pos, tmp2), w = this.#way(o, c); p.yaw = Math.atan2(o.x - c.x, o.z - c.z) + this.k.yaw; p.swat(); const v = rnd(0.66, 0.8); o.vx = w[0] * v + rnd(-0.06, 0.06); o.vz = w[1] * v + rnd(-0.06, 0.06); o.way = w; o.wv += rnd(1.6, 2.4); if (o.metal || o.soft) this.game.audio.thud(); else { this.game.audio.tone({ f: rnd(1500, 2100) * (1.2 - o.size * 0.5), t: 0.14, g: 0.05, type: 'triangle' }); this.game.audio.hiss({ f0: 1500, t: 0.16, g: 0.03, q: 2 }); } if (o.holds) this.#shake();
-  }
+  nudged(o) { if (o.holds) this.#shake(); }
+  /** The key jumps out of its jug. */
+  smashed(o, at) { if (!o.holds) return ''; this.keyState = 'drop'; this.kp.copy(at); this.kv.set(o.v.x * 0.5, 2.4, o.v.z * 0.5 + 0.3); this.key.visible = true; return 'Something was inside!'; }
+  fallen(o) { if (this.count === this.list.length) this.game.award('shelves'); this.level.lap?.tut(o); }
   #shake() { for (let i = 0; i < 3; i++) this.game.audio.tone({ f: 2300 + i * 240, t: 0.09, g: 0.035, type: 'triangle', delay: i * 0.07 }); }
   #take() { this.keyState = 'mouth'; this.root.remove(this.key); this.key.scale.setScalar(1); this.cat.model.carry(this.key); this.level.hasKey = true; this.level.beacon = null; this.game.audio.fanfare(); this.game.particles.sparkle(this.cat.pos, 40); this.level.journal(); this.game.found({ icon: 'key', title: 'You found a gold key!', text: 'It was hidden in the jug all along. It might fit the old round tower, out west past the sheep.', then: () => this.game.keep('key') }); }
-
-  update(dt) {
-    const p = this.cat, k = this.k, near = Math.hypot(p.pos.x - k.o.x, p.pos.z - k.o.z) < 14; if (!near && !this.busy) return; this.busy = 0; const c = this.local(p.pos, tmp2).clone(), ph = this.level.physics; let moved = false;
-    for (const o of this.list) {
-      if (o.state === 'gone') continue;
-      if (o.state === 'up') {
-        // Walking into something shoves it along
-        const dx = o.x - c.x, dz = o.z - c.z, d = Math.hypot(dx, dz), R = o.r + 0.16; if (d < R && Math.abs(c.y - o.surf.y) < 0.22 && !p.host) { const w = this.#way(o, c), s = Math.max(0.35, p.speed * 0.8), nx = d ? dx / d : 1, nz = d ? dz / d : 0; o.x += nx * (R - d) * 0.6; o.z += nz * (R - d) * 0.6; o.vx = Math.max(-1.4, Math.min(1.4, nx * s * 0.6 + w[0] * s * 0.6)); o.vz = Math.max(-1.4, Math.min(1.4, nz * s * 0.6 + w[1] * s * 0.6)); o.wv += dt * 14; o.way = w; }
-        const v = Math.hypot(o.vx, o.vz), S = o.surf; if (v > 0.001 || o.wob || o.wv) {
-          moved = true; const dec = Math.max(0, v - 2.3 * dt) / (v || 1); o.vx *= dec; o.vz *= dec; o.x += o.vx * dt; o.z += o.vz * dt; o.wv += (-o.wob * 260 - o.wv * 5) * dt; o.wob += o.wv * dt; if (Math.abs(o.wob) < 0.002 && Math.abs(o.wv) < 0.03) o.wob = o.wv = 0;
-          const open = (x, z) => S.out.some((w) => w[0] === x && w[1] === z), m = o.r * 0.9; if (!open(-1, 0)) o.x = Math.max(o.x, S.x0 + m); if (!open(1, 0)) o.x = Math.min(o.x, S.x1 - m); if (!open(0, -1)) o.z = Math.max(o.z, S.z0 + m * 0.6);
-          const w = S.out.find((q) => (q[0] ? (q[0] > 0 ? o.x > S.x1 - o.r * 0.25 : o.x < S.x0 + o.r * 0.25) : q[1] > 0 ? o.z > S.z1 - o.r * 0.25 : o.z < S.z0 + o.r * 0.25)); if (w) this.#tip(o, w);
-          const a = tmp.set(o.way?.[1] || 0, 0, -(o.way?.[0] || 1)); o.g.position.set(o.x, o.y, o.z); o.g.quaternion.setFromAxisAngle(a, o.wob).multiply(q0.setFromAxisAngle(UP, o.yaw)).multiply(o.base);
-        } continue;
-      }
-      this.busy = 1;
-      if (o.state === 'tip') {
-        o.av += 11 * Math.sin(Math.max(0.12, o.a)) * dt; o.a += o.av * dt; q0.setFromAxisAngle(o.ax, o.a); o.g.position.copy(o.off).applyQuaternion(q0).add(o.edge); o.g.quaternion.copy(q0).multiply(o.q);
-        if (o.a > 1.05) { o.state = 'fall'; o.from = o.surf.y; o.v = new V(o.w[0], 0, o.w[1]).multiplyScalar(0.55 + o.av * 0.06).setY(-0.5); o.v.x += rnd(-0.15, 0.15); o.v.z += rnd(-0.15, 0.15); o.g.traverse((m) => { m.castShadow = true; }); } continue;
-      }
-      if (o.state === 'fall') {
-        o.v.y -= 13 * dt; o.g.position.addScaledVector(o.v, dt); q0.setFromAxisAngle(o.ax, o.av * dt); o.g.quaternion.premultiply(q0); const w = this.root.localToWorld(tmp.copy(o.g.position)), g = ph.ground(w.x, w.z, w.y + 0.02).y - k.o.y, low = o.flatX ? 0.03 : o.r * 0.9;
-        if (o.g.position.y < g + low) { o.floor = g; if (o.shards) this.#break(o); else this.#bounce(o, g + low); } continue;
-      }
-      if (o.state === 'roll') { const s = Math.hypot(o.v.x, o.v.z); if (o.lie) { o.g.quaternion.slerp(o.lie, 1 - Math.exp(-11 * dt)); if (!o.flatX) { q0.setFromAxisAngle(tmp.set(o.v.z, 0, -o.v.x).normalize(), (s * dt) / o.r); if (s > 0.02) o.lie.premultiply(q0); } } const f = Math.max(0, s - (o.flatX ? 3 : 0.7) * dt) / (s || 1); o.v.x *= f; o.v.z *= f; o.g.position.x += o.v.x * dt; o.g.position.z += o.v.z * dt; const w = this.root.localToWorld(tmp.copy(o.g.position)), g = ph.ground(w.x, w.z, w.y + 0.05).y - k.o.y; o.v.y -= 13 * dt; o.g.position.y += o.v.y * dt; if (o.g.position.y < g + o.rest) { o.g.position.y = g + o.rest; o.v.y = o.v.y < -0.8 ? -o.v.y * 0.3 : 0; } if (s < 0.01 && (o.t += dt) > 1) o.state = 'gone'; if (Math.abs(o.g.position.x) > H.ix - 0.1 || Math.abs(o.g.position.z) > H.iz - 0.1) { o.v.x *= -0.4; o.v.z *= -0.4; o.g.position.x = clamp(o.g.position.x, -H.ix + 0.1, H.ix - 0.1); o.g.position.z = clamp(o.g.position.z, -H.iz + 0.1, H.iz - 0.1); } }
-    }
-    if (moved) this.#blobs(); this.#debris(dt, ph); this.#keyUpdate(dt, c, near);
-  }
-  #tip(o, w) { o.state = 'tip'; o.w = w; const S = o.surf; o.edge = new V(w[0] ? (w[0] > 0 ? S.x1 : S.x0) : o.x, S.y, w[1] ? (w[1] > 0 ? S.z1 : S.z0) : o.z); o.off = new V(o.x, o.y, o.z).sub(o.edge); o.ax = new V(w[1], 0, -w[0]); o.a = 0; o.av = 0.9 + Math.hypot(o.vx, o.vz); o.q = o.g.quaternion.clone(); this.game.audio.hiss({ f0: 1200, f1: 700, t: 0.18, g: 0.04, q: 2 }); }
-  #score(o, label) { if (++this.count === this.list.length) this.game.award('shelves'); this.earn(o.shards ? 3 : 2, label, this.root.localToWorld(tmp.copy(o.g.position)).clone()); this.level.lap?.tut(o); }
-  #break(o) {
-    o.state = 'gone'; this.root.remove(o.g); this.game.audio.crash(o.size); const at = o.g.position, w = this.root.localToWorld(tmp.copy(at)).clone(); this.game.particles.dust(w, 9, [0.75, 0.72, 0.66]); if (o.kind === 'vase' || o.kind === 'teapot') this.game.particles.splash(w, 10);
-    const M = (o.mat.userData.shard ||= (() => { const m = o.mat.clone(); m.side = THREE.DoubleSide; return m; })()); for (const g of o.shards) { const m = new THREE.Mesh(g, M), off = g.userData.c.clone().applyQuaternion(o.g.quaternion); m.position.copy(at).add(off); m.quaternion.copy(o.g.quaternion); m.receiveShadow = true; this.root.add(m); this.shards.push({ m, v: new V(o.v.x * 0.35 + off.x * 11 + rnd(-0.5, 0.5), rnd(0.7, 2.1), o.v.z * 0.35 + off.z * 11 + rnd(-0.5, 0.5)), ax: new V(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize(), sp: rnd(6, 16), n: g.userData.c.clone().setY(0).normalize(), t: 0, down: false }); }
-    while (this.shards.length > 110) this.root.remove(this.shards.shift().m); if (o.holds) { this.keyState = 'drop'; this.kp.copy(at); this.kv.set(o.v.x * 0.5, 2.4, o.v.z * 0.5 + 0.3); this.key.visible = true; } this.#score(o, o.holds ? 'Something was inside!' : ['Oops. It just fell.', 'It was like that already.', 'Gravity!', 'Nobody saw that.', 'It was in the way.'][this.count % 5]);
-  }
-  #bounce(o, y) {
-    o.state = 'roll'; o.t = 0; o.rest = y - o.floor; o.g.position.y = y; const s = Math.hypot(o.v.x, o.v.z) || 1; if (o.flatX) { o.lie = new Q().setFromUnitVectors(new V(1, 0, 0), UP).premultiply(new Q().setFromAxisAngle(UP, rnd(-0.6, 0.6))); this.game.audio.thud(); } else { o.lie = new Q().setFromUnitVectors(UP, tmp.set(o.v.z / s, 0, -o.v.x / s)); this.game.audio.clang(); } o.v.y = 1.1; o.v.x *= 1.3; o.v.z *= 1.3; this.#score(o, o.flatX ? 'A gripping read' : 'Clang!');
-  }
-  #debris(dt, ph) {
-    for (const s of this.shards) { if (s.t > 3) continue; s.t += dt; this.busy = 1; s.v.y -= 13 * dt; s.m.position.addScaledVector(s.v, dt); if (!s.down) { q0.setFromAxisAngle(s.ax, s.sp * dt); s.m.quaternion.premultiply(q0); } else s.m.quaternion.slerp(s.lie, 1 - Math.exp(-14 * dt)); const w = this.root.localToWorld(tmp.copy(s.m.position)), g = ph.ground(w.x, w.z, w.y + 0.08).y - this.k.o.y + 0.008; if (s.m.position.y < g) { s.m.position.y = g; if (!s.down) { s.down = true; s.lie = new Q().setFromUnitVectors(s.n.lengthSq() ? s.n : UP, tmp.set(0, Math.random() < 0.7 ? 1 : -1, 0)).premultiply(new Q().setFromAxisAngle(UP, rnd(0, TAU))); } s.v.y *= -0.28; if (Math.abs(s.v.y) < 0.3) s.v.y = 0; s.v.x *= 0.55; s.v.z *= 0.55; } s.m.position.x = clamp(s.m.position.x, -H.ix + 0.05, H.ix - 0.05); s.m.position.z = clamp(s.m.position.z, -H.iz + 0.05, H.iz - 0.05); }
-  }
-  #keyUpdate(dt, c, near) {
+  more(dt, c, near) {
     if (this.keyState === 'jug' && near) { this.rattle -= dt; if (this.rattle < 0) { this.rattle = rnd(3.5, 6); const o = this.keyjug; if (o.state === 'up' && Math.hypot(o.x - c.x, o.z - c.z) < 4 && Math.abs(c.z) < H.iz) { this.#shake(); o.wv += 1.1; if (Math.hypot(o.x - c.x, o.z - c.z) < 3.2) this.game.hud.pop(0, 'rattle, rattle', this.root.localToWorld(tmp.set(o.x, o.y - 0.35, o.z))); if (!this.told) { this.told = true; this.game.hud.hint('That green jug is rattling. There is something inside it.', 5); } this.game.particles.sparkle(this.root.localToWorld(tmp.set(o.x, o.y + 0.14, o.z)), 3, [2.2, 1.7, 0.6], 0.25); } } }
     if (this.keyState === 'drop') { this.busy = 1; this.kv.y -= 11 * dt; this.kp.addScaledVector(this.kv, dt); this.key.rotation.x += 9 * dt; this.key.rotation.y += 4 * dt; if (this.kp.y < H.floor + 0.012) { this.kp.y = H.floor + 0.012; if (this.kv.y < -1.2) { this.kv.y *= -0.35; this.kv.x *= 0.5; this.kv.z *= 0.5; this.game.audio.tone({ f: 2500, t: 0.25, g: 0.06, type: 'triangle', wet: 1 }); } else { this.keyState = 'floor'; this.key.rotation.set(Math.PI / 2, 0, 0.4); this.level.beacon = { pos: this.root.localToWorld(tmp.copy(this.kp)).clone(), label: 'A gold key!' }; this.game.audio.gain(4); this.game.hud.hint('Something fell out of the jug. Go and get it!', 5); } } this.key.position.copy(this.kp); }
     if (this.keyState === 'floor') { if (Math.random() < dt * 9) this.game.particles.sparkle(this.root.localToWorld(tmp.copy(this.kp)), 1, [2.6, 2, 0.7], 0.7); if (Math.hypot(c.x - this.kp.x, c.z - this.kp.z) < 0.3 && Math.abs(c.y - this.kp.y) < 0.3) this.#take(); }

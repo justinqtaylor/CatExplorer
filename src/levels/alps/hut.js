@@ -202,7 +202,7 @@ export function buildHut(level, M, { x, y, z, yaw = 0, snow }) {
   const k = new Kit(level.physics, { x, y, z, yaw }), W = hutMaterials(M, level.env, snow), R = rng(1912);
   walls(k, W, R); base(k, W, R); openings(k, W, M); const roof = roofs(k, W, R); chimney(k, W, R);
   yard(k, W, M, R); stove(k, W, M, R); furniture(k, W, M, R); onWalls(k, W, M); beams(k, W, M);
-  k.finish(level.scene); door(k, W); bells(k, W, M); soften(k); drifts(k, W);
+  k.finish(level.scene); door(k, W); bells(k, W, M); clock(k, W, M); soften(k); drifts(k, W);
 
   // Handles for the level. The leaf opens inwards with a negative angle (-1.75 is wide open); bells swing about their group's local x.
   const at = (v) => k.world(...v), S = H.stove, B = H.bench;
@@ -210,7 +210,7 @@ export function buildHut(level, M, { x, y, z, yaw = 0, snow }) {
   k.bench = k.world(-2.45, B.y + 0.04, S.z1 + B.d / 2); k.warm = [{ pos: k.bench.clone(), r: 0.95 }, { pos: k.world(S.x1 + 0.35, H.floor, S.fire[1] + 0.15), r: 1.0 }, { pos: k.world(-2.7, S.top, -1.9), r: 0.9 }, { pos: k.world(-1.9, H.floor, -0.35), r: 0.9 }];
   k.woods = W; k.glow = [W.windows, W.lantern, W.fire].map((mat) => ({ mat, base: mat.userData.base })); k.fire = k.world(S.x1 + 0.08, S.fire[0], S.fire[1]); k.lamp = k.world(H.lamp[0], H.lamp[1] - 0.12, H.lamp[2]);
   halo(level, at(H.lamp), 0.9); halo(level, k.world(-0.98, 2.0, H.F + 0.2), 0.7);
-  k.chimney = k.world(H.chimney.x, H.chimney.y, H.chimney.z); k.saucer = k.world(-1.28, H.floor + 0.02, -0.42); k.clock = k.world(0.5, 2.3, -H.iz + 0.2);
+  k.chimney = k.world(H.chimney.x, H.chimney.y, H.chimney.z); k.saucer = k.world(-1.28, H.floor + 0.02, -0.42);
   // Under the snow lip, over the bench, the woodpiles and the big drift. The last four are round the sides.
   k.eaves = [[-3.35, 1], [-2.75, 1], [-2.2, 1], [-1.6, 1], [-1.0, 1], [0.98, 1], [1.55, 1], [2.15, 1], [2.75, 1], [3.35, 1], [3.75, -1], [3.1, -1], [-3.75, -1], [-3.05, -1]].map(([lx, s]) => { const p = roof.lip(lx, s); return k.world(lx, p.y, p.z); });
   k.inside = (p) => { const dx = p.x - x, dz = p.z - z, c = Math.cos(yaw), s = Math.sin(yaw), lx = dx * c - dz * s, lz = dx * s + dz * c, ly = p.y - y; return ly > -0.5 && ly < roofUnder(lz) + 0.1 ? smooth(-0.3, 0.45, Math.min(H.ix - Math.abs(lx), H.iz - Math.abs(lz))) : 0; };
@@ -415,7 +415,7 @@ function furniture(k, W, M, R) {
   const cx = T.x + 0.1, cw = 0.78; k.box(M.gingham, cw, 0.008, T.d + 0.02, cx, T.y, T.z, { ...art0, uv: 2.2 }); for (const s of [-1, 1]) { const g = new THREE.PlaneGeometry(cw, 0.2, 26, 4), p = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < p.count; i++) { const t = 0.5 - p.getY(i) / 0.2; p.setZ(i, Math.sin(p.getX(i) * 26 + s) * 0.016 * t + 0.01 * t); uv.setXY(i, uv.getX(i) * cw * 2.2, uv.getY(i) * 0.44); } g.computeVertexNormals(); k.add(M.gingham, g, cx, T.y - 0.094, T.z + s * (T.d / 2 + 0.012), 0, s > 0 ? 0 : Math.PI, 0); }
   const y = T.y + 0.008; bar(k, W.split, 0.36, 0.022, 0.24, 2.34, y, 1.56, { c: 0.01, ry: 0.25 }); const loaf = ball(0.12, 1.15, 0.72, 0.85, 22), lp = loaf.attributes.position; for (let i = 0; i < lp.count; i++) { const u = lp.getX(i), v = lp.getZ(i), up = lp.getY(i) > 0.02; if (up) lp.setY(i, lp.getY(i) - 0.012 * (Math.abs(Math.sin((u + v * 0.4) * 34)) < 0.35 ? 1 : 0)); else lp.setY(i, Math.max(-0.05, lp.getY(i))); } loaf.computeVertexNormals(); k.add(W.crust, loaf, 2.3, y + 0.07, 1.57, 0, 0.35, 0); k.cylinder(2.3, 1.57, 0.12, y + 0.14, y, 'nocam');
   for (let i = 0; i < 2; i++) { k.add(W.crust, new THREE.CylinderGeometry(0.066, 0.066, 0.017, 20).scale(1, 1, 0.8), 2.44, y + 0.03 + i * 0.018, 1.66 - i * 0.03, 0.05 * i, 0, 0.06); k.add(W.trim, new THREE.CylinderGeometry(0.058, 0.058, 0.018, 20).scale(1, 1, 0.78), 2.44, y + 0.0308 + i * 0.018, 1.66 - i * 0.03, 0.05 * i, 0, 0.06); } k.box(M.metal, 0.17, 0.004, 0.024, 2.2, y + 0.022, 1.72, { ...art0, ry: 0.2 }); bar(k, W.beam, 0.1, 0.016, 0.022, 2.08, y + 0.018, 1.745, { c: 0.006, ry: 0.2 });
-  cheese(k, W, 2.44, y, 1.24, 0.14, 0.095, -1.7, 1.15); k.cylinder(2.44, 1.24, 0.13, y + 0.095, y, 'nocam'); mug(k, W, M, 2.12, y, 1.3, 0.7); mug(k, W, M, 2.62, y, 1.46, 2.4);
+  cheese(k, W, 2.44, y, 1.24, 0.14, 0.095, -1.7, 1.15); k.cylinder(2.44, 1.24, 0.13, y + 0.095, y, 'nocam');
   // Stabelle chair with a heart in its carved back
   put(k, [1.92, fl, 0.6], [0, 0.18, 0], (s) => { bar(s, W.pine, 0.4, 0.035, 0.38, 0, 0.42, 0, { c: 0.014 }); for (const a of [-1, 1]) for (const b of [-1, 1]) spar(s, W.beam, [a * 0.13, 0.43, b * 0.12], [a * 0.19, 0, b * 0.18], 0.036, 0.036, 0.014); const o = []; for (let i = 0; i <= 24; i++) { const t = i / 24, w = 0.09 + 0.085 * Math.sin(t * Math.PI * 0.86 + 0.25) + 0.018 * Math.sin(t * 13); o.push([w, t * 0.46]); } s.add(W.pine, cutout([...o, ...o.map(([a, b]) => [-a, b]).reverse()], [[0, 0.29, 0.14]], 0.026, { up: true }), 0, 0.44, -0.18, -0.2); }); k.cylinder(1.92, 0.6, 0.2, fl + 0.455, 0, 'nocam');
 
@@ -425,15 +425,15 @@ function furniture(k, W, M, R) {
   const q = new THREE.BoxGeometry(1.42, 0.2, 1.08, 34, 4, 28), qp = q.attributes.position, qu = q.attributes.uv; for (let i = 0; i < qp.count; i++) { const a = qp.getX(i) / 0.71, b = qp.getZ(i) / 0.54, e = Math.sqrt(Math.max(0, 1 - Math.abs(a) ** 6) * Math.max(0, 1 - Math.abs(b) ** 6)), n = fbm(a * 1.6 + 9, b * 1.4 + 9, 3); qu.setXY(i, a * 1.35 + 0.2, b * 0.95 + qp.getY(i) * 3); qp.setXYZ(i, qp.getX(i) * (0.95 + 0.05 * e), qp.getY(i) * (0.25 + 0.75 * e) + (qp.getY(i) > -0.02 ? (n - 0.45) * 0.13 * e : 0), qp.getZ(i) * (0.95 + 0.05 * e)); if (b > 0.72) qp.setY(i, qp.getY(i) - (b - 0.72) * 0.45); } q.computeVertexNormals(); k.add(W.linen, q, 1.96, K.y - 0.03, bz + 0.055, 0, 0.02, 0);
   k.add(M.cream, pillow(0.5, 0.2, 0.74, 3.4), 2.9, K.y + 0.03, bz, 0, 0.05, 0.16); k.add(M.wool, pillow(0.5, 0.06, 0.7, 8), 1.52, K.y + 0.1, bz - 0.02, 0.0, 0.1, 0.02);
 
-  // Shelf over the bunk. Its right-hand half is left clear for a cat.
+  // Shelf over the bunk. Its right-hand half is left clear for a cat. What stands on it and on the table is in huttoys.js
   const sx0 = 1.2, sx1 = ix - 0.03; bar(k, W.pine, sx1 - sx0, 0.04, 0.32, (sx0 + sx1) / 2, shelfY - 0.04, -iz + 0.17, { c: 0.01 }); k.solid(sx1 - sx0, 0.32, (sx0 + sx1) / 2, -iz + 0.17, shelfY, shelfY - 0.05, 0, 'nocam'); for (const x of [sx0 + 0.12, (sx0 + sx1) / 2, sx1 - 0.12]) { bar(k, W.beam, 0.04, 0.24, 0.035, x, shelfY - 0.28, -iz + 0.03); spar(k, W.beam, [x, shelfY - 0.26, -iz + 0.04], [x, shelfY - 0.05, -iz + 0.26], 0.032); }
-  bar(k, W.beam, sx1 - sx0, 0.03, 0.02, (sx0 + sx1) / 2, shelfY + 0.0, -iz + 0.32); lantern(k, W, M, 1.38, shelfY + 0.13, -iz + 0.16, false); k.add(W.enamel, lathe([[0, 0], [0.075, 0], [0.078, 0.02], [0.06, 0.13], [0.045, 0.165], [0.04, 0.17], [0, 0.185]]), 1.62, shelfY, -iz + 0.17); k.add(W.enamel, tube([[1.68, shelfY + 0.05, -iz + 0.17], [1.735, shelfY + 0.1, -iz + 0.17], [1.75, shelfY + 0.155, -iz + 0.17]], 0.015, 0.008, 8, 8)); k.add(W.enamel, new THREE.TorusGeometry(0.045, 0.007, 8, 18, Math.PI), 1.553, shelfY + 0.09, -iz + 0.17, 0, 0, Math.PI / 2); k.add(M.black, ball(0.012), 1.62, shelfY + 0.195, -iz + 0.17);
-  for (const [x, h, w, m] of [[1.86, 0.2, 0.035, 'leather'], [1.9, 0.22, 0.04, 'loden'], [1.945, 0.19, 0.03, 'enamel'], [1.985, 0.21, 0.04, 'leather']]) { k.box(W[m], w, h, 0.15, x, shelfY, -iz + 0.14, art0); k.box(W.trim, w - 0.008, h - 0.012, 0.146, x, shelfY + 0.006, -iz + 0.147, art0); } k.solid(0.9, 0.2, 1.75, -iz + 0.14, shelfY + 0.2, shelfY, 0, 'nocam');
+  bar(k, W.beam, sx1 - sx0, 0.03, 0.02, (sx0 + sx1) / 2, shelfY + 0.0, -iz + 0.32); lantern(k, W, M, 1.38, shelfY + 0.13, -iz + 0.16, false);
+  k.solid(0.2, 0.2, 1.38, -iz + 0.16, shelfY + 0.26, shelfY, 0, 'nocam');
 
   // Cheese rack: three boards of wheels, brown and gold
   const qz = (Q.z0 + Q.z1) / 2, ql = Q.z1 - Q.z0, qx = (Q.x + ix) / 2 - 0.01, qd = ix - Q.x - 0.02; for (const z of [Q.z0 + 0.03, Q.z1 - 0.03]) for (const x of [Q.x + 0.03, ix - 0.05]) bar(k, W.beam, 0.05, Q.y - fl - 0.03, 0.05, x, fl, z, { c: 0.012 }); const ys = [fl + 0.12, fl + 0.55, fl + 0.96]; for (const y of [...ys, Q.y - 0.04]) bar(k, W.pine, qd, 0.04, ql, qx, y, qz, { c: 0.01 }); k.solid(qd, ql, qx, qz, Q.y, 0);
   for (const [z, l, r, h, cut] of [[-0.98, 0, 0.155, 0.12], [-0.98, 0, 0.15, 0.11, 1], [-0.62, 0, 0.16, 0.13], [-0.25, 0, 0.15, 0.1], [-0.25, 0, 0.145, 0.1, 1], [0.06, 0, 0.13, 0.12], [-0.98, 1, 0.15, 0.1], [-0.98, 1, 0.14, 0.1, 1], [-0.6, 1, 0.155, 0.12], [0.02, 1, 0.15, 0.11], [-0.96, 2, 0.15, 0.11], [-0.96, 2, 0.13, 0.09, 1], [0.03, 2, 0.14, 0.1]]) cheese(k, W, qx + 0.0, ys[l] + 0.04 + (cut ? 0.125 : 0), z, r, h, R() * 6, 0); cheese(k, W, qx, ys[1] + 0.04, -0.27, 0.15, 0.1, -0.9, 1.1); cheese(k, W, qx, ys[2] + 0.04, -0.5, 0.15, 0.11, -0.2, 2.6);
-  cheese(k, W, qx, Q.y, Q.z0 + 0.24, 0.16, 0.12, 1, 0); cheese(k, W, qx + 0.01, Q.y + 0.12, Q.z0 + 0.25, 0.145, 0.1, 2, 0); k.cylinder(qx, Q.z0 + 0.24, 0.155, Q.y + 0.22, Q.y, 'nocam');
+  cheese(k, W, qx, Q.y, Q.z0 + 0.24, 0.16, 0.12, 1, 0); k.cylinder(qx, Q.z0 + 0.24, 0.155, Q.y + 0.12, Q.y, 'nocam'); // the one on top of it rolls, see huttoys.js
 
   // Painted chest under the left-hand window
   const hx = -2.17, hw = 1.1, hz = iz - 0.25; k.box(W.beam, hw - 0.02, 0.4, 0.42, hx, fl + 0.05, hz, art0); bar(k, W.beam, hw + 0.05, 0.045, 0.48, hx, fl + 0.45, hz, { c: 0.015 }); bar(k, W.beam, hw + 0.03, 0.06, 0.46, hx, fl, hz, { c: 0.015 }); k.add(W.art, art(new THREE.PlaneGeometry(hw - 0.03, 0.385), 'chest'), hx, fl + 0.253, hz - 0.215, 0, Math.PI, 0); k.solid(hw + 0.05, 0.48, hx, hz, fl + 0.495, 0); k.box(W.iron, 0.05, 0.07, 0.01, hx, fl + 0.37, hz - 0.22, art0);
@@ -445,23 +445,21 @@ function furniture(k, W, M, R) {
 }
 
 /** A wheel of cheese. `gap` is the angle of the piece already eaten. */
-function cheese(k, W, x, y, z, r, h, turn = 0, gap = 0) {
+export function cheese(k, W, x, y, z, r, h, turn = 0, gap = 0) {
   const g = new THREE.LatheGeometry([[0, 0], [r * 0.94, 0], [r, h * 0.2], [r * 1.015, h * 0.5], [r, h * 0.8], [r * 0.94, h], [0, h]].map(V2), Math.round(26 * (1 - gap / TAU)), turn, TAU - gap); k.add(W.rind, g, x, y, z);
   if (gap) for (const a of [turn, turn + TAU - gap]) { const f = new THREE.PlaneGeometry(r * 0.985, h * 0.97), s = a === turn ? -1 : 1; f.translate(r * 0.49, 0, 0); k.add(W.cheese, s > 0 ? f.rotateY(Math.PI).translate(r * 0.985, 0, 0) : f, x, y + h / 2, z, 0, a - Math.PI / 2, 0); }
 }
+/** Enamel coffee pot, blue, with a black knob on its lid. */
+export function coffeePot(k, W, M) {
+  k.add(W.enamel, lathe([[0, 0], [0.075, 0], [0.078, 0.02], [0.06, 0.13], [0.045, 0.165], [0.04, 0.17], [0, 0.185]])); k.add(W.enamel, tube([[0.06, 0.05, 0], [0.115, 0.1, 0], [0.13, 0.155, 0]], 0.015, 0.008, 8, 8)); k.add(W.enamel, new THREE.TorusGeometry(0.045, 0.007, 8, 18, Math.PI), -0.067, 0.09, 0, 0, 0, Math.PI / 2); k.add(M.black, ball(0.012), 0, 0.195, 0);
+}
 /** Enamel mug: white with a blue rim. */
-function mug(k, W, M, x, y, z, turn = 0) { k.add(M.china, lathe([[0, 0.004], [0.036, 0], [0.04, 0.006], [0.041, 0.082], [0.037, 0.08], [0.036, 0.01], [0, 0.01]], 20), x, y, z); k.add(W.enamel, new THREE.TorusGeometry(0.04, 0.003, 6, 24), x, y + 0.082, z, Math.PI / 2); k.add(M.china, new THREE.TorusGeometry(0.024, 0.005, 7, 16, Math.PI), x + Math.cos(turn) * 0.04, y + 0.043, z - Math.sin(turn) * 0.04, 0, turn, -Math.PI / 2); }
+export function mug(k, W, M, x, y, z, turn = 0) { k.add(M.china, lathe([[0, 0.004], [0.036, 0], [0.04, 0.006], [0.041, 0.082], [0.037, 0.08], [0.036, 0.01], [0, 0.01]], 20), x, y, z); k.add(W.enamel, new THREE.TorusGeometry(0.04, 0.003, 6, 24), x, y + 0.082, z, Math.PI / 2); k.add(M.china, new THREE.TorusGeometry(0.024, 0.005, 7, 16, Math.PI), x + Math.cos(turn) * 0.04, y + 0.043, z - Math.sin(turn) * 0.04, 0, turn, -Math.PI / 2); }
 
 function onWalls(k, W, M) {
   const { ix, iz, floor: fl } = H, art0 = { solid: false };
   // Antlers over the chair
   put(k, [-0.75, 2.12, -iz + 0.02], [0, 0, 0], (s) => { const o = Array.from({ length: 18 }, (_, i) => { const t = (i / 18) * TAU; return [Math.sin(t) * 0.1 * (1 - 0.25 * Math.cos(t * 1)), -Math.cos(t) * 0.15]; }); s.add(W.beam, cutout(o.map(([a, b]) => [a, b]), [], 0.03, { up: true }), 0, 0, 0.015); s.add(W.bone, ball(0.05, 1, 1.25, 0.8), 0, 0.03, 0.045); for (const q of [-1, 1]) { const m = (l) => l.map(([a, b, c]) => [q * a, b, c]); s.add(W.bone, tube(m([[0.025, 0.05, 0.05], [0.1, 0.12, 0.09], [0.23, 0.2, 0.12], [0.3, 0.36, 0.11], [0.27, 0.52, 0.06]]), 0.021, 0.006, 22, 8)); s.add(W.bone, tube(m([[0.05, 0.075, 0.06], [0.08, 0.14, 0.16], [0.09, 0.23, 0.19]]), 0.013, 0.003, 10, 7)); s.add(W.bone, tube(m([[0.2, 0.18, 0.115], [0.21, 0.27, 0.19], [0.2, 0.36, 0.2]]), 0.013, 0.003, 10, 7)); s.add(W.bone, tube(m([[0.3, 0.34, 0.112], [0.38, 0.41, 0.13], [0.41, 0.5, 0.1]]), 0.012, 0.003, 10, 7)); } });
-  // Cuckoo clock
-  put(k, [0.5, 1.92, -iz + 0.02], [0, 0, 0], (s) => {
-    s.box(W.beam, 0.24, 0.3, 0.14, 0, 0.02, 0.07, art0); s.add(W.beam, cutout([[-0.13, 0], [0.13, 0], [0, 0.14]], [], 0.13), 0, 0.31, 0.07); for (const q of [-1, 1]) bar(s, W.pine, 0.24, 0.022, 0.2, q * 0.085, 0.375, 0.085, { c: 0.006, rz: -q * 0.83 }); s.add(W.art, art(new THREE.PlaneGeometry(0.17, 0.17), 'dial'), 0, 0.14, 0.142);
-    for (const q of [-1, 1]) { s.box(W.red, 0.032, 0.075, 0.008, q * 0.017, 0.335, 0.139, { ...art0, uv: 2 }); for (let i = 0; i < 6; i++) s.add(i % 2 ? W.pine : W.loden, ball(0.035, 0.55, 1.15, 0.3, 10), q * (0.12 + (i % 2) * 0.016), 0.04 + i * 0.055, 0.135, 0, 0, q * (0.7 + (i % 3) * 0.4)); s.add(W.bone, tube([[0, 0.46, 0.12], [q * 0.05, 0.5, 0.13], [q * 0.085, 0.57, 0.12]], 0.008, 0.002, 10, 6)); }
-    s.box(W.beam, 0.27, 0.03, 0.17, 0, 0, 0.075, art0); s.add(W.beam, new THREE.TorusGeometry(0.047, 0.007, 6, 18, Math.PI), 0, 0.415, 0.137); for (const [x, l] of [[-0.06, 0.42], [0.06, 0.6]]) { s.beam(M.brass, [x, 0, 0.07], [x, -l, 0.07], 0.004); const c = ball(0.026, 1, 1.9, 1, 12); s.add(W.leather, c, x, -l - 0.05, 0.07); for (let i = 0; i < 4; i++) s.add(W.leather, new THREE.TorusGeometry(0.022 + 0.005 * Math.sin((i + 0.5) * 0.8), 0.006, 5, 9), x, -l - 0.018 - i * 0.02, 0.07, Math.PI / 2); } s.beam(W.pine, [0, 0, 0.04], [0.02, -0.26, 0.04], 0.008); s.add(W.pine, new THREE.CylinderGeometry(0.034, 0.034, 0.008, 18), 0.02, -0.27, 0.042, Math.PI / 2);
-  });
   // The Matterhorn, above the bench
   put(k, [-ix + 0.02, 1.88, 0.0], [0, Math.PI / 2, 0], (s) => { s.add(W.art, art(new THREE.PlaneGeometry(0.66, 0.44), 'painting'), 0, 0, 0.02); for (const q of [-1, 1]) { bar(s, W.beam, 0.76, 0.055, 0.04, 0, q * 0.235 - 0.0275, 0.02, { c: 0.016 }); bar(s, W.beam, 0.055, 0.5, 0.04, q * 0.35, -0.25, 0.02, { c: 0.016 }); } });
   // Coat, hat, scarf and rucksack on a row of pegs, boots beneath
@@ -485,6 +483,21 @@ function sock(k, W, M, [x, y, z], [main, trim], i) {
   const m = (n) => W[n] && n !== 'trim' ? W[n] : M[n]; put(k, [x, y, z], [0.05, 0.35 + (i % 3) * 0.22, (i % 2 ? 1 : -1) * 0.05], (s) => {
     const sq = (g) => g.scale(1, 1, 0.55); s.add(m(main), sq(tube([[0, -0.03, 0], [0, -0.14, 0], [0.003, -0.25, 0], [0.02, -0.315, 0], [0.07, -0.345, 0], [0.13, -0.355, 0]], 0.047, 0.044, 22, 12))); s.add(m(trim), sq(tube([[0, -0.005, 0], [0, -0.065, 0]], 0.053, 0.053, 4, 12))); s.add(m(trim), ball(0.0475, 1.1, 0.95, 0.56), 0.135, -0.355, 0); s.add(m(trim), ball(0.047, 1, 1, 0.56), 0.0, -0.3, 0); s.add(m(trim), sq(tube([[0, -0.1, 0], [0, -0.12, 0]], 0.0495, 0.0495, 2, 12))); bar(s, W.split, 0.014, 0.075, 0.02, 0, -0.03, 0.034, { c: 0.004 });
   });
+}
+
+/** Cuckoo clock on the back wall, drawn a third larger than life. Its doors, its bird, the two weights and the pendulum move, see huttoys.js. */
+function clock(k, W, M) {
+  const g = new THREE.Group(), art0 = { solid: false }, part = (x, y, z, fn) => { const q = new THREE.Group(), b = new Kit(null); fn(b); b.finish(q); q.position.set(x, y, z); g.add(q); return q; }, s = new Kit(null);
+  s.box(W.beam, 0.24, 0.3, 0.14, 0, 0.02, 0.07, art0); s.add(W.beam, cutout([[-0.13, 0], [0.13, 0], [0, 0.14]], [], 0.13), 0, 0.31, 0.07); for (const q of [-1, 1]) bar(s, W.pine, 0.24, 0.022, 0.2, q * 0.085, 0.375, 0.085, { c: 0.006, rz: -q * 0.83 }); s.add(W.art, art(new THREE.PlaneGeometry(0.17, 0.17), 'dial'), 0, 0.14, 0.142);
+  for (const q of [-1, 1]) { for (let i = 0; i < 6; i++) s.add(i % 2 ? W.pine : W.loden, ball(0.035, 0.55, 1.15, 0.3, 10), q * (0.12 + (i % 2) * 0.016), 0.04 + i * 0.055, 0.135, 0, 0, q * (0.7 + (i % 3) * 0.4)); s.add(W.bone, tube([[0, 0.46, 0.12], [q * 0.05, 0.5, 0.13], [q * 0.085, 0.57, 0.12]], 0.008, 0.002, 10, 6)); }
+  s.box(W.beam, 0.27, 0.03, 0.17, 0, 0, 0.075, art0); s.add(W.beam, new THREE.TorusGeometry(0.047, 0.007, 6, 18, Math.PI), 0, 0.415, 0.137); s.box(M.black, 0.068, 0.076, 0.004, 0, 0.334, 0.134, art0); s.finish(g);
+  const doors = [-1, 1].map((q) => part(q * 0.034, 0.335, 0.139, (b) => b.box(W.red, 0.033, 0.075, 0.008, -q * 0.017, 0, 0, { ...art0, uv: 2 })));
+  const weights = [[-0.06, 0.42], [0.06, 0.6]].map(([x, l]) => part(x, 0, 0.07, (b) => { b.beam(M.brass, [0, 0, 0], [0, -l, 0], 0.004); b.add(W.leather, ball(0.026, 1, 1.9, 1, 12), 0, -l - 0.05, 0); for (let i = 0; i < 4; i++) b.add(W.leather, new THREE.TorusGeometry(0.022 + 0.005 * Math.sin((i + 0.5) * 0.8), 0.006, 5, 9), 0, -l - 0.018 - i * 0.02, 0, Math.PI / 2); }));
+  const pendulum = part(0, 0, 0.04, (b) => { b.beam(W.pine, [0, 0, 0], [0, -0.26, 0], 0.008); b.add(W.pine, new THREE.CylinderGeometry(0.034, 0.034, 0.008, 18), 0, -0.27, 0.002, Math.PI / 2); });
+  // The bird looks along +z. Its spring is one metre long and is squeezed to fit
+  const bird = part(0, 0.366, 0.12, (b) => { b.add(W.enamel, ball(0.023, 1, 0.95, 1.4)); b.add(W.trim, ball(0.0205, 0.9, 0.9, 1.3), 0, -0.0045, 0.006); b.add(W.enamel, ball(0.018), 0, 0.019, 0.024); b.add(W.cheese, new THREE.ConeGeometry(0.0065, 0.022, 8), 0, 0.018, 0.049, Math.PI / 2); b.box(W.enamel, 0.02, 0.005, 0.045, 0, 0.004, -0.045, { ...art0, rx: 0.25 }); for (const q of [-1, 1]) { b.add(M.black, ball(0.0034, 1, 1, 1, 8), q * 0.0125, 0.024, 0.034); b.add(W.red, ball(0.018, 0.3, 0.7, 1.25, 10), q * 0.0215, 0.001, -0.006, 0.2, 0, 0); } });
+  const coil = new THREE.Mesh(tube(Array.from({ length: 145 }, (_, i) => [Math.cos(i * 0.7854) * 0.011, Math.sin(i * 0.7854) * 0.011, i / 144]), 0.0016, 0.0016, 290, 5), M.brass); coil.position.set(0, 0.366, 0.12); g.add(coil);
+  g.position.set(0.5, 1.84, -H.iz + 0.02); g.scale.setScalar(1.3); k.group.add(g); k.cuckoo = { group: g, doors, weights, pendulum, bird, coil };
 }
 
 /** Tie beams, the long high beam, and the low beam for the cowbells, all walkable. */
