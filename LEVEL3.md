@@ -20,7 +20,7 @@ The mountain made the cat go indoors. Here the ground itself comes and goes: **t
 
 ## The old man by the road
 
-**Mr. Lightbourne** is ninety, thin, and has raked salt himself. He sits in the shade by Victoria Street, next to the Brown House, with an empty crate beside his chair. If the cat sits on it, he tells her **one short piece of the island's history**, two or three lines, and that is all for this visit. She has to go off and see something of the island before he thinks of the next one. There are seventeen, and the game remembers which ones she has heard.
+**Mr. Lightbourne** is ninety, thin, and has raked salt himself. He sits in the shade by Victoria Street, next to the Brown House, with an empty crate beside his chair. If the cat sits on it, he tells her **one short piece of the island's history**, two or three lines, and that is all for this visit. She has to go off and see something of the island before he thinks of the next one. There are seventeen, and the game remembers which ones she has heard. Hearing all of them is an achievement.
 
 - Everything he says about the island is true and was checked. Where the sources disagree, he says "they say". What he says about himself is made up.
 - His name is one of about fifteen family names that cover nearly everybody born on Salt Cay.
@@ -35,9 +35,9 @@ The mountain made the cat go indoors. Here the ground itself comes and goes: **t
 
 **Sea glass.** Every wave leaves a few pieces in the wet sand. Running over one is enough, and it counts at once. The next wave may take back what she has not reached, but never what she has. Every sixth wave is a big one, and it can be heard coming. White, brown and green are common, aqua less so. Blue is rare and red very rare. The longer a color has not come, the more likely it gets. The first blue piece goes home with her. All six colors in one visit is an achievement.
 
-**The window.** What she finds does not just lie there. Beside the old man stands an empty window frame with the sun behind it, and the glass goes into it, piece by piece, until it is a picture of **a donkey by the sea**. It takes about forty finds, it is remembered from one visit to the next, and "Give everything back" in the pause menu empties it.
+**The window.** What she finds does not just lie there. Beside the old man stands an empty window frame with the sun behind it, and the glass goes into it, piece by piece, until it is a picture of **a donkey by the sea**. It takes about forty finds, it is remembered from one visit to the next, and "Give everything back" in the pause menu empties it. Finishing it is an achievement.
 
-**Hermit crabs.** Fourteen of them live round a split coconut in the shade behind the beach. The first one she bats starts a clock: ten in 25 seconds. A crab in its shell does not count, and they all go in when a cat comes running.
+**Hermit crabs.** Fourteen of them live round a split coconut in the shade behind the beach. The first one she bats starts a clock: ten in 25 seconds. A crab in its shell does not count, and they all go in when a cat comes running. Ten in time is an achievement.
 
 **The salt ponds.** The low stone walls between the ponds are a network of paths that a cat can walk. There are junctions, dead ends, gaps to jump, planks over the channel, and places where the wall has slid into the water, so she has to find another way. One wet paw and the walk starts again. The longer she stays dry, the more each junction pays, and crossing from the road to the far bank pays extra and is an achievement. Two great egrets, a snowy egret, a reddish egret and a great blue heron fish there. Creep up on them and they let the cat come close. Walk, and they step aside. Run or splash, and they fly to another wall. The snowy egret sometimes drops its fish.
 
@@ -92,7 +92,6 @@ When the cat first comes near the White House, St. John's Church, Little Bluff L
 
 1. **Is the list too long?** There are 21 entries now, 22 with the fox pup. If that is too many, ghost crabs, the hammock and the rooster are the easiest to do without.
 2. **How strict the water is.** It costs only time. Should a soaking also cost a few points, like the storm on the mountain?
-3. **Achievements for the new games?** For example for the finished window, for hearing everything the old man knows, or for ten hermit crabs. There are none yet.
 4. **Anything you know about the island that is wrong here.** That is worth more than any photograph.
 
 ## Sources
