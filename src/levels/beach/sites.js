@@ -7,6 +7,8 @@ export const SITES = [
   { id: 'slip', x: -51.2, z: -15.5, yaw: 0, hw: 1.6, hd: 6, y: -0.95 },       // dug out: the slip between the two piers
   { id: 'church', x: 0, z: 21, yaw: 0, hw: 15, hd: 11.8, y: 2.2 },            // churchyard, with its wall along the road
   { id: 'brown', x: 30, z: 20.5, yaw: 0, hw: 8, hd: 12, y: 2.2 },
+  { id: 'elder', x: 38.1, z: 33.7, yaw: 0, hw: 1.1, hd: 0.9, y: 2.19 },        // the old man's chair by the road, and the crate beside it
+  { id: 'window', x: 35, z: 34.75, yaw: 0, hw: 1.4, hd: 0.5, y: 2.18 },        // the window frame with the sea glass, in the sun just in front of the house's shadow
   { id: 'society', x: 48, z: 21, yaw: 0, hw: 5, hd: 4.4, y: 2.2 },
   { id: 'shed', x: 27.4, z: 50.2, yaw: 0, hw: 7.4, hd: 9.2, y: 2.05 },
   { id: 'cottageA', x: -26, z: 21, yaw: 0, hw: 5, hd: 5.4, y: 2.2 },

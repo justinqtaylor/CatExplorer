@@ -6,6 +6,17 @@
   <title>CatExplorer</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M4 5l7 5h10l7-5v14a12 10 0 0 1-24 0z' fill='%23d9822b'/><circle cx='11.5' cy='17' r='2' fill='%23222'/><circle cx='20.5' cy='17' r='2' fill='%23222'/></svg>">
   <link rel="stylesheet" href="/src/style.css">
+  <script>
+    // Whoever opens the page in the very seconds when a new version goes online can get old and new files that do not fit together. Then load it all again, once.
+    window.again = function () {
+      try { if (Date.now() - (sessionStorage.getItem('catexplorer_again') || 0) < 60000) return false; sessionStorage.setItem('catexplorer_again', Date.now()); } catch (e) { return false; }
+      setTimeout(function () { location.reload(); }, 3000); return true;
+    };
+    addEventListener('error', function (e) {
+      if (window.ready || !/\/assets\/[^/]*\.js/.test(e.filename || (e.target && e.target.src) || '') || window.again()) return;
+      var s = document.getElementById('screen'); s.className = 'dim'; s.innerHTML = '<div class="card"><h2>Not everything arrived</h2><p>Please reload the page.</p></div>';
+    }, true);
+  </script>
 </head>
 <body>
   <canvas id="view"></canvas>

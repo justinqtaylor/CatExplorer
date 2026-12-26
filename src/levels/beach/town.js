@@ -13,7 +13,7 @@ import { buildWarehouse, buildWhiteHouse } from './town/whitehouse.js';
 // Balfour Town: the buildings along Victoria Street and the animals that own the place.
 
 export const TOWN_ACTIVITIES = [
-  { id: 'donkey', name: 'Ride a donkey', hint: 'They walk along Victoria Street all day', cap: 24, again: true },
+  { id: 'donkey', name: 'Ride a baby donkey', hint: 'They stay with their mothers along the road', cap: 24, again: true },
   { id: 'strays', name: 'The island cats', hint: 'Come up slowly, then sit still', cap: 20, again: true },
   { id: 'high', name: 'High places', hint: 'The White House has a stair at the sea end', cap: 15 },
   { id: 'salt', name: 'The salt store', hint: 'One of the green doors is open', cap: 12, again: true },
@@ -36,5 +36,5 @@ export function buildTown(level) {
     { pos: new V((up.x0 + up.x1) / 2, up.y, up.z0 + 0.7), r: 5, text: 'Nothing but sea' }, { pos: docks.loft, r: 2.4, text: 'Up in the boat loft' }, { pos: new V(86, SEA + 7.5, -8), r: 3.2, text: 'Top of Little Bluff' },
   ]);
   const inside = (p) => { const r = house.room, q = Math.min(p.x - r.x0, r.x1 - p.x, p.z - r.z0, r.z1 - p.z); return p.y > r.y0 - 0.2 && p.y < r.y1 ? Math.max(0, Math.min(1, q / 0.9 + 0.35)) * (q > -0.3 ? 1 : 0) : 0; };
-  return { toys: [...folk.toys, bell, salt, high], parts: level.scene.children.slice(c0), house, docks, church, folk, clear, indoors: inside, footing: (p) => (p.surface?.foot === 'salt' ? 'sand' : 'hard'), update(dt) { mill.update(dt, level.time); folk.update(dt); } };
+  return { mats, toys: [...folk.toys, bell, salt, high], parts: level.scene.children.slice(c0), house, docks, church, folk, clear, indoors: inside, footing: (p) => (p.surface?.foot === 'salt' ? 'sand' : 'hard'), update(dt) { mill.update(dt, level.time); folk.update(dt); } };
 }

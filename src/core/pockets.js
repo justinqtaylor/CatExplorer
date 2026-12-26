@@ -15,7 +15,10 @@ export const KEEPSAKES = {
   glass: { name: 'Blue sea glass', about: 'The sea took a long time over it' },
 };
 /** What the man in the hut remembers: how far his story has got, how far his second carving, and which finds he has already talked about. See urs.js. */
-export const CHAPTERS = ['met', 'knees', 'story', 'ears'], SECOND = ['block', 'legs', 'tail'], REMEMBERED = { ...KEEPSAKES, ...Object.fromEntries([...CHAPTERS, ...SECOND].map((k) => [k, true])) };
+export const CHAPTERS = ['met', 'knees', 'story', 'ears'], SECOND = ['block', 'legs', 'tail'];
+/** The pieces of history Mr. Lightbourne has told on Salt Cay, in his order, and before them his name. See tales.js. */
+export const TALES = ['a_salt', 'a_rake', 'a_cart', 'a_bags', 'a_fish', 'a_name', 'a_sail', 'a_free', 'a_big', 'a_sun', 'a_guns', 'a_fair', 'a_flag', 'a_wind', 'a_whale', 'a_film', 'a_end'];
+export const REMEMBERED = { ...KEEPSAKES, ...Object.fromEntries([...CHAPTERS, ...SECOND, 'elder', ...TALES].map((k) => [k, true])) };
 
 const NAME = 'catexplorer_pockets', DAYS = 400; // the longest a browser will keep a cookie
 /** The cookie is only for the folder the game is in, so the rest of the website never sees it. */

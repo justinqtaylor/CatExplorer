@@ -16,8 +16,12 @@ import { buildSalina } from './salina.js';
 import { buildNature } from './nature.js';
 import { Cave, TRENCH } from './cave.js';
 import { Buoy, Dig, Hammock, Pools, SeaGlass } from './toys.js';
-import { Crabs, Fritters, Lizards, Oysters, Turtle } from './wild.js';
+import { Crabs, Fritters, Hunt, Lizards, Oysters, Turtle } from './wild.js';
+import { Mosaic } from './mosaic.js';
 import { Ponds, Waders } from './ponds.js';
+import { Elder } from './elder.js';
+import { Hermits } from './hermits.js';
+import { Carts } from './carts.js';
 import { Afar } from './afar.js';
 import { BeachMusic } from './music.js';
 
@@ -29,12 +33,13 @@ export class BeachLevel {
   constructor(game) {
     this.game = game; this.name = 'Salt Cay'; this.tagline = 'Salt ponds, white sand and turquoise water'; this.scene = new THREE.Scene(); this.time = 0; this.bound = BOUND; this.shared = shared; this.height = height; this.goal = 150; this.found = { cave: false }; this.beacon = null; this.spawn = PLACES.spawn; this.dust = [0.90, 0.84, 0.72]; this.timers = []; this.tide = new Tide(); this.toys = [];
     this.text = { lead: 'You are a cat on Salt Cay, one of the Turks and Caicos Islands. People raked salt here for three hundred years. Now it is quiet, and most of it is yours.', portal: 'Look for the old stone doorway south of the White House', time: 'Time on the island', stay: 'Stay on the island', far: 'From here on it is all water, or all scrub.' };
-    this.score = BeachMusic; this.activities = [
-      { id: 'glass', name: 'Sea glass', hint: 'Between the waves. Carry it up the beach', cap: 30, again: true }, { id: 'ponds', name: 'The salt ponds', hint: 'Walk the walls, and keep your paws dry', cap: 30, again: true },
+    this.score = BeachMusic; const level = this; this.activities = [
+      { id: 'elder', get name() { return level.elder.name; }, get hint() { return level.elder.hint; }, cap: 30 },
+      { id: 'cart', name: 'Catch a ride', hint: 'On Victoria Street. They stop if you wait', cap: 14, again: true }, { id: 'glass', name: 'Sea glass', hint: 'On the wet sand, where the waves run up', cap: 30, again: true }, { id: 'mosaic', name: 'The glass window', hint: 'By the road, next to the Brown House', cap: 30 }, { id: 'ponds', name: 'The salt ponds', hint: 'Walk the walls, and keep your paws dry', cap: 30, again: true },
       { id: 'waders', name: 'Egrets and herons', hint: 'In the ponds. Creep up to them', cap: 22, again: true }, { id: 'dig', name: 'Buried things', hint: 'Small humps in the sand', cap: 26, again: true },
-      { id: 'crabs', name: 'Ghost crabs', hint: 'On the beach. The claws are at the front', cap: 20, again: true }, { id: 'lizards', name: 'Curly-tailed lizards', hint: 'On the walls along the road', cap: 20, again: true },
+      { id: 'hermits', name: 'Hermit crabs', hint: 'Behind the beach. Bat ten before time is up', cap: 24, again: true }, { id: 'crabs', name: 'Ghost crabs', hint: 'On the beach. The claws are at the front', cap: 20, again: true }, { id: 'lizards', name: 'Curly-tailed lizards', hint: 'On the walls along the road', cap: 20, again: true }, ...(game.pockets?.has('pup') ? [{ id: 'hunt', name: 'The pup goes hunting', hint: 'Take it for a walk along the walls', cap: 24, again: true }] : []),
       { id: 'chips', name: 'Conch fritters', hint: 'On the dock. They belong to a gull', cap: 20, again: true }, ...(Town.TOWN_ACTIVITIES || []),
-      { id: 'hammock', name: 'A hammock', hint: 'In the shade by the Brown House', cap: 14, again: true }, { id: 'friend', name: 'A nap together', hint: 'In the shade of the golf cart', cap: 10, again: true },
+      { id: 'hammock', name: 'A hammock', hint: 'In the shade by the Brown House', cap: 14, again: true }, { id: 'friend', name: 'A nap together', hint: 'In the shade of the parked golf cart', cap: 10, again: true },
       { id: 'pools', name: 'Rock pools', hint: 'On the flat rocks, while the sea is out', cap: 22, again: true }, { id: 'turtle', name: 'Somebody small', hint: 'In the sea cave. It would like some company', cap: 20, behind: 'cave', secret: 'When the sea goes out, it leaves a door open' },
     ];
   }
@@ -51,7 +56,7 @@ export class BeachLevel {
     await step(0.46); if (Town.buildTown) this.town = Town.buildTown(this);
     await step(0.58); this.salina = buildSalina(this, q); buildNature(this, q);
     await step(0.75); this.soak = new Soak(this); const c = this.cart || (() => { const s = site('cart'); return { x: s.x, z: s.z, y: this.heightAt(s.x, s.z) + 0.02, yaw: 0.3 }; })(); this.friend = new Friend(this, new THREE.Vector3(c.x, c.y, c.z), c.yaw);
-    this.glass = new SeaGlass(this); this.buoy = new Buoy(this); this.afar = new Afar(this); this.toys = [this.glass, new Ponds(this), new Waders(this), new Dig(this), new Crabs(this), new Lizards(this), new Fritters(this), new Hammock(this), new Pools(this), new Turtle(this), new Oysters(this), this.friend, ...(this.town?.toys || [])]; this.#signs();
+    this.glass = new SeaGlass(this); this.buoy = new Buoy(this); this.afar = new Afar(this); this.toys = [this.glass, (this.mosaic = new Mosaic(this)), new Ponds(this), new Waders(this), new Dig(this), new Crabs(this), new Hermits(this), (this.lizards = new Lizards(this)), ...(this.activities.some((a) => a.id === 'hunt') ? [new Hunt(this, this.lizards)] : []), new Fritters(this), new Hammock(this), new Pools(this), new Turtle(this), new Oysters(this), (this.elder = new Elder(this)), (this.carts = new Carts(this)), this.friend, ...(this.town?.toys || [])]; this.#signs();
     if (import.meta.env.DEV) addEventListener('keydown', (e) => { if (e.code === 'KeyN' && game.level === this && game.state === 'play') { this.tide.held = false; this.tide.next(); game.hud.hint(`Testing: the tide is now "${this.tide.phase}"`, 2.5); } });
     await step(0.9);
   }

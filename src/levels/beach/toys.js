@@ -19,19 +19,19 @@ export const spray = (P, pos, n, power = 1, dir = null, wet = 0) => P.burst(n, p
 
 /** Sea glass: colour, points, how often near the top of the run and how often down where the next wave breaks. Blue and red come by patience, see `draw`. */
 export const GLASS = [
-  { id: 'white', name: 'White', hex: 0xbfd6cd, pts: 2, up: 40, low: 26 }, { id: 'brown', name: 'Brown', hex: 0x7a4316, pts: 2, up: 28, low: 20 }, { id: 'green', name: 'Green', hex: 0x2f7d49, pts: 2, up: 28, low: 20 },
-  { id: 'aqua', name: 'Aqua', hex: 0x62b3ae, pts: 4, up: 4, low: 24 }, { id: 'blue', name: 'Blue', hex: 0x1c3fa6, pts: 7, from: 0.05, step: 0.06 }, { id: 'red', name: 'Red', hex: 0xa81c20, pts: 10, from: 0.01, step: 0.02 },
+  { id: 'white', name: 'White', hex: 0xbfd6cd, pts: 1, up: 40, low: 26 }, { id: 'brown', name: 'Brown', hex: 0x7a4316, pts: 1, up: 28, low: 20 }, { id: 'green', name: 'Green', hex: 0x2f7d49, pts: 1, up: 28, low: 20 },
+  { id: 'aqua', name: 'Aqua', hex: 0x62b3ae, pts: 1, up: 4, low: 24 }, { id: 'blue', name: 'Blue', hex: 0x1c3fa6, pts: 2, from: 0.02, step: 0.022 }, { id: 'red', name: 'Red', hex: 0xa81c20, pts: 3, from: 0.006, step: 0.009 },
 ];
 /** How far above the tide the biggest wave does not reach any more. */
 export const DRY = RUN * BIG + 0.05;
 
 /**
- * Every wave leaves a few pieces of old bottles in the wet sand as it draws back. The good ones lie furthest down, where the next wave is soonest.
- * She carries one up the beach in her mouth. If the water gets her first, it takes the piece back.
+ * Every wave leaves a few pieces of glass in the wet sand, the best ones furthest down, and one of the next waves takes them away again.
+ * She only has to run over a piece and it is hers. What costs something is standing too far down when the water comes.
  */
 export class SeaGlass extends Toy {
   constructor(level) {
-    super(level, 'glass'); this.list = []; this.carry = null; this.n = 0; this.got = {}; this.dry = { blue: 0, red: 0 };
+    super(level, 'glass'); this.list = []; this.got = {}; this.kept = []; this.dry = { blue: 0, red: 0 };
     // Frosted by the sand: a pale, matt skin with fine pits, and light that gets through where the piece is thin
     const mat = (hex) => patch(new THREE.MeshStandardMaterial({ color: hex, roughness: 0.78, envMapIntensity: 0.8 }), { key: 'seaglass', uniforms: { uNoise: shared.uNoise }, vertHead: 'varying vec3 vG;', vert: { begin_vertex: 'vG = position;' }, fragHead: 'varying vec3 vG; uniform sampler2D uNoise; float gThin;',
       frag: { color_fragment: 'vec4 gn = texture2D(uNoise, vG.xz*.33 + vG.y*.21), gf = texture2D(uNoise, vG.xz*1.7 + vG.y); gThin = smoothstep(.35, 1.05, length(vG.xz)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.80,.84,.83), .12 + .10*smoothstep(.2,.8,gn.g) + .05*gf.b); diffuseColor.rgb *= .92 + .14*gn.r;', emissivemap_fragment: 'totalEmissiveRadiance += diffuseColor.rgb*(.10 + .45*gThin);' } });
@@ -46,46 +46,46 @@ export class SeaGlass extends Toy {
   ok(x, z, h) { return x > -64 && x < 50 && !(x > 14 && x < 58) && Math.abs(this.level.terrain.heightAt(x, z) - SEA - h) < 0.2 && ironAt(x, z) < 0.02 && siteAt(x, z, true).d > 1.4 && POOLS.every(([a, b, r]) => Math.hypot(a - x, b - z) > r * 1.9) && !this.level.rocks?.some((r) => Math.hypot(r.x - x, r.z - z) < r.s * 1.5) && this.level.physics.ground(x, z, 1e4).col === null; }
   /** What the sea has brought this time. `low`: 0 at the top of the run, 1 at the lowest edge. */
   draw(low, luck = Math.random) {
-    if (low > 0.45) for (const g of [GLASS[5], GLASS[4]]) { if (this.list.some((q) => q.g === g) || this.carry?.g === g) continue; if (luck() < g.from + g.step * this.dry[g.id]) return g; }
+    if (low > 0.45) for (const g of [GLASS[5], GLASS[4]]) { if (this.list.some((q) => q.g === g)) continue; if (luck() < g.from + g.step * this.dry[g.id]) return g; }
     const W = low > 0.45 ? 'low' : 'up'; let r = luck() * GLASS.reduce((s, g) => s + (g[W] || 0), 0); for (const g of GLASS) if ((r -= g[W] || 0) < 0) return g; return GLASS[0];
   }
   #wave(b) {
-    const T = this.level.tide, p = this.cat, n = 2 + Math.floor(Math.random() * 2) + (isBig(b.k) ? 2 : 0); for (let i = 0; i < n && this.list.length < 9; i++) for (let k = 0; k < 8; k++) {
+    const T = this.level.tide, p = this.cat, n = 3 + Math.floor(Math.random() * 2) + (isBig(b.k) ? 2 : 0); for (let i = 0; i < n && this.list.length < 16; i++) for (let k = 0; k < 8; k++) {
       const x = p.pos.x + rnd(-12, 12), want = i ? Math.random() : 0.9, h = lerp(T.y + RUN * b.size * 0.8, T.y - 0.02, want), z = shoreZ(x) - edgeAt(h); if (!this.ok(x, z, h) || this.list.some((q) => flat(q.pos, { x, z }) < 1.3)) continue;
-      const g = this.draw(want), m = new THREE.Mesh(this.shapes[Math.floor(rnd(0, 5))], g.mat), y = this.level.terrain.heightAt(x, z), s = rnd(0.052, 0.068); m.scale.setScalar(s); m.position.set(x, y + s * 0.18, z); m.rotation.set(rnd(-0.3, 0.3), rnd(0, TAU), rnd(-0.3, 0.3)); m.castShadow = m.receiveShadow = true; this.level.scene.add(m); this.list.push({ g, m, s, low: want, h: y - SEA, pos: new V(x, y + 0.05, z), k: T.beat(x).k + (T.beat(x).g > 0.9 ? 1 : 0), t: 0, glint: rnd(0, 1) }); break;
+      const g = this.draw(want), m = new THREE.Mesh(this.shapes[Math.floor(rnd(0, 5))], g.mat), y = this.level.terrain.heightAt(x, z), s = rnd(0.062, 0.080); m.scale.setScalar(s); m.position.set(x, y + s * 0.18, z); m.rotation.set(rnd(-0.3, 0.3), rnd(0, TAU), rnd(-0.3, 0.3)); m.castShadow = m.receiveShadow = true; this.level.scene.add(m); this.list.push({ g, m, s, low: want, h: y - SEA, pos: new V(x, y + 0.05, z), k: T.beat(x).k + (T.beat(x).g > 0.9 ? 1 : 0), t: 0, stay: Math.random() < 0.5 ? 2 : 1, glint: rnd(0, 0.5) }); break;
     }
   }
   #off(q) { this.level.scene.remove(q.m); this.list.splice(this.list.indexOf(q), 1); }
   markers() { const T = this.level.tide, x = clamp(this.cat.pos.x, -60, 12), l = this.list.filter((q) => flat(q.pos, this.cat.pos) < 40).map((q) => ({ pos: q.pos, label: 'Something shiny' })); return l.length ? l : [{ pos: new V(x, SEA + T.y + 0.3, shoreZ(x) - T.edge), label: 'The edge of the waves' }]; }
-  target(p) { if (this.carry || p.model.held) return null; let best = null, bd = 1.35; for (const q of this.list) { if (q.gone) continue; const d = flat(p.pos, q.pos); if (d < bd && Math.abs(p.pos.y - q.pos.y) < 0.7) { bd = d; best = q; } } return best && { pos: best.pos, label: `Pick up the ${best.g.name.toLowerCase()} glass`, range: 1.4, weight: -0.4, act: () => this.take(best, p) }; }
-  take(q, p) {
-    if (this.carry || p.model.held || q.gone) return; this.#off(q); p.yaw = Math.atan2(q.pos.x - p.pos.x, q.pos.z - p.pos.z); q.m.scale.setScalar(Math.min(q.s, 0.058) * 0.92); p.model.carry(q.m); q.m.position.set(0, -0.016, 0.132); q.m.rotation.set(0.2, 0, 0); this.carry = q; const A = this.game.audio; A.tone({ f: 2100, f1: 2500, t: 0.09, g: 0.05, type: 'triangle', wet: 1 }); A.tone({ f: 3150, t: 0.12, g: 0.03, delay: 0.05, wet: 1 }); A.drip(1.2); this.game.particles.splash(tmp.copy(q.pos), 5);
-    if (!this.told) { this.told = true; this.game.hud.hint('Up the beach with it, before the next wave', 3.5); }
-  }
-  #lost(p) { const q = this.carry; this.carry = null; if (p.model.held === q.m) p.model.carry(null); q.m.position.copy(p.pos).setY(this.level.tide.y + SEA + 0.02); q.m.scale.setScalar(q.s); this.level.scene.add(q.m); this.sink = { m: q.m, t: 0, v: 2.2 }; if ((this.lostN = (this.lostN || 0) + 1) < 3) this.level.later(1.6, () => this.game.hud.hint(this.lostN === 1 ? 'The sea has taken it back' : 'Some waves are bigger than others', 3)); }
+  target(p) { let best = null, bd = 2.1; for (const q of this.list) { if (q.gone) continue; const d = flat(p.pos, q.pos); if (d < bd && Math.abs(p.pos.y - q.pos.y) < 0.7) { bd = d; best = q; } } return best && { pos: best.pos, label: `Pick up the ${best.g.name.toLowerCase()} glass`, range: 2.1, weight: -0.4, pounce: true }; }
   /** Where on the stone the n-th piece of a colour lies. */
   slot(k, n) { const lx = -0.43 + k * 0.172, lz = -0.25 + (n % 7) * 0.083, up = Math.floor(n / 7), c = Math.cos(this.yaw), s = Math.sin(this.yaw), j = (n * 0.37 + k * 0.21) % 1; const X = lx + (j - 0.5) * 0.03 + up * 0.03, Z = lz + up * 0.035; return new V(this.stone.x + X * c + Z * s, this.stone.y + 0.016 + up * 0.036, this.stone.z - X * s + Z * c); }
-  #home(p) {
-    const q = this.carry, g = q.g, k = GLASS.indexOf(g), n = this.got[g.id]++, G = this.game; this.carry = null; if (p.model.held === q.m) p.model.carry(null); if (n < 21) { q.m.position.copy(this.slot(k, n)); q.m.scale.setScalar(Math.min(q.s, 0.056) * 0.86); q.m.rotation.set(0, n * 1.9 + k, 0); this.level.scene.add(q.m); }
-    if (q.low > 0.45) for (const id of ['blue', 'red']) this.dry[id] = g.id === id ? 0 : this.dry[id] + 1; p.model.noseWorld(tmp); G.particles.sparkle(tmp, 12, [1.6, 2.0, 2.2], 0.6); this.earn(g.pts, `${g.name} sea glass${g.id === 'red' ? '. Hardly anybody finds that' : ''}`, tmp.setY(tmp.y + 0.2)); p.happy = 2; G.audio.trill();
-    if (!this.shown) { this.shown = true; this.level.later(1.4, () => G.hud.hint('They lie on the flat stone by the beach', 4)); }
+  /** Hers, from this moment on. */
+  take(q, p) {
+    if (q.gone) return; const g = q.g, G = this.game, A = G.audio, a = this.activity; this.#off(q); this.got[g.id]++; this.#lay(); if (!p.model.held) { q.m.scale.setScalar(Math.min(q.s, 0.058) * 0.92); p.model.bones.head.add(q.m); q.m.position.set(0, -0.016, 0.132); q.m.rotation.set(0.2, 0, 0); this.mouth = { q, t: 0.5 }; } else this.#lay(q);
+    A.tone({ f: 2100, f1: 2500, t: 0.09, g: 0.05, type: 'triangle', wet: 1 }); A.tone({ f: 3150, t: 0.12, g: 0.03, delay: 0.05, wet: 1 }); A.drip(1.2); G.particles.splash(tmp.copy(q.pos), 5); G.particles.sparkle(tmp.copy(q.pos).setY(q.pos.y + 0.15), 12, [1.6, 2.0, 2.2], 0.6);
+    if (q.low > 0.45) for (const id of ['blue', 'red']) this.dry[id] = g.id === id ? 0 : this.dry[id] + 1; if (this.level.mosaic?.add(g.id) && a.got >= a.cap) a.told = true; this.earn(g.pts, `${g.name} sea glass${g.id === 'red' ? '. Hardly anybody finds that' : ''}`, tmp.setY(tmp.y + 0.2)); p.happy = 2; if (g.pts > 1) A.trill();
+    if (!this.shown) { this.shown = true; this.level.later(1.4, () => G.hud.hint('It goes on the flat stone by the beach', 4)); }
     if (GLASS.every((o) => this.got[o.id])) this.level.later(0.8, () => G.award?.('glass'));
     if (g.id === 'blue' && !this.sent && !G.pockets?.has('glass')) this.sent = true, this.level.later(0.7, () => G.found({ icon: 'glass', title: 'Blue sea glass!', text: 'A piece of an old bottle that the sea has rubbed smooth. This one goes home with you.', then: () => G.keep('glass') }));
   }
+  /** Onto the stone with a piece, or with the one that is still in her mouth. */
+  #lay(q = this.mouth?.q) { if (!q) return; if (q === this.mouth?.q) this.mouth = null; q.m.removeFromParent(); const k = GLASS.indexOf(q.g), n = this.kept.filter((o) => o.g === q.g).length; if (n > 20) return; q.m.position.copy(this.slot(k, n)); q.m.scale.setScalar(Math.min(q.s, 0.056) * 0.86); q.m.rotation.set(0, n * 1.9 + k, 0); this.level.scene.add(q.m); this.kept.push(q); }
+  /** Somebody has come and taken the glass from the stone. See mosaic.js. */
+  clear() { this.#lay(); for (const q of this.kept) q.m.removeFromParent(); this.kept = []; }
   update(dt) {
-    const L = this.level, p = this.cat, T = L.tide, b = T.beat(p.pos.x), off = T.edge - outAt(p.pos.x, p.pos.z); if (this.sink) { const o = this.sink; o.t += dt; o.m.position.z -= o.v * dt; o.m.position.y -= 0.12 * dt; o.m.rotation.x += 5 * dt; o.m.scale.multiplyScalar(Math.exp(-1.2 * dt)); if (o.t > 2) { L.scene.remove(o.m); this.sink = null; } }
+    const L = this.level, p = this.cat, T = L.tide, b = T.beat(p.pos.x), off = T.edge - outAt(p.pos.x, p.pos.z); if (this.mouth && ((this.mouth.t -= dt) < 0 || p.model.held)) this.#lay();
     // At the top of its run a wave lets go of what it carries
     if (this.k !== b.k) { this.k = b.k; this.laid = false; this.warned = false; } if (!this.laid && b.g > 0.28) { this.laid = true; if (b.g < 0.6 && this.game.state === 'play' && off > -8 && off < 42 && !L.sheltered(p.pos.x, p.pos.z) && p.pos.z < 14) this.#wave(b); }
     // A big one growls before it comes
     if (!this.warned && b.g > 0.55 && isBig(b.k + 1) && off < 30) { this.warned = true; this.game.audio.hiss({ f0: 130, f1: 240, t: 2.6, g: 0.16 * smooth(30, 5, off), q: 0.7, type: 'lowpass' }); }
     for (const q of [...this.list]) {
       q.t += dt; const w = T.surf(q.pos.x, q.pos.z, q.h) - q.h, bq = T.beat(q.pos.x), d = flat(q.pos, p.pos); if (q.gone) { q.gone += dt; q.m.position.z -= dt * 1.5; q.m.scale.setScalar(q.s * Math.max(0.01, 1 - q.gone * 2.2)); if (q.gone > 0.42) this.#off(q); continue; }
-      // The next wave takes it, or, if the tide has left it behind, the dry sand hides it
-      if ((bq.k > q.k && w > 0.055) || (q.h > T.y + DRY && q.t > 9) || q.t > 40 || d > 60) { q.gone = 0.001; continue; }
-      if ((q.glint -= dt) < 0) { q.glint = rnd(0.7, 1.8); if (d < 22 && w < 0.04) this.game.particles.emit({ x: q.pos.x, y: q.pos.y + 0.035, z: q.pos.z, life: 0.45, size: 0.10 + Math.min(d, 12) * 0.006, r: 1.7, gr: 1.8, b: 1.8, a: 0.9, shape: 2, spin: 1.5 }); }
-      if (p.lunging && !this.carry && !p.model.held && p.front(tmp, 0.25).setY(q.pos.y).distanceTo(q.pos) < 0.42) this.take(q, p);
+      // One of the next two waves takes it, or, if the tide has left it behind, the dry sand hides it
+      if (bq.k > q.k && w > 0.055) { q.k = bq.k; q.stay--; } if (!q.stay || (q.h > T.y + DRY && q.t > 9) || q.t > 40 || d > 60) { q.gone = 0.001; continue; }
+      if ((q.glint -= dt) < 0) { q.glint = rnd(0.45, 1.0); if (d < 28 && w < 0.04) this.game.particles.emit({ x: q.pos.x, y: q.pos.y + 0.045, z: q.pos.z, life: 0.5, size: 0.13 + Math.min(d, 16) * 0.010, r: 2.0, gr: 2.1, b: 2.1, a: 1, shape: 2, spin: 1.5 }); }
+      if (!p.host && this.game.state === 'play' && Math.abs(p.pos.y - q.pos.y) < 0.6 && Math.min(d, flat(p.front(tmp, 0.25), q.pos)) < 0.5) this.take(q, p);
     }
-    const c = this.carry; if (!c) return; if (p.host === L.soak) { this.#lost(p); return; } if (p.model.held !== c.m) { this.carry = null; return; } if (p.pos.z > 12 || (p.grounded && p.pos.y - SEA > T.y + DRY)) this.#home(p);
   }
 }
 

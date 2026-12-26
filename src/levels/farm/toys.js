@@ -44,7 +44,8 @@ export class Mice extends Toy {
       m.v = damp(m.v, want, 10, dt); if (want) m.yaw = dampAngle(m.yaw, m.want, turn, dt);
       m.pos.x += Math.sin(m.yaw) * m.v * dt; m.pos.z += Math.cos(m.yaw) * m.v * dt;
       if (ph.resolve(m.pos, 0.09, 0.15, 0.1)) m.want = m.yaw + 1.9; m.pos.y = ph.ground(m.pos.x, m.pos.z, m.pos.y + 0.35).y;
-      m.group.position.copy(m.pos); m.group.position.y += Math.abs(Math.sin(this.level.time * 22)) * 0.022 * Math.min(1, m.v); m.group.rotation.set(m.state === 'nibble' ? -0.35 + Math.sin(this.level.time * 13 + m.home.x) * 0.03 : 0, m.yaw, 0); m.tail.rotation.y = Math.sin(this.level.time * 16) * 0.25 * Math.min(1, m.v) + Math.sin(this.level.time * 2) * 0.1;
+      m.group.position.copy(m.pos); m.group.position.y += Math.abs(Math.sin(this.level.time * 22)) * 0.022 * Math.min(1, m.v); m.up = damp(m.up || 0, m.state === 'nibble' ? 1 : 0, 14, dt); m.group.position.y += 0.014 * m.group.scale.y * m.up; m.tail.rotation.x = 0.36 * m.up;
+      const sx = Math.sin(m.yaw) * 0.07, sz = Math.cos(m.yaw) * 0.07, at = (k) => clamp(ph.ground(m.pos.x + sx * k, m.pos.z + sz * k, m.pos.y + 0.12).y - m.pos.y, -0.12, 0.12); m.lean = damp(m.lean || 0, Math.atan2(at(1) - at(-1), 0.14), 18, dt); m.group.rotation.set(m.up * (Math.sin(this.level.time * 13 + m.home.x) * 0.03 - 0.35) - m.lean, m.yaw, 0, 'YXZ'); m.tail.rotation.y = Math.sin(this.level.time * 16) * 0.25 * Math.min(1, m.v) + Math.sin(this.level.time * 2) * 0.1;
       if ((c.lunging || c.swatT > 0) && !m.immune && c.front(tmp).distanceTo(tmp2.copy(m.pos).setY(m.pos.y + 0.1)) < 0.62) {
         m.state = 'caught'; m.t = 1.3; m.v = 0; this.game.audio.squeak(); this.game.particles.sparkle(m.pos, 16); this.earn(this.prize, this.said, m.pos);
       }

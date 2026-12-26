@@ -16,6 +16,6 @@ export const AWARDS = {
   story: { name: 'The man in the hut', about: 'Hear his story to the end', keep: 'wood' },
   fox: { name: 'A wooden fox', about: 'Go on visiting him when there is nothing more to hear', keep: 'fox', secret: 'He has not put his knife away' },
   ponds: { name: 'Dry paws', about: 'Cross the salt ponds on the walls, from the road to the far side' },
-  glass: { name: 'Six colors', about: 'Bring up sea glass of every color in one visit' },
+  glass: { name: 'Six colors', about: 'Find sea glass of every color in one visit' },
 };
 export const AWARD_COUNT = Object.keys(AWARDS).length;

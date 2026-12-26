@@ -6,6 +6,7 @@ import { canvasTexture } from '../../world/textures.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Fox, Owl, Squirrel } from '../../entities/wild.js';
 import { Pup } from '../../entities/pup.js';
+import { Stance } from '../../entities/stance.js';
 import { wearHat } from '../../entities/hat.js';
 import { halo } from '../farm/cottage.js';
 import { Toy } from '../toy.js';
@@ -26,7 +27,7 @@ export class Wood extends Toy {
 
   /** A Christmas tree with real candles, a long way from anybody. */
   #fir() {
-    const L = this.level, G = PLACES.glade, P = paints(L), H = L.terrain.heightAt, at = new V(G.x - 2.2, 0, G.z + 1.8); at.y = H(at.x, at.z) - 0.06; const K = spruce(5, { h: 6.6 }), g = new THREE.Group(); g.position.copy(at); for (const n of ['wood', 'needles', 'snow']) { const m = scatter(K[n], L.treeMats[n], [{ x: 0, y: 0, z: 0, s: 1 }]); g.add(m); } L.scene.add(g); L.physics.addCylinder({ x: at.x, z: at.z, r: K.r, top: at.y + 5, bottom: at.y - 1, tag: 'nocam' }); L.lowTrees.push({ x: at.x, y: at.y, z: at.z, r: K.r, skirt: K.skirt * 0.9, dressed: true });
+    const L = this.level, G = PLACES.glade, P = paints(L), H = L.terrain.heightAt, at = new V(G.x - 2.2, 0, G.z + 1.8); at.y = H(at.x, at.z) - 0.06; const K = spruce(5, { h: 6.6 }), g = new THREE.Group(); g.position.copy(at); for (const n of ['wood', 'needles', 'snow']) { const m = scatter(K[n], L.treeMats[n], [{ x: 0, y: 0, z: 0, s: 1 }]); g.add(m); } L.scene.add(g); L.physics.addCylinder({ x: at.x, z: at.z, r: K.r, top: at.y + 5, bottom: at.y - 1, tag: 'trunk' }); L.lowTrees.push({ x: at.x, y: at.y, z: at.z, r: K.r, skirt: K.skirt * 0.9, dressed: true });
     const spots = perches([K.needles, K.snow], 74, 0.75, 6.0, 5), item = (geo, mat, list) => { const m = scatter(geo, mat, list, { cast: true }); g.add(m); return m; }, put = (q, dy = 0, out = 0, o = {}) => ({ x: q.pos.x + Math.cos(q.out) * out, y: q.pos.y + dy, z: q.pos.z + Math.sin(q.out) * out, s: 1, ry: -q.out + Math.PI / 2, ...o });
     const candles = spots.filter((_, i) => i % 5 < 3), rest = spots.filter((_, i) => i % 5 >= 3); item(new THREE.CylinderGeometry(0.014, 0.014, 0.11, 10).translate(0, 0.055, 0), new THREE.MeshStandardMaterial({ color: 0xfff3d8, roughness: 0.5, emissive: 0xff9a3c, emissiveIntensity: 0.12 }), candles.map((q) => put(q))); item(new THREE.CylinderGeometry(0.034, 0.026, 0.012, 14), P.brass, candles.map((q) => put(q)));
     this.flames = item(new THREE.SphereGeometry(0.012, 10, 8).scale(1, 2.5, 1), new THREE.MeshBasicMaterial({ color: new THREE.Color(4.2, 2.3, 0.75) }), candles.map((q) => put(q, 0.14))); this.flames.castShadow = false;
@@ -101,8 +102,8 @@ class Vixen {
       this.yaw = dampAngle(this.yaw, Math.atan2(look ? look.x - this.pos.x : Math.sin(D.yaw), look ? look.z - this.pos.z : Math.cos(D.yaw)), 1.6, dt); this.dull = d > 7 && (D.out || this.old) ? this.dull + dt : 0; pose = this.dull > 14 ? 'sleep' : 'sit';
       if (this.old && play && d < 5 && G.pup?.on && flat(G.pup.pos, this.pos) < 6 && this.w.once('pup', 8, 'A family visit', this.pos)) { G.audio.gain(6); G.hud.hint('She sniffs her pup from nose to tail. Grown, she says, and well looked after', 5); G.particles.hearts(tmp.copy(this.pos).setY(this.pos.y + 0.8), 6); }
     }
-    this.#point(play && this.told && !D.out && !this.old && d < 60); if (foul) { pose = 'sleep'; look = null; } this.v = damp(this.v, want, 6, dt); if (this.v > 0.02) { this.pos.x += Math.sin(this.yaw) * this.v * dt; this.pos.z += Math.cos(this.yaw) * this.v * dt; } const y = H(this.pos.x, this.pos.z), s = Math.sin(this.yaw) * 0.3, c = Math.cos(this.yaw) * 0.3; this.pos.y = y; this.tilt = damp(this.tilt || 0, -Math.atan2(H(this.pos.x + s, this.pos.z + c) - H(this.pos.x - s, this.pos.z - c), 0.6), 8, dt);
-    this.g.position.set(this.pos.x, y - 0.015, this.pos.z); this.g.rotation.set(this.tilt, this.yaw, 0); this.fox.update(dt, { speed: this.v, pose, look }); if (this.v > 0.4 && (this.step -= this.v * dt) < 0) { this.step = 0.19; this.odd = !this.odd; const k = this.odd ? 0.055 : -0.055; L.trail.dent(this.pos.x + Math.cos(this.yaw) * k, this.pos.z - Math.sin(this.yaw) * k, 0.04, 0.05, this.yaw, 0.85); }
+    this.#point(play && this.told && !D.out && !this.old && d < 60); if (foul) { pose = 'sleep'; look = null; } this.v = damp(this.v, want, 6, dt); if (this.v > 0.02) { this.pos.x += Math.sin(this.yaw) * this.v * dt; this.pos.z += Math.cos(this.yaw) * this.v * dt; } this.pos.y = H(this.pos.x, this.pos.z); const S = (this.stand ||= new Stance(L, 0.17, 0.228, 0.054, { sink: 0.005, up: 0.3, reach: 0.15 })).update(dt, this.pos.x, this.pos.y, this.pos.z, this.yaw, { moved: this.v * dt, lying: pose === 'sleep' });
+    this.g.position.set(this.pos.x, S.y, this.pos.z); this.g.rotation.set(S.pitch, this.yaw, S.roll); this.fox.update(dt, { speed: this.v, pose, look, soles: S.soles }); if (this.v > 0.4 && (this.step -= this.v * dt) < 0) { this.step = 0.19; this.odd = !this.odd; const k = this.odd ? 0.055 : -0.055; L.trail.dent(this.pos.x + Math.cos(this.yaw) * k, this.pos.z - Math.sin(this.yaw) * k, 0.04, 0.05, this.yaw, 0.85); }
   }
   /** A sign over her head, unless something more important has one. */
   #point(on) { const L = this.level; if (this.home) { this.flag.pos = this.w.den.sign; this.flag.label = 'The den'; } if (on && !L.beacon) L.beacon = this.flag; else if (!on && L.beacon === this.flag) L.beacon = null; }

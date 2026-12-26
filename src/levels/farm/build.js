@@ -209,7 +209,7 @@ export function buildPlants(level, M, quality) {
   ];
   const lists = kinds.map(() => []), far = kinds.map(() => []);
   const clear = (x, z, m) => Math.abs(x - riverX(z)) > riverW(z) + 2.5 && x > coastX(z) + 7 && C(x, z, 2) < 0.1 && C(x, z, 3) < 0.1 && Math.hypot(x - PLACES.circle.x, z - PLACES.circle.z) > 15 && Math.hypot(x - PLACES.meadow.x, z - PLACES.meadow.z) > 15 + m && Math.hypot(x + 1, z + 3) > 27 && Math.hypot(x - PLACES.tower.x, z - PLACES.tower.z) > 16 && !PLACES.haystacks.some(([a, b]) => Math.hypot(x - a, z - b) < 6) && H(x, z) > 1.1;
-  const tree = (kind, x, z, s) => { lists[kind].push({ x, z, y: H(x, z), s, ry: R() * TAU, sy: R.range(0.92, 1.1) }); level.physics.addCylinder({ x, z, r: [0.42, 0.36, 0.33, 0.24][kind] * s, top: H(x, z) + 3 * s, bottom: H(x, z) - 1, tag: 'nocam' }); };
+  const tree = (kind, x, z, s) => { lists[kind].push({ x, z, y: H(x, z), s, ry: R() * TAU, sy: R.range(0.92, 1.1) }); level.physics.addCylinder({ x, z, r: [0.42, 0.36, 0.33, 0.24][kind] * s, top: H(x, z) + 3 * s, bottom: H(x, z) - 1, tag: 'trunk' }); };
   tree(0, 27, 10.5, 1.0); tree(1, -25, 9.5, 1.05); tree(2, 4.5, -23, 0.95);
   for (const line of WALLS.slice(4)) for (let s = 1; s < line.length; s++) {
     const [ax, az] = line[s - 1], [bx, bz] = line[s], L = Math.hypot(bx - ax, bz - az);

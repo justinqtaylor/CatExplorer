@@ -79,12 +79,12 @@ Closing the page once a level has begun asks first, because Cmd+W is so close to
 
 | Path | What it holds |
 |---|---|
-| `src/core/` | Game loop, input, sound, HUD, collisions, particles |
-| `src/entities/` | The two cats (`cats.js`, `catModel.js`), the camera and the animals. `pup.js` is the fox pup that follows the cat |
+| `src/core/` | Game loop, input, sound, HUD, collisions, particles. `walls.js` keeps the camera out of walls |
+| `src/entities/` | The two cats (`cats.js`, `catModel.js`), the camera and the animals. `pup.js` is the fox pup that follows the cat, `stance.js` keeps feet on the ground |
 | `src/world/` | Reusable terrain, sky, water, plants, building kit and portal |
 | `src/levels/farm/` | Level 1. `layout.js` is the map, `toys.js` holds the outdoor toys, `housetoys.js` the door, shelves, lap, high places, dog and tower. `babies.js` the chicks, lambs and calf. `cottage.js` and `tower.js` build the two interiors |
 | `src/levels/alps/` | Level 2. `layout.js` is the map, `weather.js` the storms, `urs.js` the man, `lines.js` everything he says, `wood.js` the wood and the fox, `tooth.js` the rock tower, `secrets.js` the seven secrets, `horn.js`, `sledge.js`, `washing.js` and `ermine.js` the toys around the hut, `rocks.js` the rocks and the shelter they give, `cave.js` and `colony.js` the penguins |
-| `src/levels/beach/` | Level 3. `layout.js` is the map, `sea.js` the tide and the waves, `salina.js` and `ponds.js` the salt ponds, `town.js` and `town/` the buildings, `roamers.js` the donkeys and the island cats, `toys.js` and `wild.js` most of the play, `music.js` the music |
+| `src/levels/beach/` | Level 3. `layout.js` is the map, `sea.js` the tide and the waves, `salina.js` and `ponds.js` the salt ponds, `town.js` and `town/` the buildings, `roamers.js` the donkeys and the island cats, `foals.js` the young donkeys to ride, `carts.js` the golf carts, `elder.js` the old man by the road and `tales.js` everything he says, `mosaic.js` the sea glass window, `hermits.js` the hermit crabs, `toys.js` and `wild.js` the rest of the play, `music.js` the music |
 | `src/levels/toy.js` | What every toy and every lap has in common |
 | `src/core/music.js` | The soundtrack: three original tunes in the style of Irish slow airs, written as text you can edit |
 | `src/levels/index.js` | Level order, and the picture of each level |

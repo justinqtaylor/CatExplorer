@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { clamp, damp, lerp, smooth } from '../../core/util.js';
 import { shared } from '../../world/materials.js';
-import { SEA, SIZE, LOW, HIGH, POND, RUN, edgeAt, outAt, salinaAt } from './layout.js';
+import { SEA, SIZE, LOW, HIGH, POND, RUN, calmAt, edgeAt, outAt, salinaAt } from './layout.js';
 
 // The sea: a tide that comes and goes, waves that roll in and run up the sand, and the sky they mirror.
 // The waves are worked out twice, here for the cat's paws and in GLSL for the picture. Change both together.
@@ -32,9 +32,9 @@ export class Tide {
   beat(x) { const q = this.time / WAVE + this.edge / LONG + bend(x), k = Math.floor(q); return { k, g: q - k, size: size(k, x) }; }
   /** Height of the water at x, z over ground of height h, all counted from SEA. */
   surf(x, z, h) {
-    const u = outAt(x, z), t = this.time / WAVE, w = bend(x), ph = t + u / LONG + w, k = Math.floor(ph + 0.5), f = ph - k, d = this.y - h, b = this.beat(x);
-    const roll = 0.32 * smooth(-0.1, 0.9, d) * size(k, x) * (1 - smooth(90, 170, u)) * (f > 0 ? Math.exp(-7 * f) : Math.exp(26 * f));
-    return this.y + roll + RUN * b.size * wash(b.g) * (1 - smooth(8, 24, u - this.edge)) - 0.015;
+    const u = outAt(x, z), t = this.time / WAVE, w = bend(x), ph = t + u / LONG + w, k = Math.floor(ph + 0.5), f = ph - k, d = this.y - h, b = this.beat(x), c = calmAt(x, z);
+    const roll = 0.32 * (1 - 0.92 * c) * smooth(-0.1, 0.9, d) * size(k, x) * (1 - smooth(90, 170, u)) * (f > 0 ? Math.exp(-7 * f) : Math.exp(26 * f));
+    return this.y + roll + RUN * b.size * wash(b.g) * (1 - smooth(8, 24, u - this.edge)) * (1 - 0.8 * c * smooth(1, 6, u - this.edge)) - 0.015;
   }
   /** The highest point the water reaches at x with the wave that is running now, or with one that comes `later`. */
   reach(x, later = 0) { return this.y + RUN * (later ? size(this.beat(x).k + later, x) : this.beat(x).size); }
@@ -50,11 +50,12 @@ float farBed(vec2 p){ float u = max(shoreZ(p.x) - p.y, max(p.y - 640. - 60.*sin(
 float bedAt(vec2 p){ return texture2D(uBed, (p + ${(SIZE / 2).toFixed(1)})/${(SIZE + 1).toFixed(1)} + ${(0.5 / (SIZE + 1)).toFixed(7)}).r; }
 float sizeOf(float k, float x){ return abs(mod(k + .5, 6.) - 3.5) < .25 ? 1.6 + .15*sin(x*.06 + k) : .62 + .38*sin(k*2.399 + x*.06); }
 float washOf(float g){ return g < .3 ? sin(g/.3*1.5708) : .5 + .5*cos((g-.3)/.7*3.14159); }
+float calmAt(vec2 p){ float n = p.x < 36. ? mix(-44., -42., (p.x-22.)/14.) : p.x < 47. ? mix(-42., -35., (p.x-36.)/11.) : mix(-35., -22., (p.x-47.)/5.5); return smoothstep(19., 28., p.x)*(1.-smoothstep(52., 56., p.x))*smoothstep(n-1., n+1., p.y); }
 /** Height of the water. roll: x how high the breaking wave is here, y where on that wave this is, -.5 before it to .5 behind it. run: x how far up the sand, y the time in that wave. */
 float surf(vec2 p, float h, float time, out vec2 roll, out vec2 run){
-  float u = shoreZ(p.x) - p.y, w = .35*sin(p.x*.045), t = time/${WAVE.toFixed(1)}, ph = t + u/${LONG.toFixed(1)} + w, k = floor(ph+.5), f = ph - k, d = uTide.x - h;
-  float A = .32*smoothstep(-.1, .9, d)*sizeOf(k, p.x)*(1.-smoothstep(90., 170., u)), P = f > 0. ? exp(-7.*f) : exp(26.*f);
-  float q = t + uTide.y/${LONG.toFixed(1)} + w, kq = floor(q), g = q - kq, R = sizeOf(kq, p.x)*washOf(g)*(1.-smoothstep(8., 24., u - uTide.y));
+  float u = shoreZ(p.x) - p.y, w = .35*sin(p.x*.045), t = time/${WAVE.toFixed(1)}, ph = t + u/${LONG.toFixed(1)} + w, k = floor(ph+.5), f = ph - k, d = uTide.x - h, c = calmAt(p);
+  float A = .32*(1.-.92*c)*smoothstep(-.1, .9, d)*sizeOf(k, p.x)*(1.-smoothstep(90., 170., u)), P = f > 0. ? exp(-7.*f) : exp(26.*f);
+  float q = t + uTide.y/${LONG.toFixed(1)} + w, kq = floor(q), g = q - kq, R = sizeOf(kq, p.x)*washOf(g)*(1.-smoothstep(8., 24., u - uTide.y))*(1.-.8*c*smoothstep(1., 6., u - uTide.y));
   roll = vec2(A, f); run = vec2(R, g); return uTide.x + A*P + ${RUN.toFixed(2)}*R - .015;
 }`;
 
@@ -156,7 +157,7 @@ export class Soak {
     if (d > 0.05 && !this.damp) { this.damp = true; if (this.told < 2) { this.told++; this.game.hud.hint(brine ? 'Salt water, up to the ankles. No' : 'Wet paws. No', 2.4); } } else if (d < 0 && this.damp && p.grounded) { this.damp = false; this.shiver = 0.75; }
     // Brine is thick, and she lifts every paw out of it. The sea is different: over the knees, and she is off. With something in her mouth her nose is nearer to the water
     if (brine) { this.heavy = d > 0.04 && p.grounded ? 0.45 : d < 0 && p.grounded ? 0 : (this.heavy || 0) - dt; if (this.heavy > 0) { const k = Math.exp(-(p.grounded ? 7 : 2.6) * dt); p.vel.x *= k; p.vel.z *= k; if (p.grounded && p.speed > 0.4 && (this.pat = (this.pat || 0) - dt) < 0) { this.pat = 0.3; L.salina?.drop(p.pos.x, p.pos.z, 0.7); } } return; }
-    if (d > (L.glass?.carry ? 0.13 : 0.21) && p.pos.y - SEA < L.tide.y + 0.5) this.catch(p, d);
+    if (d > 0.21 && p.pos.y - SEA < L.tide.y + 0.5) this.catch(p, d);
   }
   /** Out of the water again: a quick shake from the paws up. */
   #paws(dt, p) { if (!(this.shiver > 0)) return; const G = p.model.group; this.shiver -= dt; if (p.host || this.shiver <= 0) { this.shiver = 0; if (p.host !== this) G.rotation.z = 0; return; } const k = Math.sin((this.shiver / 0.75) * Math.PI); G.rotation.z = Math.sin(this.shiver * 48) * 0.09 * k; if (Math.random() < dt * 40) this.game.particles.splash(this.tmp.copy(p.pos).setY(p.pos.y + 0.05), 1); }

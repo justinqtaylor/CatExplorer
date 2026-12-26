@@ -31,9 +31,9 @@ export class Oysters extends Toy {
       } else if (q.t > 4.6) { q.state = 'feed'; q.t = rnd(4, 8); }
       const far = near > 70; for (const [i, b] of q.list.entries()) {
         b.cry = Math.max(0, b.cry - dt); if (q.state === 'fly') { const u = clamp((q.t - i * 0.14) / 4.1); if (u < 1) { const k = smooth(0, 1, u), x = lerp(b.from.x, q.x + b.ox, k), z = lerp(b.from.z, shoreZ(q.x + b.ox) - T.front(q.x + b.ox) + 1, k) - Math.sin(k * Math.PI) * 9, dx = x - b.pos.x, dz = z - b.pos.z; if (dx * dx + dz * dz > 1e-6) b.yaw = dampAngle(b.yaw, Math.atan2(dx, dz), 8, dt); const g = Math.max(L.heightAt(x, z), SEA + T.y); b.pos.set(x, lerp(lerp(b.from.y, g, k), g + 1.1, Math.sin(Math.min(1, u * 1.04) * Math.PI) ** 0.6), z); b.group.position.copy(b.pos); b.group.rotation.set(0, b.yaw, Math.sin(q.t * 1.7) * 0.2, 'YXZ'); if (!far) b.pose(dt, { v: 0, fly: smooth(0, 0.05, u) * smooth(1, 0.95, u), cry: b.cry > 0 ? 0.6 : 0 }); continue; } }
-        // Just above the water, higher up when a big one is coming
+        // Just above the water, higher up when a big one is coming. On top of a rock, not through it
         const x = q.x + b.ox + Math.sin(L.time * 0.3 + b.k) * 0.35, want = T.front(x) - 0.55 - i * 0.4 - (alarm ? 5.5 : 0) - (b0.g < 0.4 && isBig(b0.k) ? 0.8 : 0), u = outAt(b.pos.x, b.pos.z), dx = x - b.pos.x, look = q.state === 'look' && near < 6; let du = want - u; if (look) du = clamp(p.pos.z > b.pos.z ? -1 : 1, -Math.max(0, near - 2.2), Math.max(0, near - 2.2)) * 0.5; const need = Math.abs(du) > 0.35 || Math.abs(dx) > 0.5, sp = need ? Math.min(alarm || q.state === 'go' || du < -0.8 ? 4.2 : look ? 0.5 : 1.3, Math.hypot(dx, du) * 2.4) : 0;
-        b.v = damp(b.v, sp, 10, dt); if (need) b.yaw = dampAngle(b.yaw, Math.atan2(dx, -du), 9, dt); else if (look) b.yaw = dampAngle(b.yaw, Math.atan2(p.pos.x - b.pos.x, p.pos.z - b.pos.z), 3, dt); b.pos.x += Math.sin(b.yaw) * b.v * dt; b.pos.z += Math.cos(b.yaw) * b.v * dt; const g = L.heightAt(b.pos.x, b.pos.z); b.pos.y = Math.max(g, SEA + T.surf(b.pos.x, b.pos.z, g - SEA) - 0.10); if ((b.dig -= dt) < -rnd(1.5, 4)) b.dig = rnd(0.8, 1.8);
+        b.v = damp(b.v, sp, 10, dt); if (need) b.yaw = dampAngle(b.yaw, Math.atan2(dx, -du), 9, dt); else if (look) b.yaw = dampAngle(b.yaw, Math.atan2(p.pos.x - b.pos.x, p.pos.z - b.pos.z), 3, dt); b.pos.x += Math.sin(b.yaw) * b.v * dt; b.pos.z += Math.cos(b.yaw) * b.v * dt; if (!far) L.physics.resolve(b.pos, 0.09, 0.3, 0.45); const h = L.heightAt(b.pos.x, b.pos.z), g = far ? h : L.physics.ground(b.pos.x, b.pos.z, Math.max(h, b.pos.y) + 0.45).y, y = Math.max(g, SEA + T.surf(b.pos.x, b.pos.z, h - SEA) - 0.10); b.pos.y = Math.abs(y - b.pos.y) > 0.06 ? damp(b.pos.y, y, 16, dt) : y; if ((b.dig -= dt) < -rnd(1.5, 4)) b.dig = rnd(0.8, 1.8);
         b.group.position.copy(b.pos); b.group.rotation.set(0, b.yaw, 0); if (!far) b.pose(dt, { v: b.v, probe: q.state === 'feed' && b.v < 0.3 && b.dig > 0, cry: b.cry > 0 ? 1 : 0, yaw: near < 9 && b.v < 0.6 ? clamp(wrapAngle(Math.atan2(p.pos.x - b.pos.x, p.pos.z - b.pos.z) - b.yaw), -1.3, 1.3) : 0 });
       }
     }
@@ -149,17 +149,79 @@ export class Lizards extends Toy {
   target(p) { let best = null, bd = 2.7; for (const z of this.list) { if (z.state !== 'sun') continue; const d = p.pos.distanceTo(z.pos); if (d < bd) { bd = d; best = z; } } return best && { pos: best.pos, label: 'Pounce on the lizard', range: 2.7, pounce: true, weight: 0.1 }; }
   /** Away along the wall, to the end that is further from the cat. If she is already there, over the edge and into a crack. */
   #dash(z, d) { const p = this.cat, w = z.w, e = [-w.l, w.l].map((s) => ({ s, d: Math.hypot(w.x + Math.sin(w.a) * s - p.pos.x, w.z + Math.cos(w.a) * s - p.pos.z) })).sort((a, b) => b.d - a.d)[0]; this.game.audio.hiss({ f0: 3200, f1: 5200, t: 0.10, g: 0.04, q: 1.2 }); if (Math.abs(e.s - z.s) < 0.5 || (d < 0.9 && Math.random() < 0.4)) { z.state = 'off'; z.t = rnd(8, 13); z.drop = 0; return; } z.state = 'dash'; z.to = e.s; z.t = 3; }
+  /** Something that is not the cat has come too close. */
+  flee(z) { if (z.state === 'sun') this.#dash(z, 2); }
   update(dt) {
     const p = this.cat; for (const z of this.list) {
+      if (z.state === 'held' || z.state === 'loose') continue; // see Hunt
       const d = p.pos.distanceTo(z.pos), w = z.w; z.group.visible = d < 45 && !(z.state === 'off' && z.drop >= 1); z.t -= dt; if (d > 45) { if (z.state === 'off' && z.t < 0) { z.state = 'sun'; z.s = rnd(-0.6, 0.6) * w.l; z.to = z.s; this.#place(z); } continue; } let push = 0, look = 0, want = 0;
       if (z.state === 'off') { z.drop += dt * 5; if (z.t < 0 && d > 5) { z.state = 'sun'; z.s = z.to = rnd(-0.7, 0.7) * w.l; z.t = rnd(2, 5); this.#place(z); } else { z.group.position.y = z.pos.y - z.drop * 0.5; z.group.rotation.set(1.2 * Math.min(1, z.drop), z.yaw, 0, 'YXZ'); } continue; }
       const hit = p.lunging && !z.hit && p.front(tmp, 0.2).setY(z.pos.y).distanceTo(z.pos) < 0.62; if (hit) { z.hit = true; this.earn(p.sneak ? 5 : 3, [p.sneak ? 'So close' : 'Too slow', 'It was here a moment ago', 'Only warm stone'][this.n++ % 3], z.pos); this.game.particles.dust(z.pos, 4, [0.7, 0.66, 0.56]); this.#dash(z, d); } if (!p.lunging) z.hit = false;
       if (z.state === 'sun') {
-        const quiet = p.speed < 0.25 && p.grounded && !p.host, fear = p.host ? 0 : p.stalking ? 0.62 : quiet ? 0.5 : p.speed > 5.5 ? 3 : 1.7; if (d < fear && !p.lunging) this.#dash(z, d); else if (Math.abs(z.s - z.to) < 0.03 && z.t < 0) { z.t = rnd(2.5, 6); if (d > 3 && Math.random() < 0.6) z.to = clamp(z.s + rnd(-0.7, 0.7), -w.l, w.l); }
+        const quiet = p.speed < 0.25 && p.grounded && !p.host, fear = p.host && !p.host.free ? 0 : p.stalking ? 0.62 : quiet ? 0.5 : p.speed > 5.5 ? 3 : 1.7; if (d < fear && !p.lunging) this.#dash(z, d); else if (Math.abs(z.s - z.to) < 0.03 && z.t < 0) { z.t = rnd(2.5, 6); if (d > 3 && Math.random() < 0.6) z.to = clamp(z.s + rnd(-0.7, 0.7), -w.l, w.l); }
         // Look at it long enough without moving and it shows how strong it is
         z.still = quiet && d < 3.2 ? z.still + dt : 0; if (z.still > 2.2 && z.still < 5.2) { push = 1; z.to = z.s; if (!z.paid && z.still > 3.4) { z.paid = true; this.earn(3, 'Press-ups, for your benefit', z.pos); } } want = clamp((z.to - z.s) * 6, -0.8, 0.8);
       } else { want = Math.sign(z.to - z.s) * 4.6; if (Math.abs(z.to - z.s) < 0.12) { z.state = 'sun'; z.t = rnd(2, 4); z.v *= 0.2; } }
       z.v = damp(z.v, want, 14, dt); z.s = clamp(z.s + z.v * dt, -w.l, w.l); if (Math.abs(z.v) > 0.08) z.yaw = dampAngle(z.yaw, w.a + (z.v < 0 ? Math.PI : 0), 16, dt); else if (d < 6) look = clamp(wrapAngle(Math.atan2(p.pos.x - z.pos.x, p.pos.z - z.pos.z) - z.yaw), -1.1, 1.1); this.#place(z); z.group.rotation.set(0, z.yaw, 0); if (d < 22) z.pose(dt, { v: Math.abs(z.v), curl: Math.abs(z.v) > 1 ? 0.25 : 1, look, push });
     }
+  }
+}
+
+/**
+ * If the fox pup has come along, it hunts lizards for her: it sees one, creeps up, pounces, brings it and puts it down at her paws. The lizard is not hurt and runs home.
+ * As long as that lasts the pup finds its own way (`send` in pup.js): straight lines over free ground, one jump up the wall and one down. If anything comes in between, it lets go and runs back to her.
+ */
+export class Hunt extends Toy {
+  constructor(level, lizards) { super(level, 'hunt'); this.lizards = lizards; this.wait = rnd(4, 7); this.n = 0; this.sure = true; }
+  /** Can she be left alone for a moment? Not on somebody's back, in a lap, in the water, in a house or down in the cave. */
+  #calm(p) { return !p.host && p.grounded && p.pos.z > 18 && this.level.indoors(p) < 0.05; }
+  #y(x, z, y) { return this.level.physics.ground(x, z, y + 0.4).y; }
+  /** Free ground in a straight line? */
+  #open(a, b) { const ph = this.level.physics, n = Math.ceil(flat(a, b) / 0.2); let y = a.y; for (let i = 1; i <= n; i++) { const x = a.x + (b.x - a.x) * i / n, z = a.z + (b.z - a.z) * i / n, g = this.#y(x, z, y); if (Math.abs(g - y) > 0.3 || ph.solid(x, g + 0.3, z, 0.13)) return false; y = g; } return true; }
+  /** The place on the ground from which it can jump up to `at`, on the side of the wall where `from` is if possible. */
+  #foot(w, at, from) { const nx = Math.cos(w.a), nz = -Math.sin(w.a), side = Math.sign((from.x - w.x) * nx + (from.z - w.z) * nz) || 1; for (const s of [side, -side]) { const r = (w.w + 0.46) * s, q = new V(at.x + nx * r, 0, at.z + nz * r); q.y = this.level.physics.ground(q.x, q.z, w.y - 0.1).y; if (at.y - q.y < 1.75 && this.#open(from, q)) return q; } return null; }
+  update(dt) {
+    const P = this.game.pup, p = this.cat; if (this.loose) this.#run(dt, this.loose); if (this.on && !P?.job) { if (this.on.got) this.#free(this.on.z); this.on = null; this.#rest(false); }
+    if (!P?.on || P.gone > 0 || P.job || this.loose || this.game.state !== 'play' || !this.#calm(p) || (this.wait -= dt) > 0) return; this.wait = 0.7; let best = null, bd = 8; const cats = this.level.toys.find((t) => t.id === 'strays')?.list || []; // where one of the island cats is lying it does not dare
+    for (const z of this.lizards.list) { const d = p.pos.distanceTo(z.pos); if (z.state !== 'sun' || d > bd || d < 2 || flat(P.pos, z.pos) > 9 || cats.some((k) => k.pos.distanceTo(z.pos) < 1.6)) continue; const e = Math.abs(z.s - 0.25) < z.w.l ? 1 : -1, on = new V(z.pos.x - Math.sin(z.w.a) * 0.25 * e, z.pos.y, z.pos.z - Math.cos(z.w.a) * 0.25 * e), foot = this.#foot(z.w, on, P.pos); if (foot) { bd = d; best = { z, on, foot, yaw: z.w.a + (e < 0 ? Math.PI : 0) }; } }
+    if (!best) return; const J = this.on = { ...best, state: 'see', t: 0, stuck: 0 }; P.send((dt) => (this.on === J ? this.#step(dt, J, P, this.cat) : null)); if (!this.told) { this.told = true; this.game.hud.hint('The pup has seen something', 3); }
+  }
+  #to(J, state) { J.state = state; J.t = 0; J.stuck = 0; }
+  /** Over the ground towards q at speed v, round what is in the way as far as that goes. Gives back how far it still is. */
+  #walk(P, q, v, dt, J) { const x = P.pos.x, z = P.pos.z, d = flat(P.pos, q), s = Math.min(v * dt, d); if (d > 0.01) { P.pos.x += (q.x - x) / d * s; P.pos.z += (q.z - z) / d * s; this.level.physics.resolve(P.pos, 0.15, 0.4, 0.3); P.yaw = dampAngle(P.yaw, Math.atan2(q.x - x, q.z - z), 11, dt); } P.pos.y = damp(P.pos.y, this.#y(P.pos.x, P.pos.z, P.pos.y), 22, dt); const l = flat(P.pos, q); J.stuck = d - l < s * 0.4 && s > 1e-4 ? J.stuck + dt : 0; return l; }
+  /** Through the air between the ground at a and the top of the wall at b: up first and then over, so that it clears the edge. The way down is the same, backwards. */
+  #jump(P, a, b, u) { const k = smooth(0.18, 1, u); P.pos.lerpVectors(a, b, k); P.pos.y = a.y + (b.y - a.y) * (1 - (1 - u) ** 2.6) + Math.sin(u * Math.PI) * (0.12 + 0.10 * (b.y - a.y)); }
+  #step(dt, J, P, p) {
+    const z = J.z, A = this.game.audio; J.t += dt; J.quit ||= p.host || flat(p.pos, P.pos) > 13 || this.game.state === 'complete'; const face = (q, k = 8) => { P.yaw = dampAngle(P.yaw, Math.atan2(q.x - P.pos.x, q.z - P.pos.z), k, dt); }, hold = J.got ? () => this.#mouth(P, z, dt) : undefined;
+    if ('see creep ready'.includes(J.state)) { if (J.quit) this.#to(J, 'back'); else if (z.state !== 'sun') this.#to(J, 'lost'); else { z.to = z.s; z.t = 1; } }
+    switch (J.state) {
+      case 'see': face(z.pos, 6); if (J.t > 0.9) this.#to(J, 'creep'); return { look: z.pos };
+      case 'creep': { const d = this.#walk(P, J.foot, clamp(flat(P.pos, J.foot) * 0.8, 0.5, 1.5), dt, J); if (d < 0.05) this.#to(J, 'ready'); else if (J.stuck > 0.6 || J.t > 12) this.#to(J, 'back'); return { speed: 0.9, look: z.pos, up: -0.02 }; }
+      case 'ready': face(z.pos, 9); P.yaw += Math.sin(J.t * 26) * 0.035 * smooth(0.15, 0.4, J.t); if (J.t > 0.7) { J.a = P.pos.clone(); J.b = J.on.clone(); this.#to(J, 'up'); A.jump(); } return { look: z.pos, up: -0.035, tilt: -0.1 };
+      case 'up': { const T = 0.40 + 0.10 * (J.b.y - J.a.y), u = clamp(J.t / T); this.#jump(P, J.a, J.b, u); P.yaw = dampAngle(P.yaw, J.yaw, u > 0.45 ? 16 : 0, dt);
+        if (u > 0.8 && !J.tried) { J.tried = true; if (z.state === 'sun' && (this.sure || Math.random() < 0.78)) { J.got = true; z.state = 'held'; z.hit = false; A.hiss({ f0: 2600, f1: 1500, t: 0.10, g: 0.06, q: 1 }); } else this.lizards.flee(z); } if (u >= 1) { A.footstep?.('hard', 0.3); this.#to(J, 'top'); } return { pose: 'pounce', then: hold }; }
+      case 'top': if (J.t > (J.got ? 0.55 : 1.1)) { J.a = P.pos.clone(); J.b = this.#foot(z.w, P.pos, { ...p.pos, y: J.foot.y }) || J.foot; if (!this.#fits(J.b)) J.b = J.foot; this.#to(J, 'down'); } return { look: J.got ? p.pos : z.pos, then: hold };
+      case 'down': { const u = clamp(J.t / (0.34 + 0.08 * (J.a.y - J.b.y))); face(J.b, 14); this.#jump(P, J.b, J.a, 1 - u); if (u >= 1) { A.footstep?.('sand', 0.3); this.#to(J, J.got ? 'bring' : 'lost'); } return { pose: 'pounce', then: hold }; }
+      case 'bring': { const d = this.#walk(P, p.pos, Math.max(2.7, p.speed + 1.2), dt, J), end = J.quit || J.stuck > 0.6 || J.t > 9; if (d < 0.92 && Math.abs(p.pos.y - P.pos.y) < 0.5) this.#to(J, 'give'); else if (end) { this.#free(z); J.got = false; this.#rest(false); this.#to(J, 'back'); } return { speed: p.speed > 1 ? p.speed + 1.2 : 2.7, look: p.pos, then: hold }; }
+      case 'give': face(p.pos, 9); if (J.t > 0.45 && J.got) { J.got = false; this.#free(z); this.#gift(z, P, p); } if (J.t > 1.5) { this.on = null; return null; } return { look: J.got || J.t < 0.7 ? tmp.copy(P.pos).add(tmp2.set(Math.sin(P.yaw) * 0.4, 0, Math.cos(P.yaw) * 0.4)) : p.pos, tilt: 0.30 * smooth(0, 0.35, J.t) * smooth(0.95, 0.65, J.t), up: J.t > 0.95 ? Math.sin(clamp((J.t - 0.95) / 0.4) * Math.PI) * 0.2 : 0, pose: J.t > 0.95 && J.t < 1.35 ? 'pounce' : 'stand', then: hold };
+      case 'lost': face(z.pos, 6); if (J.t > 1) { this.#rest(false); this.#to(J, 'back'); } return { look: z.pos };
+      default: { const d = this.#walk(P, p.pos, clamp(flat(p.pos, P.pos) * 2.5, 2, 9), dt, J); if (d < 1.3 || J.stuck > 0.5 || J.t > 6 || p.host) { this.on = null; if (this.wait < 5) this.#rest(false); return null; } return { speed: clamp(d * 2.5, 2, 9), look: p.pos }; }
+    }
+  }
+  #fits(q) { return !this.level.physics.solid(q.x, q.y + 0.3, q.z, 0.1); }
+  /** How long until the next one. When there are no more points in it, it still hunts now and then. */
+  #rest(won) { this.sure = !won; const a = this.activity; this.wait = a && a.got >= a.cap ? rnd(80, 130) : won ? rnd(22, 36) : rnd(12, 20); }
+  /** Crosswise between the teeth, tail curled, legs going. */
+  #mouth(P, z, dt) { const h = P.fox.b.head; h.updateWorldMatrix(true, false); h.localToWorld(z.pos.set(0, -0.045, 0.150)); z.pos.y -= 0.036; z.group.visible = true; z.group.position.copy(z.pos); z.group.rotation.set(0, P.yaw + Math.PI / 2, 0); z.pose(dt, { v: 0.35, curl: 1 }); }
+  #free(z) { const P = this.game.pup, x = z.pos.x, y = z.pos.z; z.state = 'loose'; z.age = 0; z.v = 0; z.yaw = z.group.rotation.y; z.pos.set(x, this.#y(x, y, (P?.pos.y ?? z.pos.y) + 0.1), y); z.group.position.copy(z.pos); z.group.rotation.set(0, z.yaw, 0); this.loose = z; }
+  #gift(z, P, p) {
+    const G = this.game, a = this.activity; if (a.got < a.cap) this.earn(4, ['A lizard, from your pup', 'Another one, just for you', 'Put down right at your paws'][this.n++ % 3], z.pos); p.happy = 4; P.yip(0.8); G.particles.hearts?.(tmp.copy(P.pos).setY(P.pos.y + 0.4), 3);
+    if (!this.gave) { this.gave = true; this.level.later(0.6, () => G.hud.hint('The pup has caught a lizard for you. It is not hurt', 4.5)); } this.#rest(true);
+  }
+  /** Gets its breath back, tail held high, and is off to its own wall and into a crack. */
+  #run(dt, z) {
+    z.age += dt; const w = z.w, sn = Math.sin(w.a), cs = Math.cos(w.a), s = clamp((z.pos.x - w.x) * sn + (z.pos.z - w.z) * cs, -w.l * 0.8, w.l * 0.8), q = tmp.set(w.x + sn * s, 0, w.z + cs * s), d = flat(z.pos, q), near = this.cat.pos.distanceTo(z.pos) < 45; if (z.age < 1.1) { z.group.visible = near; z.pose(dt, { v: 0, curl: 1, push: z.age > 0.35 ? 1 : 0 }); return; }
+    if (d < w.w * 0.5 || z.age > 7 || !near) { z.state = 'off'; z.t = rnd(9, 14); z.drop = 1; z.v = 0; z.group.visible = false; z.pos.y = w.y; this.loose = null; return; }
+    z.v = damp(z.v, 4.4, 9, dt); z.yaw = dampAngle(z.yaw, Math.atan2(q.x - z.pos.x, q.z - z.pos.z), 14, dt); z.pos.x += (q.x - z.pos.x) / d * z.v * dt; z.pos.z += (q.z - z.pos.z) / d * z.v * dt; if (d > w.w + 0.3) this.level.physics.resolve(z.pos, 0.05, 0.1, 0.12); z.pos.y = damp(z.pos.y, d > w.w + 0.05 ? this.#y(z.pos.x, z.pos.z, z.pos.y - 0.2) : z.pos.y, 20, dt); z.group.visible = true; z.group.position.copy(z.pos); z.group.rotation.set(0, z.yaw, 0); z.pose(dt, { v: z.v, curl: 0.9 });
   }
 }

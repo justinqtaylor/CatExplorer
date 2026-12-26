@@ -8,11 +8,10 @@ import { clamp, lerp } from '../core/util.js';
  * prim: { a:[x,y,z], b?:[x,y,z], r, r2?, bone, sq?:[sx,sy,sz], k? }   sq squashes the shape per axis.
  */
 export function buildCreature({ prims, bones, cell, k = 0.03, color, displace, skinSoft = 0.014 }) {
-  const P = prims.map((p) => {
-    const s = p.sq || [1, 1, 1], b = p.b || p.a;
-    const a2 = p.a.map((v, i) => v / s[i]), b2 = b.map((v, i) => v / s[i]);
-    const d = b2.map((v, i) => v - a2[i]);
-    return { a: a2, d, l: d[0] ** 2 + d[1] ** 2 + d[2] ** 2 || 1e-9, r: p.r, r2: p.r2 ?? p.r, s, m: Math.min(...s), k: p.k ?? k, bone: p.bone };
+  const names = Object.keys(bones), P = prims.map((p) => {
+    const s = p.sq || [1, 1, 1], b = p.b || p.a, a2 = p.a.map((v, i) => v / s[i]), d = b.map((v, i) => v / s[i] - a2[i]), l = d[0] ** 2 + d[1] ** 2 + d[2] ** 2, dr = (p.r2 ?? p.r) - p.r;
+    // steep: how fast the distance to this shape can change along the way, at most
+    return { ax: a2[0], ay: a2[1], az: a2[2], dx: d[0], dy: d[1], dz: d[2], l: 1 / (l || 1e-9), r: p.r, dr, sx: 1 / s[0], sy: 1 / s[1], sz: 1 / s[2], m: Math.min(...s), k: p.k ?? k, bone: names.indexOf(p.bone), steep: 1 + (l ? Math.abs(dr) / Math.sqrt(l) : 0) };
   });
   const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
   prims.forEach((p) => [p.a, p.b || p.a].forEach((c) => {
@@ -21,15 +20,10 @@ export function buildCreature({ prims, bones, cell, k = 0.03, color, displace, s
       lo[i] = Math.min(lo[i], c[i] - r); hi[i] = Math.max(hi[i], c[i] + r);
     }
   }));
-  const prim = (q, x, y, z) => {
-    x = x / q.s[0] - q.a[0]; y = y / q.s[1] - q.a[1]; z = z / q.s[2] - q.a[2];
-    const t = clamp((x * q.d[0] + y * q.d[1] + z * q.d[2]) / q.l);
-    return (Math.hypot(x - q.d[0] * t, y - q.d[1] * t, z - q.d[2] * t) - lerp(q.r, q.r2, t)) * q.m;
-  };
-  const field = (x, y, z) => {
+  const field = (x, y, z, L) => {
     let d = 1e9;
-    for (const q of P) {
-      const e = prim(q, x, y, z);
+    for (let i = 0; i < L.length; i++) {
+      const q = L[i], e = toPrim(q, x, y, z);
       if (e > d + q.k) continue;
       const h = Math.max(q.k - Math.abs(d - e), 0) / q.k;
       d = Math.min(d, e) - h * h * q.k * 0.25;
@@ -37,47 +31,50 @@ export function buildCreature({ prims, bones, cell, k = 0.03, color, displace, s
     return displace ? d + displace(x, y, z) : d;
   };
 
+  // Block by block: which shapes matter here at all? Blocks that are all outside or all inside only get their sign
+  const n = [0, 1, 2].map((i) => Math.ceil((hi[i] - lo[i]) / cell) + 1), [nx, ny, nz] = n, sy = nx, sz = nx * ny, B = 6;
+  const v = new Float32Array(nx * ny * nz), near = new Uint8Array(nx * ny * nz), owner = new Uint16Array(nx * ny * nz), lists = [], D = new Float64Array(P.length), K = Math.max(...P.map((q) => q.k)), slack = displace ? Math.max(0.06, cell * 4) : 0;
+  for (let l0 = 0; l0 < nz; l0 += B) for (let j0 = 0; j0 < ny; j0 += B) for (let i0 = 0; i0 < nx; i0 += B) {
+    const i1 = Math.min(nx, i0 + B), j1 = Math.min(ny, j0 + B), l1 = Math.min(nz, l0 + B), hx = (i1 - 1 - i0) / 2, hy = (j1 - 1 - j0) / 2, hz = (l1 - 1 - l0) / 2, R = (Math.sqrt(hx * hx + hy * hy + hz * hz) + 2.5) * cell, cx = lo[0] + (i0 + hx) * cell, cy = lo[1] + (j0 + hy) * cell, cz = lo[2] + (l0 + hz) * cell;
+    let most = 1e9, least = 1e9; for (let i = 0; i < P.length; i++) { const e = toPrim(P[i], cx, cy, cz), r = P[i].steep * R; D[i] = e - r; if (D[i] < least) least = D[i]; if (e + r < most) most = e + r; }
+    const sign = least > K + slack ? 1 : most < -slack ? -1 : 0, L = sign ? null : P.filter((q, i) => D[i] < most + 4 * K), id = L ? lists.push(L) - 1 : 0;
+    for (let l = l0; l < l1; l++) for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) { const o = i + sy * j + sz * l; if (sign) v[o] = sign; else { v[o] = field(lo[0] + i * cell, lo[1] + j * cell, lo[2] + l * cell, L); near[o] = 1; owner[o] = id; } }
+  }
+
   // Surface nets
-  const n = [0, 1, 2].map((i) => Math.ceil((hi[i] - lo[i]) / cell) + 1), [nx, ny, nz] = n;
-  const v = new Float32Array(nx * ny * nz), id = (i, j, l) => i + nx * (j + ny * l);
-  for (let l = 0; l < nz; l++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++)
-    v[id(i, j, l)] = field(lo[0] + i * cell, lo[1] + j * cell, lo[2] + l * cell);
-  const at = new Int32Array(nx * ny * nz).fill(-1), pos = [], idx = [];
+  const at = new Int32Array(nx * ny * nz).fill(-1), pos = [], idx = [], own = [], O = EDGES.map(([a, b]) => [(a & 1) + sy * ((a >> 1) & 1) + sz * (a >> 2), (b & 1) + sy * ((b >> 1) & 1) + sz * (b >> 2), a, b]);
   for (let l = 0; l < nz - 1; l++) for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
-    let sx = 0, sy = 0, sz = 0, c = 0;
-    for (const [e0, e1] of EDGES) {
-      const v0 = v[id(i + (e0 & 1), j + ((e0 >> 1) & 1), l + (e0 >> 2))], v1 = v[id(i + (e1 & 1), j + ((e1 >> 1) & 1), l + (e1 >> 2))];
+    const o = i + sy * j + sz * l; if (!near[o]) continue; let a = 0, b = 0, g = 0, c = 0;
+    for (let q = 0; q < 12; q++) {
+      const [o0, o1, e0, e1] = O[q], v0 = v[o + o0], v1 = v[o + o1];
       if (v0 < 0 === v1 < 0) continue;
       const t = v0 / (v0 - v1);
-      sx += lerp(e0 & 1, e1 & 1, t); sy += lerp((e0 >> 1) & 1, (e1 >> 1) & 1, t); sz += lerp(e0 >> 2, e1 >> 2, t); c++;
+      a += lerp(e0 & 1, e1 & 1, t); b += lerp((e0 >> 1) & 1, (e1 >> 1) & 1, t); g += lerp(e0 >> 2, e1 >> 2, t); c++;
     }
     if (!c) continue;
-    at[id(i, j, l)] = pos.length / 3;
-    pos.push(lo[0] + (i + sx / c) * cell, lo[1] + (j + sy / c) * cell, lo[2] + (l + sz / c) * cell);
+    at[o] = pos.length / 3; own.push(owner[o]);
+    pos.push(lo[0] + (i + a / c) * cell, lo[1] + (j + b / c) * cell, lo[2] + (l + g / c) * cell);
   }
   const quad = (a, b, c, d, flip) => (flip ? idx.push(a, c, b, a, d, c) : idx.push(a, b, c, a, c, d));
   for (let l = 1; l < nz - 1; l++) for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) {
-    const s = v[id(i, j, l)] < 0;
-    if (s !== v[id(i + 1, j, l)] < 0) quad(at[id(i, j - 1, l - 1)], at[id(i, j, l - 1)], at[id(i, j, l)], at[id(i, j - 1, l)], !s);
-    if (s !== v[id(i, j + 1, l)] < 0) quad(at[id(i - 1, j, l - 1)], at[id(i - 1, j, l)], at[id(i, j, l)], at[id(i, j, l - 1)], !s);
-    if (s !== v[id(i, j, l + 1)] < 0) quad(at[id(i - 1, j - 1, l)], at[id(i, j - 1, l)], at[id(i, j, l)], at[id(i - 1, j, l)], !s);
+    const o = i + sy * j + sz * l; if (!near[o]) continue; const s = v[o] < 0;
+    if (s !== v[o + 1] < 0) quad(at[o - sy - sz], at[o - sz], at[o], at[o - sy], !s);
+    if (s !== v[o + sy] < 0) quad(at[o - 1 - sz], at[o - 1], at[o], at[o - sz], !s);
+    if (s !== v[o + sz] < 0) quad(at[o - 1 - sy], at[o - sy], at[o], at[o - 1], !s);
   }
 
   // Normals from the field, plus colours and bone weights
   const count = pos.length / 3, nor = new Float32Array(count * 3), col = new Float32Array(count * 3), fur = new Float32Array(count);
-  const si = new Uint16Array(count * 4), sw = new Float32Array(count * 4), names = Object.keys(bones), h = cell * 0.7;
+  const si = new Uint16Array(count * 4), sw = new Float32Array(count * 4), h = cell * 0.7, bd = new Float64Array(names.length), tw = [0, 0, 0, 0], tb = [0, 0, 0, 0];
   for (let i = 0; i < count; i++) {
-    const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2];
-    const g = [field(x + h, y, z) - field(x - h, y, z), field(x, y + h, z) - field(x, y - h, z), field(x, y, z + h) - field(x, y, z - h)];
-    const gl = Math.hypot(...g) || 1;
-    for (let c = 0; c < 3; c++) nor[i * 3 + c] = g[c] / gl;
-    const bd = new Array(names.length).fill(1e9);
-    P.forEach((q) => { const b = names.indexOf(q.bone); bd[b] = Math.min(bd[b], prim(q, x, y, z)); });
-    const m = Math.min(...bd), w = bd.map((d, b) => [Math.exp(-(d - m) / skinSoft), b]).sort((a, b) => b[0] - a[0]).slice(0, 4);
-    while (w.length < 4) w.push([0, 0]);
-    const ws = w.reduce((a, b) => a + b[0], 0);
-    w.forEach(([ww, b], j) => { si[i * 4 + j] = b; sw[i * 4 + j] = ww / ws; });
-    const c = color(x, y, z, [g[0] / gl, g[1] / gl, g[2] / gl], names[w[0][1]]);
+    const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2], L = lists[own[i]];
+    const gx = field(x + h, y, z, L) - field(x - h, y, z, L), gy = field(x, y + h, z, L) - field(x, y - h, z, L), gz = field(x, y, z + h, L) - field(x, y, z - h, L), gl = Math.sqrt(gx * gx + gy * gy + gz * gz) || 1;
+    nor[i * 3] = gx / gl; nor[i * 3 + 1] = gy / gl; nor[i * 3 + 2] = gz / gl;
+    bd.fill(1e9); let m = 1e9; for (const q of P) { const e = toPrim(q, x, y, z); if (e < bd[q.bone]) bd[q.bone] = e; if (e < m) m = e; }
+    // The four bones that matter most
+    tw.fill(-1); tb.fill(0); for (let b = 0; b < bd.length; b++) { const w = Math.exp(-(bd[b] - m) / skinSoft); let j = 4; while (j > 0 && w > tw[j - 1]) j--; if (j < 4) { for (let c = 3; c > j; c--) { tw[c] = tw[c - 1]; tb[c] = tb[c - 1]; } tw[j] = w; tb[j] = b; } }
+    let ws = 0; for (let j = 0; j < 4; j++) ws += tw[j] = Math.max(0, tw[j]); for (let j = 0; j < 4; j++) { si[i * 4 + j] = tb[j]; sw[i * 4 + j] = tw[j] / ws; }
+    const c = color(x, y, z, [gx / gl, gy / gl, gz / gl], names[tb[0]]);
     col[i * 3] = c[0]; col[i * 3 + 1] = c[1]; col[i * 3 + 2] = c[2]; fur[i] = c[3] ?? 1;
   }
   const geo = new THREE.BufferGeometry();
@@ -91,6 +88,8 @@ export function buildCreature({ prims, bones, cell, k = 0.03, color, displace, s
   geo.computeBoundingSphere();
   return { geo, bones };
 }
+/** Distance from a point to one shape. */
+function toPrim(q, x, y, z) { x = x * q.sx - q.ax; y = y * q.sy - q.ay; z = z * q.sz - q.az; let t = (x * q.dx + y * q.dy + z * q.dz) * q.l; t = t < 0 ? 0 : t > 1 ? 1 : t; x -= q.dx * t; y -= q.dy * t; z -= q.dz * t; return (Math.sqrt(x * x + y * y + z * z) - q.r - q.dr * t) * q.m; }
 const EDGES = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]];
 
 /** Make a posable copy. Bone rest positions are given in model space. */
@@ -154,12 +153,12 @@ export function gridLines(a, b, step) { const out = [a]; while (out[out.length -
 
 /**
  * Like buildCreature, with a grid of uneven spacing (`grid`: the lines along x, y and z) and hollows (`carve`: balls taken out, such as eye sockets).
- * Empty space is skipped in blocks, which makes it several times faster per triangle. Also returns `ao`, how open each spot is, and the field itself.
+ * `displace` adds a little to the distance (up to about 0.015). Empty space is skipped in blocks, which makes it several times faster per triangle. Also returns `ao`, how open each spot is, and the field itself.
  */
-export function buildFine({ prims, bones, grid, k = 0.03, carve = [], skinSoft = 0.014 }) {
+export function buildFine({ prims, bones, grid, k = 0.03, carve = [], skinSoft = 0.014, displace }) {
   const names = Object.keys(bones), P = prims.map((p) => { const s = p.sq || [1, 1, 1], b = p.b || p.a, a2 = p.a.map((v, i) => v / s[i]), d = b.map((v, i) => v / s[i] - a2[i]); return { ax: a2[0], ay: a2[1], az: a2[2], dx: d[0], dy: d[1], dz: d[2], l: 1 / (d[0] ** 2 + d[1] ** 2 + d[2] ** 2 || 1e-9), r: p.r, dr: (p.r2 ?? p.r) - p.r, sx: 1 / s[0], sy: 1 / s[1], sz: 1 / s[2], m: Math.min(...s), k: p.k ?? k, bone: names.indexOf(p.bone) }; });
-  const prim = (q, x, y, z) => { x = x * q.sx - q.ax; y = y * q.sy - q.ay; z = z * q.sz - q.az; let t = (x * q.dx + y * q.dy + z * q.dz) * q.l; t = t < 0 ? 0 : t > 1 ? 1 : t; x -= q.dx * t; y -= q.dy * t; z -= q.dz * t; return (Math.sqrt(x * x + y * y + z * z) - q.r - q.dr * t) * q.m; };
-  const field = (x, y, z, L = P) => { let d = 1e9; for (let i = 0; i < L.length; i++) { const q = L[i], e = prim(q, x, y, z); if (e > d + q.k) continue; const h = Math.max(q.k - Math.abs(d - e), 0) / q.k; d = Math.min(d, e) - h * h * q.k * 0.25; } for (const c of carve) { const e = c.r - Math.hypot(x - c.a[0], y - c.a[1], z - c.a[2]), h = Math.max(c.k - Math.abs(d - e), 0) / c.k; if (e > d - c.k) d = Math.max(d, e) + h * h * c.k * 0.25; } return d; };
+  const prim = toPrim;
+  const field = (x, y, z, L = P) => { let d = 1e9; for (let i = 0; i < L.length; i++) { const q = L[i], e = prim(q, x, y, z); if (e > d + q.k) continue; const h = Math.max(q.k - Math.abs(d - e), 0) / q.k; d = Math.min(d, e) - h * h * q.k * 0.25; } for (const c of carve) { const e = c.r - Math.hypot(x - c.a[0], y - c.a[1], z - c.a[2]), h = Math.max(c.k - Math.abs(d - e), 0) / c.k; if (e > d - c.k) d = Math.max(d, e) + h * h * c.k * 0.25; } return displace ? d + displace(x, y, z) : d; };
   const [X, Y, Z] = grid, nx = X.length, ny = Y.length, nz = Z.length, v = new Float32Array(nx * ny * nz), near = new Uint8Array(nx * ny * nz), at = new Int32Array(nx * ny * nz).fill(-1), B = 5, lists = [], owner = new Int32Array(nx * ny * nz), sy = nx, sz = nx * ny;
   for (let l0 = 0; l0 < nz; l0 += B) for (let j0 = 0; j0 < ny; j0 += B) for (let i0 = 0; i0 < nx; i0 += B) {
     const i1 = Math.min(nx, i0 + B), j1 = Math.min(ny, j0 + B), l1 = Math.min(nz, l0 + B), e = (A, a, b) => [(A[a] + A[Math.min(b, A.length - 1)]) / 2, (A[Math.min(b, A.length - 1)] - A[a]) / 2], [cx, hx] = e(X, i0, i1), [cy, hy] = e(Y, j0, j1), [cz, hz] = e(Z, l0, l1), R = Math.hypot(hx, hy, hz), D = P.map((q) => prim(q, cx, cy, cz)), d = Math.min(...D), far = d > R + 0.02 || field(cx, cy, cz) < -R - 0.012;

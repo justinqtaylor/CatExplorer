@@ -130,9 +130,9 @@ class Beast {
   wink(dt, lid) { this.blink -= dt; if (this.blink < -0.12) this.blink = 1.8 + Math.random() * 4; this.eyes.set(Math.min(lid, this.blink < 0 ? 0 : 1)); }
   /** Ears listen on their own: now and then one flicks round. */
   listen(dt) { return this.ear.map((e) => { if ((e.next -= dt) < -0.35) e.next = 1.5 + Math.random() * 5; e.a = damp(e.a, e.next < 0 ? 1 : 0, 22, dt); return e.a; }); }
-  /** One tick. chew: the jaw works away on something. */
-  update(dt, { speed = 0, pose = 'stand', look = null, chew = false } = {}) {
-    dt = Math.min(dt, 0.05); const { b, q: n, spec: S, tails } = this, N = tails.length, u = S.size, w = Math.sqrt(u), t = (this.t += dt), P = this.blend(dt, pose), [y, z, pitch, waist, hips, neck, head, curl, , roll, , , heel, lid] = P;
+  /** One tick. chew: the jaw works away on something. soles: how much higher or lower the ground is under each paw, see stance.js. */
+  update(dt, { speed = 0, pose = 'stand', look = null, chew = false, soles = null } = {}) {
+    dt = Math.min(dt, 0.05); this.soles = soles; const { b, q: n, spec: S, tails } = this, N = tails.length, u = S.size, w = Math.sqrt(u), t = (this.t += dt), P = this.blend(dt, pose), [y, z, pitch, waist, hips, neck, head, curl, , roll, , , heel, lid] = P;
     // Bigger animals take slower strides, so the sums are done at the speed of an animal with a fox's legs. Turning on the spot takes small steps too
     const yaw = this.group.rotation.y, spin = dt ? Math.abs(wrapAngle(yaw - this.yaw)) / dt : 0; this.yaw = yaw; this.v = damp(this.v, pose === 'stand' ? speed : 0, 9, dt); this.spin = damp(this.spin, pose === 'stand' && spin < 9 ? Math.min(spin * 0.22, 0.6) : 0, 6, dt); const v = Math.max(this.v / w, this.spin), go = smooth(0.04, 0.5, v), run = smooth(3, 4.6, v), trot = smooth(0.6, 1.3, v) * (1 - run), f = (v < 1 ? 1.1 + v * 0.7 : lerp(1.55 + v * 0.42, 2.1 + v * 0.17, run)) / w, duty = lerp(lerp(0.62, 0.44, trot), lerp(0.34, 0.2, smooth(4, 9, v)), run), travel = Math.min(this.v * duty / f, 0.44 * u);
     this.phase = (this.phase + dt * f * (go > 0.01 ? 1 : 0)) % 1; const ph = this.phase * TAU, G = this.group.position.y; this.vy = damp(this.vy, dt && this.lastY !== null ? clamp((G - this.lastY) / dt, -9, 9) : 0, 14, dt); this.lastY = G;
@@ -153,7 +153,7 @@ class Beast {
     const tuck = P[8], walk = [0.25, 0.75, 0, 0.5], diag = [0.5, 0, 0, 0.5], race = [0.12, 0, 0.62, 0.52], near = (a, c) => a + wrapAngle((c - a) * TAU) / TAU;
     this.legs.forEach((L, i) => {
       const hind = i > 1, M = this.M[hind ? 1 : 0], [x, , z] = L.sole, d = near(walk[i], diag[i]), off = lerp(lerp(walk[i], d, Math.min(1, trot + run)), near(d, race[i]), run) + 2, [dz, dy, toe] = this.stride(off, duty, travel, (lerp(0.05, hind ? 0.085 : 0.11, run) + trot * 0.025) * u, hind ? 0.7 : 1.35, run * 0.14 * u);
-      let X = x * (1 - go * 0.25), Y = dy * go + P[15], Z = z + P[hind ? 11 : 10] + dz * go, T = toe * go + P[hind ? 12 : 14];
+      let X = x * (1 - go * 0.25), Y = dy * go + P[15] + (this.soles ? this.soles[i] / this.group.scale.y : 0), Z = z + P[hind ? 11 : 10] + dz * go, T = toe * go + P[hind ? 12 : 14];
       if (leap > 0.01) { v2.set(x, -0.33, hind ? -0.24 : 0.2).applyMatrix4(M.m); X = lerp(X, v2.x, leap); Y = lerp(Y, Math.max(0, v2.y), leap); Z = lerp(Z, v2.z, leap); T = lerp(T, hind ? 0.9 : 0.3, leap); }
       // Curled up, the legs shrink away inside the curl, where nobody can see them
       if (tuck > 0.01) { v2.set(x * 0.4, -0.055, hind ? -0.02 : 0.08).applyMatrix4(M.m); X = lerp(X, v2.x, tuck); Y = lerp(Y, 0.03, tuck); Z = lerp(Z, v2.z, tuck); } L.b[0].scale.setScalar(1 - tuck * 0.88);

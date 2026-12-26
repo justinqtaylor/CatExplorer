@@ -6,6 +6,7 @@ import { makeCattleEgret, makeDonkey, makeRangeCalf, makeRangeCow, makeRooster }
 import { makeStray } from '../../entities/strays.js';
 import { Toy } from '../toy.js';
 import { SEA, roadZ, salinaAt } from './layout.js';
+import { Foals } from './foals.js';
 
 // Who lives here now that the salt is gone: donkeys, cattle, chickens and cats. Nobody owns them, and they go where they like.
 
@@ -18,6 +19,7 @@ class Folk {
   constructor(level) { this.level = level; this.ph = level.physics; this.probe = new V(); }
   /** Dry, level, open ground with nothing in the way. The banks and walls of the ponds belong to the birds. */
   open(x, z, r) {
+    if ((x - 36.8) ** 2 + (z - 34.4) ** 2 < 11) return false; // the old man's place and his window: nobody stands in front of those
     const H = this.level.heightAt, h = H(x, z) - SEA; if (h < 1.84 || h > 3.6 || Math.abs(H(x + 0.6, z) - H(x - 0.6, z)) > 0.4 || Math.abs(H(x, z + 0.6) - H(x, z - 0.6)) > 0.4 || salinaAt(x, z) > -2.7) return false;
     if (this.ph.ground(x, z, h + SEA + 1.2).y > h + SEA + 0.12) return false; return !this.ph.resolve(this.probe.set(x, h + SEA, z), r, 1.1, 0.15);
   }
@@ -36,52 +38,34 @@ class Folk {
 
 /** In and out: the breath that whistles, and the one that saws. [start, length, in or out] */
 const HEEHAW = [[0, 0.34, 1], [0.36, 0.52, 0], [0.94, 0.30, 1], [1.26, 0.56, 0], [1.88, 0.26, 1], [2.16, 0.62, 0], [2.92, 0.50, 0], [3.52, 0.62, 0]];
-const LANDMARKS = [[-52, 21, 'Past the White House'], [-3, 27, "Past St. John's Church"], [27, 47, 'Past the old salt shed'], [32, 25, 'Past the Brown House'], [48, 22, 'Past the little grey hut']];
 
 export class Donkeys extends Toy {
   constructor(level, folk) {
-    super(level, 'donkey'); this.folk = folk; this.rest = 0; this.noise = 14; this.list = [[0, -72, 35.2, 1.2, [-94, -61, 31, 39]], [1, -14, 38.2, -1.9, [-31, -4, 34, 39.5]], [2, 19.4, 30, 2.6, [15.5, 23.5, 13, 39]], [3, 60, 37.8, -1.2, [53, 73, 32, 41]], [4, 41, 34.6, 0.6, [36, 53, 31, 41]]].map(([kind, x, z, yaw, zone]) => { const a = makeDonkey(kind); Object.assign(a, { pos: new V(x, level.heightAt(x, z), z), yaw, zone, v: 0, r: 0.42, state: 'graze', t: rnd(3, 12), ears: 0, bray: 0, look: 0, dir: Math.sin(yaw) > 0 ? 1 : -1, back: new V() }); level.scene.add(a.group); return a; });
+    super(level, 'donkey'); this.folk = folk; this.noise = 14; this.foals = null; this.list = [[0, -72, 35.2, 1.2, [-94, -61, 31, 39]], [1, -14, 38.2, -1.9, [-31, -4, 34, 39.5]], [2, 19.4, 30, 2.6, [15.5, 23.5, 13, 39]], [3, 60, 37.8, -1.2, [53, 73, 32, 41]], [4, 46.6, 35.4, 0.6, [42, 55, 31, 41]]].map(([kind, x, z, yaw, zone]) => { const a = makeDonkey(kind); Object.assign(a, { pos: new V(x, level.heightAt(x, z), z), yaw, zone, v: 0, r: 0.42, state: 'graze', t: rnd(3, 12), ears: 0, bray: 0, look: 0 }); level.scene.add(a.group); return a; });
   }
-  markers() { return this.list.map((a) => ({ pos: a.pos, label: 'Donkey' })); }
-  bray(a) { if (a.bray > 0) return; a.bray = 4.4; const g = loud(this.cat, a.pos, 12), k = 0.9 + Math.random() * 0.2, A = this.game.audio; if (g < 0.03) return; HEEHAW.forEach(([t, l, up], i) => { const w = g * (i > 5 ? 0.6 : 1); if (up) { A.voice({ pitch: [430 * k, 690 * k, 640 * k], form1: [800, 1250, 1100], form2: [2300, 2700, 2500], t: l, g: 0.13 * w, vib: 17, delay: t }); A.hiss({ f0: 1500, f1: 2600, t: l, g: 0.05 * w, q: 2, delay: t }); } else { A.voice({ pitch: [300 * k, 285 * k, 215 * k], form1: [620, 780, 560], form2: [1450, 1300, 1050], t: l, g: 0.27 * w, vib: 31, delay: t }); A.voice({ pitch: [152 * k, 143 * k, 108 * k], form1: [500, 640, 480], form2: [1200, 1150, 950], t: l, g: 0.13 * w, vib: 29, delay: t }); } }); }
+  /** A foal has a high voice and gives up after the first few breaths. */
+  bray(a, high = 1, n = HEEHAW.length) { if (a.bray > 0) return; const e = HEEHAW[n - 1]; a.bray = a.called = e[0] + e[1] + 0.26; const g = loud(this.cat, a.pos, 12) * (high > 1 ? 0.6 : 1), k = (0.9 + Math.random() * 0.2) * high, A = this.game.audio; if (g < 0.03) return; HEEHAW.slice(0, n).forEach(([t, l, up], i) => { const w = g * (i > 5 ? 0.6 : 1); if (up) { A.voice({ pitch: [430 * k, 690 * k, 640 * k], form1: [800, 1250, 1100], form2: [2300, 2700, 2500], t: l, g: 0.13 * w, vib: 17, delay: t }); A.hiss({ f0: 1500, f1: 2600, t: l, g: 0.05 * w, q: 2, delay: t }); } else { A.voice({ pitch: [300 * k, 285 * k, 215 * k], form1: [620, 780, 560], form2: [1450, 1300, 1050], t: l, g: 0.27 * w, vib: 31, delay: t }); A.voice({ pitch: [152 * k, 143 * k, 108 * k], form1: [500, 640, 480], form2: [1200, 1150, 950], t: l, g: 0.13 * w, vib: 29, delay: t }); } }); }
   /** Something is worth listening to: every ear on the island goes up. */
-  hark(secs, from) { for (const a of this.list) { a.hark = secs; a.harkAt = from; } }
-  target(p) { if (p.host || this.rest > 0) return null; let best = null, bd = 2.7; for (const a of this.list) { const d = p.pos.distanceTo(a.back); if (d < bd) { bd = d; best = a; } } return best && p.pos.y < best.back.y - 0.25 ? { pos: best.back.clone(), track: best, label: 'Leap onto the donkey', range: 2.7, pounce: true, weight: 0.5 } : null; }
-  mount(a) { this.rider = a; this.t = this.paid = 0; this.stop = 0; this.next = rnd(9, 15); this.seen = new Set(); a.dir = Math.sin(a.yaw) >= 0 ? 1 : -1; if (a.pos.x > 52) a.dir = -1; if (a.pos.x < -84) a.dir = 1; this.cat.attach(this); this.game.audio.land(0.5); a.ears = 1; this.game.hud.hint('It knows the way. Press Space to hop off.', 4.5); this.earn(4, 'Up on a donkey', a.back); }
-  control(dt, p, input) {
-    const a = this.rider, still = a.v < 0.15; this.t += dt; p.pos.copy(a.back); p.yaw = dampAngle(p.yaw, a.yaw, 6, dt); p.pose = this.t < 0.35 ? 'stalk' : still && this.stop > 1 ? 'sit' : 'loaf'; p.hostSpeed = 0; p.happy = 1;
-    if (this.t > 0.5 && input.hit('jump')) { const s = p.yaw + (input.move.x > 0.3 ? -1.2 : input.move.x < -0.3 ? 1.2 : 0); p.vel.set(Math.sin(s) * 3.4, 5.6, Math.cos(s) * 3.4); return false; } return true;
-  }
-  released() { const a = this.rider; this.rider = null; this.rest = 1.2; if (a) { a.state = 'look'; a.t = 4; a.ears = 1; } }
-  /** Where a donkey with a cat on its back goes: along Victoria Street, with stops of its own. */
-  #ride(a, dt) {
-    const x = a.pos.x; this.next -= dt; if (this.stop > 0) { this.stop -= dt; a.down = this.stop > 0.8 && this.mood === 'eat'; a.want = 0; a.ears = this.mood === 'look' ? 1 : 0.2; if (this.mood !== 'look') a.look = 0; } else {
-      a.down = false; a.want = 1.75; a.look = 0; a.ears = 0.45; if (x > 67) a.dir = -1; if (x < -95) a.dir = 1; const ax = x + a.dir * 4; a.goal = toward(a.pos, tmp.set(ax, 0, roadZ(ax) + 0.7));
-      for (const [lx, lz, text] of LANDMARKS) if (!this.seen.has(text) && Math.abs(x - lx) < 1.2 && Math.abs(a.pos.z - roadZ(x)) < 3) { this.seen.add(text); this.stop = 2.6; this.mood = 'look'; a.look = wrapAngle(toward(a.pos, tmp.set(lx, 0, lz)) - a.yaw); this.earn(4, text, a.back); }
-      if (this.next < 0) { this.next = rnd(13, 22); this.mood = Math.random() < 0.45 ? 'bray' : 'eat'; this.stop = this.mood === 'bray' ? 4.6 : rnd(3, 4.6); if (this.mood === 'bray') this.bray(a); else a.look = 0; }
-    }
-    if (this.t - this.paid > 15 && a.v > 1) { this.paid = this.t; this.earn(1, 'Clip, clop', a.back); }
-    const beat = Math.floor((a.beat || 0) * 4); if (beat !== this.hoof && a.v > 0.4) { this.hoof = beat; this.game.audio.tone({ f: 260 + (beat % 2) * 40, f1: 130, t: 0.045, g: 0.035, type: 'triangle' }); }
-  }
+  hark(secs, from) { for (const a of [...this.list, ...(this.foals?.list || [])]) { a.hark = secs; a.harkAt = from; } }
+  breath(at) { return HEEHAW.find(([t, l]) => at >= t && at < t + l); }
   update(dt) {
-    const c = this.cat, F = this.folk, slow = c.speed < 2; this.rest = Math.max(0, this.rest - dt); if ((this.noise -= dt) < 0) { this.noise = rnd(28, 60); const n = this.list[(Math.random() * 5) | 0]; if (n !== this.rider && n.state !== 'walk') { n.state = 'look'; n.t = 6; this.bray(n); } }
+    const c = this.cat, F = this.folk, slow = c.speed < 2; if ((this.noise -= dt) < 0) { this.noise = rnd(28, 60); const n = this.list[(Math.random() * 5) | 0]; if (n.state !== 'walk') { n.state = 'look'; n.t = 6; this.bray(n); } }
     for (const a of this.list) {
       const d = flat(a.pos, c.pos), near = d < 6 && Math.abs(c.pos.y - a.pos.y) < 3; a.t -= dt; a.bray = Math.max(0, a.bray - dt); a.hark = Math.max(0, (a.hark || 0) - dt); let reach = 0;
-      if (a === this.rider) this.#ride(a, dt); else {
-        a.want = 0; a.down = false; a.ears = near ? 1 : a.state === 'graze' ? -0.15 : 0.2; a.look = near ? wrapAngle(toward(a.pos, c.pos) - a.yaw) : 0;
-        if (d < 2.4 && c.speed > 6 && c.grounded && a.state !== 'walk') { a.ears = -1; a.state = 'walk'; const s = toward(c.pos, a.pos); a.to = F.line(a.pos, a.pos.x + Math.sin(s) * 3, a.pos.z + Math.cos(s) * 3, a.r) ? new V(a.pos.x + Math.sin(s) * 3, 0, a.pos.z + Math.cos(s) * 3) : F.somewhere(a, 5); a.t = 5; if (!a.to) a.state = 'look'; }
-        if (a.state === 'walk') { const l = flat(a.pos, a.to), wait = d < 1.5 && Math.abs(wrapAngle(toward(a.pos, c.pos) - a.yaw)) < 0.7; a.goal = toward(a.pos, a.to); a.want = wait ? 0 : 0.95; if (l < 0.35 || a.t < 0 || a.stuck > 0.6) { a.state = Math.random() < 0.7 ? 'graze' : 'look'; a.t = rnd(6, 18); } }
-        else if (a.state === 'graze') { a.down = !(near && d < 3.4) && a.bray <= 0 && a.hark <= 0; if (a.t < 0) { a.to = F.somewhere(a); a.state = a.to ? 'walk' : 'look'; a.t = a.to ? 16 : 3; } } else if (a.t < 0) { a.state = 'graze'; a.t = rnd(5, 14); }
-        // Bends down to sniff at a cat that sits still in front of it
-        const ahead = Math.abs(a.look) < 0.8; if (near && d < 1.75 && d > 0.7 && ahead && slow && c.speed < 0.3 && c.pos.y < a.pos.y + 0.6) { reach = 1; a.ears = 1; } F.block(a, c, 0.45, c.grounded ? 0.95 : 0.6, [0.34, -0.42]);
-        if (a.hark > 0) { a.ears = 1; a.look = wrapAngle(toward(a.pos, a.harkAt) - a.yaw); }
-        // Land on its back
-        if (!c.host && !c.grounded && c.vel.y < 0 && !this.rest && d < 0.8) { const dx = c.pos.x - a.pos.x, dz = c.pos.z - a.pos.z, s = Math.sin(a.yaw), k = Math.cos(a.yaw), lx = dx * k - dz * s, lz = dx * s + dz * k; if (Math.abs(lx) < 0.42 && lz > -0.66 && lz < 0.46 && c.pos.y > a.pos.y + 0.68 && c.pos.y < a.pos.y + 1.35) this.mount(a); }
-      }
+      const kid = a.child, away = kid && flat(kid.pos, a.pos) > 9; a.want = 0; a.down = false; a.ears = near ? 1 : a.state === 'graze' ? -0.15 : 0.2; a.look = near ? wrapAngle(toward(a.pos, c.pos) - a.yaw) : 0;
+      // Her foal is off with somebody: she looks after it, and walks as far that way as she ever goes
+      if (away && a.state !== 'walk' && a.miss > 0) { a.miss -= dt; if (!near) { a.ears = 1; a.look = wrapAngle(toward(a.pos, kid.pos) - a.yaw); } if (a.state === 'graze') { a.state = 'look'; a.t = rnd(3, 6); } if (a.t < 0) { const q = a.zone, x = clamp(kid.pos.x, q[0], q[1]), z = clamp(kid.pos.z, q[2], q[3]), l = Math.hypot(x - a.pos.x, z - a.pos.z), k = Math.min(1, 6 / (l || 1)); a.to = new V(a.pos.x + (x - a.pos.x) * k, 0, a.pos.z + (z - a.pos.z) * k); if (l > 1.5 && F.line(a.pos, a.to.x, a.to.z, a.r)) { a.state = 'walk'; a.t = 12; } else a.t = 5; } }
+      if (d < 2.4 && c.speed > 6 && c.grounded && a.state !== 'walk') { a.ears = -1; a.state = 'walk'; const s = toward(c.pos, a.pos); a.to = F.line(a.pos, a.pos.x + Math.sin(s) * 3, a.pos.z + Math.cos(s) * 3, a.r) ? new V(a.pos.x + Math.sin(s) * 3, 0, a.pos.z + Math.cos(s) * 3) : F.somewhere(a, 5); a.t = 5; if (!a.to) a.state = 'look'; }
+      if (a.state === 'walk') { const l = flat(a.pos, a.to), wait = d < 1.5 && Math.abs(wrapAngle(toward(a.pos, c.pos) - a.yaw)) < 0.7; a.goal = toward(a.pos, a.to); a.want = wait ? 0 : 0.95; if (l < 0.35 || a.t < 0 || a.stuck > 0.6) { a.state = Math.random() < 0.7 ? 'graze' : 'look'; a.t = rnd(6, 18); } }
+      else if (a.state === 'graze') { a.down = !(near && d < 3.4) && a.bray <= 0 && a.hark <= 0; if (a.t < 0) { a.to = F.somewhere(a); a.state = a.to ? 'walk' : 'look'; a.t = a.to ? 16 : 3; } } else if (a.t < 0) { a.state = 'graze'; a.t = rnd(5, 14); }
+      // Bends down to sniff at a cat that sits still in front of it
+      const ahead = Math.abs(a.look) < 0.8; if (near && d < 1.75 && d > 0.7 && ahead && slow && c.speed < 0.3 && c.pos.y < a.pos.y + 0.6) { reach = 1; a.ears = 1; } F.block(a, c, 0.45, c.grounded ? 0.95 : 0.6, [0.34, -0.42]);
+      if (a.hark > 0) { a.ears = 1; a.look = wrapAngle(toward(a.pos, a.harkAt) - a.yaw); }
+      // Not a place to sit: whoever lands on this back is shrugged off to the side
+      if (!c.host && !c.grounded && c.vel.y < 0 && d < 0.8) { const dx = c.pos.x - a.pos.x, dz = c.pos.z - a.pos.z, s = Math.sin(a.yaw), k = Math.cos(a.yaw), lx = dx * k - dz * s, lz = dx * s + dz * k; if (Math.abs(lx) < 0.42 && lz > -0.66 && lz < 0.46 && c.pos.y > a.pos.y + 0.68 && c.pos.y < a.pos.y + 1.35) { const o = (lx < 0 ? -1 : 1) * 2.8; c.vel.set(k * o, 3.2, -s * o); c.flung = true; c.lunging = false; c.peak = c.pos.y; a.ears = -1; a.state = 'look'; a.t = 3; this.game.audio.land(0.3); } }
       for (const o of this.list) if (o !== a) { const q = flat(o.pos, a.pos); if (q < 1.5 && q > 0) { a.pos.x += ((a.pos.x - o.pos.x) / q) * (1.5 - q) * 0.1; a.pos.z += ((a.pos.z - o.pos.z) / q) * (1.5 - q) * 0.1; } }
-      a.v = damp(a.v, a.want, a.want > a.v ? 1.6 : 3.2, dt); if (a.v > 0.05 && a.goal != null) a.yaw = dampAngle(a.yaw, a.goal, a === this.rider ? 1.3 : 1.7, dt); F.step(a, dt);
-      const s = Math.sin(a.yaw), k = Math.cos(a.yaw); a.back.set(a.pos.x - s * 0.13, a.pos.y + 1.055 + (a.b.body.position.y - 0.86) + Math.sin(a.lean) * 0.13, a.pos.z - k * 0.13);
-      const far = c.pos.distanceTo(a.pos), B = a.bray > 0 ? 4.4 - a.bray : -1, blow = B < 0 ? null : HEEHAW.find(([t, l]) => B >= t && B < t + l); a.wait = (a.wait || 0) + dt; a.skip = ((a.skip || 0) + 1) % (far > 70 ? 4 : far > 38 ? 2 : 1); if (a.skip) continue;
+      a.v = damp(a.v, a.want, a.want > a.v ? 1.6 : 3.2, dt); if (a.v > 0.05 && a.goal != null) a.yaw = dampAngle(a.yaw, a.goal, 1.7, dt); F.step(a, dt);
+      const far = c.pos.distanceTo(a.pos), B = a.bray > 0 ? a.called - a.bray : -1, blow = B >= 0 && this.breath(B); a.wait = (a.wait || 0) + dt; a.skip = ((a.skip || 0) + 1) % (far > 70 ? 4 : far > 38 ? 2 : 1); if (a.skip) continue;
       a.pose(a.wait, a.v, { down: a.down, ears: B >= 0 ? -0.4 : a.ears, yaw: B >= 0 ? 0 : a.look, reach, raise: B >= 0 ? 1 : a.hark > 0 ? 0.35 : 0, jaw: blow ? (blow[2] ? 0.55 : 1) : 0 }); a.wait = 0; a.detail(far);
     }
   }
@@ -150,10 +134,10 @@ export class Chickens extends Toy {
 
 /** Where each one lies in the daytime, how it sits there, and the way it leaves when somebody runs at it. Heights come from what is there. */
 const HOMES = [
-  { at: [-58.35, 30.3, -1.9], pose: 'loaf', way: [[-60.4, 29.4], [-61.2, 20], [-64, 12], [-67.5, 9]] },
+  { at: [-57.4, 29.75, -0.5], pose: 'loaf', way: [[-60.4, 29.4], [-61.2, 20], [-64, 12], [-67.5, 9]] },
   { at: [-10, 32.2, 0.35], pose: 'sleep', way: [[-14.6, 32.2], [-14.82, 30.6], [-14.82, 20.5]] },
   { at: [33.6, 31.0, 0.7], pose: 'sit', way: [[27.6, 34.0], [26.1, 33.7], [24.8, 33.0]] },
-  { at: [12, 40, 2.9], pose: 'loaf', way: [[12, 35.4], [11.6, 33.2], [12, 32.2], [14.6, 32.2], [14.82, 27]] },
+  { at: [12, 40, 1.5], pose: 'loaf', way: [[12, 35.4], [11.6, 33.2], [12, 32.2], [14.6, 32.2], [14.82, 27]] },
 ];
 export class Strays extends Toy {
   constructor(level, folk) {
@@ -203,5 +187,5 @@ export class Strays extends Toy {
 
 /** Everybody. The toys among them are updated by the level, the rest here. */
 export function buildRoamers(level) {
-  const folk = new Folk(level), donkeys = new Donkeys(level, folk), chickens = new Chickens(level, folk), strays = new Strays(level, folk), cattle = new Cattle(level, folk); return { donkeys, cattle, chickens, strays, toys: [donkeys, strays, chickens], update(dt) { cattle.update(dt); } };
+  const folk = new Folk(level), donkeys = new Donkeys(level, folk), chickens = new Chickens(level, folk), strays = new Strays(level, folk), cattle = new Cattle(level, folk), foals = new Foals(level, folk, donkeys); donkeys.foals = foals; foals.cattle = cattle; return { donkeys, foals, cattle, chickens, strays, toys: [foals, strays, chickens], update(dt) { donkeys.update(dt); cattle.update(dt); } };
 }

@@ -7,9 +7,9 @@ import { canvasTexture } from '../world/textures.js';
 import { noise2, lerp, damp, clamp, smooth, rng, TAU } from '../core/util.js';
 
 const V = THREE.Vector3, Q = THREE.Quaternion, SIZE = 1.24, HEAD = 1.12;
-const both = (o) => [o, { ...o, a: [-o.a[0], o.a[1], o.a[2]], b: o.b && [-o.b[0], o.b[1], o.b[2]] }];
-const mix = (a, b, t) => a.map((v, i) => lerp(v, b[i], t));
-const bell = (d, w) => Math.exp(-(d * d) / (w * w));
+export const both = (o) => [o, { ...o, a: [-o.a[0], o.a[1], o.a[2]], b: o.b && [-o.b[0], o.b[1], o.b[2]] }];
+export const mix = (a, b, t) => a.map((v, i) => lerp(v, b[i], t));
+export const bell = (d, w) => Math.exp(-(d * d) / (w * w));
 const vec = (a) => `vec3(${a.map((v) => v.toFixed(4)).join(',')})`;
 
 // Rest pose of the left arm (the right one is its mirror image). Shader and skeleton both use it.
@@ -59,7 +59,7 @@ function hairGeo() {
  * Tapered ribbons of hair growing out of a base shape. `root(p, n, R)` returns null to skip a spot, or
  * { d: direction, len, w, pull: bend per step, tone, soft: 0..1 follow the second bone }.
  */
-function grow(base, count, seed, root) {
+export function grow(base, count, seed, root) {
   const R = rng(seed), P = base.attributes.position, N = base.attributes.normal, SEG = 4, per = SEG * 2 + 1, pos = new Float32Array(count * per * 3), nor = pos.slice(), col = pos.slice(), si = new Uint16Array(count * per * 4), sw = new Float32Array(count * per * 4), ix = [], p = new V(), n = new V(), d = new V(), w = new V(), m = new V();
   let i = 0; for (let tries = 0; i < count && tries < count * 30; tries++) {
     const j = Math.floor(R() * P.count); p.fromBufferAttribute(P, j); n.fromBufferAttribute(N, j); const s = root(p, n, R); if (!s) continue; const o = i * per, step = s.len / SEG; d.copy(s.d).normalize(); p.addScaledVector(n, -0.002);
@@ -74,8 +74,8 @@ function grow(base, count, seed, root) {
   const g = new THREE.BufferGeometry(); for (const [name, arr, size] of [['position', pos, 3], ['normal', nor, 3], ['color', col, 3], ['skinIndex', si, 4], ['skinWeight', sw, 4]]) g.setAttribute(name, new THREE.BufferAttribute(arr.subarray(0, i * per * size), size)); g.setIndex(ix); return g;
 }
 /** Drops the triangles nobody can see, such as the skull under the cap. */
-const trim = (g, seen) => { const P = g.attributes.position, ok = Array.from({ length: P.count }, (_, i) => seen(P.getX(i), P.getY(i), P.getZ(i))), a = g.index.array, ix = []; for (let i = 0; i < a.length; i += 3) if (ok[a[i]] || ok[a[i + 1]] || ok[a[i + 2]]) ix.push(a[i], a[i + 1], a[i + 2]); g.setIndex(ix); return g; };
-const plain = (g) => { const o = g.clone(); o.deleteAttribute('fur'); return o; }, withHair = (base, ...hair) => { const g = mergeGeometries([plain(base), ...hair]); g.computeBoundingSphere(); return g; };
+export const trim = (g, seen) => { const P = g.attributes.position, ok = Array.from({ length: P.count }, (_, i) => seen(P.getX(i), P.getY(i), P.getZ(i))), a = g.index.array, ix = []; for (let i = 0; i < a.length; i += 3) if (ok[a[i]] || ok[a[i + 1]] || ok[a[i + 2]]) ix.push(a[i], a[i + 1], a[i + 2]); g.setIndex(ix); return g; };
+export const plain = (g) => { const o = g.clone(); o.deleteAttribute('fur'); return o; }, withHair = (base, ...hair) => { const g = mergeGeometries([plain(base), ...hair]); g.computeBoundingSphere(); return g; };
 
 function jumperGeo() {
   const arm = (o) => both(o).map((p, i) => ({ ...p, bone: o.bone + (i ? 'R' : 'L') })), neg = (a) => [-a[0], a[1], a[2]], fold = (x, y, z) => 0.5 + 0.5 * Math.sin(x * 21 + Math.sin(y * 27 + z * 13) * 1.9 + z * 17);
@@ -103,17 +103,18 @@ function sockGeo() {
 }
 
 // Fingers from index to little: sideways place, start, fan angle, bone lengths, thickness
-const FINGERS = [[0.031, 0.071, 0.17, 0.037, 0.024, 0.017, 0.0108], [0.0105, 0.077, 0.05, 0.041, 0.027, 0.018, 0.0112], [-0.0105, 0.074, -0.08, 0.038, 0.025, 0.018, 0.0106], [-0.03, 0.066, -0.22, 0.03, 0.019, 0.016, 0.0094]];
-/** Right hand, palm down, fingers along +Z, thumb towards +X. */
-function handGeo() {
+export const FINGERS = [[0.031, 0.071, 0.17, 0.037, 0.024, 0.017, 0.0108], [0.0105, 0.077, 0.05, 0.041, 0.027, 0.018, 0.0112], [-0.0105, 0.074, -0.08, 0.038, 0.025, 0.018, 0.0106], [-0.03, 0.066, -0.22, 0.03, 0.019, 0.016, 0.0094]];
+const PALE_HAND = { back: [0.55, 0.29, 0.185], knuckle: [0.56, 0.19, 0.125], nail: [0.60, 0.315, 0.225] };
+/** Right hand, palm down, fingers along +Z, thumb towards +X. `palm` is given for skin that is lighter on the inside of the hand. */
+export function handGeo({ back, knuckle, nail, palm } = PALE_HAND) {
   const bones = { hand: { pos: [0, 0, 0] } }, prims = [
     { a: [0, 0, -0.018], b: [0, 0, 0], r: 0.0255, bone: 'hand', sq: [1.1, 0.82, 1], k: 0.02 }, { a: [0.014, 0, 0.006], b: [0.02, 0.001, 0.064], r: 0.0275, r2: 0.0235, bone: 'hand', sq: [1, 0.64, 1], k: 0.016 }, { a: [-0.012, 0, 0.004], b: [-0.02, -0.001, 0.058], r: 0.0265, r2: 0.022, bone: 'hand', sq: [1, 0.64, 1], k: 0.016 }, { a: [0.022, -0.009, 0.014], b: [0.034, -0.01, 0.036], r: 0.0165, r2: 0.0155, bone: 'hand', k: 0.016 }];
   FINGERS.forEach(([x, z, a, l1, l2, l3, r], i) => { let p = [x, 0, z]; [l1, l2, l3].forEach((l, j) => { const e = [p[0] + Math.sin(a) * l, 0, p[2] + Math.cos(a) * l], name = `f${i}${j}`; bones[name] = { parent: j ? `f${i}${j - 1}` : 'hand', pos: p }; prims.push({ a: p, b: j === 2 ? [e[0] - Math.sin(a) * 0.007, 0, e[2] - Math.cos(a) * 0.007] : e, r: r * (1 - j * 0.07), r2: r * (0.93 - j * 0.07), bone: name, k: j ? 0.003 : 0.007 }); p = e; }); });
   bones.t0 = { parent: 'hand', pos: [0.036, -0.01, 0.034] }; bones.t1 = { parent: 't0', pos: [0.056, -0.015, 0.066] }; prims.push({ a: bones.t0.pos, b: bones.t1.pos, r: 0.0138, r2: 0.0122, bone: 't0', k: 0.01 }, { a: bones.t1.pos, b: [0.068, -0.017, 0.088], r: 0.012, r2: 0.0108, bone: 't1', k: 0.004 });
   const tips = FINGERS.map(([x, z, a, l1, l2, l3, r]) => { const l = l1 + l2 + l3 - 0.0085; return [x + Math.sin(a) * l, r * 0.62, z + Math.cos(a) * l, a, r * 0.62]; }), knuckles = FINGERS.flatMap(([x, z, a, l1]) => [[x, 0.012, z], [x + Math.sin(a) * l1, 0.01, z + Math.cos(a) * l1]]);
-  const hand = buildCreature({ cell: 0.0047, k: 0.012, skinSoft: 0.0055, bones, prims, color: (x, y, z) => { const n = 0.9 + noise2(x * 150 + 9, z * 150 + 9) * 0.16, red = Math.max(...knuckles.map((q) => bell(Math.hypot(x - q[0], y - q[1], z - q[2]), 0.009))); return mix([0.55, 0.29, 0.185], [0.56, 0.19, 0.125], clamp(red * 0.7 + smooth(0.06, 0.15, z) * 0.25 + (y < -0.006 ? 0.12 : 0))).map((v) => v * n); } });
+  const hand = buildCreature({ cell: 0.0047, k: 0.012, skinSoft: 0.0055, bones, prims, color: (x, y, z) => { const n = 0.9 + noise2(x * 150 + 9, z * 150 + 9) * 0.16, red = Math.max(...knuckles.map((q) => bell(Math.hypot(x - q[0], y - q[1], z - q[2]), 0.009))); const c = mix(back, knuckle, clamp(red * 0.7 + smooth(0.06, 0.15, z) * 0.25 + (y < -0.006 && !palm ? 0.12 : 0))); return (palm ? mix(c, palm, smooth(-0.001, -0.009, y)) : c).map((v) => v * n); } });
   // Fingernails, each riding on the last bone of its finger
-  const names = Object.keys(bones), nails = [...tips.map(([x, y, z, a, r], i) => [x, y, z, a, 0, r, names.indexOf(`f${i}2`)]), [0.0645, -0.0068, 0.0845, 0.36, -0.35, 0.0074, names.indexOf('t1')]].map(([x, y, z, a, roll, r, b]) => { const g = new THREE.SphereGeometry(1, 12, 8).scale(r * 0.94, r * 0.3, r * 1.12).rotateZ(roll).rotateX(0.1).rotateY(a).translate(x, y, z), N = g.attributes.position.count, fill = (n, v) => new Float32Array(N * n).map((_, i) => v[i % n]); g.deleteAttribute('uv'); g.setAttribute('color', new THREE.BufferAttribute(fill(3, [0.60, 0.315, 0.225]), 3)); g.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint16Array(N * 4).map((_, i) => (i % 4 ? 0 : b)), 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(fill(4, [1, 0, 0, 0]), 4)); return g; });
+  const names = Object.keys(bones), nails = [...tips.map(([x, y, z, a, r], i) => [x, y, z, a, 0, r, names.indexOf(`f${i}2`)]), [0.0645, -0.0068, 0.0845, 0.36, -0.35, 0.0074, names.indexOf('t1')]].map(([x, y, z, a, roll, r, b]) => { const g = new THREE.SphereGeometry(1, 12, 8).scale(r * 0.94, r * 0.3, r * 1.12).rotateZ(roll).rotateX(0.1).rotateY(a).translate(x, y, z), N = g.attributes.position.count, fill = (n, v) => new Float32Array(N * n).map((_, i) => v[i % n]); g.deleteAttribute('uv'); g.setAttribute('color', new THREE.BufferAttribute(fill(3, nail), 3)); g.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint16Array(N * 4).map((_, i) => (i % 4 ? 0 : b)), 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(fill(4, [1, 0, 0, 0]), 4)); return g; });
   return { geo: withHair(hand.geo, ...nails), bones };
 }
 /** The thing he has been carving all along: a small sitting cat, left with its knife marks. It gets its ears at stage 2, and the coat of the cat that sat for them. After it comes a fox: 3 on its legs, 4 with a tail, 5 with ears. */
@@ -200,7 +201,7 @@ function skinMat(env, face) {
       cut = min(cut, 1.); hS -= cut*.0011; diffuseColor.rgb *= mix(vec3(1.), vec3(.66,.53,.49), cut*.8) * (.93 + .14*vn(p*260.));`, normal_fragment_maps: 'normal = bumpN(-vViewPosition, normal, hS);' } });
 }
 /** Hair keeps the normals it was given on both faces, so a ribbon shades like the lock it belongs to. */
-const hairMat = (env) => patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.58, side: THREE.DoubleSide, envMap: env, envMapIntensity: 0.4 }), { key: 'ursHair', fragReplace: { normal_fragment_begin: FOLIAGE_NORMAL } });
+export const hairMat = (env) => patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.58, side: THREE.DoubleSide, envMap: env, envMapIntensity: 0.4 }), { key: 'ursHair', fragReplace: { normal_fragment_begin: FOLIAGE_NORMAL } });
 
 // ---------------------------------------------------------------- the man
 
@@ -214,8 +215,8 @@ export const CAMEO = `<svg class="cameo" viewBox="0 0 100 120" aria-hidden="true
 
 const AX = new V(), AY = new V(), AZ = new V(), m4 = new THREE.Matrix4(), v1 = new V(), v2 = new V(), q1 = new Q(), q2 = new Q();
 /** Rotation that points z along `z` with y as close to `y` as it can be. */
-const aim = (z, y, out = new Q()) => { AZ.set(...z).normalize(); AX.set(...y).cross(AZ).normalize(); AY.crossVectors(AZ, AX); return out.setFromRotationMatrix(m4.makeBasis(AX, AY, AZ)); };
-const frame = (u, n, out) => out.setFromRotationMatrix(m4.makeBasis(AX.copy(u), AY.copy(n), AZ.crossVectors(u, n)));
+export const aim = (z, y, out = new Q()) => { AZ.set(...z).normalize(); AX.set(...y).cross(AZ).normalize(); AY.crossVectors(AZ, AX); return out.setFromRotationMatrix(m4.makeBasis(AX, AY, AZ)); };
+export const frame = (u, n, out) => out.setFromRotationMatrix(m4.makeBasis(AX.copy(u), AY.copy(n), AZ.crossVectors(u, n)));
 
 const LAP = 0.583, REST = { R: [-0.15, LAP + 0.045, 0.235], L: [0.155, LAP + 0.06, 0.215] };
 /**

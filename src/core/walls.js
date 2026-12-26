@@ -1,0 +1,59 @@
+import * as THREE from 'three';
+
+// What is really drawn of the houses, the furniture and the rocks, sorted into cells of one metre, so that the camera can keep out of it. The boxes that the cat bumps into only have roughly the same shape.
+// Left out: the ground (the terrain knows its own height), leaves, glass, small things, tree trunks (they would make the view jump all the time in a wood), and everything that has moved since the level was built.
+
+const HALF = 150, N = HALF * 2, near = (o) => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
+
+const AROUND = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0]];
+
+/** Is this drawn thing something a camera must not be in? */
+const counts = (o) => { const m = Array.isArray(o.material) ? o.material[0] : o.material; return o.isMesh && !o.isSkinnedMesh && m && !m.transparent && !m.alphaTest && m.visible && m.colorWrite && !m.isShaderMaterial && !m.isMeshBasicMaterial; };
+
+export class Walls {
+  constructor(level) {
+    const list = [], A = new THREE.Matrix4(), B = new THREE.Matrix4(), v = new THREE.Vector3(), c = new THREE.Vector3(); let cap = 0;
+    level.scene.updateMatrixWorld(true); const visit = (o) => {
+      if (!o.visible || o === level.terrain.group) return; for (const k of o.children) visit(k); if (!counts(o)) return;
+      const g = o.geometry, n = Math.floor((g.index ? g.index.count : g.attributes.position.count) / 3); g.boundingSphere || g.computeBoundingSphere(); const many = o.isInstancedMesh; if (many && !o.userData.wall && (g.boundingSphere.radius > 2.5 || (n > 400 && n * o.count > 8000))) return;
+      cap += n * (many ? o.count : 1); list.push({ o, g, n, many, at: o.matrixWorld.clone() });
+    }; visit(level.scene);
+    const T = (this.T = new Float32Array(cap * 9)), who = (this.who = new Uint16Array(cap)), lo = new Float32Array(N * N).fill(1e9), hi = new Float32Array(N * N).fill(-1e9); this.list = list; let n = 0; const cell = (q) => Math.max(0, Math.min(N - 1, Math.floor(q + HALF)));
+    // The columns of the grid that a triangle touches, and how high it reaches
+    const span = (t) => { const a = t * 9; let x0 = T[a], x1 = x0, y0 = T[a + 1], y1 = y0, z0 = T[a + 2], z1 = z0; for (let j = 3; j < 9; j += 3) { const x = T[a + j], y = T[a + j + 1], z = T[a + j + 2]; if (x < x0) x0 = x; else if (x > x1) x1 = x; if (y < y0) y0 = y; else if (y > y1) y1 = y; if (z < z0) z0 = z; else if (z > z1) z1 = z; } S.i0 = cell(x0); S.i1 = cell(x1); S.j0 = cell(z0); S.j1 = cell(z1); S.y0 = Math.floor(y0); S.y1 = Math.floor(y1); }, S = {};
+    list.forEach((m, id) => {
+      const p = m.g.attributes.position, ix = m.g.index, r = m.g.boundingSphere.radius; for (let i = 0; i < (m.many ? m.o.count : 1); i++) {
+        if (m.many) { m.o.getMatrixAt(i, B); A.multiplyMatrices(m.at, B); } else A.copy(m.at); const R = r * A.getMaxScaleOnAxis(); c.copy(m.g.boundingSphere.center).applyMatrix4(A); if (R < (m.many ? 0.35 : 0.25) || Math.abs(c.x) > HALF + R || Math.abs(c.z) > HALF + R) continue;
+        for (let t = 0; t < m.n; t++) {
+          let here = false; for (let j = 0; j < 3; j++) { v.fromBufferAttribute(p, ix ? ix.getX(t * 3 + j) : t * 3 + j).applyMatrix4(A); const a = n * 9 + j * 3; T[a] = v.x; T[a + 1] = v.y; T[a + 2] = v.z; if (Math.abs(v.x) < HALF && Math.abs(v.z) < HALF) here = true; } if (!here) continue;
+          who[n] = id; span(n); for (let x = S.i0; x <= S.i1; x++) for (let z = S.j0; z <= S.j1; z++) { const k = x * N + z; if (S.y0 < lo[k]) lo[k] = S.y0; if (S.y1 > hi[k]) hi[k] = S.y1; } n++;
+        }
+      }
+    });
+    const from = (this.from = new Uint32Array(N * N)); this.lo = lo; this.hi = hi; let cells = 0; for (let k = 0; k < N * N; k++) { from[k] = cells; if (hi[k] >= lo[k]) cells += hi[k] - lo[k] + 1; }
+    const first = (this.first = new Uint32Array(cells + 1)), each = (t, f) => { span(t); for (let x = S.i0; x <= S.i1; x++) for (let z = S.j0; z <= S.j1; z++) { const k = x * N + z; for (let y = S.y0; y <= S.y1; y++) f(from[k] + y - lo[k]); } };
+    for (let t = 0; t < n; t++) each(t, (k) => first[k + 1]++); for (let k = 0; k < cells; k++) first[k + 1] += first[k]; const at = first.slice(), I = (this.I = new Uint32Array(first[cells])); for (let t = 0; t < n; t++) each(t, (k) => { I[at[k]++] = t; });
+    if (n < cap) this.T = T.slice(0, n * 9); this.n = n;
+  }
+  /** Has this thing moved or gone since the level was built? Then it is not a wall any more. */
+  #gone(m) { const a = m.at.elements, b = m.o.matrixWorld.elements; for (const i of [12, 13, 14, 0, 2, 5]) if (Math.abs(a[i] - b[i]) > 0.01) return true; return !near(m.o); }
+
+  /** How far it is from a point in a direction (of length 1) to the first thing drawn there, or `max`. */
+  ray(ax, ay, az, dx, dy, dz, max) {
+    const { T, I, lo, hi, from, first, who, list } = this; let x = Math.floor(ax + HALF), y = Math.floor(ay), z = Math.floor(az + HALF), best = max, t = 0, back = false; const sx = dx > 0 ? 1 : -1, sy = dy > 0 ? 1 : -1, sz = dz > 0 ? 1 : -1, ex = Math.abs(1 / (dx || 1e-9)), ey = Math.abs(1 / (dy || 1e-9)), ez = Math.abs(1 / (dz || 1e-9));
+    let nx = (dx > 0 ? x + 1 - ax - HALF : ax + HALF - x) * ex, ny = (dy > 0 ? y + 1 - ay : ay - y) * ey, nz = (dz > 0 ? z + 1 - az - HALF : az + HALF - z) * ez;
+    while (t < best) {
+      const k = x * N + z; if (x >= 0 && z >= 0 && x < N && z < N && y >= lo[k] && y <= hi[k]) { const q = from[k] + y - lo[k]; for (let i = first[q], e = first[q + 1]; i < e; i++) {
+        const a = I[i] * 9, ox = T[a], oy = T[a + 1], oz = T[a + 2], px = T[a + 3] - ox, py = T[a + 4] - oy, pz = T[a + 5] - oz, qx = T[a + 6] - ox, qy = T[a + 7] - oy, qz = T[a + 8] - oz, hx = dy * qz - dz * qy, hy = dz * qx - dx * qz, hz = dx * qy - dy * qx, det = px * hx + py * hy + pz * hz; if (det > -1e-10 && det < 1e-10) continue;
+        const v = 1 / det, wx = ax - ox, wy = ay - oy, wz = az - oz, u = (wx * hx + wy * hy + wz * hz) * v; if (u < 0 || u > 1) continue; const rx = wy * pz - wz * py, ry = wz * px - wx * pz, rz = wx * py - wy * px, w = (dx * rx + dy * ry + dz * rz) * v; if (w < 0 || u + w > 1) continue;
+        const d = (qx * rx + qy * ry + qz * rz) * v; if (d >= 0 && d < best && !this.#gone(list[who[I[i]]])) { best = d; back = det < 0; }
+      } }
+      if (nx < ny && nx < nz) { t = nx; nx += ex; x += sx; } else if (ny < nz) { t = ny; ny += ey; y += sy; } else { t = nz; nz += ez; z += sz; }
+    }
+    this.back = back; return best;
+  }
+  /** Is a point inside something, such as a heap of hay? Then most looks from it end at a wall seen from behind. */
+  inside(x, y, z) { let n = 0; for (const [a, b, c] of AROUND) if (this.ray(x, y, z, a, b, c, 1.5) < 1.5 && this.back) n++; return n > 3; }
+  /** Is there something between two points? */
+  between(a, b) { const x = b.x - a.x, y = b.y - a.y, z = b.z - a.z, l = Math.hypot(x, y, z) || 1e-6; return this.ray(a.x, a.y, a.z, x / l, y / l, z / l, l) < l; }
+}

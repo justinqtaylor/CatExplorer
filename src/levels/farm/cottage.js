@@ -91,7 +91,8 @@ function thatch(k, M) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix); g.computeVertexNormals(); k.add(M.thatch, g);
   const under = Math.hypot(H.iz + 0.1, roofAt(H.iz + 0.1) - 4.88), ang = Math.atan2(4.88 - roofAt(H.iz + 0.1), H.iz + 0.1);
   for (const s of [-1, 1]) {
-    k.solid(w + 0.7, hd, 0, s * hd / 2, s > 0 ? [R + 0.3, e + 0.4] : [e + 0.4, R + 0.3], s > 0 ? [R - 0.2, e] : [e, R - 0.2]);
+    // Two pieces, because the sheet bulges: ridge to half way, half way to the eaves
+    const half = (e + R) / 2, sl = (z, [a, b], [c, f]) => k.solid(w + 0.7, hd / 2, 0, s * z, s > 0 ? [a, b] : [b, a], s > 0 ? [c, f] : [f, c]); sl(hd / 4, [R + 0.28, half + 0.46], [R - 0.2, half - 0.1]); sl(hd * 0.75, [half + 0.46, e + 0.39], [half - 0.1, e]);
     for (let i = 0; i < 15; i++) { const x = -5.2 + i * 0.75; k.beam(M.card, [x, R + 0.33, s * 0.12], [x + 0.37, R + 0.02, s * 0.62], 0.03); k.beam(M.card, [x + 0.37, R + 0.02, s * 0.62], [x + 0.75, R + 0.33, s * 0.12], 0.03); }
     const lin = new THREE.PlaneGeometry(H.ix * 2 + 0.2, under), u = lin.attributes.uv; for (let i = 0; i < 4; i++) u.setXY(i, u.getX(i) * 4.2, u.getY(i) * 1.2); k.add(M.thatchIn, lin, 0, (4.88 + roofAt(H.iz + 0.1)) / 2, s * (H.iz + 0.1) / 2, s > 0 ? Math.PI / 2 + ang : Math.PI / 2 - ang);
     // Rafters and battens

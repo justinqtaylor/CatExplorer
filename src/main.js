@@ -11,6 +11,10 @@ try {
   await game.load(game.first()); if (touch) game.dedication = null;
   game.title(); game.start(); window.ready = true;
 } catch (e) {
-  console.error(e); screen.className = 'dim';
-  screen.innerHTML = '<div class="card"><h2>The cat refused to get up</h2><p>The game could not start. It needs a browser with WebGL 2 and hardware acceleration turned on.</p><p><code></code></p></div>'; screen.querySelector('code').textContent = e.message;
+  console.error(e);
+  if (/WebGL/i.test(e.message) || !window.again()) {
+    screen.className = 'dim';
+    screen.innerHTML = '<div class="card"><h2>The cat refused to get up</h2><p>The game could not start. It needs a browser with WebGL 2 and hardware acceleration turned on.</p><p><code></code></p></div>';
+    screen.querySelector('code').textContent = e.message;
+  }
 }

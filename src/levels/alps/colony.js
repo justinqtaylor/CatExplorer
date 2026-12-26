@@ -127,7 +127,10 @@ export class Colony extends Toy {
   #apart() { const A = this.all; for (let i = 0; i < A.length; i++) for (let j = i + 1; j < A.length; j++) { const a = A[i], b = A[j]; if (a.state === 'slide' || b.state === 'slide') continue; const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz) || 1e-3, gap = a.r + b.r + 0.07 - d; if (gap <= 0) continue; const k = Math.min(gap, 0.02) / d, w = a.chick === b.chick ? 0.5 : a.chick ? 1 : 0; a.x -= dx * k * w; a.z -= dz * k * w; b.x += dx * k * (1 - w); b.z += dz * k * (1 - w); a.y = floor(a.x, a.z); b.y = floor(b.x, b.z); } }
   /** Which way along the run a place is, in metres. */
   #nearest(q) { let b = 0, bd = 1e9; for (let i = 0; i < TRACK.P.length; i += 4) { const d = flat(TRACK.P[i], q); if (d < bd) { bd = d; b = i; } } return b * TRACK.step; }
-  #place(a) { const g = a.g.group; g.position.set(a.x, a.y - 0.01, a.z); g.rotation.y = a.yaw; g.rotation.x = damp(g.rotation.x, a.tilt || 0, 9, 1 / 60); const c = a.col; if (c) { if (Math.abs(c.x - a.x) + Math.abs(c.z - a.z) > 0.01) this.level.physics.move(c, a.x, a.z); c.t0 = a.y + (a.pose === 'slide' ? 0.3 : a.g.height * 0.93); c.b0 = a.y - 0.2; } this.level.cave.shade(a.i + 1, a.x, a.z, a.pose === 'slide' ? 0.42 : a.chick ? 0.2 : 0.33, a.chick ? 0.5 : 0.62); }
+  /** The ice is lumpy: a penguin stands on the higher side, not with one foot in it. */
+  #place(a) {
+    const g = a.g.group; if (a.ux === undefined || Math.abs(a.x - a.ux) + Math.abs(a.z - a.uz) > 0.02) { const q = a.r * 0.7; a.ux = a.x; a.uz = a.z; a.lift = clamp((Math.max(floor(a.x + q, a.z), floor(a.x - q, a.z), floor(a.x, a.z + q), floor(a.x, a.z - q)) - floor(a.x, a.z)) * 0.7, 0, 0.07); }
+    a.rise = a.pose === 'slide' ? 0 : damp(a.rise ?? a.lift, a.lift, 9, 1 / 60); g.position.set(a.x, a.y - 0.01 + a.rise, a.z); g.rotation.y = a.yaw; g.rotation.x = damp(g.rotation.x, a.tilt || 0, 9, 1 / 60); const c = a.col; if (c) { if (Math.abs(c.x - a.x) + Math.abs(c.z - a.z) > 0.01) this.level.physics.move(c, a.x, a.z); c.t0 = a.y + (a.pose === 'slide' ? 0.3 : a.g.height * 0.93); c.b0 = a.y - 0.2; } this.level.cave.shade(a.i + 1, a.x, a.z, a.pose === 'slide' ? 0.42 : a.chick ? 0.2 : 0.33, a.chick ? 0.5 : 0.62); }
 
   /** Waddle towards a place, round whatever is in between. True once there. */
   #walk(a, x, z, dt, v = 0.62, stop = 0.08) {

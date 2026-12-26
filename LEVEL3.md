@@ -18,9 +18,26 @@ The mountain made the cat go indoors. Here the ground itself comes and goes: **t
 - **Cats do not do water.** A wave over the paws is annoying. A bigger one soaks the cat: she dashes up to dry sand all by herself and shakes. It costs a few seconds, and never any points.
 - **Nobody gets stuck.** She gets home from the sandbar, the pools, the dock and the ponds, and the sea cave has a dry way out at the back.
 
-## Two bigger games
+## The old man by the road
 
-**Sea glass.** Every wave leaves a few pieces in the wet sand. The good ones lie further down, where the next wave arrives sooner. Pick one up and carry it to dry sand, and it counts. If the water catches the cat, she drops the piece and the sea takes it back. Every sixth wave is a big one, and it can be heard coming. White, brown and green are common, aqua less so. Blue is rare, red very rare, and both lie only in the risky part. The longer a color has not come, the more likely it gets. Whatever she brings up lies on a flat stone by the beach, sorted by color. The first blue piece goes home with her. All six colors in one visit is an achievement.
+**Mr. Lightbourne** is ninety, thin, and has raked salt himself. He sits in the shade by Victoria Street, next to the Brown House, with an empty crate beside his chair. If the cat sits on it, he tells her **one short piece of the island's history**, two or three lines, and that is all for this visit. She has to go off and see something of the island before he thinks of the next one. There are seventeen, and the game remembers which ones she has heard.
+
+- Everything he says about the island is true and was checked. Where the sources disagree, he says "they say". What he says about himself is made up.
+- His name is one of about fifteen family names that cover nearly everybody born on Salt Cay.
+- What he says is in `src/levels/beach/tales.js`, separate from the code, so it is easy to change.
+
+## Getting around
+
+- **Golf carts** drive along Victoria Street with people in them, and stop. The cat can hop on and be driven to the other end of the town.
+- **Baby donkeys** can be ridden, and they go where she wants, faster than she can run. They live beside their mothers. The grown ones do not carry anybody and shrug her off.
+
+## Three bigger games
+
+**Sea glass.** Every wave leaves a few pieces in the wet sand. Running over one is enough, and it counts at once. The next wave may take back what she has not reached, but never what she has. Every sixth wave is a big one, and it can be heard coming. White, brown and green are common, aqua less so. Blue is rare and red very rare. The longer a color has not come, the more likely it gets. The first blue piece goes home with her. All six colors in one visit is an achievement.
+
+**The window.** What she finds does not just lie there. Beside the old man stands an empty window frame with the sun behind it, and the glass goes into it, piece by piece, until it is a picture of **a donkey by the sea**. It takes about forty finds, it is remembered from one visit to the next, and "Give everything back" in the pause menu empties it.
+
+**Hermit crabs.** Fourteen of them live round a split coconut in the shade behind the beach. The first one she bats starts a clock: ten in 25 seconds. A crab in its shell does not count, and they all go in when a cat comes running.
 
 **The salt ponds.** The low stone walls between the ponds are a network of paths that a cat can walk. There are junctions, dead ends, gaps to jump, planks over the channel, and places where the wall has slid into the water, so she has to find another way. One wet paw and the walk starts again. The longer she stays dry, the more each junction pays, and crossing from the road to the far bank pays extra and is an achievement. Two great egrets, a snowy egret, a reddish egret and a great blue heron fish there. Creep up on them and they let the cat come close. Walk, and they step aside. Run or splash, and they fly to another wall. The snowy egret sometimes drops its fish.
 
@@ -28,13 +45,16 @@ The mountain made the cat go indoors. Here the ground itself comes and goes: **t
 
 | Thing | When | What the cat does |
 |---|---|---|
-| Sea glass | Always | See above |
+| Sea glass, the window, the hermit crabs | Always | See above |
+| The old man by the road | Always | See above |
 | The salt ponds, egrets and herons | Always | See above. Two entries in the list |
 | Buried things | Always, more after low tide | Digs up a queen conch, a sea bean, a bottle neck, a sand dollar, a hermit crab that walks off, or a clam that squirts |
 | Ghost crabs | Always | They pinch whatever is in front of them. Creep up from behind |
 | Curly-tailed lizards | Always | On the walls along the road. Too quick to catch. If the cat sits still, they do their press-ups |
+| The pup goes hunting | Always, if the fox pup from Level 2 is with her | The pup is quick enough. It catches lizards, brings them to her, and lets them go again |
 | Conch fritters | Always | A laughing gull guards them on the dock, but it cannot look everywhere at once |
-| Ride a donkey | Always | Leap on, and it walks along Victoria Street past the sights |
+| Ride a baby donkey | Always | See above. The sights on the way pay extra |
+| Catch a ride | Always | See above |
 | The island cats | Always | Come up slowly, sit still, and say hello |
 | High places | Always | The top of the White House, the boat loft, Little Bluff |
 | The salt store | Always | A heap of salt in the ground floor of the White House, to slide down |
@@ -47,7 +67,7 @@ The mountain made the cat go indoors. Here the ground itself comes and goes: **t
 
 Without points, just to be seen: two pairs of oystercatchers at the edge of the water, pelicans that plunge, an osprey with a nest on an old windmill, cattle with their egrets, and now and then, far out, a humpback whale that jumps.
 
-The goal is 150 points. Everything together is worth 330, and what can be done at any tide is worth 288, so nobody has to wait for the sea.
+The goal is 150 points. Everything together is worth 423, or 447 for a cat that comes with the fox pup. What can be done at any tide is worth 381, so nobody has to wait for the sea.
 
 When the cat first comes near the White House, St. John's Church, Little Bluff Lookout or the Town Salina, the name appears with one sentence about the place.
 
@@ -70,11 +90,10 @@ When the cat first comes near the White House, St. John's Church, Little Bluff L
 
 ## Still to decide
 
-1. **Who lives here?** The farm has the old lady and the mountain has Urs. Here there are only animals so far. It could be somebody who looks after the donkeys, somebody who repairs the pond walls, or nobody at all.
-2. **What the cat takes home.** The first blue piece of sea glass, for now. Is that enough, or should there be something at the end as well?
-3. **Is the list too long?** There are 17 entries. If that is too many, ghost crabs, the hammock and the rooster are the easiest to do without.
-4. **How strict the water is.** It costs only time. Should a soaking also cost a few points, like the storm on the mountain?
-5. **Anything you know about the island that is wrong here.** That is worth more than any photograph.
+1. **Is the list too long?** There are 21 entries now, 22 with the fox pup. If that is too many, ghost crabs, the hammock and the rooster are the easiest to do without.
+2. **How strict the water is.** It costs only time. Should a soaking also cost a few points, like the storm on the mountain?
+3. **Achievements for the new games?** For example for the finished window, for hearing everything the old man knows, or for ten hermit crabs. There are none yet.
+4. **Anything you know about the island that is wrong here.** That is worth more than any photograph.
 
 ## Sources
 
@@ -82,6 +101,7 @@ Pictures and texts were used for looking and reading only. Nothing from them is 
 
 - Visit Turks and Caicos Islands: [Salt Cay](https://www.visittci.com/salt-cay), [history and overview](https://www.visittci.com/salt-cay/about), [Balfour Town](https://www.visittci.com/salt-cay/balfour-town), [the salinas](https://www.visittci.com/salt-cay/salt-cay-salinas)
 - Times of the Islands: [Inside the White House](https://www.timespub.tc/2007/01/inside-the-white-house/), [A Tour Back in Time](https://www.timespub.tc/2000/01/a-tour-back-in-time/), [Bringing the Past to Life](https://www.timespub.tc/2010/02/bringing-the-past-to-life/)
+- For what the old man says: Turks and Caicos National Museum on [the salt industry](https://www.tcmuseum.org/culture-history/salt-industry/) and [emancipation](https://www.tcmuseum.org/culture-history/slavery/emancipation-beyond/); Times of the Islands on [the salt ponds](https://www.timespub.tc/2008/09/toiling-in-the-salt-ponds/), [the flag](https://www.timespub.tc/2014/01/from-igloos-to-lobster-legs/), [the whalers](https://www.timespub.tc/2019/07/the-hunt-for-whales/), [the salt trade](https://www.timespub.tc/2022/06/shaking-it-out/) and [the families of Salt Cay](https://www.timespub.tc/2007/09/salt-cay-family-robinson/)
 - MaSS, the ship and coast archive of the Dutch heritage agency: [White House](https://mass.cultureelerfgoed.nl/white-house)
 - Don Wiss: [photographs of Salt Cay, May 2007](https://donwiss.com/pictures/Salt-Cay-2007/)
 - Map data: [OpenStreetMap](https://www.openstreetmap.org/#map=14/21.333/-71.208) and its contributors

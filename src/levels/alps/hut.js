@@ -304,7 +304,7 @@ function roofs(k, W, R) {
   // The undersides are set a little into the boards, which leaves a jumping cat some headroom
   for (const s of [-1, 1]) {
     const sl = (w, x, a, b, ta, tb) => { const u = [roofUnder(a) + 0.12, roofUnder(b) + 0.12], t = [ta, tb]; k.solid(w, b - a, x, (s * (a + b)) / 2, s > 0 ? t : t.reverse(), s > 0 ? u : u.reverse()); };
-    sl(xe * 2 - 0.6, 0, 0, 3.3, rt(0) + 0.33, rt(3.3) + 0.4); sl(xe * 2 - 0.6, 0, 3.3, ze + 0.18, rt(3.3) + 0.4, rt(ze) + 0.24); for (const e of [-1, 1]) { sl(0.2, e * (xe - 0.08), 0, ze, rt(0) + 0.05, rt(ze) + 0.05); sl(0.16, e * (xe - 0.24), 0, ze, rt(0) + 0.2, rt(ze) + 0.2); }
+    sl(xe * 2 - 0.6, 0, 0, 0.7, rt(0) + 0.29, rt(0.7) + 0.405); sl(xe * 2 - 0.6, 0, 0.7, 3.3, rt(0.7) + 0.405, rt(3.3) + 0.44); sl(xe * 2 - 0.6, 0, 3.3, ze + 0.18, rt(3.3) + 0.44, rt(ze) + 0.29); for (const e of [-1, 1]) { sl(0.2, e * (xe - 0.08), 0, ze, rt(0) + 0.05, rt(ze) + 0.05); sl(0.16, e * (xe - 0.24), 0, ze, rt(0) + 0.2, rt(ze) + 0.2); }
   }
   // Stones: a row up each gable edge, and a few poking out of the snow
   const stones = []; let seed = 300; for (const e of [-1, 1]) for (const z of [-3.15, -2.3, -1.45, -0.6, 0.65, 1.5, 2.35, 3.2]) stones.push([e * (xe - 0.24) + R.range(-0.04, 0.04), z + R.range(-0.1, 0.1), R.range(0.24, 0.34), 0]); for (const [a, b] of [[-1.7, 2.7], [0.3, 1.9], [2.2, 2.35], [2.6, -2.5], [0.9, -2.8]]) stones.push([a, b, 0.4, 0.2]);
@@ -526,5 +526,8 @@ function drifts(k, W) {
   // Blurred a little, so that the heaps run together and fade out into the flat snow
   let h = Float32Array.from({ length: p.count }, (_, i) => up(p.getX(i), p.getZ(i))); for (let n = 0; n < 3; n++) for (const o of [1, nx + 1]) h = h.map((v, i) => 0.4 * v + 0.22 * ((h[i - o] ?? v) + (h[i + o] ?? v)) + 0.08 * ((h[i - 2 * o] ?? v) + (h[i + 2 * o] ?? v))); for (let i = 0; i < p.count; i++) p.setY(i, h[i] - 0.025);
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + nx + 1, mx = p.getX(a) + s / 2, mz = p.getZ(a) + s / 2; if (Math.max(p.getY(a), p.getY(a + 1), p.getY(b), p.getY(b + 1)) < -0.015 || (Math.abs(mx) < H.X - 0.12 && Math.abs(mz) < H.F - 0.12)) continue; idx.push(a, b, a + 1, b, b + 1, a + 1); }
+  // How high the drift is at a place in the world, or nothing where there is none: whoever walks there walks on it
+  const cs = Math.cos(k.yaw), sn = Math.sin(k.yaw), top = (i, j) => p.getY(j * (nx + 1) + i);
+  k.drift = (X, Z) => { const dx = X - k.o.x, dz = Z - k.o.z, x = dx * cs - dz * sn, z = dx * sn + dz * cs, u = x / s + nx / 2, v = z / s + nz / 2; if (u < 0 || v < 0 || u >= nx || v >= nz || (Math.abs(x) < H.X - 0.05 && Math.abs(z) < H.F - 0.05)) return -Infinity; const i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, y = lerp(lerp(top(i, j), top(i + 1, j), a), lerp(top(i, j + 1), top(i + 1, j + 1), a), b); return y > -0.015 ? k.o.y + y : -Infinity; };
   g.setIndex(idx); g.computeVertexNormals(); const m = new THREE.Mesh(g, W.snow); m.receiveShadow = true; k.group.add(m); k.drifts = DRIFTS.map(([x, z, r, h]) => { const q = k.world(x, 0, z); return k.physics.addMound({ x: q.x, z: q.z, r, h, y: k.o.y }); });
 }

@@ -3,6 +3,7 @@ import { clamp, damp, dampAngle, lerp, rng, smooth, wrapAngle, TAU } from '../..
 import { Kit } from '../../world/kit.js';
 import { scatter } from '../../world/plants.js';
 import { Ibex } from '../../entities/wild.js';
+import { Stance } from '../../entities/stance.js';
 import { halo } from '../farm/cottage.js';
 import { Toy } from '../toy.js';
 import { tower } from './nature.js';
@@ -29,9 +30,9 @@ export class Tooth extends Toy {
 
   #rock() {
     const L = this.level, O = this.o, R = rng(7), rock = [[], [], []], ph = L.physics; let y = -0.55;
-    PLATES.forEach(([r, h], i) => { const d = i ? h : h + 0.55; y += d; const [lx, lz] = lean(y - d / 2), x = O.x + lx, z = O.z + lz; ph.addCylinder({ x, z, r: r * 0.93, top: O.y + y, bottom: O.y + y - d, tag: 'rock' }); if (i === PLATES.length - 1) this.topAt = new V(x, O.y + y, z); });
+    PLATES.forEach(([r, h], i) => { const d = i ? h : h + 0.55; y += d; const [lx, lz] = lean(y - d / 2), x = O.x + lx, z = O.z + lz; ph.addCylinder({ x, z, r: r * 0.99, top: O.y + y, bottom: O.y + y - d, tag: 'rock' }); if (i === PLATES.length - 1) this.topAt = new V(x, O.y + y, z); });
     // One needle with columns round it, some broken off level: those are the STEPS. It follows PLATES and lean()
-    const shape = tower(1, { high: TOP / 10, steps: STEPS.map((q) => ({ x: q.x / 10, y: q.y / 10, z: q.z / 10, a: q.a, r: q.s * 0.043 })) }), at = [{ x: O.x, y: O.y, z: O.z, s: 10 }]; L.scene.add(scatter(shape.rock, L.treeMats.rock, at), scatter(shape.snow, L.treeMats.snow, at));
+    const shape = tower(1, { high: TOP / 10, steps: STEPS.map((q) => ({ x: q.x / 10, y: q.y / 10, z: q.z / 10, a: q.a, r: q.s * 0.043 })) }), at = [{ x: O.x, y: O.y, z: O.z, s: 10 }]; L.scene.add(scatter(shape.rock, L.treeMats.rock, at), scatter(shape.snow, L.treeMats.snow, at)); for (const m of L.scene.children.slice(-2)) m.userData.wall = true; // big like a tree, but the camera has to stay out of it
     for (const [i, q] of STEPS.entries()) { const x = O.x + q.x, z = O.z + q.z; ph.addCylinder({ x, z, r: 0.43 * q.s, top: O.y + q.y, bottom: O.y + q.y - 3, tag: 'nocam' }); }
   }
   /** A wooden cross, wired down against the wind, with a tin box for the book. */
@@ -71,7 +72,7 @@ export class Tooth extends Toy {
     if (d < 5.5 && !slow && !b.shy && !b.bow && !p.host) { b.shy = 3.2; b.away = Math.atan2(-dx, -dz) + rnd(-0.5, 0.5); this.game.audio.hiss({ f0: 900, f1: 500, t: 0.22, g: 0.14, q: 1.2 }); if (!this.scared) { this.scared = true; this.game.hud.hint('Too fast. Horns do not like surprises. Walk', 4); } } b.shy = Math.max(0, b.shy - dt); b.near = d < 3 && !b.shy ? b.near + dt : 0;
     const hx = b.home.x - b.x, hz = b.home.z - b.z, off = Math.hypot(hx, hz); if (b.shy > 0) { a = off > 9 ? Math.atan2(hx, hz) : b.away; want = 4.6 * smooth(0, 0.8, b.shy); } else if (off > 1.2 && d > 4) { a = Math.atan2(hx, hz); want = 1.1; } else if (d < 9) a = Math.atan2(dx, dz); else if (b.t < 0) { b.t = rnd(7, 16); b.rest = Math.random() < 0.45; }
     if (d > 10 && b.rest && !want) pose = 'lie'; if (L.weather.amount > 0.6 && !want) pose = 'lie'; if (b.bow > 0) pose = 'bow'; b.v = damp(b.v, want, 4, dt); b.yaw = dampAngle(b.yaw, a, want > 2 ? 4 : 1.3, dt); b.x += Math.sin(b.yaw) * b.v * dt; b.z += Math.cos(b.yaw) * b.v * dt; b.y = H(b.x, b.z); L.physics.move(b.col, b.x, b.z); b.col.t0 = b.y + 1.0; b.col.b0 = b.y - 0.4;
-    const s = Math.sin(b.yaw) * 0.45, c = Math.cos(b.yaw) * 0.45; b.tilt = damp(b.tilt || 0, -Math.atan2(H(b.x + s, b.z + c) - H(b.x - s, b.z - c), 0.9), 5, dt); const g = this.ibex.group; g.position.set(b.x, b.y - 0.02, b.z); g.rotation.set(clamp(b.tilt, -0.5, 0.5), b.yaw, 0); this.ibex.update(dt, { speed: b.v, pose, look: d < 14 ? tmp.copy(p.pos).setY(p.pos.y + 0.35) : null, chew: b.v < 0.2 && !b.bow });
+    const S = (b.stand ||= new Stance(L, 0.325, 0.4, 0.1, { sink: 0.02, up: 0.5, reach: 0.3 })).update(dt, b.x, b.y, b.z, b.yaw, { moved: b.v * dt, lying: pose === 'lie' }), g = this.ibex.group; g.position.set(b.x, S.y, b.z); g.rotation.set(S.pitch, b.yaw, S.roll); this.ibex.update(dt, { soles: S.soles, speed: b.v, pose, look: d < 14 ? tmp.copy(p.pos).setY(p.pos.y + 0.35) : null, chew: b.v < 0.2 && !b.bow });
     if (b.v > 0.5 && (b.step = (b.step || 0) - b.v * dt) < 0) { b.step = 0.33; b.odd = !b.odd; const k = b.odd ? 0.12 : -0.12; L.trail.dent(b.x + Math.cos(b.yaw) * k, b.z - Math.sin(b.yaw) * k, 0.05, 0.065, b.yaw, 0.9); }
   }
 }

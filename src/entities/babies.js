@@ -14,10 +14,10 @@ export class Young extends Grazer {
     this.animate(dt, speed, s.down); const b = this.b, t = this.clock, k = (this.lie = damp(this.lie, s.lie ? 1 : 0, 3.5, dt)), a = (this.air = damp(this.air, s.air ? 1 : 0, 18, dt)); this.wag = damp(this.wag, s.wag || 0, 6, dt); this.reach = damp(this.reach, s.reach || 0, 4, dt); this.suck = damp(this.suck, s.suck ? 1 : 0, 4, dt);
     b.body.position.y = lerp(b.body.position.y, this.low + Math.sin(t * 1.8) * 0.002, k);
     // Legs fold under when lying down, and fly out fore and aft in a leap
-    for (const n of ['fl', 'fr', 'bl', 'br']) { const f = n[0] === 'f', go = Math.min(1, speed / 2.2); b[n].rotation.x = lerp(lerp(b[n].rotation.x, (f ? -0.75 : 0.7) * go, a), f ? -1.35 : -1.15, k); b[n + '2'].rotation.x = lerp(lerp(b[n + '2'].rotation.x, f ? 0.25 : 0.1, a), f ? 2.55 : 2.35, k); }
+    for (const n of ['fl', 'fr', 'bl', 'br']) { const f = n[0] === 'f', go = Math.min(1, speed / 2.2); b[n].rotation.x = lerp(lerp(b[n].rotation.x, (f ? -0.75 : 0.7) * go, a), f ? -1.45 : -1.42, k); b[n + '2'].rotation.x = lerp(lerp(b[n + '2'].rotation.x, f ? 0.25 : 0.1, a), f ? 3 : 3.25, k); }
     b.body.rotation.x = -clamp((s.vy || 0) * 0.13, -0.32, 0.32) * a;
     const n = b.neck.rotation, h = b.head.rotation; n.x = lerp(n.x, this.bow, this.reach) - a * 0.15; h.x = lerp(h.x, -0.35, this.reach) + Math.sin(t * 11) * 0.05 * this.reach; n.y *= 1 - this.reach; n.x = lerp(n.x, 0.5 + Math.sin(t * 8) * 0.09, this.suck); h.x = lerp(h.x, -0.75, this.suck); n.y *= 1 - this.suck; h.z = Math.sin(t * 0.43) * 0.16 * (1 - this.graze) * (1 - this.suck);
-    n.x = lerp(n.x, 0.12, k); b.tail.rotation.z = Math.sin(t * 27) * 0.75 * this.wag + Math.sin(t * 1.3) * 0.08; b.tail.rotation.x = this.wag * 0.35 + a * 0.6;
+    n.x = lerp(n.x, 0.12, k); b.tail.rotation.z = Math.sin(t * 27) * 0.75 * this.wag + Math.sin(t * 1.3) * 0.08; b.tail.rotation.x = this.wag * 0.35 + a * 0.6 + this.low * 3.5 * k;
     const flick = Math.max(0, Math.sin(t * 0.9) - 0.93) * 6 * Math.sin(t * 34), flop = a * clamp((s.vy || 0) * 0.3, -0.7, 0.7); b.el.rotation.z = -flop + flick; b.er.rotation.z = flop - Math.max(0, Math.sin(t * 0.77 + 2) - 0.93) * 6 * Math.sin(t * 34);
     this.blink -= dt; if (this.blink < -0.12) this.blink = 1.5 + Math.random() * 4; this.eyes.scale.y = this.blink < 0 || (this.suck > 0.6 && !s.air) ? 0.12 : 1;
   }

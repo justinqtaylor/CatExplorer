@@ -41,6 +41,8 @@ const LANES = PATHS.slice(1);
 
 /** The breakwater of Deane's Dock: from the shore out to sea, then hooked round to the south. Points of its middle line. */
 export const HOOK = [[54, -3], [52.5, -22], [47, -35], [36, -42], [22, -44]];
+/** How calm the water is: 1 behind the breakwater, 0 in the open. The same in GLSL in sea.js; change both together. */
+export function calmAt(x, z) { if (x < 19 || x > 56 || z < -46) return 0; const n = x < 36 ? lerp(-44, -42, (x - 22) / 14) : x < 47 ? lerp(-42, -35, (x - 36) / 11) : lerp(-35, -22, (x - 47) / 5.5); return smooth(19, 28, x) * smooth(56, 52, x) * smooth(n - 1, n + 1, z); }
 
 /** Salt ponds: metres inside the edge of the Town Salina, negative outside. */
 export const salinaAt = (x, z) => Math.min(z - roadZ(x) - 5.4, 18.5 - x + 1.6 * Math.sin(z * 0.11) - Math.max(0, z - 95) * -0.35, 560 - z, x + 760);

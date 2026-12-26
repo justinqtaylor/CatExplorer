@@ -125,5 +125,5 @@ function calfModel() {
 }
 /** A calf in its mother's colours, with very long legs. `look` changes the coat: { seed, dark, blaze, ink, front: 0..1, a dark neck and chest }. */
 export function makeCalf(kind, look) {
-  const c = new Young(once('calfbody', () => ({ geo: calfModel() })), [hide({ ...LOOKS[kind % LOOKS.length], blaze: 0.045, ...look }, 1.47, CEYE, CNOSE)], 0.71, [CEYE, 0.02, 0.17], 0.2, 1.15); c.tags = [tag(c.b.el, 0.076, -0.028, 0.006, 0.86), tag(c.b.er, -0.076, -0.028, 0.006, 0.86)]; return c;
+  const c = new Young(once('calfbody', () => ({ geo: calfModel() })), [hide({ ...LOOKS[kind % LOOKS.length], blaze: 0.045, ...look }, 1.47, CEYE, CNOSE)], 0.71, [CEYE, 0.02, 0.17], 0.21, 1.15); c.tags = [tag(c.b.el, 0.076, -0.028, 0.006, 0.86), tag(c.b.er, -0.076, -0.028, 0.006, 0.86)]; return c;
 }
