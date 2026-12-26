@@ -1,2 +1,5 @@
 * text=auto eol=lf
 *.bat text eol=crlf
+*.bin binary
+*.avif binary
+*.jpg binary

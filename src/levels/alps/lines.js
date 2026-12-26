@@ -1,7 +1,8 @@
 // Rule: a player who knows only English understands every line on first reading. One or two foreign words
 // at most, and the meaning is in the line. Swiss German is a common Zürich form, spelled the same way each
-// time; Romansh is Rumantsch Grischun. The first line of each group opens it, the rest work in any order.
-// The groups under "His story" are the exception: those are told from the first line to the last.
+// time; Romansh is Rumantsch Grischun. Every group is told from its first line to its last, and the game
+// remembers how far it has got, from one visit to the next and from one day to the next.
+// He is a man of few words: two lines are better than three.
 
 const MEANS = {
   Allegra: 'hello (Romansh)', Büsi: 'kitty, cat (Swiss German)', Chrüsimüsi: 'a big mess (Swiss German)', Chum: 'come (Swiss German)', 'En Guete': 'enjoy your meal (Swiss German)',
@@ -12,21 +13,22 @@ const MEANS = {
 /** One line, and the words in it that need explaining. */
 const L = (t, ...words) => ({ t, gloss: Object.fromEntries(words.map((w) => [w, MEANS[w]])) });
 
+/** Each line in these groups is said once and never again. When they run out he just looks up. The other groups begin again when every line has been heard. */
+export const ONCE = new Set(['startled', 'curious', 'milk', 'offer', 'ask', 'bench', 'back', 'worried', 'next', 'posted', 'sockAgain']);
+
 /** What Urs says. `gloss` explains the foreign words. */
 export const LINES = {
   // ---- His story, one chapter a visit. See urs.js ----
 
-  // The first thing he says on each visit that moves the story on
+  // The first thing he says in the second chapter and in the fourth. The others open with their own first line
   greet: {
     2: L('You came back. People say they will, and then it is eleven years.'),
-    3: L('There you are. I was not waiting. I only looked at the door.'),
     4: L('Good that you are here. I need a cat for a moment. Do not ask what for.'),
   },
   // The last thing he says on a visit. Then he wants to be left alone for a while
   hook: {
     1: L('So. Now I must carve. Go and look at the mountain. The door knows you now.'),
     2: L('Come back when you like. And if you find something out there, show me. Things remind me of things.'),
-    3: L('Enough. I must carve. The ears are difficult. I said nothing. There are no ears.'),
     4: L('Now go out and play. It is a surprise, and you have a very honest face.'),
   },
   // The same, when there is a storm outside and nobody can go anywhere
@@ -34,73 +36,85 @@ export const LINES = {
     1: L('So. Now I must carve. You stay by the stove until the wind has finished.'),
     4: L('It is a surprise. So when the wind has finished, you go out and play. Until then, do not look.'),
   },
-  // Third visit: why he is here
+  // Why he is here is only told to a cat that has sat on the bench with the view. He says so at the end of the second chapter, and reminds it once
+  toBench: L('One more thing. I have a bench, on the way to the Tooth, the tall rock. Sit on it once. Then I tell you why I am here.'),
+  bench: [L('You have not been on my bench yet. It is on the way to the Tooth. It does not bite.')],
+  // Third chapter: why he is here
   story: [
-    L('You want to know why a man lives up here. No? I tell you anyway.'),
-    L('For twenty years I made train timetables. Every train in Switzerland was on time because of me and a pencil.'),
+    L('There you are. I was not waiting. And you have sat on my bench, gäll?', 'gäll'),
+    L('I built it to look at the railway, far down. The trains are still on time without me. I have checked.'),
+    L('For twenty years I made the timetables. Every train in Switzerland was on time because of me and a pencil.'),
     L('One evening I saw that I knew where everybody was going. Everybody but me.'),
-    L('So I took a train to the last stop. Then I walked up, until it was quiet.'),
-    L('I came for one summer. That was eleven summers ago.'),
+    L('So I took a train to the last stop, and walked up until it was quiet. For one summer. That was eleven summers ago.'),
     L('My sister Vreni still puts a plate on the table for me, every Christmas. I have never sat down at it.'),
+    L('Enough. I must carve. The ears are difficult. I said nothing. There are no ears.'),
   ],
-  // Fourth visit: the cat sits still and he looks at its ears
+  // Why he has never gone home. One step after each find that he has talked about, whichever find it was, so it always comes in this order.
+  // The third and fourth need the story above. After the fourth he is ready for the last chapter
+  steps: [
+    [L('That reminds me of something. No. It does not. How is the snow outside?')],
+    [L('At the railway I was never late. Not one minute, in twenty years. You should know this about me.')],
+    [L('Every Christmas Vreni writes: come down. And I write: next year. It has worked eleven times.')],
+    [
+      L('Now I tell you something. I am not up here for the quiet any more. I am up here because I am late.'),
+      L('Eleven years late. What does one say at the door? There is no timetable for this.'),
+    ],
+  ],
+  // Fourth chapter: the cat sits still and he looks at its ears
+  ask: [L('Here, in front of me, please. It takes one minute.'), L('The place in front of me is still free. One minute, no more.')],
   pose: {
-    ask: L('Here, in front of me, please. It takes one minute.'), sit: L('Like that. Now be a statue. A warm one.'), half: L('So that is how an ear goes. For eleven years I have only guessed.'),
+    sit: L('Like that. Now be a statue. A warm one.'), half: L('So that is how an ear goes. For eleven years I have only guessed.'),
     moved: L('You moved. No matter. The wood has time. Sit again, please.'), done: L('There. Thank you. You can be a cat again.'),
   },
-  // Fifth visit. He holds out the carving at the third line, and gives it away after it
+  // Last chapter. He holds out the carving at the third line, and gives it away after it
   gift: [
     L('Ah, it is you. This time I say it. I have waited.'),
     L('Eleven years I have carved this one piece of wood. If somebody asked, it was nothing. Nobody asked.'),
     L('It was always going to be a cat. I only did not know which one.'),
   ],
-  gave: [
-    L('I have written to my sister. This Christmas, somebody will sit at the plate.'),
-    L('Only for Christmas. Then I come back. Somebody must open the door for you.'),
+  // And what he has decided
+  decided: [
+    L('You never knock, and you are never on time. You just come in, and I am glad. Perhaps my sister is like me.'),
+    L('So this year I go down. This Christmas, somebody will sit at that plate.'),
+    L('I will write to you how it was. The letter goes through the ring of ice on the ridge. Look on the ground, on the other side.'),
+    L('Then I come back. Somebody must open the door for you.'),
   ],
-  // What the cat brings with it, and what that makes him think of. The names are the ones in pockets.js
+  // What the cat brings with it, and what that makes him think of. Two lines at most, because one of the steps above follows. The names are the ones in pockets.js
   things: {
     collar: [
       L('Gold, round your neck. When I left the railway, they gave me a gold watch.'),
       L('I sold it, and bought this stove. A watch tells you that you are late. A stove never does.'),
     ],
     key: [
-      L('A gold key. I had a key once, too. A flat in Zürich, third floor, with a view of a wall.'),
+      L('A gold key. I had one too, for a flat in Zürich, with a view of a wall.'),
       L('This door has no lock. In eleven years, you are the first who has noticed.'),
     ],
-    scarf: [
-      L('You still wear the scarf. My sister Vreni knitted it. She believes I am three metres tall.'),
-      L('Every Christmas she sends a parcel, and writes: come down. Every year I write: next year.'),
-    ],
+    scarf: [L('You still wear the scarf. My sister knitted it. She believes I am three metres tall.')],
     card: [
       L('What do you have there? “Honorary penguin.” Ah. I will sit down again.'),
-      L('Penguins. In the snow. This explains the cheese.'),
-      L('The railway gave me a card, too, with a stamp. In the photo I do not smile. Yours is better.'),
+      L('Penguins. In the snow. This explains the missing cheese.'),
     ],
+    // He takes it back after the first line
     sock: [
-      L('That is my sock. I have looked for it since October. Where was it?'),
-      L('Nuts. It is full of nuts. I will ask no questions.'),
-      L('My sister knits me a pair every Christmas. This one is from the year when she was angry. Look how tight.'),
-      L('Now I have two again. This changes the whole evening.'),
+      L('That is my sock. I have looked for it since October. Why is it full of nuts?'),
+      L('My sister knitted it, in a year when she was angry with me. Look how tight.'),
     ],
     hat: [
       L('That hat suits you. So you found my tree in the wood. Tell nobody.'),
-      L('When we were small, we had a tree with real candles. My sister lit them. I stood next to it with a bucket.'),
       L('I light it every evening. For the fox, I always say. Gäll, for the fox.', 'Gäll'),
     ],
     pup: [
       L('Who is this behind you? A Füchsli. A little fox. Good. The room was too big for two.', 'Füchsli'),
-      L('It sits like a cat, and it looks at me like a cat. I will not be the one to tell it.'),
-      L('At my station there was a fox, too. He came home every night with the last train. He never had a ticket.'),
-      L('I did not report him. I think it is the best thing I did for the railway.'),
+      L('There was a fox at my station, too. Every night he took the last train home, without a ticket. I never reported him.'),
     ],
     pin: [
       L('You were on the Tooth? Without a rope? I signed that book once, too.'),
-      L('Eleven years ago I came down from there, and saw this hut. Nobody in it. One chair.'),
-      L('One chair, I thought. That is exactly enough. I was wrong about the chair.'),
+      L('I came down from there, and saw this hut. Nobody in it, and one chair. Exactly enough, I thought.'),
     ],
   },
-  // What the cat has been up to outside, one of them on each visit that brings no new chapter
+  // The squirrel has done it again
+  sockAgain: [L('Another one. I begin to think that the squirrel can knit.')],
+  // What the cat has been up to outside. Each is a greeting for one visit that brings nothing else
   deeds: {
     horn: [
       L('That was you, on the alphorn? They have heard it down in the village, I think.'),
@@ -126,15 +140,16 @@ export const LINES = {
 
   // ---- Everyday talk ----
 
-  // The cat comes in, and it is just a visit
+  // The cat comes in, and it is just a visit. Never on a visit with a chapter or a find in it
   back: [
     L('Back already? The whole mountain is there, and you choose my floor.'),
     L('Shoes off, please. Ah. Very good.'),
     L('Snow on the nose again. One day you must tell me everything.'),
     L('Come in, come in. You let the cold in, and you do not even say sorry.'),
+    L('Ah. You again. You still do not knock. Good.'),
   ],
-  // The cat has his wooden cat, and has been away since
-  old: L('Ah. You again. You still do not knock. Good.'),
+  // The cat has found his letter on Salt Cay
+  posted: [L('So, the letter arrived. Vreni sends you a scarf next year. It will be three metres long.')],
   // The cat has sat out a storm somewhere else
   worried: [
     L('I rang the bell, and then I counted the minutes. An old habit.'),
@@ -152,12 +167,12 @@ export const LINES = {
   fox: [
     L('Good that you come. It is finished. I have been sitting next to it since this morning.'),
     L('The cat has taken me eleven years. The fox was quicker. I had somebody to show it to.'),
-    L('He used to live at my station. Every night the last train, and never a ticket.'),
+    L('There was a fox at my station. Every night the last train, and never a ticket.'),
   ],
   foxed: [
     L('Put him next to the cat, please. He should not stand on a shelf alone. I know how that is.'),
   ],
-  // After he has given the carving away
+  // After he has decided to go, and before his letter has been read
   next: [
     L('I have packed one bag for my sister. Then I unpacked it. Then I packed it again.'),
     L('The train goes at seven minutes past nine. I know, because I wrote it down.'),
@@ -165,7 +180,7 @@ export const LINES = {
   // The cat walks in
   startled: [
     L('Eleven years, and nobody knocks. Then a cat. Who also does not knock.'),
-    L('A Büsi. A cat, up here. I must sit down. I am already sitting.', 'Büsi'),
+    L('A Büsi. A cat, up here! I must sit down. I am already sitting.', 'Büsi'),
     L('Exgüsi, sorry, I have forgotten how one talks to a visitor.', 'Exgüsi'),
     L('Allegra! Grüezi! Hello! One of these must be correct for a cat.', 'Allegra', 'Grüezi'),
     L('This hut is at two thousand metres. Did nobody tell you?'),
@@ -190,7 +205,7 @@ export const LINES = {
     L('This milk is from Flurina. She is a cow, but very sensible.'),
     L('Es bitzeli milk. Just a little. More is also possible.', 'Es bitzeli'),
   ],
-  // Coaxing it over to the stove and his knees
+  // Coaxing it over to the stove and his knees. Never again once it has sat on them
   offer: [
     L('Chum, Büsi. Come here. It is warm by the stove.', 'Chum', 'Büsi'),
     L('These knees are free. They have been free for a long time.'),
@@ -198,7 +213,7 @@ export const LINES = {
     L('I will sit very still. I have had years of practice.'),
     L('My trousers are thick. Bring the claws, if you must.'),
   ],
-  // The cat is on his knees. The first line answers the old lady's "Good kitty."
+  // The cat is on his knees. The very first line answers the old lady's "Good kitty."
   lap: [
     L('Oh. Good Büsi.', 'Büsi'),
     L('I will not move now. I have nowhere to be until spring.'),
@@ -220,7 +235,7 @@ export const LINES = {
   // A storm is coming. Called from the door
   storm: [
     L('Büsi! Come in! The weather is turning!', 'Büsi'),
-    L('Chum, chum! Come! The mountain is in a bad mood.', 'Chum'),
+    L('Hopp, hopp! Quick, inside! The mountain is in a bad mood.', 'Hopp'),
     L('The birds have gone down the valley. Now you come inside.'),
     L('Inside, please! I do not ring this bell for fun.'),
     L('When the peak disappears, we also disappear. Inside!'),
@@ -235,11 +250,15 @@ export const LINES = {
     L('In a storm I usually talk to the stove. You listen better.'),
     L('Ça joue. All is well. Door shut, fire fed, cat inside.', 'Ça joue'),
   ],
-  // He has carried the freezing cat in
+  // He has found the freezing cat in the snow
   rescued: [
     L('Easy. I have you. You are inside now.'),
-    L('That was brave, and not very clever. Stay by the stove.'),
+    L('You again, in the snow. Come. I know the way.'),
+  ],
+  // And it wakes up by the stove
+  woke: [
     L('Keep the scarf. It looks better on you.'),
+    L('That was brave, and not very clever. Stay by the stove.'),
     L('I have carried bigger things through snow. Never so carefully.'),
   ],
   // The sun is back

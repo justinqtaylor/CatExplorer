@@ -1,5 +1,10 @@
-// Where the buildings of Balfour Town stand. The sea is toward -z (west), so +x is north and +z is inland. No imports here: the land reads this list to make level ground.
+import { HOMES } from './homes.js';
+import { RUNWAY_YAW, onRunway } from './island.js';
+
+// Where the buildings stand. The sea is toward -z (west), so +x is north and +z is inland. The land reads this list to make level ground.
 // x, z is the middle, yaw the turn, hw and hd half the size along local x and z, y the ground there above middle water (without SEA).
+/** On the airfield: metres along the runway, metres to the side. Local +z looks at the runway. */
+const field = (id, along, side, hw, hd, y = 2.2) => { const [x, z] = onRunway(along, side); return { id, x, z, yaw: RUNWAY_YAW, hw, hd, y }; };
 export const SITES = [
   { id: 'whitehouse', x: -52, z: 16.2, yaw: 0, hw: 7.6, hd: 17, y: 2.2 },     // the house with its kitchen at the sea end
   { id: 'warehouse', x: -39.5, z: 15, yaw: 0, hw: 4.9, hd: 10, y: 2.2 },      // roofless walls and the wooden deck
@@ -19,5 +24,9 @@ export const SITES = [
   { id: 'mill', x: -46.8, z: 63, yaw: 0, hw: 1.2, hd: 1.6, y: 1.72 },        // the restored windmill, on the bank beside the causeway
   { id: 'cannon', x: 78, z: -15, yaw: 0, hw: 1.7, hd: 1.9, y: 7.45 },        // top of Little Bluff
   { id: 'light', x: 86, z: -8, yaw: 0, hw: 1.5, hd: 1.5, y: 7.5 },           // what is left of the light tower
+  field('airport', 39.5, 29.5, 26.5, 17),                                   // apron, terminal, fire truck, generator
+  { id: 'power', x: -184, z: 19, yaw: 0, hw: 14, hd: 13, y: 2.2 },           // the power station, inside its fence
+  { id: 'solar', x: -176, z: 54, yaw: 0, hw: 13, hd: 10, y: 2.2 },           // its solar panels, across the road
+  ...HOMES,
 ];
 export const site = (id) => SITES.find((s) => s.id === id);

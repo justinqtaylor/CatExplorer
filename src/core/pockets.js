@@ -12,13 +12,16 @@ export const KEEPSAKES = {
   sock: { name: 'A grey sock', about: 'Still smells of squirrel. Somebody must have the other one' },
   wood: { name: 'A wooden cat', about: 'Carved by Urs. The ears took eleven years' },
   fox: { name: 'A wooden fox', about: 'Also by Urs. One paw is already on the train' },
+  letter: { name: 'A letter from Urs', about: 'It came through the ring of ice, and got to Salt Cay' },
   glass: { name: 'Blue sea glass', about: 'The sea took a long time over it' },
 };
 /** What the man in the hut remembers: how far his story has got, how far his second carving, and which finds he has already talked about. See urs.js. */
 export const CHAPTERS = ['met', 'knees', 'story', 'ears'], SECOND = ['block', 'legs', 'tail'];
+/** And a few things that happen only once: the cat has sat on his knees, he has promised to go home and write, he has said goodbye at the portal, he has asked it to stay. */
+const MOMENTS = ['lap', 'promise', 'bye', 'stay'];
 /** The pieces of history Mr. Lightbourne has told on Salt Cay, in his order, and before them his name. See tales.js. */
 export const TALES = ['a_salt', 'a_rake', 'a_cart', 'a_bags', 'a_fish', 'a_name', 'a_sail', 'a_free', 'a_big', 'a_sun', 'a_guns', 'a_fair', 'a_flag', 'a_wind', 'a_whale', 'a_film', 'a_end'];
-export const REMEMBERED = { ...KEEPSAKES, ...Object.fromEntries([...CHAPTERS, ...SECOND, 'elder', ...TALES].map((k) => [k, true])) };
+export const REMEMBERED = { ...KEEPSAKES, ...Object.fromEntries([...CHAPTERS, ...SECOND, ...MOMENTS, 'elder', ...TALES].map((k) => [k, true])) };
 
 const NAME = 'catexplorer_pockets', DAYS = 400; // the longest a browser will keep a cookie
 /** The cookie is only for the folder the game is in, so the rest of the website never sees it. */
@@ -42,4 +45,11 @@ export class Pockets {
   remove(id) { this.list = this.list.filter((k) => k !== id); this.#save(); }
   empty() { this.list = []; this.#save(); }
   #save() { store(this.name, this.list.join('.')); }
+}
+/** How often something has happened, by name, and still there next time. For example back-3.idle-5 */
+export class Tally {
+  constructor(name) { this.name = name; this.n = {}; const [cookie, copy] = recall(name); for (const k of (cookie || copy).split('.')) { const m = /^(\w+)-(\d+)$/.exec(k); if (m) this.n[m[1]] = +m[2]; } }
+  count(k) { return this.n[k] || 0; }
+  add(k) { this.n[k] = this.count(k) + 1; store(this.name, Object.entries(this.n).map(([k, n]) => `${k}-${n}`).join('.')); }
+  empty() { this.n = {}; store(this.name, ''); }
 }

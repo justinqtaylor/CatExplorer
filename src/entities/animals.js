@@ -22,7 +22,7 @@ export const legs = (h, xs, zf, zb, r0, r1, k) => { const bones = {}, prims = []
 export class Grazer {
   constructor(model, mats, scale, legH, eyes) {
     const { mesh, bones, skeleton } = instantiate(model.geo, mats[0]); this.b = bones; this.mesh = mesh; this.legH = legH;
-    if (mats[1]) { const f = new THREE.SkinnedMesh(model.shell, mats[1]); f.bind(skeleton, mesh.bindMatrix); f.receiveShadow = true; f.boundingSphere = mesh.boundingSphere; mesh.add(f); }
+    if (mats[1]) { const f = new THREE.SkinnedMesh(model.shell, mats[1]); f.bind(skeleton, mesh.bindMatrix); f.receiveShadow = true; f.boundingSphere = mesh.boundingSphere; mesh.add(f); this.hairs = f; }
     if (eyes) beads(bones.head, model.geo.bones.head.pos, ...eyes); this.group = new THREE.Group(); this.group.add(mesh); this.group.scale.setScalar(scale); this.phase = Math.random(); this.graze = 1; this.clock = Math.random() * 20;
   }
   animate(dt, speed, headDown) {

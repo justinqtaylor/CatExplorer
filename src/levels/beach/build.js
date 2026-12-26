@@ -21,7 +21,7 @@ export function shoreMaterials(M) {
 
 /** An open wooden or fibreglass skiff. Local z runs to the bow. Everything is measured from the water it floats on; the floor is well above that, or the sea would show inside. */
 const FLOOR = 0.17;
-function skiff(M, body, trim, l = 4.7, w = 1.72) {
+export function skiff(M, body, trim, l = 4.7, w = 1.72) {
   const k = new Kit(null, {}), N = 26, S = 9, TH = 0.04, line = (t) => ({ half: (w / 2) * (t < 0.55 ? lerp(0.86, 1, smooth(0, 0.5, t)) : Math.sqrt(Math.max(0, 1 - ((t - 0.55) / 0.45) ** 2.3))), keel: lerp(-0.2, -0.17, t) + 0.42 * Math.max(0, t - 0.7) ** 1.7 * 3.1, top: 0.56 + 0.30 * Math.max(0, t - 0.25) ** 1.8 });
   const sect = (t, u) => { const q = line(t), s = Math.abs(u), a = Math.min(1, s / 0.5), b = Math.max(0, (s - 0.5) / 0.5); return [Math.sign(u) * q.half * (0.8 * a + 0.2 * b), lerp(lerp(q.keel, q.keel + 0.13, a), q.top, b ** 1.15), lerp(-l / 2, l / 2, t)]; };
   // Half the room between the planks at height y

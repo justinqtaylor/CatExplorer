@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { clamp, damp, lerp, smooth, TAU, wrapAngle } from '../../core/util.js';
 import { makeFoal } from '../../entities/island.js';
 import { Toy } from '../toy.js';
-import { BOUND, POND, SEA, roadZ, salinaAt, shoreZ, siteAt, whole } from './layout.js';
+import { POND, SEA, brineAt, inLand, outAt, roadZ, salinaAt, shoreZ, siteAt, whole } from './layout.js';
 import { site } from './sites.js';
 
 // The baby donkeys. They live beside their mothers, and they are the ones that carry a cat: she says where, they do the running.
@@ -62,11 +62,11 @@ export class Foals extends Toy {
 
   // ---- Getting about ----
   /** Height of the calm water here. Far below if there is none. */
-  #water(x, z) { return z > 30 ? (salinaAt(x, z) > -1 ? SEA + POND : -99) : SEA + this.level.tide.y; }
+  #water(x, z) { return brineAt(x, z) > -1 ? SEA + POND : outAt(x, z) < -25 ? -99 : SEA + this.level.tide.y; }
   #deep(a) { return this.#water(a.pos.x, a.pos.z) - this.level.physics.ground(a.pos.x, a.pos.z, a.pos.y + 0.1).y; }
   /** May it go there? Not over its belly into the water, not up a wall of rock, not under a roof, and not into the cave. */
   #may(a, x, z, swim) {
-    const L = this.level, ph = L.physics, H = L.heightAt, y = a.pos.y, r = Math.hypot(x, z); if (r > BOUND - 0.7 && r > Math.hypot(a.pos.x, a.pos.z)) { this.edge = 0.3; return false; }
+    const L = this.level, ph = L.physics, H = L.heightAt, y = a.pos.y, r = !inLand(x, z, 6); if (r) { this.edge = 0.3; return false; }
     const g = ph.ground(x, z, y + STEP).y, deep = this.#water(x, z) - g, ground = H(x, z); if (deep > WADE && !swim && deep > this.deep + 0.004) return false;
     if (!a.up && g <= ground + 0.02) { const dx = x - a.pos.x, dz = z - a.pos.z, l = Math.hypot(dx, dz) || 1; if (H(x + (dx / l) * 0.4, z + (dz / l) * 0.4) - ground > 0.5) return false; }
     if (x > 50 && x < 78 && z < 0 && whole(x, z) + SEA - ground > 0.7) return false; if (L.town?.indoors?.({ x, y: g, z }) > 0.02) return false;

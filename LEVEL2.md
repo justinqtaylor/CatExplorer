@@ -2,7 +2,7 @@
 
 **Status: built.** Players get here through the portal on the farm. After that they can pick it from the list of levels, on the title screen or in the pause menu.
 
-`Play Level 2 (testing).bat` opens it directly on your own computer, reached or not. While testing, press **N** to skip to the next kind of weather, so you don't have to wait for a storm. The first storm comes a little over 3 minutes in. Press **P** to jump to the one spot from which the secret cave can be seen. Press **U** to make the man ready for his next chapter. None of these keys exist outside testing.
+`Play Level 2 (testing).bat` opens it directly on your own computer, reached or not. While testing, press **N** to skip to the next kind of weather, so you don't have to wait for a storm. The first storm comes a little over 3 minutes in. Press **P** to jump to the one spot from which the secret cave can be seen. Press **U** to make the man ready for his next chapter, without the wait, the bench or the finds it needs. None of these keys exist outside testing.
 
 A cat steps out of a portal onto a snowy mountain in the Swiss Alps. There is one light on the mountainside: a hut, and a man who came up here so that nobody would bother him.
 
@@ -33,36 +33,49 @@ Level 1 has no pressure. Here the mountain sets the rhythm: **play outside while
 
 He speaks English with bits of Swiss German, and the odd word of French, Italian or Romansh. The rule: **a player who knows only English must understand every line.** The Swiss word is obvious from context or he says it again in English, and the speech box shows what it means in small print. All his lines are in `src/levels/alps/lines.js`.
 
-**One chapter a visit.** He has his moment with the cat, goes back to his carving, and takes the next step only when the cat has been out and has come back: at least 25 seconds outside, and more than 11 metres from the door. Being carried in from a storm counts as a visit. If the cat stays in, he mutters about this and that, but the story does not move.
+**One chapter a visit.** He has his moment with the cat, goes back to his carving, and takes the next step only when the cat has been out and has come back: at least 25 seconds outside, and more than 11 metres from the door.
+
+**One thing opens a visit.** Either the next chapter, or something the cat has found, or an everyday greeting, never two of them. If there is both a chapter and a find, they take turns. A cat that was carried in from a storm hears about that and nothing else, and the story waits for the next visit.
 
 1. **Stranger.** He is carving by the stove. A cat? At two thousand metres? He talks to it as if it were a hiker who took a wrong turn, and puts down milk he was going to put down anyway. No lap. "Now I must carve. Go and look at the mountain. The door knows you now."
-2. **The knees.** "You came back. People say they will, and then it is eleven years." The cat may sit on his knees. Then he asks for something: "If you find something out there, show me. Things remind me of things."
-3. **Why he is here.** Twenty years of train timetables, a train to the last stop, one summer that became eleven years, and a sister who still puts a plate on the table for him at Christmas.
+2. **The knees.** "You came back. People say they will, and then it is eleven years." The cat may sit on his knees. He coaxes it until it has done so once, and never again after that. Then he asks for two things: show me what you find, and sit on my bench once.
+3. **Why he is here.** *Needs the bench with the view*, on the way to the Tooth. He built it to look at the railway. Twenty years of train timetables, a train to the last stop, one summer that became eleven years, and a sister, Vreni, who still puts a plate on the table for him at Christmas.
 4. **The ears.** He cannot finish the carving, because he had no cat to look at. The cat sits still in front of him for nine seconds, while he looks up, cuts, and looks up again. "It is a surprise, and you have a very honest face."
-5. **Yours now.** He holds out a small wooden cat with the player's own markings. "It was always going to be a cat. I only did not know which one." It goes into the cat's pocket. And he has written to his sister: this Christmas, somebody will sit at the plate.
+5. **Yours now.** *Needs four finds that he has talked about.* He holds out a small wooden cat with the player's own markings. "It was always going to be a cat. I only did not know which one." It goes into the cat's pocket. And he has decided: "You never knock, and you are never on time. You just come in, and I am glad. Perhaps my sister is like me. So this year I go down." He will write, and put the letter through the ring of ice.
+
+**The letter** lies on the ground outside the old stone doorway on Salt Cay from then on. See [LEVEL3.md](LEVEL3.md). When the cat has read it, he has one more thing to say about it.
 
 **The second carving.** Nothing tells the player to go on visiting him, except the line "He is carving again" in the list. If the cat does, the next piece of wood gets a little further each time: a block, a fox on four legs, a fox with a tail. On the fourth visit it is finished, and he gives it away: "The cat has taken me eleven years. The fox was quicker. I had somebody to show it to." It is a find of its own (`fox`) and an achievement. How far he has got is remembered between sessions.
 
-**What the cat brings with it.** Each find reminds him of something from his life, the newest one first, one or two a visit:
+**What the cat brings with it.** Finds wait in a queue, in the order they were found, and he talks about two at most on one visit. The rest are still there next time, and on another day. Each is told once, in one or two lines:
 
 | Find | What it makes him think of |
 |---|---|
 | Gold collar | The gold watch from the railway, which he sold to buy the stove |
 | Gold key | His flat in Zürich, with a view of a wall |
-| Red scarf | His sister, who believes he is three metres tall, and her letters: come down |
-| Penguin card | His own card with a stamp. In the photo he does not smile |
-| Grey sock | A pair every Christmas. This one is from the year his sister was angry |
-| Santa hat | The tree they had as children, and him next to it with a bucket |
+| Red scarf | His sister, who believes he is three metres tall |
+| Penguin card | The missing cheese |
+| Grey sock | The year his sister was angry with him. He would like it back |
+| Santa hat | The tree he lights every evening, "for the fox" |
 | Fox pup | The station fox, who took the last train every night without a ticket |
 | Summit pin | The day he came down from the Tooth and saw an empty hut with one chair |
 
-**He hears what the cat has been up to.** On a visit that brings nothing new in his story, he has something to say about the alphorn, the washing or the sledge if the cat has been at it. Each of them once, and it is kept only as long as the visit to the level lasts.
+**Why he has never gone home.** After each of the first four finds he takes one step, whichever finds they are, so the story always builds in the same order:
 
-**The rest of the time:** he notices if the cat sat out a storm somewhere else ("I rang the bell, and then I counted the minutes"). When the portal opens, the wait between visits is 8 seconds, and he says a proper goodbye once his story is told. It is worth 18 points in all, and the level can be finished without it.
+1. He changes the subject. "That reminds me of something. No. It does not."
+2. At the railway he was never late. "You should know this about me."
+3. Vreni writes: come down. He writes: next year. It has worked eleven times.
+4. He is not here for the quiet any more. He is here because he is late. "What does one say at the door?"
 
-**He remembers.** How far the story has got, and which finds he has talked about, is kept like the cat's own finds, so it goes on where it was on another day. "Give everything back" in the pause menu also makes him forget, and the story starts again.
+The third and fourth wait until he has told why he is here, and so do the finds that go with them. The number of finds the last chapter needs is the number of `steps` in `lines.js`.
 
-The longer talks wait for a click, like the penguins do. If the cat walks out in the middle, he goes on from there when it comes back. To try the story quickly while testing, press **U** and walk in: his next chapter begins without the wait.
+**He hears what the cat has been up to.** On a visit that brings neither a chapter nor a find, he has something to say about the alphorn, the washing or the sledge if the cat has been at it. Each of them once, and it is kept only as long as the visit to the level lasts.
+
+**The rest of the time** he says little: the greeting, and one more line on a visit. Greetings are said once and never again, not on another day either. When they are used up, he just looks up. He notices if the cat sat out a storm somewhere else ("I rang the bell, and then I counted the minutes"). When the portal opens, the wait between visits is 8 seconds, and he says a proper goodbye, once, when his story is told. It is worth 18 points in all, and the level can be finished without it.
+
+**He remembers.** How far the story has got, which finds he has talked about, and which lines he has used, is kept like the cat's own finds, so it goes on where it was on another day. "Give everything back" in the pause menu also makes him forget, and the story starts again.
+
+The longer talks wait for a click, like the penguins do. If the cat walks out in the middle, he goes on from there when it comes back. To try the story quickly while testing, press **U** and walk in: his next chapter begins at once.
 
 ## The secret: a colony of penguins
 

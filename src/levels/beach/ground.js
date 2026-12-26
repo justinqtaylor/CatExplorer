@@ -1,7 +1,8 @@
 import * as THREE from 'three';
-import { shared, patch, GLSL_FIELD, GLSL_BUMP } from '../../world/materials.js';
-import { POND, SEA } from './layout.js';
+import { shared, patch, GLSL_BUMP } from '../../world/materials.js';
+import { LAND, POND, SEA } from './layout.js';
 import { sea, GLSL_SURF } from './sea.js';
+import { photo } from '../../photo/state.js';
 
 // What the cat walks on: white sand, dry or wet and shining, the grey rock they call ironshore, the floor of the salt ponds, and the prints that everybody leaves until the next wave.
 
@@ -21,25 +22,16 @@ vec3 stoneAt(vec3 p, vec3 n, float dist, out float relief){
 /** Where the sea keeps coming back, rock is brown, and slippery with weed further down. */
 vec3 tideline(vec3 col, vec3 p, float nz, inout float rough){ float y = p.y - ${SEA.toFixed(1)}, k = smoothstep(1.15, .35, y + (nz-.5)*.7)*step(p.z, 34.); vec3 weed = mix(vec3(.135,.105,.045), vec3(.235,.200,.095), nz); rough = mix(rough, .5, k*.7); return mix(col, mix(col*vec3(.66,.58,.44), weed, smoothstep(.5,-.4,y)*.6), k); }`;
 
-/** Where the salt ponds are. The same edge as salinaAt in layout.js. */
+const GLSL_FIELD = /* glsl */`
+uniform sampler2D uField;
+vec4 fieldAt(vec2 p){ return texture2D(uField, (p - vec2(${LAND.x0}., ${LAND.z0}.) + .5)/vec2(${LAND.w + 1}., ${LAND.d + 1}.)); }`;
+
+/** Where the salt ponds are. The same edge as brineAt in layout.js. */
 export const GLSL_SALINA = /* glsl */`
 float roadAt(float x){ return 36.6 + .9*sin(x*.035 + 1.); }
-float salina(vec2 p){ return min(min(p.y - roadAt(p.x) - 5.4, 18.5 - p.x + 1.6*sin(p.y*.11) + max(0., p.y - 95.)*.35), min(560. - p.y, p.x + 760.)); }`;
+float salina(vec2 p){ vec4 m = mapAt(p); return max(p.x < 80. ? min(min(p.y - roadAt(p.x) - 5.4, 18.5 - p.x + 1.6*sin(p.y*.11) + max(0., p.y - 95.)*.35), m.g) : -60., m.b); }`;
 
-/** `roof` is for the top of the rock over the cave, where the data of the ground below does not count. */
-export function sandMaterial(near, roof = false, fine = false) {
-  return patch(new THREE.MeshStandardMaterial({ roughness: 1, envMapIntensity: 1 }), {
-    key: 'beach' + near + roof + fine, uniforms: { uNoise: shared.uNoise, uTime: shared.uTime, uField: shared.uField, uFieldSize: shared.uFieldSize, uFieldRes: shared.uFieldRes, ...sea, ...track },
-    vertHead: `varying vec3 vW; varying vec3 vN;${fine ? 'attribute vec3 aRock; varying vec3 vR;' : ''}`, vert: { begin_vertex: `vW = position; vN = normal;${fine ? 'vR = aRock;' : ''}` },
-    fragHead: `varying vec3 vW; varying vec3 vN;${fine ? 'varying vec3 vR;' : ''} uniform sampler2D uNoise; uniform float uTime; uniform sampler2D uPrints; uniform vec3 uPrintsAt; ${GLSL_FIELD}${GLSL_BUMP}${GLSL_SURF}${GLSL_STONE}${GLSL_SALINA}
-      float printAt(vec2 p){ return texture2D(uPrints, p/uPrintsAt.z).r; }`,
-    frag: {
-      color_fragment: `
-        ${near ? '' : 'if (max(abs(vW.x), abs(vW.z)) < uFieldSize*.5 - 4.) discard;'}
-        vec3 tn = normalize(vN); float dist = distance(vW, cameraPosition), y = vW.y - ${SEA.toFixed(1)}, relief = 0., rk = 0., gloss = 0., rockRough = .95, dent = 0.; vec2 p = vW.xz, slope = vec2(0.);
-        vec4 n1 = texture2D(uNoise, p*.031), n2 = texture2D(uNoise, p*.23), n3 = texture2D(uNoise, p*1.3), n4 = texture2D(uNoise, p*6.1), n5 = texture2D(uNoise, p*19.); float nearK = smoothstep(24., 3., dist), grainK = smoothstep(7., 1., dist), inland = p.y - shoreZ(p.x);
-        ${near ? `
-          vec4 fd = ${roof ? 'vec4(0.,.35,1.,0.)' : 'fieldAt(p)'}; float green = max(fd.g, 0.), bare = max(-fd.g, 0.), stone = fd.b, under = fd.a, sal = smoothstep(-.6,.5, salina(p) + (n2.g-.5)*1.2)*(1.-bare); ${fine ? 'stone = mix(stone, vR.x, vR.z); under = mix(under, vR.y, vR.z);' : ''} rk = smoothstep(.35, .65, stone + (n2.g-.5)*.5 + (n3.g-.5)*.25);
+const PAINTED = /* glsl */`
           // Beach sand: nearly white, ground from shell and coral, with a few darker grains from close by
           vec3 dry = mix(vec3(.645,.580,.470), vec3(.745,.690,.585), n1.g*.55 + n2.r*.45); dry *= 1. + (n3.g-.5)*.12 + (n4.g-.5)*.20*nearK; dry = mix(dry, mix(vec3(.52,.40,.29), vec3(1.,.97,.90), step(.45,n5.b)), smoothstep(.30,.0,abs(n5.a-.5)-.18)*step(.62,n5.g)*.34*grainK);
           // Its surface: soft dimples, and fine ripples where the wind has been at work
@@ -49,6 +41,23 @@ export function sandMaterial(near, roof = false, fine = false) {
           float waste = max(smoothstep(9., 17., inland + (n1.r-.5)*9.), smoothstep(3.4,4.4,y)*.55)*(1.-bare)*(1.-sal); vec3 dirt = mix(vec3(.50,.415,.305), vec3(.70,.625,.505), smoothstep(.35,.65,n1.b*.4+n2.g*.6)); dirt *= .86 + n3.g*.28; float peb = smoothstep(.60,.74, n3.b*.6 + n4.b*.4)*smoothstep(26.,5.,dist); dirt = mix(dirt, vec3(.80,.77,.70)*(.75+n4.g*.5), peb*.5); relief += peb*.004; dry = mix(dry, dirt, waste*.92);
           // Roads and lanes: white sand pressed hard, two paler tracks where the wheels go
           float rd = p.y - roadAt(p.x), wheel = smoothstep(.40,.10, abs(abs(rd + (n1.r-.5)*.8) - .72)); vec3 lane = mix(vec3(.62,.565,.475), vec3(.73,.685,.60), n2.g*.5 + n1.g*.3 + wheel*.3)*(.90 + n3.g*.18); lane = mix(lane, vec3(.86,.83,.77), smoothstep(.66,.74,n4.b)*.5*nearK); dry = mix(dry, lane, smoothstep(.15,.6,bare + (n2.g-.5)*.4 + (n3.g-.5)*.2)); 
+`;
+
+/** `roof` is for the top of the rock over the cave, where the data of the ground below does not count. */
+export function sandMaterial(near, roof = false, fine = false) {
+  return patch(new THREE.MeshStandardMaterial({ roughness: 1, envMapIntensity: 1 }), {
+    key: 'beach' + near + roof + fine, uniforms: { ...photo.ground, uNoise: shared.uNoise, uTime: shared.uTime, uField: shared.uField, ...sea, ...track },
+    vertHead: `varying vec3 vW; varying vec3 vN;${fine ? 'attribute vec3 aRock; varying vec3 vR;' : ''}`, vert: { begin_vertex: `vW = position; vN = normal;${fine ? 'vR = aRock;' : ''}` },
+    fragHead: `varying vec3 vW; varying vec3 vN;${fine ? 'varying vec3 vR;' : ''} uniform sampler2D uNoise; uniform float uTime; uniform sampler2D uPrints; uniform vec3 uPrintsAt; ${photo.on ? photo.glsl.scan : ''}${GLSL_FIELD}${GLSL_BUMP}${GLSL_SURF}${GLSL_STONE}${GLSL_SALINA}
+      float printAt(vec2 p){ return texture2D(uPrints, p/uPrintsAt.z).r; }`,
+    frag: {
+      color_fragment: `
+        ${near ? '' : 'if (onLand(vW.xz)) discard;'}
+        vec3 tn = normalize(vN); float dist = distance(vW, cameraPosition), y = vW.y - ${SEA.toFixed(1)}, relief = 0., rk = 0., gloss = 0., rockRough = .95, dent = 0.; vec2 p = vW.xz, slope = vec2(0.);
+        vec4 n1 = texture2D(uNoise, p*.031), n2 = texture2D(uNoise, p*.23), n3 = texture2D(uNoise, p*1.3), n4 = texture2D(uNoise, p*6.1), n5 = texture2D(uNoise, p*19.); float nearK = smoothstep(24., 3., dist), grainK = smoothstep(7., 1., dist), inland = -outSea(p);
+        ${near ? `
+          vec4 fd = ${roof ? 'vec4(0.,.35,1.,0.)' : 'fieldAt(p)'}; float green = max(fd.g, 0.), bare = max(-fd.g, 0.), stone = fd.b, under = fd.a, sal = smoothstep(-.6,.5, salina(p) + (n2.g-.5)*1.2)*(1.-bare); ${fine ? 'stone = mix(stone, vR.x, vR.z); under = mix(under, vR.y, vR.z);' : ''} rk = smoothstep(.35, .65, stone + (n2.g-.5)*.5 + (n3.g-.5)*.25);
+${photo.on ? photo.glsl.sand : PAINTED}
           // Wet sand, by how high the water has been lately. Behind a wave it shines like glass for a moment
           vec2 roll, run; float eta = surf(p, y, uTime, roll, run), soak = uTide.z - y + (n2.g-.5)*.10 + (n3.g-.5)*.03, shore = step(inland, 22.), wet = smoothstep(-.07, .07, soak)*shore, film = smoothstep(-.02,.03, uTide.x + .26*sizeOf(floor(uTime/7.5 + uTide.y/15. + .35*sin(p.x*.045)), p.x)*step(.05,run.y) - y)*(1.-run.y*.55)*shore;
           float puddle = smoothstep(.02,-.05, y + .30 + (n1.g-.5)*.5 + (n2.g-.5)*.5)*wet; vec3 col = mix(dry, dry*vec3(.66,.60,.52), wet); gloss = wet*(.42 + .34*puddle) + film*.4;
@@ -62,7 +71,9 @@ export function sandMaterial(near, roof = false, fine = false) {
           if (sal > .001) { float w = y - ${POND.toFixed(3)} + (n2.g-.5)*.10 + (n3.g-.5)*.035; vec3 mud = mix(vec3(.225,.150,.110), vec3(.345,.245,.185), n2.r*.6+n1.g*.4); mud = mix(mud, mix(vec3(.46,.385,.31), vec3(.60,.54,.46), n2.g), smoothstep(.03,.16,w)); mud *= .85 + n3.g*.3; float crust = smoothstep(-.050,-.012,w)*smoothstep(.10,.035,w), old = smoothstep(.60,.72,n2.b*.6+n3.g*.4)*.55*smoothstep(-.02,.05,w);
             mud = mix(mud, vec3(.93,.92,.91)*(.86+n4.g*.28), clamp(crust*(.72+n3.b*.6) + old, 0., 1.)); float crack = smoothstep(.10,.0, abs(texture2D(uNoise, p*.9).b - .5))*smoothstep(.06,.14,w)*smoothstep(22.,6.,dist); mud *= 1.-crack*.22; col = mix(col, mud, sal); slope *= 1.-sal*.6; relief += (crust*.012 + n4.g*.004*nearK)*sal; gloss = mix(gloss, smoothstep(.02,-.04,w)*.45, sal); }
           // Low creeping green under the bushes, more yellow than green
-          col = mix(col, mix(vec3(.330,.290,.095), vec3(.205,.225,.070), n2.g)*(.70+n4.g*.6), green*.72*smoothstep(.32,.58,n3.g*.6+n4.r*.45));
+          col = mix(col, mix(vec3(.330,.290,.095), vec3(.205,.225,.070), n2.g)*(.70+n4.g*.6), green*.72*mix(smoothstep(.32,.58,n3.g*.6+n4.r*.45), .30+.55*smoothstep(.35,.62,n1.b*.5+n2.r*.5), smoothstep(18.,70.,dist)));
+          // So far off that the bushes themselves are not drawn any more
+          col = mix(col, vec3(.150,.165,.060)*(.8+n1.g*.5), green*.62*smoothstep(260.,480.,dist));
           // Prints
           vec2 q = abs(p - uPrintsAt.xy); float inT = smoothstep(uPrintsAt.z*.5, uPrintsAt.z*.5-4., max(q.x,q.y))*(1.-rk)*(1.-bare*.6); if (inT > 0.) { dent = printAt(p)*inT; float e = .022; slope += vec2(printAt(p-vec2(e,0.))-printAt(p+vec2(e,0.)), printAt(p-vec2(0.,e))-printAt(p+vec2(0.,e)))*.30*inT; col *= 1.-dent*mix(.16,.30,wet); gloss *= 1.-dent*.5; }
           ` : `
@@ -70,7 +81,7 @@ export function sandMaterial(near, roof = false, fine = false) {
           // Low scrub to the horizon: yellow-green and rust, darker thickets, pale sand between
           vec3 col = mix(vec3(.245,.215,.075), vec3(.145,.165,.050), smoothstep(.38,.62,h1.g*.4+h2.g*.6)); col = mix(col, vec3(.30,.175,.070), smoothstep(.56,.68,h2.r*.6+h3.b*.4)*.6); col = mix(col, vec3(.060,.085,.028), smoothstep(.55,.66,h2.b*.5+h3.g*.5)*.8); col = mix(col, vec3(.70,.64,.53), smoothstep(.62,.72,h3.r*.5+h1.b*.5)*.8); col *= .82 + n2.g*.36;
           col = mix(col, vec3(.80,.74,.63), smoothstep(26.,10., inland)); col = mix(col, vec3(.30,.215,.175), smoothstep(-1.,2.,salina(p)));`}
-        if (rk > .01) { float rr; vec3 st = stoneAt(vW, tn, dist, rr); st = tideline(st, vW, n2.g*.5+n3.g*.5, rockRough); ${near ? `st = mix(st, st*vec3(.50,.46,.46), under); float top = smoothstep(.62,.85,tn.y + (n2.g-.5)*.3)*smoothstep(3.2,4.4,y); st = mix(st, mix(vec3(.72,.67,.57), mix(vec3(.300,.270,.085), vec3(.170,.195,.055), n2.g), smoothstep(.42,.60,n2.r*.6+n3.g*.4))*(.75+n3.g*.45), top*.9);` : ''} col = mix(col, st, rk); relief = mix(relief, rr, rk); slope *= 1.-rk; }
+        if (rk > .01) { float rr; vec3 st = stoneAt(vW, tn, dist, rr); ${photo.on ? photo.glsl.rock : ''} st = tideline(st, vW, n2.g*.5+n3.g*.5, rockRough); ${near ? `st = mix(st, st*vec3(.50,.46,.46), under); float top = smoothstep(.62,.85,tn.y + (n2.g-.5)*.3)*smoothstep(3.2,4.4,y); st = mix(st, mix(vec3(.72,.67,.57), mix(vec3(.300,.270,.085), vec3(.170,.195,.055), n2.g), smoothstep(.42,.60,n2.r*.6+n3.g*.4))*(.75+n3.g*.45), top*.9);` : ''} col = mix(col, st, rk); relief = mix(relief, rr, rk); slope *= 1.-rk; }
         slope *= 1.-gloss*.45; gloss *= 1.-rk;
         diffuseColor.rgb = col;`,
       roughnessmap_fragment: 'roughnessFactor = mix(mix(.97, .085, clamp(gloss,0.,1.)), rockRough, rk);',
@@ -84,14 +95,14 @@ export function sandMaterial(near, roof = false, fine = false) {
 /** The same rock for everything that is not ground. `inside` is for the roof of the cave. */
 export function stoneMaterial({ inside = false, ...o } = {}) {
   return patch(new THREE.MeshStandardMaterial({ roughness: 0.95, ...o }), {
-    key: 'ironshore' + inside, uniforms: { uNoise: shared.uNoise }, vertHead: 'varying vec3 vW; varying vec3 vN;',
+    key: 'ironshore' + inside, uniforms: { ...photo.ground, uNoise: shared.uNoise }, vertHead: 'varying vec3 vW; varying vec3 vN;',
     vert: { begin_vertex: `mat4 sm = modelMatrix;
       #ifdef USE_INSTANCING
         sm = modelMatrix*instanceMatrix;
       #endif
       vW = (sm*vec4(position,1.)).xyz; vN = normalize(mat3(sm)*normal);` },
-    fragHead: `varying vec3 vW; varying vec3 vN; uniform sampler2D uNoise; ${GLSL_BUMP}${GLSL_STONE}`,
-    frag: { color_fragment: `float relief, rockRough = .95; vec3 tn = normalize(vN); float dist = distance(vW, cameraPosition); vec3 col = stoneAt(vW, tn, dist, relief); vec4 n2 = texture2D(uNoise, vW.xz*.23 + vW.y*.17), n3 = texture2D(uNoise, vW.xz*1.3 + vW.y*.9);
+    fragHead: `varying vec3 vW; varying vec3 vN; uniform sampler2D uNoise; ${photo.on ? photo.glsl.scan : ''}${GLSL_BUMP}${GLSL_STONE}`,
+    frag: { color_fragment: `float relief, rockRough = .95; vec3 tn = normalize(vN); float dist = distance(vW, cameraPosition); vec3 col = stoneAt(vW, tn, dist, relief); ${photo.on ? '{ vec3 st = col; float rr = relief;' + photo.glsl.rock + ' col = st; relief = rr; }' : ''} vec4 n2 = texture2D(uNoise, vW.xz*.23 + vW.y*.17), n3 = texture2D(uNoise, vW.xz*1.3 + vW.y*.9);
         col = tideline(col, vW, n2.g*.5+n3.g*.5, rockRough); ${inside ? 'col *= vec3(.50,.46,.46);' : ''} diffuseColor.rgb *= col;`,
       roughnessmap_fragment: 'roughnessFactor = rockRough;', normal_fragment_maps: 'normal = bumpN(-vViewPosition, normal, relief);', ...(inside ? { lights_fragment_end: 'reflectedLight.indirectDiffuse *= vec3(.46,.46,.48); reflectedLight.indirectSpecular *= .25;' } : {}) },
   });

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { buildCreature, buildFine, furMaterial, gridLines, instantiate, shellInstances } from '../world/creature.js';
+import { buildCreature, buildFine, furMaterial, gridLines, instantiate, peltMaterial, shellInstances } from '../world/creature.js';
+import { photo } from '../photo/state.js';
 import { beads, once, skin } from './animals.js';
 import { Young } from './babies.js';
 import { Cow, makeCalf } from './cattle.js';
@@ -11,12 +12,20 @@ import { clamp, damp, fbm, lerp, noise2, smooth, TAU } from '../core/util.js';
 
 const both = (o) => [o, { ...o, a: [-o.a[0], o.a[1], o.a[2]], b: o.b && [-o.b[0], o.b[1], o.b[2]], bone: o.boneR || o.bone }], pairs = (o, n) => both({ ...o, bone: n, boneR: n.replace('l', 'r') });
 const mix = (a, b, t) => a.map((v, i) => lerp(v, b[i], clamp(t)));
+/** Which way the hair falls on each part: back and down over the body, down the legs, toward the nose on the face. Only for the fine coats of the Photo picture. */
+const FALL = { body: [0, -0.55, -0.84], neck: [0, -0.62, -0.78], neck2: [0, -0.62, -0.78], head: [0, -0.66, 0.75], jaw: [0, -0.66, 0.75], el: [0, 1, 0], er: [0, 1, 0], tail: [0, -1, -0.1], tail2: [0, -1, -0.1] }, LEG = [0, -1, -0.08];
+function comb(g, names, ao, fur, hair) {
+  const N = g.attributes.normal, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, lay = new Float32Array(N.count * 3), pelt = new Float32Array(N.count * 4), way = names.map((n) => FALL[n] || LEG), d = new THREE.Vector3(), n = new THREE.Vector3();
+  for (let i = 0; i < N.count; i++) { d.set(0, 0, 0); let face = 0; for (let j = 0; j < 4; j++) { const b = si.getComponent(i, j), w = sw.getComponent(i, j); d.x += way[b][0] * w; d.y += way[b][1] * w; d.z += way[b][2] * w; if (names[b] === 'head' || names[b] === 'jaw') face += w; } n.fromBufferAttribute(N, i); d.addScaledVector(n, -d.dot(n)); const l = fur[i] * hair; d.setLength(Math.max(1e-4, l * 1.25)); lay.set([d.x, d.y, d.z], i * 3); pelt.set([l, face > 0.5 ? 1 : 0, 0.55 + 0.45 * ao[i], 0], i * 4); }
+  g.setAttribute('lay', new THREE.BufferAttribute(lay, 3)); g.setAttribute('pelt', new THREE.BufferAttribute(pelt, 4));
+}
+const fine = (o) => [peltMaterial({ tint: true, sheen: 0.06, glow: 0.4, ...o }), peltMaterial({ tint: true, layered: true, sheen: 0.06, glow: 0.4, ...o })];
 /** The same body in another coat: only the colours are new. color(x, y, z, normal, bone) gives red, green, blue and how long the hair is. */
-const coat = ({ geo, bones, ao }, color, layers = 5) => {
+const coat = ({ geo, bones, ao }, color, layers = 5, hair = 0) => {
   const names = Object.keys(bones), g = new THREE.BufferGeometry(), p = geo.attributes.position, n = geo.attributes.normal, s = geo.attributes.skinIndex, c = new Float32Array(p.count * 3), f = new Float32Array(p.count);
   for (const k of ['position', 'normal', 'skinIndex', 'skinWeight']) g.setAttribute(k, geo.attributes[k]); g.setIndex(geo.index); g.boundingSphere = geo.boundingSphere;
   for (let i = 0; i < p.count; i++) { const q = color(p.getX(i), p.getY(i), p.getZ(i), [n.getX(i), n.getY(i), n.getZ(i)], names[s.getX(i)]), o = 0.45 + 0.55 * ao[i]; c[i * 3] = q[0] * o; c[i * 3 + 1] = q[1] * o; c[i * 3 + 2] = q[2] * o; f[i] = q[3] ?? 1; }
-  g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.setAttribute('fur', new THREE.BufferAttribute(f, 1)); return { geo: { geo: g, bones }, shell: shellInstances(g, layers) };
+  g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.setAttribute('fur', new THREE.BufferAttribute(f, 1)); if (hair) comb(g, names, ao, f, hair); return { geo: { geo: g, bones }, shell: shellInstances(g, layers) };
 };
 
 /** An unhurried four-beat walk. A foot on the ground moves back exactly as fast as the animal goes forward. o: { leg: length, swing: how far a leg reaches, scale } */
@@ -69,7 +78,7 @@ const donkeyBody = () => once('donkeybody', () => {
 const COATS = [{ c: [0.44, 0.235, 0.125], dark: [0.10, 0.055, 0.035], pale: [0.74, 0.68, 0.58], cross: 1 }, { c: [0.36, 0.165, 0.080], dark: [0.075, 0.035, 0.022], pale: [0.72, 0.65, 0.56], cross: 0.8 }, { c: [0.088, 0.044, 0.036], dark: [0.022, 0.014, 0.012], pale: [0.62, 0.56, 0.48], cross: 0.2, leg: 0.35 }, { c: [0.29, 0.225, 0.165], dark: [0.065, 0.050, 0.040], pale: [0.70, 0.67, 0.62], cross: 1 }, { c: [0.60, 0.41, 0.26], dark: [0.17, 0.105, 0.065], pale: [0.80, 0.75, 0.66], cross: 0.9 }];
 
 export function makeDonkey(kind = 0) {
-  const K = COATS[kind % COATS.length], m = once('donkey' + (kind % COATS.length), () => coat(donkeyBody(), (x, y, z, n, bone) => {
+  const K = COATS[kind % COATS.length], m = once('donkey' + (kind % COATS.length) + photo.on, () => coat(donkeyBody(), (x, y, z, n, bone) => {
     const ax = Math.abs(x), s = noise2(x * 34 + 9, z * 34 + y * 24 + 9), big = fbm(x * 5 + y * 4 + kind * 9 + 20, z * 5 + 20, 2), leg = /^[fb][lr]/.test(bone); let c = K.c.map((v) => v * (0.80 + s * 0.24 + big * 0.18)), fur = 0.8;
     if (bone === 'el' || bone === 'er') { const mid = lerp(0.050, 0.102, smooth(1.41, 1.70, y)), e = Math.abs(ax - mid) / lerp(0.040, 0.012, smooth(1.60, 1.70, y)); return n[2] > 0.25 ? [...mix(mix(K.pale, [0.30, 0.20, 0.15], smooth(0.5, 0.1, e) * 0.6), K.dark, Math.max(smooth(0.72, 0.98, e) * 0.9, smooth(1.61, 1.67, y))), 1.1] : [...mix(c, K.dark, smooth(1.60, 1.67, y) * 0.95), 0.5]; }
     if (/^tail/.test(bone)) return [...mix(c, K.dark, smooth(0.72, 0.64, y)), y < 0.66 ? 1.5 : 0.6];
@@ -83,8 +92,8 @@ export function makeDonkey(kind = 0) {
     c = mix(c, K.dark, smooth(0.022, 0.010, ax) * smooth(0.6, 0.85, n[1]) * smooth(0.98, 1.02, y) * 0.85); c = mix(c, K.dark, smooth(0.026, 0.012, Math.abs(z - 0.255)) * smooth(0.80, 0.93, y) * smooth(0.36, 0.30, z) * K.cross * 0.8);
     if (leg) { const low = smooth(0.62, 0.42, y); c = mix(c, K.pale, low * (K.leg ?? 0.62) + smooth(0.02, -0.5, n[0] * Math.sign(x)) * 0.25 * low); c = mix(c, K.dark, smooth(0.11, 0.07, y) * 0.4); fur = lerp(0.3, 0.8, smooth(0.3, 0.6, y)); if (y < 0.054) { c = [0.055, 0.047, 0.042].map((v) => v * (0.8 + s * 0.4)); fur = 0; } }
     return [...c, fur];
-  }));
-  return new Donkey(m, [once('donkeyskin', () => skin({ roughness: 0.85 })), once('donkeyhair', () => furMaterial({ length: 0.018, density: 130, curl: 0.35 }))]);
+  }, photo.on ? 12 : 5, photo.on ? 0.0125 : 0));
+  return new Donkey(m, photo.on ? once('donkeycoat', () => fine({ cell: 0.0024 })) : [once('donkeyskin', () => skin({ roughness: 0.85 })), once('donkeyhair', () => furMaterial({ length: 0.018, density: 130, curl: 0.35 }))]);
 }
 
 // ---- Baby donkeys ----
@@ -144,7 +153,7 @@ const foalBody = () => once('foalbody', () => {
 
 /** kind: the coat of its mother, a shade lighter and much fluffier. */
 export function makeFoal(kind = 0) {
-  const K = COATS[kind % COATS.length], C = K.c.map((v, i) => lerp(v, K.pale[i], 0.10) * 1.06), m = once('foal' + (kind % COATS.length), () => coat(foalBody(), (x, y, z, n, bone) => {
+  const K = COATS[kind % COATS.length], C = K.c.map((v, i) => lerp(v, K.pale[i], 0.10) * 1.06), m = once('foal' + (kind % COATS.length) + photo.on, () => coat(foalBody(), (x, y, z, n, bone) => {
     const ax = Math.abs(x), s = noise2(x * 40 + 9, z * 40 + y * 28 + 9), big = fbm(x * 6 + y * 5 + kind * 7 + 20, z * 6 + 20, 2), leg = /^[fb][lr]/.test(bone); let c = C.map((v) => v * (0.80 + s * 0.26 + big * 0.18)), fur = 1;
     if (bone === 'el' || bone === 'er') { const mid = lerp(0.043, 0.090, smooth(1.205, 1.465, y)), e = Math.abs(ax - mid) / lerp(0.036, 0.011, smooth(1.375, 1.465, y)); return n[2] > 0.25 ? [...mix(mix(K.pale, [0.34, 0.22, 0.17], smooth(0.5, 0.1, e) * 0.6), K.dark, Math.max(smooth(0.74, 0.98, e) * 0.7, smooth(1.395, 1.445, y) * 0.9)), 0.42] : [...mix(c, K.dark, smooth(1.385, 1.445, y) * 0.9), 0.45]; }
     if (/^tail/.test(bone)) return [...mix(c, K.dark, smooth(0.70, 0.62, y)), y < 0.65 ? 1.1 : 0.6];
@@ -157,8 +166,8 @@ export function makeFoal(kind = 0) {
     c = mix(c, K.dark, smooth(0.020, 0.008, ax) * smooth(0.55, 0.85, n[1]) * smooth(0.85, 0.89, y) * 0.8); c = mix(c, K.dark, smooth(0.024, 0.010, Math.abs(z - 0.185)) * smooth(0.70, 0.82, y) * smooth(0.29, 0.24, z) * K.cross * 0.75);
     if (leg) { const low = smooth(0.56, 0.36, y); c = mix(c, K.pale, low * (K.leg ?? 0.6) + smooth(0.02, -0.5, n[0] * Math.sign(x)) * 0.25 * low); c = mix(c, K.dark, smooth(0.10, 0.065, y) * 0.35); fur = lerp(0.13, 0.9, smooth(0.36, 0.60, y)); if (y < 0.050) { c = [0.060, 0.052, 0.046].map((v) => v * (0.8 + s * 0.4)); fur = 0; } }
     return [...c, fur];
-  }, 7));
-  return new Foal(m, [once('donkeyskin', () => skin({ roughness: 0.85 })), once('foalhair', () => furMaterial({ length: 0.030, density: 118, curl: 0.6 }))]);
+  }, photo.on ? 13 : 7, photo.on ? 0.021 : 0));
+  return new Foal(m, photo.on ? once('foalcoat', () => fine({ cell: 0.0022 })) : [once('donkeyskin', () => skin({ roughness: 0.85 })), once('foalhair', () => furMaterial({ length: 0.030, density: 118, curl: 0.6 }))]);
 }
 
 // ---- Cattle ----

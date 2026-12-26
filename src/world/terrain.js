@@ -2,20 +2,20 @@ import * as THREE from 'three';
 import { clamp, lerp, smooth, distToSegment } from '../core/util.js';
 import { shared, patch, GLSL_FIELD, GLSL_GRASS } from './materials.js';
 
-/** Heightfield with a fine near mesh and a coarse far mesh, plus the data texture grass and water read from. */
+/** Heightfield with a fine near mesh and a coarse far mesh, plus the data texture grass and water read from. The near part is a square round the middle, or `rect`, a rectangle anywhere: { x0, z0, w, d }. */
 export class Terrain {
-  constructor({ size, height, cover, paths, clearings = [], material = terrainMaterial, farGrid = 220, sun = null, hole = null }) {
+  constructor({ size, rect = { x0: -size / 2, z0: -size / 2, w: size, d: size }, chunk = 50, height, cover, paths, clearings = [], material = terrainMaterial, farGrid = 220, sun = null, hole = null, thin = false }) {
     this.material = material;
-    const N = (this.N = size + 1);
-    this.size = size; this.half = size / 2; this.height = height;
-    const H = (this.H = new Float32Array(N * N));
-    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) H[j * N + i] = height(i - this.half, j - this.half);
+    const N = (this.N = rect.w + 1), D = (this.D = rect.d + 1), { x0, z0 } = rect; // points along x, points along z
+    this.x0 = x0; this.z0 = z0; this.size = rect.w; this.half = rect.w / 2; this.chunk = chunk; this.height = height;
+    const H = (this.H = new Float32Array(N * D));
+    for (let j = 0; j < D; j++) for (let i = 0; i < N; i++) H[j * N + i] = height(i + x0, j + z0);
 
-    const F = (this.F = new Uint16Array(N * N * 4)), half = THREE.DataUtils.toHalfFloat;
+    const F = (this.F = new Uint16Array(N * D * 4)), half = THREE.DataUtils.toHalfFloat;
     // Skip paths that are nowhere near a cell; most of the map has none.
-    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
-      const x = i - this.half, z = j - this.half, k = j * N + i, h = H[k];
-      const sx = (H[j * N + Math.min(N - 1, i + 1)] - H[j * N + Math.max(0, i - 1)]) / 2, sz = (H[Math.min(N - 1, j + 1) * N + i] - H[Math.max(0, j - 1) * N + i]) / 2;
+    for (let j = 0; j < D; j++) for (let i = 0; i < N; i++) {
+      const x = i + x0, z = j + z0, k = j * N + i, h = H[k];
+      const sx = (H[j * N + Math.min(N - 1, i + 1)] - H[j * N + Math.max(0, i - 1)]) / 2, sz = (H[Math.min(D - 1, j + 1) * N + i] - H[Math.max(0, j - 1) * N + i]) / 2;
       const c = cover(x, z, h, Math.hypot(sx, sz), paths);
       for (const q of clearings) {
         const dx = x - q.x, dz = z - q.z, co = Math.cos(q.yaw), si = Math.sin(q.yaw);
@@ -24,18 +24,18 @@ export class Terrain {
       }
       F[k * 4] = half(h); F[k * 4 + 1] = half(c[0]); F[k * 4 + 2] = half(c[1]); F[k * 4 + 3] = half(c[2]);
     }
-    const tex = new THREE.DataTexture(F, N, N, THREE.RGBAFormat, THREE.HalfFloatType);
+    const tex = new THREE.DataTexture(F, N, D, THREE.RGBAFormat, THREE.HalfFloatType);
     tex.magFilter = tex.minFilter = THREE.LinearFilter; tex.needsUpdate = true;
-    shared.uField.value = this.tex = tex; shared.uFieldSize.value = size; shared.uFieldRes.value = N;
+    shared.uField.value = this.tex = tex; shared.uFieldSize.value = rect.w; shared.uFieldRes.value = N;
     this.heightAt = this.heightAt.bind(this);
     this.group = new THREE.Group();
-    this.group.add(this.#near(hole), this.#far(farGrid, sun));
+    this.group.add(this.#near(hole, thin), this.#far(farGrid, sun));
   }
 
   /** Height of the ground. Pass another grid of the same size to read that instead. */
   heightAt(x, z, H = this.H) {
-    const N = this.N, u = x + this.half, v = z + this.half;
-    if (u < 0 || v < 0 || u >= N - 1 || v >= N - 1) return this.height(x, z);
+    const N = this.N, u = x - this.x0, v = z - this.z0;
+    if (u < 0 || v < 0 || u >= N - 1 || v >= this.D - 1) return this.height(x, z);
     const i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * N + i;
     // Matches the triangle split used by the mesh, so feet sit exactly on the ground.
     return a + b <= 1 ? H[k] + (H[k + 1] - H[k]) * a + (H[k + N] - H[k]) * b
@@ -47,30 +47,39 @@ export class Terrain {
   }
   slopeAt(x, z) { const e = 0.7; return Math.hypot(this.heightAt(x + e, z) - this.heightAt(x - e, z), this.heightAt(x, z + e) - this.heightAt(x, z - e)) / (2 * e); }
   coverAt(x, z, ch) {
-    const i = clamp(Math.round(x + this.half), 0, this.N - 1), j = clamp(Math.round(z + this.half), 0, this.N - 1);
+    const i = clamp(Math.round(x - this.x0), 0, this.N - 1), j = clamp(Math.round(z - this.z0), 0, this.D - 1);
     return THREE.DataUtils.fromHalfFloat(this.F[(j * this.N + i) * 4 + ch]);
   }
 
   /** `hole`, if given, is a rectangle of squares to leave out: { x0, x1, z0, z1 }. */
-  #near(hole) {
-    const N = this.N, pos = new Float32Array(N * N * 3), nor = new Float32Array(N * N * 3), H = this.H;
-    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
-      const k = j * N + i, e = i === 0 || j === 0 || i === N - 1 || j === N - 1;
-      pos[k * 3] = i - this.half; pos[k * 3 + 1] = H[k] - (e ? 5 : 0); pos[k * 3 + 2] = j - this.half;
-      const nx = H[j * N + Math.max(0, i - 1)] - H[j * N + Math.min(N - 1, i + 1)], nz = H[Math.max(0, j - 1) * N + i] - H[Math.min(N - 1, j + 1) * N + i], l = 1 / Math.hypot(nx, 2, nz);
+  #near(hole, thin) {
+    const N = this.N, D = this.D, { x0, z0 } = this, pos = new Float32Array(N * D * 3), nor = new Float32Array(N * D * 3), H = this.H;
+    for (let j = 0; j < D; j++) for (let i = 0; i < N; i++) {
+      const k = j * N + i, e = i === 0 || j === 0 || i === N - 1 || j === D - 1;
+      pos[k * 3] = i + x0; pos[k * 3 + 1] = H[k] - (e ? 5 : 0); pos[k * 3 + 2] = j + z0;
+      const nx = H[j * N + Math.max(0, i - 1)] - H[j * N + Math.min(N - 1, i + 1)], nz = H[Math.max(0, j - 1) * N + i] - H[Math.min(D - 1, j + 1) * N + i], l = 1 / Math.hypot(nx, 2, nz);
       nor[k * 3] = nx * l; nor[k * 3 + 1] = 2 * l; nor[k * 3 + 2] = nz * l;
     }
     // Chunked index so off-screen ground is culled
-    const g = new THREE.Group(), C = 50, P = new THREE.BufferAttribute(pos, 3), Q = new THREE.BufferAttribute(nor, 3), mat = this.material(true);
-    for (let cj = 0; cj < N - 1; cj += C) for (let ci = 0; ci < N - 1; ci += C) {
+    const g = new THREE.Group(), C = this.chunk, P = new THREE.BufferAttribute(pos, 3), Q = new THREE.BufferAttribute(nor, 3), mat = this.material(true);
+    for (let cj = 0; cj < D - 1; cj += C) for (let ci = 0; ci < N - 1; ci += C) {
       const ix = []; let lo = 1e9, hi = -1e9;
-      for (let j = cj; j < cj + C; j++) for (let i = ci; i < ci + C; i++) { const a = j * N + i, b = a + N, x = i - this.half, z = j - this.half; if (!hole || x < hole.x0 || x >= hole.x1 || z < hole.z0 || z >= hole.z1) ix.push(a, b, a + 1, a + 1, b, b + 1); lo = Math.min(lo, H[a]); hi = Math.max(hi, H[a]); }
-      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', P); geo.setAttribute('normal', Q); geo.setIndex(ix);
-      geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(ci + C / 2 - this.half, (lo + hi) / 2, cj + C / 2 - this.half), Math.hypot(C * 0.72, (hi - lo) / 2 + 5));
-      const m = new THREE.Mesh(geo, mat); m.receiveShadow = true; m.castShadow = true; g.add(m);
+      for (let j = cj; j < cj + C; j++) for (let i = ci; i < ci + C; i++) { const a = j * N + i, b = a + N, x = i + x0, z = j + z0; if (!hole || x < hole.x0 || x >= hole.x1 || z < hole.z0 || z >= hole.z1) ix.push(a, b, a + 1, a + 1, b, b + 1); lo = Math.min(lo, H[a]); hi = Math.max(hi, H[a]); }
+      const ball = new THREE.Sphere(new THREE.Vector3(ci + C / 2 + x0, (lo + hi) / 2, cj + C / 2 + z0), Math.hypot(C * 0.72, (hi - lo) / 2 + 5)), shape = (list) => { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', P); geo.setAttribute('normal', Q); geo.setIndex(list); geo.boundingSphere = ball; return geo; };
+      const m = new THREE.Mesh(shape(ix), mat); if (thin && ix.length === C * C * 6) m.userData.lod = [m.geometry, shape(this.#thin(ci, cj, C))]; m.receiveShadow = true; m.castShadow = true; g.add(m);
     }
     return g;
   }
+
+  /** The same square with a sixteenth of the triangles. Along its edges it keeps every point, so that no gap opens to its neighbour. */
+  #thin(ci, cj, C) {
+    const N = this.N, S = 4, ix = []; for (let j = cj; j < cj + C; j += S) for (let i = ci; i < ci + C; i += S) {
+      const a = j * N + i, b = a + S * N, edge = [j === cj, i + S === ci + C, j + S === cj + C, i === ci]; if (!edge.some(Boolean)) { ix.push(a, b, a + S, a + S, b, b + S); continue; }
+      const mid = a + (S / 2) * (N + 1), ring = []; for (let k = 0; k < S; k += edge[3] ? 1 : S) ring.push(a + k * N); for (let k = 0; k < S; k += edge[2] ? 1 : S) ring.push(b + k); for (let k = 0; k < S; k += edge[1] ? 1 : S) ring.push(b + S - k * N); for (let k = 0; k < S; k += edge[0] ? 1 : S) ring.push(a + S - k); ring.forEach((p, k) => ix.push(mid, p, ring[(k + 1) % ring.length]));
+    } return ix;
+  }
+  /** Squares further from the camera than `far` metres are drawn thin. */
+  lod(cam, far) { for (const m of this.group.children[0].children) { const l = m.userData.lod; if (!l) continue; const s = l[0].boundingSphere, d = Math.hypot(s.center.x - cam.x, s.center.z - cam.z) - s.radius, g = l[d > far + (m.geometry === l[1] ? -6 : 6) ? 1 : 0]; if (m.geometry !== g) m.geometry = g; } }
 
   #far(S, sun) {
     const ext = 2200, pos = [], ix = [];

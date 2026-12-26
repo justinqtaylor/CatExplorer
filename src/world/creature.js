@@ -205,12 +205,12 @@ export class HairPainter {
 /**
  * Coat of a finer creature: real strands that lean along the body, each with the colour of the spot where it grows.
  * Needs the attributes `lay` (which way hair falls, and how far, in metres) and `pelt` (length, part, openness). `uv` is GLSL for vec2 coatUV(vec3 rest, vec3 normal, float part, float jitter).
- * layered: the hairs themselves; otherwise the skin under them. `bare` is for skin that is seen without any hairs on it.
+ * layered: the hairs themselves; otherwise the skin under them. `bare` is for skin that is seen without any hairs on it. tint: the colours come with the shape (attribute `color`) and not from a picture.
  */
-export function peltMaterial({ map, uv, layered, cell = 0.0015, texel = 0.00086, bare = false, sheen = 0.1, glow = 0.55, key = '' }) {
-  const m = new THREE.MeshStandardMaterial({ roughness: 0.82, alphaToCoverage: !!layered });
+export function peltMaterial({ map, uv, layered, cell = 0.0015, texel = 0.00086, bare = false, sheen = 0.1, glow = 0.55, key = '', tint = false }) {
+  const m = new THREE.MeshStandardMaterial({ roughness: 0.82, alphaToCoverage: !!layered, vertexColors: tint });
   m.onBeforeCompile = (s) => {
-    s.uniforms.uCoat = { value: map };
+    if (!tint) s.uniforms.uCoat = { value: map };
     s.vertexShader = `${layered ? 'attribute float shell;' : 'const float shell = 0.;'} attribute vec3 lay; attribute vec4 pelt; varying vec3 vRest, vRN, vLay, vTan; varying vec4 vPelt; varying float vSh;\n` + s.vertexShader
       .replace('#include <defaultnormal_vertex>', `vec3 tl = lay / max(length(lay), 1e-5);
         #ifdef USE_SKINNING
@@ -223,22 +223,23 @@ export function peltMaterial({ map, uv, layered, cell = 0.0015, texel = 0.00086,
         #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
           worldPosition.xyz += (modelMatrix * vec4(objectNormal * pelt.x * (1. - shell), 0.)).xyz;
         #endif`);
-    s.fragmentShader = `uniform sampler2D uCoat; varying vec3 vRest, vRN, vLay, vTan; varying vec4 vPelt; varying float vSh; vec3 hj; float hk, hw;
+    s.fragmentShader = `${tint ? '' : 'uniform sampler2D uCoat;'} varying vec3 vRest, vRN, vLay, vTan; varying vec4 vPelt; varying float vSh; vec3 hj; float hk, hw;
       vec3 h33(vec3 p){ p = fract(p*vec3(.1031,.1030,.0973)); p += dot(p, p.yxz+33.33); return fract((p.xxy+p.yxx)*p.zyx); }
       const mat3 STRAND = mat3(.6124,.5000,-.6124, -.0474,.7980,.6008, .7891,-.3389,.5123);
-      ${uv}\n` + s.fragmentShader
+      ${tint ? '' : uv}\n` + s.fragmentShader
       .replace('#include <color_fragment>', `{
         float face = step(.5, vPelt.y), cs = ${cell.toFixed(5)} * (1. - face*.36); vec3 N = normalize(vRN); float px = max(length(dFdx(vRest)), length(dFdy(vRest))), lod = clamp(log2(px / ${texel.toFixed(6)}), 0., 6.);
         vec3 at = vRest - vLay * vSh * (.55 + .1*vSh), q = STRAND * at / cs, c = floor(q); // the grid is turned, so that rows of hairs never line up with the fur
          vec3 h = h33(c), k = h33(floor(at / ${(cell * 4.2).toFixed(5)} + (h - .5)*.7) + 71.); hw = px / cs; hj = h - .5; hk = k.x - .5; float seen = 1. - smoothstep(.35, 1.5, hw);
+        ${tint && layered ? 'if (vPelt.x < .001) discard;' : ''}
         ${layered ? `vec3 o = (q - c - .5 - hj*.5) * STRAND, ld = vLay / max(length(vLay), 1e-5); o -= N*dot(o, N); o -= ld * dot(o, ld) * .74; float top = min(1., (.66 + .46*h.x) * (.84 + .26*k.y)), rad = mix(1.02, .40, smoothstep(.12, 1., vSh/top)), w = clamp(hw*.26, .06, .34);
         float a = smoothstep(rad + w, rad - w, length(o)) * (1. - smoothstep(top - .06, top + .02, vSh)); a = mix(a, step(.12 + .76*fract(h.y*7. + h.z*3. + vSh*9.7), a), smoothstep(.25, .75, hw)); if (a < .07) discard; diffuseColor.a = a; // far away: all or nothing, because half-covered layers do not add up
        ` : 'float top = 1.;'}
-        vec4 tx = textureLod(uCoat, coatUV(mix((c + .5) * STRAND * cs, at, max(face*.85, smoothstep(.7, 1.6, hw))), N, vPelt.y, hj.y*.2), lod); vec3 col = tx.rgb; float lum = dot(col, vec3(.3,.55,.15)), t = vSh / top;
+        vec4 tx = ${tint ? 'vec4(vColor.rgb, 0.)' : 'textureLod(uCoat, coatUV(mix((c + .5) * STRAND * cs, at, max(face*.85, smoothstep(.7, 1.6, hw))), N, vPelt.y, hj.y*.2), lod)'}; vec3 col = tx.rgb; float lum = dot(col, vec3(.3,.55,.15)), t = vSh / top;
         col *= 1. + hj.y*.62*seen*(1. - face*.62) + hk*.26*(1. - face*.5);
         ${layered ? `col *= mix(mix(.55, .84, smoothstep(.12, .5, lum)), 1.06, smoothstep(0., .6, vSh));
         // Banded hairs: pale in the middle, dark at the tip
-        col *= 1. + tx.a*.45*smoothstep(.1,.4,vSh)*(1.-smoothstep(.5,.8,t)); col = mix(col, col*vec3(.30,.27,.26), tx.a*smoothstep(.66,.98,t + hj.z*.35)*.8);` : bare ? '' : 'col *= mix(.5, .8, smoothstep(.12, .5, lum));'}
+        col *= 1. + tx.a*.45*smoothstep(.1,.4,vSh)*(1.-smoothstep(.5,.8,t)); col = mix(col, col*vec3(.30,.27,.26), tx.a*smoothstep(.66,.98,t + hj.z*.35)*.8);` : bare ? '' : tint ? 'col = mix(tx.rgb, col*mix(mix(.5, .8, smoothstep(.12, .5, lum)), .95, smoothstep(.006, .02, px)), smoothstep(.0005, .004, vPelt.x));' : 'col *= mix(.5, .8, smoothstep(.12, .5, lum));'}
         diffuseColor.rgb = col; }`)
       .replace('#include <normal_fragment_maps>', `float open = vPelt.z; vec3 hv = (viewMatrix * vec4(hj + vec3(hk, hj.z*.3, -hk)*.8, 0.)).xyz; normal = normalize(normal + vTan * (.12 + .30*vSh) + hv * ${layered ? '.46' : '.2'} * (1. - smoothstep(.3, 1.5, hw)*.72) * (1. - step(.5, vPelt.y)*.4));`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
@@ -252,5 +253,5 @@ export function peltMaterial({ map, uv, layered, cell = 0.0015, texel = 0.00086,
         }
         #endif`);
   };
-  m.customProgramCacheKey = () => ['pelt', key, !!layered, bare, cell, texel, sheen, glow].join(); return m;
+  m.customProgramCacheKey = () => [tint ? 'coat' : 'pelt', key, !!layered, bare, cell, texel, sheen, glow].join(); return m;
 }

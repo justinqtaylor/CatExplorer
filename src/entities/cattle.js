@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { buildFine, gridLines } from '../world/creature.js';
+import { buildFine, gridLines, shellInstances } from '../world/creature.js';
+import { photo } from '../photo/state.js';
 import { patch } from '../world/materials.js';
 import { Grazer, once } from './animals.js';
 import { Young } from './babies.js';
@@ -46,12 +47,22 @@ const BUMP = `
 
 const grain = () => once('grain', () => { const R = rng(41), t = new THREE.Data3DTexture(Uint8Array.from({ length: 32 ** 3 }, () => R() * 256), 32, 32, 32); t.format = THREE.RedFormat; t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping; t.unpackAlignment = 1; t.needsUpdate = true; return t; });
 /** The coat. `size`: how much smaller than a grown cow the animal is. */
-function hide(look, size, eye, nose) {
-  const m = new THREE.MeshStandardMaterial({ roughness: 0.6, envMapIntensity: 0.62 });
-  return patch(m, { key: 'cattle', uniforms: { uGrain: { value: grain() }, uFront: { value: look.front || 0 }, uLook: { value: new THREE.Vector4(look.seed, look.dark, look.blaze, size) }, uInk: { value: new THREE.Vector3(...(look.ink || BLACK)) }, uPale: { value: new THREE.Vector3(...PALE) }, uEye: { value: new THREE.Vector3(...eye) }, uNose: { value: new THREE.Vector3(...nose) } },
-    vertHead: 'attribute vec4 part; varying vec3 vRest; varying vec4 vPart;', vert: { begin_vertex: 'vRest = position; vPart = part;' }, fragHead: HEAD,
-    frag: { color_fragment: COAT, normal_fragment_maps: BUMP, roughnessmap_fragment: 'roughnessFactor = mix(mix(.82, .62, smoothstep(0.,.25,wet)), .3, smoothstep(.6,1.,wet)); roughnessFactor = mix(roughnessFactor, .5, claw);' } });
+function hide(look, size, eye, nose, hair) {
+  const m = new THREE.MeshStandardMaterial({ roughness: 0.6, envMapIntensity: 0.62 }); const paint = photo.on ? COAT.replace('c = mix(c, sk, bare);', 'float ear = smoothstep(.10, .125, abs(p.x))*face; sk = mix(sk, mix(vec3(.26,.14,.115), dark, .5 + .3*tuft), ear); wet *= 1. - ear; c = mix(c, vec3(dot(c, vec3(.4,.45,.15))), .14*ink); c = mix(c, sk, bare);').replace('.031 : .042', '.027 : .034').replace('.024 : .031', '.022 : .026') : COAT; // a narrower rim round the eye
+  return patch(m, { key: 'cattle' + (hair ? 'hair' : '') + photo.on, uniforms: { uSize: { value: size }, uGrain: { value: grain() }, uFront: { value: look.front || 0 }, uLook: { value: new THREE.Vector4(look.seed, look.dark, look.blaze, size) }, uInk: { value: new THREE.Vector3(...(look.ink || BLACK)) }, uPale: { value: new THREE.Vector3(...PALE) }, uEye: { value: new THREE.Vector3(...eye) }, uNose: { value: new THREE.Vector3(...nose) } },
+    vertHead: 'attribute vec4 part; varying vec3 vRest; varying vec4 vPart; uniform float uSize;' + (hair ? HAIRS.vertHead : ''), vert: { begin_vertex: 'vRest = position; vPart = part;' + (hair ? HAIRS.vert : '') }, fragHead: HEAD + (hair ? HAIRS.head : ''),
+    frag: { color_fragment: hair ? HAIRS.test + paint.replace('vec3 r = vRest,', 'vec3 r = hairAt,') + '{ float lum = dot(diffuseColor.rgb, vec3(.3,.55,.15)); diffuseColor.rgb *= mix(mix(.6, .9, smoothstep(.1, .45, lum)), 1.04, smoothstep(0., .7, vSh))*(1. + (hr.y - .5)*mix(.4, .22, smoothstep(.1, .45, lum))*near); }' : photo.on ? paint + 'diffuseColor.rgb *= mix(.8, 1., max(bare, claw));' : COAT, normal_fragment_maps: hair ? 'normal = normalize(normal + (viewMatrix*vec4(hr - .5, 0.)).xyz*.36*near);' : BUMP, roughnessmap_fragment: 'roughnessFactor = mix(mix(.82, .62, smoothstep(0.,.25,wet)), .3, smoothstep(.6,1.,wet)); roughnessFactor = mix(roughnessFactor, .5, claw);' } });
 }
+
+// For the Photo picture: a short coat of real hairs over it, in layers. Each layer keeps only the spots where a hair passes through, in the colour of the place it grows from
+const HAIRS = { vertHead: `attribute float shell; varying float vSh; varying vec3 vFl, vRN; vec3 fall(vec3 p, vec4 k, vec3 n){ vec3 f = mix(mix(vec3(0.,-.57,-.82), vec3(0.,-1.,0.), smoothstep(.72,.55,p.y)), vec3(0.,-.6,.8), smoothstep(.3,.7,k.z)); f -= n*dot(f, n); return f/max(length(f), .05); }`,
+  vert: 'vSh = shell; vRN = normal; { float grows = 1. - max(part.x, part.w); vFl = fall(position*uSize, part, normal)*.015*grows/uSize; transformed += (normal*.0062*grows/uSize + vFl*.5*shell)*shell; }',
+  head: `varying float vSh; varying vec3 vFl, vRN; vec3 h33(vec3 p){ p = fract(p*vec3(.1031,.1030,.0973)); p += dot(p, p.yxz+33.33); return fract((p.xxy+p.yxx)*p.zyx); }
+    const mat3 STRAND = mat3(.6124,.5000,-.6124, -.0474,.7980,.6008, .7891,-.3389,.5123); vec3 hairAt, hr; float near;`,
+  test: `{ if (max(vPart.x, vPart.w) > .6) discard; const float cs = .0021; hairAt = vRest - vFl*vSh*(.6+.1*vSh); vec3 q = STRAND*hairAt/cs, c = floor(q), N = normalize(vRN), ld = normalize(vFl); hr = h33(c); float hw = max(length(dFdx(vRest)), length(dFdy(vRest)))/cs;
+    vec3 o = (q - c - .5 - (hr-.5)*.5)*STRAND; o -= N*dot(o, N); o -= ld*dot(o, ld)*.86; near = 1. - smoothstep(.3, 1.3, hw); float top = .62 + .38*hr.x, w = clamp(hw*.26, .06, .34), rad = mix(1.02, .42, smoothstep(.12, 1., vSh/top));
+    float a = smoothstep(rad + w, rad - w, length(o))*(1. - smoothstep(top - .06, top + .02, vSh)); a = mix(a, step(.12 + .76*fract(hr.y*7. + hr.z*3. + vSh*9.7), a), smoothstep(.25, .75, hw)); if (a < .07) discard; diffuseColor.a = a; }` };
+const hairs = (look, size, eye, nose) => { const m = hide(look, size, eye, nose, true); m.alphaToCoverage = true; return m; }, LAYERS = 8;
 
 /** Adds what the shader has to know about every spot: bare skin, how open it is, how much it belongs to the head, hoof. */
 function parts(m, bare, hoofTop) {
@@ -67,6 +78,7 @@ function tag(bone, x, y, z, s) {
   const m = new THREE.Mesh(g, once('eartagmat', () => new THREE.MeshStandardMaterial({ color: 0xf2b60a, roughness: 0.45 }))); m.position.set(x, y, z); m.rotation.set(-0.12, 0, 0); m.scale.setScalar(s); m.castShadow = true; bone.add(m); return m;
 }
 
+const furred = (geo) => (photo.on ? { geo, shell: shellInstances(geo.geo, LAYERS) } : { geo });
 const EYE = [0.09, 1.345, 1.212], NOSE = [0.037, 1.168, 1.512];
 function cowModel() {
   const bones = { body: { pos: [0, 1.05, 0] }, neck: { parent: 'body', pos: [0, 1.05, 0.58] }, neck2: { parent: 'neck', pos: [0, 1.21, 0.84] }, head: { parent: 'neck2', pos: [0, 1.37, 1.1] }, el: { parent: 'head', pos: [0.085, 1.41, 1.09] }, er: { parent: 'head', pos: [-0.085, 1.41, 1.09] }, tail: { parent: 'body', pos: [0, 1.27, -0.97] }, tail2: { parent: 'tail', pos: [0, 0.86, -1.02] } };
@@ -92,7 +104,7 @@ function cowModel() {
 
 export class Cow extends Grazer {
   constructor(look) {
-    const m = once('cowbody', () => ({ geo: cowModel() })); super(m, [hide(look, 1, EYE, NOSE)], 1, 1.05, [EYE, 0.0235, 0.13]); const b = this.b; this.tags = [tag(b.el, 0.082, -0.03, 0.006, 1), tag(b.er, -0.082, -0.03, 0.006, 1)]; this.swish = 2;
+    const m = once('cowbody' + photo.on, () => furred(cowModel())); super(m, photo.on ? [hide(look, 1, EYE, NOSE), hairs(look, 1, EYE, NOSE)] : [hide(look, 1, EYE, NOSE)], 1, 1.05, [EYE, 0.0235, 0.13]); const b = this.b; this.tags = [tag(b.el, 0.082, -0.03, 0.006, 1), tag(b.er, -0.082, -0.03, 0.006, 1)]; this.swish = 2;
   }
   animate(dt, speed, down) {
     super.animate(dt, speed, down); const b = this.b, t = this.clock, g = this.graze, A = Math.min(0.6, speed * 0.42), p = this.phase * Math.PI * 2;
@@ -125,5 +137,5 @@ function calfModel() {
 }
 /** A calf in its mother's colours, with very long legs. `look` changes the coat: { seed, dark, blaze, ink, front: 0..1, a dark neck and chest }. */
 export function makeCalf(kind, look) {
-  const c = new Young(once('calfbody', () => ({ geo: calfModel() })), [hide({ ...LOOKS[kind % LOOKS.length], blaze: 0.045, ...look }, 1.47, CEYE, CNOSE)], 0.71, [CEYE, 0.02, 0.17], 0.21, 1.15); c.tags = [tag(c.b.el, 0.076, -0.028, 0.006, 0.86), tag(c.b.er, -0.076, -0.028, 0.006, 0.86)]; return c;
+  const L = { ...LOOKS[kind % LOOKS.length], blaze: 0.045, ...look }, c = new Young(once('calfbody' + photo.on, () => furred(calfModel())), photo.on ? [hide(L, 1.47, CEYE, CNOSE), hairs(L, 1.47, CEYE, CNOSE)] : [hide(L, 1.47, CEYE, CNOSE)], 0.71, [CEYE, 0.02, 0.17], 0.21, 1.15); c.tags = [tag(c.b.el, 0.076, -0.028, 0.006, 0.86), tag(c.b.er, -0.076, -0.028, 0.006, 0.86)]; return c;
 }

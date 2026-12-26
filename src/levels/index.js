@@ -10,7 +10,7 @@ import beach from './beach/beach.jpg';
 export const LEVELS = [
   { id: 'farm', name: 'The Irish Farm', picture: farm, create: (game) => new FarmLevel(game), dedication: async () => (await import('./farm/dedication.js')).default },
   { id: 'alps', name: 'The Mountain Hut', picture: alps, create: async (game) => new (await import('./alps/index.js')).AlpsLevel(game) },
-  { id: 'beach', name: 'Salt Cay', picture: beach, create: async (game) => new (await import('./beach/index.js')).BeachLevel(game) },
+  { id: 'beach', name: 'Salt Cay', picture: beach, photo: true, create: async (game) => new (await import('./beach/index.js')).BeachLevel(game) },
 ];
 
 // Levels that are still being built. Only the development server opens them, by address (/?level=lava), and players never see them.

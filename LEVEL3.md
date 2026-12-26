@@ -18,6 +18,10 @@ The mountain made the cat go indoors. Here the ground itself comes and goes: **t
 - **Cats do not do water.** A wave over the paws is annoying. A bigger one soaks the cat: she dashes up to dry sand all by herself and shakes. It costs a few seconds, and never any points.
 - **Nobody gets stuck.** She gets home from the sandbar, the pools, the dock and the ponds, and the sea cave has a dry way out at the back.
 
+## The letter
+
+If Urs has told his story to the end (see [LEVEL2.md](LEVEL2.md)), a letter from him lies on the ground outside the old stone doorway. It says how Christmas at his sister's went. A marker leads to it until it has been read. After that it goes into the cat's pocket, and the envelope stays where it is, so it can be read again. What it says is at the top of `src/levels/beach/letter.js`. While testing, press **L** to make it arrive.
+
 ## The old man by the road
 
 **Mr. Lightbourne** is ninety, thin, and has raked salt himself. He sits in the shade by Victoria Street, next to the Brown House, with an empty crate beside his chair. If the cat sits on it, he tells her **one short piece of the island's history**, two or three lines, and that is all for this visit. She has to go off and see something of the island before he thinks of the next one. There are seventeen, and the game remembers which ones she has heard. Hearing all of them is an achievement.

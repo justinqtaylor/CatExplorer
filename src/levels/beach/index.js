@@ -3,11 +3,13 @@ import { Physics } from '../../core/physics.js';
 import { damp, lerp, smooth } from '../../core/util.js';
 import { Terrain } from '../../world/terrain.js';
 import { skyEnvironment } from '../../world/sky.js';
+import { photo } from '../../photo/state.js';
 import { makeNoiseTexture, makeSurfaces } from '../../world/synth.js';
 import { shared } from '../../world/materials.js';
 import { makeMaterials } from '../farm/build.js';
 import { Friend } from '../friend.js';
-import { SIZE, BOUND, SEA, PLACES, PATHS, TUNNEL, bluffAt, height, cover, outAt, salinaAt, shoreZ, tunnelAt } from './layout.js';
+import { LAND, SEA, PLACES, PATHS, TUNNEL, bluffAt, height, cover, inLand, outAt, salinaAt, shoreZ, tunnelAt } from './layout.js';
+import { seaward, townSide } from './island.js';
 import { site } from './sites.js';
 import { Soak, Tide, makeBeachSky, makeSea, sea } from './sea.js';
 import { Prints, sandMaterial, stoneMaterial } from './ground.js';
@@ -23,6 +25,9 @@ import { Elder } from './elder.js';
 import { Hermits } from './hermits.js';
 import { Carts } from './carts.js';
 import { Afar } from './afar.js';
+import { AIRPORT_ACTIVITIES, buildAirport } from './airport.js';
+import { POWER_ACTIVITIES, buildPower } from './power.js';
+import { Letter } from './letter.js';
 import { BeachMusic } from './music.js';
 
 // The buildings, and the animals that belong to them, come from town.js. The level also runs without that file.
@@ -31,19 +36,24 @@ const Town = Object.values(import.meta.glob('./town.js', { eager: true }))[0] ||
 /** Level 3: Salt Cay in the Turks and Caicos Islands. A small flat island with salt ponds, and a sea that goes out, uncovers things, and takes them back. See LEVEL3.md. */
 export class BeachLevel {
   constructor(game) {
-    this.game = game; this.name = 'Salt Cay'; this.tagline = 'Salt ponds, white sand and turquoise water'; this.scene = new THREE.Scene(); this.time = 0; this.bound = BOUND; this.shared = shared; this.height = height; this.goal = 150; this.found = { cave: false }; this.beacon = null; this.spawn = PLACES.spawn; this.dust = [0.90, 0.84, 0.72]; this.timers = []; this.tide = new Tide(); this.toys = [];
+    this.game = game; this.name = 'Salt Cay'; this.tagline = 'Salt ponds, white sand and turquoise water'; this.scene = new THREE.Scene(); this.time = 0; this.shared = shared; this.height = height; this.goal = 150; this.found = { cave: false }; this.beacon = null; this.spawn = PLACES.spawn; this.dust = [0.90, 0.84, 0.72]; this.timers = []; this.walled = { x0: -215, z0: -62, w: 370, d: 312 }; this.tide = new Tide(); this.toys = []; this.fades = [];
     this.text = { lead: 'You are a cat on Salt Cay, one of the Turks and Caicos Islands. People raked salt here for three hundred years. Now it is quiet, and most of it is yours.', portal: 'Look for the old stone doorway south of the White House', time: 'Time on the island', stay: 'Stay on the island', far: 'From here on it is all water, or all scrub.' };
     this.score = BeachMusic; const level = this; this.activities = [
       { id: 'elder', get name() { return level.elder.name; }, get hint() { return level.elder.hint; }, cap: 30 },
       { id: 'cart', name: 'Catch a ride', hint: 'On Victoria Street. They stop if you wait', cap: 14, again: true }, { id: 'glass', name: 'Sea glass', hint: 'On the wet sand, where the waves run up', cap: 30, again: true }, { id: 'mosaic', name: 'The glass window', hint: 'By the road, next to the Brown House', cap: 30 }, { id: 'ponds', name: 'The salt ponds', hint: 'Walk the walls, and keep your paws dry', cap: 30, again: true },
       { id: 'waders', name: 'Egrets and herons', hint: 'In the ponds. Creep up to them', cap: 22, again: true }, { id: 'dig', name: 'Buried things', hint: 'Small humps in the sand', cap: 26, again: true },
       { id: 'hermits', name: 'Hermit crabs', hint: 'Behind the beach. Bat ten before time is up', cap: 24, again: true }, { id: 'crabs', name: 'Ghost crabs', hint: 'On the beach. The claws are at the front', cap: 20, again: true }, { id: 'lizards', name: 'Curly-tailed lizards', hint: 'On the walls along the road', cap: 20, again: true }, ...(game.pockets?.has('pup') ? [{ id: 'hunt', name: 'The pup goes hunting', hint: 'Take it for a walk along the walls', cap: 24, again: true }] : []),
-      { id: 'chips', name: 'Conch fritters', hint: 'On the dock. They belong to a gull', cap: 20, again: true }, ...(Town.TOWN_ACTIVITIES || []),
+      { id: 'chips', name: 'Conch fritters', hint: 'On the dock. They belong to a gull', cap: 20, again: true }, ...(Town.TOWN_ACTIVITIES || []), ...AIRPORT_ACTIVITIES, ...POWER_ACTIVITIES,
       { id: 'hammock', name: 'A hammock', hint: 'In the shade by the Brown House', cap: 14, again: true }, { id: 'friend', name: 'A nap together', hint: 'In the shade of the parked golf cart', cap: 10, again: true },
       { id: 'pools', name: 'Rock pools', hint: 'On the flat rocks, while the sea is out', cap: 22, again: true }, { id: 'turtle', name: 'Somebody small', hint: 'In the sea cave. It would like some company', cap: 20, behind: 'cave', secret: 'When the sea goes out, it leaves a door open' },
     ];
   }
   get cat() { return this.game.player; }
+  /** Things that are only drawn from `from` to `to` metres away from the camera: `g` is a group of pieces, or one. */
+  fade(g, from, to) { g.updateWorldMatrix(true, true); g.traverse((m) => { if (!m.isMesh) return; if (m.isInstancedMesh) m.computeBoundingSphere(); else if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere(); const b = (m.boundingSphere || m.geometry.boundingSphere).clone().applyMatrix4(m.matrixWorld); this.fades.push({ m, x: b.center.x, z: b.center.z, r: b.radius, from, to }); }); }
+  /** What the camera at this place needs: fine ground and fine sea near it, and the right pieces of everything that comes in two kinds. */
+  see(cam) { this.water.follow(cam); this.terrain.lod(cam, 96); this.#fades(cam); }
+  #fades(cam) { for (const f of this.fades) { const d = Math.hypot(f.x - cam.x, f.z - cam.z) - f.r; f.m.visible = d < f.to && (f.from === 0 || d >= f.from); } }
   /** Do something in a while, in game time. */
   later(secs, f) { this.timers.push({ t: secs, f }); }
   async build(step) {
@@ -51,13 +61,13 @@ export class BeachLevel {
     await step(0.05); shared.uNoise.value = makeNoiseTexture(game.renderer); const S = makeSurfaces(game.renderer, q === 'high' ? 1024 : 512); shared.uSun.value.set(-0.46, 0.74, -0.50).normalize(); this.sunDir = shared.uSun.value; scene.fog = new THREE.FogExp2(0xffffff, 0.00055); scene.fog.color.copy(sea.uHaze.value);
     this.sky = makeBeachSky(); scene.add(this.sky); this.env = skyEnvironment(game.renderer, this.sky); scene.environment = this.env; scene.environmentIntensity = 0.46; // the rest is light that comes back from the white sand
     this.sun = new THREE.DirectionalLight(0xfff0d8, 4.6); this.sun.castShadow = true; const sc = this.sun.shadow; Object.assign(sc.camera, { left: -38, right: 38, top: 38, bottom: -38, near: 1, far: 240 }); sc.bias = -0.0004; sc.normalBias = 0.035; sc.radius = 2.2; scene.add(this.sun, this.sun.target, (this.hemi = new THREE.HemisphereLight(0xf1ebe2, 0xf0dcb8, 1.48))); this.setQuality(q);
-    await step(0.16); this.terrain = new Terrain({ size: SIZE, height, cover, paths: PATHS, material: (near) => sandMaterial(near), farGrid: q === 'low' ? 200 : 320, hole: TRENCH }); scene.add(this.terrain.group); this.heightAt = this.terrain.heightAt; this.physics = new Physics(this.heightAt); this.water = makeSea(this.terrain, q); scene.add(this.water); this.prints = new Prints(game.renderer, q === 'low' ? 2048 : 4096); this.cave = new Cave(this);
+    await step(0.16); this.terrain = new Terrain({ rect: LAND, chunk: 48, thin: true, height, cover, paths: PATHS, material: (near) => sandMaterial(near), farGrid: 120, hole: TRENCH }); scene.add(this.terrain.group); this.heightAt = this.terrain.heightAt; this.physics = new Physics(this.heightAt); this.water = makeSea(this.terrain, q); scene.add(this.water); this.prints = new Prints(game.renderer, q === 'low' ? 2048 : 4096); this.cave = new Cave(this);
     await step(0.36); this.M = shoreMaterials(makeMaterials(S, this.env)); this.stone = stoneMaterial(); buildDock(this); buildBreakwater(this, q); this.boats = new Boats(this); buildDoorway(this);
-    await step(0.46); if (Town.buildTown) this.town = Town.buildTown(this);
+    await step(0.46); if (Town.buildTown) this.town = Town.buildTown(this); this.places = this.town ? [buildAirport(this, this.town.mats), buildPower(this, this.town.mats)] : [];
     await step(0.58); this.salina = buildSalina(this, q); buildNature(this, q);
     await step(0.75); this.soak = new Soak(this); const c = this.cart || (() => { const s = site('cart'); return { x: s.x, z: s.z, y: this.heightAt(s.x, s.z) + 0.02, yaw: 0.3 }; })(); this.friend = new Friend(this, new THREE.Vector3(c.x, c.y, c.z), c.yaw);
-    this.glass = new SeaGlass(this); this.buoy = new Buoy(this); this.afar = new Afar(this); this.toys = [this.glass, (this.mosaic = new Mosaic(this)), new Ponds(this), new Waders(this), new Dig(this), new Crabs(this), new Hermits(this), (this.lizards = new Lizards(this)), ...(this.activities.some((a) => a.id === 'hunt') ? [new Hunt(this, this.lizards)] : []), new Fritters(this), new Hammock(this), new Pools(this), new Turtle(this), new Oysters(this), (this.elder = new Elder(this)), (this.carts = new Carts(this)), this.friend, ...(this.town?.toys || [])]; this.#signs();
-    if (import.meta.env.DEV) addEventListener('keydown', (e) => { if (e.code === 'KeyN' && game.level === this && game.state === 'play') { this.tide.held = false; this.tide.next(); game.hud.hint(`Testing: the tide is now "${this.tide.phase}"`, 2.5); } });
+    this.glass = new SeaGlass(this); this.buoy = new Buoy(this); this.afar = new Afar(this); this.toys = [this.glass, (this.mosaic = new Mosaic(this)), new Ponds(this), new Waders(this), new Dig(this), new Crabs(this), new Hermits(this), (this.lizards = new Lizards(this)), ...(this.activities.some((a) => a.id === 'hunt') ? [new Hunt(this, this.lizards)] : []), new Fritters(this), new Hammock(this), new Pools(this), new Turtle(this), new Oysters(this), (this.elder = new Elder(this)), (this.carts = new Carts(this)), this.friend, (this.letter = new Letter(this)), ...(this.town?.toys || []), ...this.places.flatMap((k) => k.toys)]; this.#signs();
+    if (import.meta.env.DEV) addEventListener('keydown', (e) => { if (e.code === 'KeyN' && game.level === this && game.state === 'play') { this.tide.held = false; this.tide.next(); game.hud.hint(`Testing: the tide is now "${this.tide.phase}"`, 2.5); } if (e.code === 'KeyL' && game.level === this && game.state === 'play') { this.letter.come(); game.hud.hint('Testing: the letter from Urs has arrived', 2.5); } });
     await step(0.9);
   }
   /** What the sea is about to do. Gulls and the buoy say it every time, words only at first. */
@@ -70,16 +80,22 @@ export class BeachLevel {
   #landmarks(dt, p) {
     if (this.game.state !== 'play' || this.game.playT < 6 || (this.quiet = (this.quiet || 0) - dt) > 0 || this.found.cave !== this.caveTold) { this.caveTold = this.found.cave; return; }
     const near = (q, id, d) => { const s = site(id), dx = Math.max(0, Math.abs(q.x - s.x) - s.hw), dz = Math.max(0, Math.abs(q.z - s.z) - s.hd); return Math.hypot(dx, dz) < d; };
-    this.marks ||= [['White House', 'A salt trader\u2019s house, built of limestone in the 1820s', (q) => near(q, 'whitehouse', 4)], ['St. John\u2019s Church', 'Built in the 1790s, one of the oldest churches in these islands', (q) => near(q, 'church', 3.4)], ['Little Bluff Lookout', 'The cannon up here is from the late 1700s', (q) => bluffAt(q.x, q.z).L > 3 && q.y > SEA + 5.6], ['Town Salina', 'Salt was raked here from the 1600s to the 1960s, at first by enslaved people', (q) => salinaAt(q.x, q.z) > 0.5]];
+    this.marks ||= [['White House', 'A salt trader\u2019s house, built of limestone in the 1820s', (q) => near(q, 'whitehouse', 4)], ['St. John\u2019s Church', 'Built in the 1790s, one of the oldest churches in these islands', (q) => near(q, 'church', 3.4)], ['Little Bluff Lookout', 'The cannon up here is from the late 1700s', (q) => bluffAt(q.x, q.z).L > 3 && q.y > SEA + 5.6], ['Town Salina', 'Salt was raked here from the 1600s to the 1960s, at first by enslaved people', (q) => salinaAt(q.x, q.z) > 0.5], ...this.places.flatMap((k) => k.marks)];
     const m = this.marks.find((k) => k[2](p.pos)); if (!m) return; this.marks.splice(this.marks.indexOf(m), 1); this.quiet = 7; this.game.hud.banner('Salt Cay', m[0], m[1], 5.5);
   }
   arrive(p, other, model) { this.friend.arrive(other, model); this.paws = null; }
-  setQuality(q) { const size = { high: 4096, medium: 2048, low: 1024 }[q], sh = this.sun.shadow; if (sh.mapSize.x !== size) { sh.mapSize.set(size, size); sh.map?.dispose(); sh.map = null; } }
+  airPass(cam) { return photo.on ? photo.pass(cam) : null; }
+  setQuality(q) { const size = Math.min(photo.on ? photo.shadows : 4096, { high: 4096, medium: 2048, low: 1024 }[q]), sh = this.sun.shadow; if (sh.mapSize.x !== size) { sh.mapSize.set(size, size); sh.map?.dispose(); sh.map = null; } }
+  /** The sea is the edge of this level. Only if somebody gets past that, by whatever way, the end of the ground is. */
+  hold(p) { if (inLand(p.x, p.z, 4)) return false; p.x = Math.min(LAND.x0 + LAND.w - 4, Math.max(LAND.x0 + 4, p.x)); p.z = Math.min(LAND.z0 + LAND.d - 4, Math.max(LAND.z0 + 4, p.z)); return true; }
   /** The waves do not reach in here, only the tide does. */
   sheltered(x, z) { return x > 55 && x < 78 && z > -31 && z < -5 && tunnelAt(x, z).d < 0.8; }
   /** From anywhere on this beach to dry sand: a few points to run to, one after the other. */
-  wayHome(p) { const out = []; if (this.sheltered(p.x, p.z)) { const s = tunnelAt(p.x, p.z).s; if (s < 2) for (let i = Math.min(1, Math.floor(s)); i >= 0; i--) out.push({ x: TUNNEL[i][0], z: TUNNEL[i][1] }); else for (let i = Math.ceil(s); i < TUNNEL.length; i++) out.push({ x: TUNNEL[i][0], z: TUNNEL[i][1] }); } const x = Math.max(-58, Math.min(46, p.x)); if (p.x > 50 && p.z < -12 && !(out.length && out[out.length - 1].z > -12)) out.push({ x: 47, z: Math.min(p.z, -30) }); out.push({ x, z: shoreZ(x) + 9 }); return out; }
-  indoors(p) { return Math.max(this.cave.k, this.town?.indoors?.(p.pos || p) || 0); }
+  wayHome(p) { const out = []; if (this.sheltered(p.x, p.z)) { const s = tunnelAt(p.x, p.z).s; if (s < 2) for (let i = Math.min(1, Math.floor(s)); i >= 0; i--) out.push({ x: TUNNEL[i][0], z: TUNNEL[i][1] }); else for (let i = Math.ceil(s); i < TUNNEL.length; i++) out.push({ x: TUNNEL[i][0], z: TUNNEL[i][1] }); } if (townSide(p.x, p.z) < 1 || p.x < -100 || p.x > 112) { const q = { x: p.x, z: p.z }; for (let i = 1; i < 60 && outAt(q.x, q.z) > -10; i++) { const [a, b] = seaward(q.x, q.z); q.x -= a * 2; q.z -= b * 2; if (i % 6 === 0) out.push({ ...q }); } out.push(q); return out; }
+    const x = Math.max(-58, Math.min(46, p.x)); if (p.x > 50 && p.z < -12 && !(out.length && out[out.length - 1].z > -12)) out.push({ x: 47, z: Math.min(p.z, -30) }); out.push({ x, z: shoreZ(x) + 9 }); return out; }
+  /** How far inside a building: 0 outdoors, 1 in the middle of a room. */
+  room(at) { let k = this.town?.indoors?.(at) || 0; for (const q of this.places) k = Math.max(k, q.indoors(at)); return k; }
+  indoors(p) { return Math.max(this.cave.k, this.room(p.pos || p)); }
   footing(p) { return (p?.surface && this.town?.footing?.(p)) || 'sand'; }
   openPortal() { this.portal.open(); }
   bestTarget(p) { let best = null, bs = Infinity; if (p.host) return null; for (const t of this.toys) { const g = t.target(p); if (!g) continue; const dx = g.pos.x - p.pos.x, dz = g.pos.z - p.pos.z, d = p.pos.distanceTo(g.pos), f = d > 0.3 ? (dx * Math.sin(p.yaw) + dz * Math.cos(p.yaw)) / (Math.hypot(dx, dz) || 1) : 1, s = d * (1.6 - f * 0.6) + (g.weight || 0); if (s < bs) { bs = s; best = g; } } return best; }
@@ -92,9 +108,9 @@ export class BeachLevel {
   update(dt) {
     if (this.all) this.#whole(false); this.time += dt; const p = this.game.player, cam = this.game.camera, t = this.time; shared.uTime.value = t; shared.uCat.value.copy(p.pos); for (const k of this.timers) if ((k.t -= dt) <= 0) { k.done = true; k.f(); } if (this.timers.some((k) => k.done)) this.timers = this.timers.filter((k) => !k.done);
     const f = this.sun.target.position, px = 76 / this.sun.shadow.mapSize.x; cam.getWorldDirection(this.fd ||= new THREE.Vector3()); f.set(p.pos.x + this.fd.x * 14, p.pos.y, p.pos.z + this.fd.z * 14); if (this.game.state === 'title') f.set(-30, SEA + 2, 8);
-    this.sm ||= new THREE.Matrix4().lookAt(this.sunDir, new THREE.Vector3(), new THREE.Vector3(0, 1, 0)); this.si ||= this.sm.clone().invert(); f.applyMatrix4(this.si); f.x = Math.round(f.x / px) * px; f.y = Math.round(f.y / px) * px; f.applyMatrix4(this.sm); this.sun.position.copy(f).addScaledVector(this.sunDir, 120);
-    if (this.game.state === 'play' && this.tide.held && this.game.playT > 1) this.tide.held = false; this.tide.update(dt, t); this.cave.update(dt, p); this.soak.update(dt); this.toys.forEach((k) => k.update(dt)); this.boats.update(dt); this.buoy.update(dt); this.afar.update(dt); this.town?.update(dt); this.#landmarks(dt, p); if (!this.found.cave && this.cave.k > 0.6 && this.game.state === 'play') { this.found.cave = true; this.game.hud.banner('Found', 'The sea cave', 'It has a dry way out at the back', 5); this.game.audio.gain(4); } this.#prints(dt, p);
-    const room = this.town?.indoors?.(p.pos) || 0; this.eye = damp(this.eye ?? 0, this.game.state === 'title' ? 0 : Math.max(this.cave.k, room * 0.38), 2.2, dt); this.game.renderer.toneMappingExposure = lerp(0.72, 1.4, this.eye); p.model.skylight(this.env, 1 - Math.max(this.cave.k * 0.75, room * 0.6)); const out = this.portal.update(dt, p); if (!this.shown) { this.shown = true; this.#whole(true); } return out;
+    this.sm ||= new THREE.Matrix4().lookAt(this.sunDir, new THREE.Vector3(), new THREE.Vector3(0, 1, 0)); this.si ||= this.sm.clone().invert(); f.applyMatrix4(this.si); f.x = Math.round(f.x / px) * px; f.y = Math.round(f.y / px) * px; f.applyMatrix4(this.sm); this.sun.position.copy(f).addScaledVector(this.sunDir, 120); if (photo.on) photo.followSun(this.sun);
+    if (this.game.state === 'play' && this.tide.held && this.game.playT > 1) this.tide.held = false; this.tide.update(dt, t); if ((this.lodT = (this.lodT || 0) - dt) < 0) { this.lodT = 0.2; this.see(cam.position); } this.cave.update(dt, p); this.soak.update(dt); this.toys.forEach((k) => k.update(dt)); this.boats.update(dt); this.buoy.update(dt); this.afar.update(dt); this.town?.update(dt); this.places.forEach((k) => k.update(dt)); this.#landmarks(dt, p); if (!this.found.cave && this.cave.k > 0.6 && this.game.state === 'play') { this.found.cave = true; this.game.hud.banner('Found', 'The sea cave', 'It has a dry way out at the back', 5); this.game.audio.gain(4); } this.#prints(dt, p);
+    const room = this.room(p.pos); this.eye = damp(this.eye ?? 0, this.game.state === 'title' ? 0 : Math.max(this.cave.k, room * 0.38), 2.2, dt); this.game.renderer.toneMappingExposure = photo.on ? (this.seen = damp(this.seen ?? photo.exposure(cam, p.pos), photo.exposure(cam, p.pos), 1.4, dt)) : lerp(0.72, 1.4, this.eye); p.model.skylight(this.env, 1 - Math.max(this.cave.k * 0.75, room * 0.6)); const out = this.portal.update(dt, p); if (!this.shown) { this.shown = true; this.#whole(true); } return out;
   }
   /** A print under every paw as it comes down. */
   #prints(dt, p) {
@@ -102,6 +118,6 @@ export class BeachLevel {
       for (const k of this.paws) { k.b.localToWorld(k.at.set(0, k.h ? -0.085 : -0.042, 0.02)); const h = k.at.y - p.pos.y, d = k.at.distanceTo(k.last), land = h < 0.052 && !k.down; if (h > 0.062) k.down = false; else if (h < 0.052) k.down = true; if (k.down && d > (land ? 0.1 : p.speed < 0.4 ? 0.14 : 0.45)) { k.last.copy(k.at); const c = Math.cos(p.yaw), s = Math.sin(p.yaw); S.dent(k.at.x, k.at.z, 0.030, 0.028, p.yaw, 0.95); for (const [x, z] of [[-0.024, 0.030], [-0.009, 0.041], [0.009, 0.041], [0.024, 0.030]]) S.dent(k.at.x + x * c + z * s, k.at.z - x * s + z * c, 0.0115, 0.014, p.yaw, 0.8); } } }
     S.update(dt, p.pos);
   }
-  ambience(p) { const d = Math.max(0, this.tide.edge < outAt(p.pos.x, p.pos.z) ? 0 : this.tide.edge - outAt(p.pos.x, p.pos.z)), b = this.tide.beat(p.pos.x); return { sea: lerp(0.35, 1.5, smooth(60, 3, d)) * (0.75 + 0.5 * smooth(0.35, 0, b.g) + 0.2 * smooth(0.8, 1, b.g)), stream: 0, height: 0.18, wind: 0, birds: 0, indoor: Math.max(this.cave.k * 0.5, (this.town?.indoors?.(p.pos) || 0) * 0.8), clock: 0, fire: 0 }; }
+  ambience(p) { const d = Math.max(0, this.tide.edge < outAt(p.pos.x, p.pos.z) ? 0 : this.tide.edge - outAt(p.pos.x, p.pos.z)), b = this.tide.beat(p.pos.x); return { sea: lerp(0.35, 1.5, smooth(60, 3, d)) * (0.75 + 0.5 * smooth(0.35, 0, b.g) + 0.2 * smooth(0.8, 1, b.g)), stream: 0, height: 0.18, wind: 0, birds: 0, indoor: Math.max(this.cave.k * 0.5, this.room(p.pos) * 0.8), clock: 0, fire: 0 }; }
   titleCamera(cam, t) { const a = Math.sin(t * 0.04) * 0.28; cam.position.set(-8 + Math.sin(a) * 9, SEA + 6.4 + Math.sin(t * 0.08) * 0.6, -14 + Math.cos(a) * 3); cam.lookAt(-46 + Math.sin(t * 0.05) * 4, SEA + 3.6, 10); }
 }

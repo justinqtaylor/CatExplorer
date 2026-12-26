@@ -82,6 +82,8 @@ export class Player {
         this.lastLanding = { v, drop: this.peak - g.y, col: g.col }; if (v > 3) { audio.land(v / 9); this.model.squash = clamp(v / 14); if (v > 6 && !g.col) this.game.particles.dust(this.pos, 6, level.dust || [0.4, 0.45, 0.25]); }
         this.vel.x *= 0.8; this.vel.z *= 0.8;
       }
+      // A jump up a steep slope: the hill rises faster than she does. She stays on top of it
+      else if (!g.col && this.pos.y < g.y && g.y - this.pos.y < 0.6) this.pos.y = g.y;
     }
     // Too steep to stand on: slide
     if (this.grounded && !this.surface) { ph.under?.normal(this.pos, this.n) || level.terrain.normalAt(this.pos.x, this.pos.z, this.n); if (this.n.y < 0.6) { this.vel.x += this.n.x * 38 * dt; this.vel.z += this.n.z * 38 * dt; } }
@@ -102,6 +104,7 @@ export class Player {
     if (this.grounded && this.safeT < 0 && (this.surface ? this.pos.y > 0.15 : ground > 0.75 && this.n.y > 0.7)) { this.safe.copy(this.pos); this.safeT = 0.4; }
     if (this.pos.y < -0.12 && ground < -0.1) { this.game.splash(this.pos); this.pos.copy(this.safe); this.vel.set(0, 0, 0); this.grounded = false; this.peak = this.pos.y; this.lunging = false; this.wet = 3; this.sync(0); }
     if (this.wet > 0) { this.wet -= dt; if (Math.random() < 0.5) this.game.particles.splash({ x: this.pos.x, y: this.pos.y + 0.3, z: this.pos.z }, 1); }
+    if (level.hold) { if (level.hold(this.pos)) this.game.hud.hint(level.text.far, 3); return; }
     const r = Math.hypot(this.pos.x, this.pos.z), B = level.bound; if (r > B) { this.pos.x *= B / r; this.pos.z *= B / r; this.game.hud.hint(level.text.far, 3); }
   }
 
