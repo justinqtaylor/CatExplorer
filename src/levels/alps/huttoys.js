@@ -26,9 +26,10 @@ export class Cuckoo extends Toy {
   }
   markers() { return [{ pos: this.pos, label: this.sprung ? 'The poor cuckoo' : 'Cuckoo clock' }]; }
   target(p) {
-    const d = flat(p.pos, this.pos), up = this.at.y - p.pos.y; if (d > 1.7 || up < -0.3) return null; if (this.k > 0.4 && !this.loose) return { pos: this.at, label: 'Catch the cuckoo', range: 1.7, weight: -1.2, pounce: true };
-    if (this.sprung) return d < 1.3 ? { pos: this.at, label: 'Bat the cuckoo', range: 1.3, act: () => this.#at(p, this.at) } : null;
-    return d < 1.15 && this.low.y > p.pos.y ? { pos: this.low, label: 'Bat the clock weights', range: 1.15, act: () => this.#at(p, this.low) } : null;
+    // While the bird is out it comes before everything else, whichever way the cat is facing: it is over her head
+    const d = flat(p.pos, this.pos), up = this.at.y - p.pos.y; if (d > 1.7 || up < -0.3) return null; if (this.k > 0.4 && !this.loose) return { pos: this.at, label: 'Catch the cuckoo', range: 1.7, weight: -6, pounce: true };
+    if (this.sprung) return d < 1.3 ? { pos: this.at, label: 'Bat the cuckoo', range: 1.3, weight: -1.6, act: () => this.#at(p, this.at) } : null;
+    return d < 1.15 && this.low.y > p.pos.y ? { pos: this.low, label: 'Bat the clock weights', range: 1.15, weight: -0.6, act: () => this.#at(p, this.low) } : null;
   }
   #at(p, pos) { p.yaw = Math.atan2(pos.x - p.pos.x, pos.z - p.pos.z); if (p.grounded && pos.y - p.pos.y > 0.75) p.lunge(pos); else p.swat(); }
   #call(n = 1) { const A = this.game.audio, k = 1 + this.caught * 0.09, g = 0.13 * smooth(9, 2, this.cat.pos.distanceTo(this.pos)); if (g < 0.005) return; for (const [f, d, t] of [[698, 0, 0.2], [554, 0.27, 0.34]].slice(0, n + 1)) for (const [m, a] of [[1, 1], [2, 0.16]]) A.tone({ f: f * k * m, f1: f * k * m * 0.985, t, g: g * a, a: 0.02, delay: d, wet: 1, type: 'triangle' }); A.hiss({ f0: 1400 * k, t: 0.16, g: g * 0.12, q: 3 }); }
@@ -124,5 +125,5 @@ export class Crockery extends Knock {
   springy(x, z, y) { return x > H.bunk.x0 && z < H.bunk.z1 && y < H.bunk.y + 0.12 && y > H.bunk.y - 0.2; }
   fallen(o) { if (o.shards) this.level.later(1.2, () => this.level.urs.remark('broke')); }
   /** He sweeps up, and puts back what is still in one piece. */
-  more(dt) { if (tidy(this, dt)) { this.sweep(); for (const o of this.list) if (o.state !== 'up' && !o.shards) this.back(o, o.home); } }
+  update(dt) { if (tidy(this, dt)) { this.sweep(); for (const o of this.list) if (o.state !== 'up' && !o.shards) this.back(o, o.home); } super.update(dt); }
 }

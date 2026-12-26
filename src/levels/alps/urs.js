@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { clamp, dampAngle, lerp, smooth } from '../../core/util.js';
+import { clamp, damp, dampAngle, lerp, smooth } from '../../core/util.js';
 import { CHAPTERS, SECOND } from '../../core/pockets.js';
 import { Hermit, STROKE, CAMEO } from '../../entities/hermit.js';
 import { LapSeat, Toy } from '../toy.js';
@@ -164,15 +164,15 @@ export class Urs extends LapSeat {
   markers() { return this.sends && !this.home ? [{ pos: this.level.secrets.seat, label: 'His bench' }] : this.trust > 0 ? [{ pos: tmp.copy(this.pos).setY(this.pos.y + 0.3).clone(), label: this.named ? 'Urs' : 'The man in the hut' }] : []; }
   target(p) { return this.trust < 3 || this.wait > 0 || this.wants || p.pos.distanceTo(this.pos) > 1.75 ? null : { pos: this.pos, label: 'Curl up on his knees', range: 1.75, weight: -0.2, act: () => this.sit(p) }; }
   // Once it has been on his knees he never coaxes it again, however short it was
-  sit(p) { this.words.done = this.pick('lapEnd'); this.queue = []; this.pawed = this.batT = 0; this.game.past.add('lap'); super.sit(p); }
+  sit(p) { this.words.done = this.pick('lapEnd'); this.queue = []; this.pawed = this.batT = this.outK = 0; this.game.past.add('lap'); super.sit(p); }
   /** On his knees the beard is within reach. */
   get chin() { return this.on && this.t > 1.8 ? { pos: this.g.face(this.chinAt ||= new V()), label: 'Bat the beard' } : null; }
   paw(p) {
-    if (this.t < 1.8) return true; if (this.batT > 0.9) return true; const G = this.game, n = ++this.pawed; this.batT = 1.7; p.swat(); this.level.later(0.16, () => { this.bv = (this.bv || 0) + (n % 2 ? 1 : -1) * 9; G.audio.rustle(0.1); });
+    if (this.t < 1.8) return true; if (this.batT > 0.9) return true; const G = this.game, n = ++this.pawed; this.batT = 1.9; this.level.later(0.42, () => { if (!this.on) return; p.swat(); this.bv = (this.bv || 0) + (n % 2 ? 1 : -1) * 9; G.audio.rustle(0.1); });
     if (n < 4) this.earn(1, ['Soft', 'It moves', 'It moves back'][n - 1], p.pos); if (n === 2 && this.talk <= 0) this.level.later(0.7, () => { if (this.on) this.say('beard'); }); return true;
   }
-  /** While she is busy with the beard she sits up and turns to him. */
-  control(dt, p, input, mv) { const yaw = p.yaw, stay = super.control(dt, p, input, mv); this.batT -= dt; if (stay && this.batT > 0) { p.yaw = dampAngle(yaw, this.yaw + Math.PI * 0.86, 10, dt); p.pose = 'sit'; p.model.purr = 1; } return stay; }
+  /** While she is busy with the beard she sits up on his knees, a little further out, and faces him. */
+  control(dt, p, input, mv) { const yaw = p.yaw, stay = super.control(dt, p, input, mv); this.batT -= dt; const busy = stay && this.batT > 0, k = (this.outK = damp(this.outK || 0, busy ? 1 : 0, 9, dt)), S = Math.sin(this.yaw), C = Math.cos(this.yaw), B = this.BT || { x: -0.25, z: 0.15, turn: 0.7, pose: 'stalk' }; p.pos.x += (S * B.z + C * B.x) * k; p.pos.z += (C * B.z - S * B.x) * k; if (busy) { p.yaw = dampAngle(yaw, this.yaw + Math.PI / 2 + B.turn, 12, dt); p.pose = B.pose; p.model.purr = 1; } return stay; }
   /** The beard swings when it has been hit. On top of what hermit.js does with it. */
   #sway(dt) { this.bv = (this.bv || 0) + (-(this.ba || 0) * 90 - (this.bv || 0) * 4) * dt; this.ba = (this.ba || 0) + this.bv * dt; const b = this.g.beard.bones; b.tip.rotation.z += this.ba * 0.55; b.tip.rotation.x -= Math.abs(this.ba) * 0.3; b.jaw.rotation.z = this.ba * 0.12; }
   released(p) { super.released(p); this.trust = 4; this.sat = true; }
@@ -189,7 +189,7 @@ export class Urs extends LapSeat {
     // Landing on his knees counts as asking, once he is ready for it
     if (free && !this.play && !this.wants && this.trust >= 3 && p.lastLanding?.col === this.knees && !this.wait) this.sit(p);
     const seen = home && (this.play || this.queue.length || this.eyes > 0), posing = p.host === this.model, first = this.part === 1 && !this.done && home;
-    const mood = this.on ? (p.pose === 'sleep' ? 'pet' : 'offer') : posing ? 'carve' : this.giving && home ? 'give' : this.mood === 'startled' ? 'startled' : first ? (this.milk.t < 1.4 ? 'offer' : 'wary') : seen || (home && this.wants) ? 'tell' : home && this.part === 2 && !this.done ? 'offer' : 'carve';
+    const mood = this.on ? (p.pose === 'sleep' || this.batT > 0 ? 'pet' : 'offer') : posing ? 'carve' : this.giving && home ? 'give' : this.mood === 'startled' ? 'startled' : first ? (this.milk.t < 1.4 ? 'offer' : 'wary') : seen || (home && this.wants) ? 'tell' : home && this.part === 2 && !this.done ? 'offer' : 'carve';
     if (d < 9) { this.g.update(dt, { cat: home ? tmp.copy(p.pos).setY(p.pos.y + 0.4) : null, mood, talk: this.talk > 0, peek: posing }); this.#sway(dt); } else if (Math.random() < 0.3) this.g.update(dt / 0.3, { cat: null, mood: 'carve', talk: this.talk > 0 });
   }
   /** What he does next when nobody is talking. */
