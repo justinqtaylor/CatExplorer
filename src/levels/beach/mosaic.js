@@ -75,7 +75,7 @@ const glassMat = (set, pane) => patch(new THREE.MeshStandardMaterial({ roughness
   },
 });
 
-/** The window that Mr. Amos has put up by the road. Whatever the cat has found since her last visit goes in while she is watching, and it stays for good. */
+/** The window that Mr. Lightbourne has put up by the road. Whatever the cat has found since her last visit goes in while she is watching, and it stays for good. */
 export class Mosaic extends Toy {
   constructor(level) {
     super(level, 'mosaic'); const s = site('window'), T = townMaterials(level.M, level.env).all, y = level.heightAt(s.x, s.z); this.o = new V(s.x, y, s.z); this.pos = new V(s.x, y + 1.3, s.z); this.list = pieces(); this.total = this.list.length; this.fresh = 0; this.run = []; this.next = 0; this.near = 0;
@@ -115,7 +115,7 @@ export class Mosaic extends Toy {
     if (!this.told) { this.told = true; this.game.hud.hint('Your sea glass goes into the window', 3.5); }
   }
   update(dt) {
-    const G = this.game, p = this.cat, d = Math.hypot(p.pos.x - this.pos.x, p.pos.z - this.pos.z), data = this.set.image.data; if (!this.seen) { this.seen = true; const a = this.activity; if (this.done && a) a.got = a.cap; }
+    const G = this.game, p = this.cat, d = Math.hypot(p.pos.x - this.pos.x, p.pos.z - this.pos.z), data = this.set.image.data; if (!this.seen) { this.seen = true; const a = this.activity; if (this.done && a) { a.got = a.cap; G.award('window'); } }
     if (this.moving) { this.moving = false; for (const q of this.list) { const k = data[q.id]; if (k > 0 && k < 1) { this.moving = true; data[q.id] = Math.min(1, k + dt / 0.55); if (k < 0.58 && data[q.id] >= 0.58) this.#clink(q, d); } } this.set.needsUpdate = true; }
     if (G.state !== 'play') return; this.near = d < 4.6 && !p.host ? this.near + dt : 0; if (!this.run.length) { if (this.near > 0.5 && this.waiting && !this.done) this.#begin(); return; }
     if ((this.next -= dt) > 0) return; this.next += this.gap; const q = this.run.shift(); data[q.id] = 0.001; this.moving = true; this.fresh++; if (this.run.length) return; this.level.later(0.7, () => { const a = this.activity; if (this.done) return this.#finish(); a.told = true; this.earn(clamp(20 - a.got, 0, this.points), 'In the window', this.pos); });
@@ -123,5 +123,5 @@ export class Mosaic extends Toy {
   /** Where a piece is, out in the world. */
   #spot(q) { return tmp.set(this.o.x + q.x, this.o.y + Y0 + q.y, this.o.z + 0.03); }
   #clink(q, d) { const A = this.game.audio, g = smooth(26, 2, d), f = 2050 + (q.id * 37 % 11) * 130; if (g > 0) { A.tone({ f, t: 0.16, g: 0.040 * g, type: 'triangle', wet: 1, a: 0.001 }); A.tone({ f: f * 2.71, t: 0.09, g: 0.016 * g, wet: 1, a: 0.001 }); } const s = this.#spot(q); this.game.particles.emit({ x: s.x, y: s.y, z: s.z, life: 0.4, size: 0.16, r: 1.9, gr: 1.9, b: 1.8, a: 0.9, shape: 2, spin: 1.2 }); }
-  #finish() { const a = this.activity; a.told = true; this.earn(a.cap - a.got, 'The window is finished', this.pos); this.game.audio.fanfare(); this.level.later(0.9, () => this.game.found({ icon: 'glass', title: 'The window is finished', text: `A donkey, made of ${this.total} pieces of sea glass.` })); }
+  #finish() { const a = this.activity; a.told = true; this.earn(a.cap - a.got, 'The window is finished', this.pos); this.game.award('window'); this.game.audio.fanfare(); this.level.later(0.9, () => this.game.found({ icon: 'glass', title: 'The window is finished', text: `A donkey, made of ${this.total} pieces of sea glass.` })); }
 }

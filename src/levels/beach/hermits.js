@@ -42,7 +42,7 @@ export class Hermits extends Toy {
     if (!this.on) { if (this.rest > 0) return; this.on = true; this.n = 0; this.left = SECS; this.gone = 0; } this.n++; A.tone({ f: 523 * 2 ** ([0, 2, 4, 7, 9, 12, 14, 16, 19, 24][Math.min(9, this.n - 1)] / 12), t: 0.22, g: 0.07, type: 'triangle', wet: 1 }); if (this.n >= NEED) this.#end(true);
   }
   #end(won) {
-    const G = this.game, n = this.n, left = Math.ceil(this.left); this.on = false; this.rest = won ? 5 : 3; G.hud.timer(null); for (const c of this.list) if (c.state !== 'fly') this.#in(c, rnd(1.5, 4)); if (won) { this.wins++; G.audio.gain(4); G.particles.sparkle(tmp.copy(this.cat.pos).setY(this.cat.pos.y + 0.5), 24); this.cat.happy = 3; this.earn([10, 8, 6][Math.min(2, this.wins - 1)], `Ten hermit crabs, ${left} second${left === 1 ? '' : 's'} left`, this.at); return; }
+    const G = this.game, n = this.n, left = Math.ceil(this.left); this.on = false; this.rest = won ? 5 : 3; G.hud.timer(null); for (const c of this.list) if (c.state !== 'fly') this.#in(c, rnd(1.5, 4)); if (won) { this.wins++; G.award('hermits'); G.audio.gain(4); G.particles.sparkle(tmp.copy(this.cat.pos).setY(this.cat.pos.y + 0.5), 24); this.cat.happy = 3; this.earn([10, 8, 6][Math.min(2, this.wins - 1)], `Ten hermit crabs, ${left} second${left === 1 ? '' : 's'} left`, this.at); return; }
     if (this.gone < 2) { if (n >= 6) this.earn(2, `${n} hermit crabs`, this.at); G.hud.hint(`Time is up, that was ${n} of ${NEED}. Give them a moment, then try again`, 4); }
   }
   update(dt) {

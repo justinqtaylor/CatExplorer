@@ -66,6 +66,7 @@ export class Elder extends Toy {
   #next() { const S = this.play; if (!S?.line) return; if (S.age < S.full) { S.age = S.full; this.game.hud.sayAll(); return; } this.#shut(S.i < S.list.length); }
   #heard(k) {
     const G = this.game; this.out = 0; this.far = false; if (k !== 'again') { G.past.add(k); if (!this.capped) this.earn(this.heard === 1 ? 5 : 3, this.heard === 1 ? 'An old man with a good memory' : 'Something new about the island', this.pos); G.audio.gain(3); }
+    if (this.heard === ORDER.length) G.award('tales');
     if (!this.told) { this.told = true; G.hud.hint('He tells one thing a visit. Stay as long as you like, or press W or Space to hop down', 6); }
   }
   get capped() { const a = this.activity; return a.got >= a.cap; }

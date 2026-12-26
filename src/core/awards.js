@@ -17,5 +17,8 @@ export const AWARDS = {
   fox: { name: 'A wooden fox', about: 'Go on visiting him when there is nothing more to hear', keep: 'fox', secret: 'He has not put his knife away' },
   ponds: { name: 'Dry paws', about: 'Cross the salt ponds on the walls, from the road to the far side' },
   glass: { name: 'Six colors', about: 'Find sea glass of every color in one visit' },
+  window: { name: 'The glass window', about: 'Bring enough sea glass to finish the picture' },
+  tales: { name: 'Seventeen stories', about: 'Hear everything the old man by the road has to tell' },
+  hermits: { name: 'Ten hermit crabs', about: 'Bat all ten before the time is up' },
 };
 export const AWARD_COUNT = Object.keys(AWARDS).length;
