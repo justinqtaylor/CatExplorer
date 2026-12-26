@@ -69,7 +69,7 @@ He speaks English with bits of Swiss German, and the odd word of French, Italian
 
 The third and fourth wait until he has told why he is here, and so do the finds that go with them. The number of finds the last chapter needs is the number of `steps` in `lines.js`.
 
-**He hears what the cat has been up to.** On a visit that brings neither a chapter nor a find, he has something to say about the alphorn, the washing or the sledge if the cat has been at it. Each of them once, and it is kept only as long as the visit to the level lasts.
+**He hears what the cat has been up to.** On a visit that brings neither a chapter nor a find, he has something to say about the alphorn, the washing, the sledge or a cheese that rolled down to the valley, if the cat has been at it. Each of them once, and it is kept only as long as the visit to the level lasts.
 
 **The rest of the time** he says little: the greeting, and one more line on a visit. Greetings are said once and never again, not on another day either. When they are used up, he just looks up. He notices if the cat sat out a storm somewhere else ("I rang the bell, and then I counted the minutes"). When the portal opens, the wait between visits is 8 seconds, and he says a proper goodbye, once, when his story is told. It is worth 18 points in all, and the level can be finished without it.
 
@@ -115,9 +115,10 @@ It is worth up to 26 points of the 150 that open the portal, and the level can b
 | Hut | The saucer of milk | Yes |
 | Hut | Bells on a beam, each with its own note | Yes |
 | Hut | The door, which starts shut | Yes |
-| Hut | Cuckoo clock: catch the bird when it comes out | Later |
-| Hut | A wheel of cheese that rolls | Later |
-| Hut | Urs's beard | Later |
+| Hut | Cuckoo clock: bat the weights, or wait, and catch the bird when it comes out. The third time it stays out, on its spring, until Urs has mended it | Yes |
+| Hut | A wheel of cheese, on top of the rack. Pushed down, it rolls: round the room, out of the door, down the mountain. Urs notices | Yes |
+| Hut | Things on the table and on the shelf over the bunk, to push over the edge. China breaks, enamel rings, and what falls on the bed bounces off | Yes |
+| Hut | Urs's beard, for a cat that lies on his knees. It answers to a paw | Yes |
 | Outside | Icicles along the eaves | Yes |
 | Outside | Diving into deep powder | Yes |
 | Outside | A snowball that grows as it rolls | Yes |

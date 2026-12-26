@@ -82,7 +82,8 @@ export class Cheese extends Toy {
   /** Off the rack, into the room. */
   push() { if (this.state !== 'rack') return; this.state = 'slide'; const a = this.k.yaw - Math.PI / 2 + rnd(0.1, 0.45); this.yaw = a; this.v.set(Math.sin(a) * 1.3, 0, Math.cos(a) * 1.3); this.game.audio.hiss({ f0: 700, f1: 400, t: 0.3, g: 0.08, q: 1 }); this.earn(3, 'It wanted to come down', this.mid); this.level.later(2.2, () => this.level.urs.remark('cheese')); }
   update(dt) {
-    const p = this.cat, L = this.level, ph = L.physics, A = this.game.audio, far = flat(p.pos, this.pos); tidy(this, dt); if (this.state !== 'rack' && this.outT > TIDY && (this.state === 'gone' || far > 15)) this.#fresh(); if (this.state === 'gone') return;
+    const p = this.cat, L = this.level, ph = L.physics, A = this.game.audio, far = flat(p.pos, this.pos); tidy(this, dt); if (this.state !== 'rack' && this.outT > TIDY && (this.state === 'gone' || far > 45 || (far > 12 && flat(this.pos, this.k.o) < 7))) this.#fresh(); // never while she is still running after it
+    if (this.state === 'gone') return;
     if (this.state === 'rack') { if (!p.host && far < 1 && (((p.lunging || p.swatT > 0) && p.front(tmp, 0.25).distanceTo(this.mid) < 0.46) || (Math.abs(p.pos.y - this.pos.y) < 0.3 && far < R + 0.2 && p.speed > 0.5))) this.push(); return; }
 
     // The cat shoulders it along

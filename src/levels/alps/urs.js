@@ -171,8 +171,8 @@ export class Urs extends LapSeat {
     if (this.t < 1.8) return true; if (this.batT > 0.9) return true; const G = this.game, n = ++this.pawed; this.batT = 1.9; this.level.later(0.42, () => { if (!this.on) return; p.swat(); this.bv = (this.bv || 0) + (n % 2 ? 1 : -1) * 9; G.audio.rustle(0.1); });
     if (n < 4) this.earn(1, ['Soft', 'It moves', 'It moves back'][n - 1], p.pos); if (n === 2 && this.talk <= 0) this.level.later(0.7, () => { if (this.on) this.say('beard'); }); return true;
   }
-  /** While she is busy with the beard she sits up on his knees, a little further out, and faces him. */
-  control(dt, p, input, mv) { const yaw = p.yaw, stay = super.control(dt, p, input, mv); this.batT -= dt; const busy = stay && this.batT > 0, k = (this.outK = damp(this.outK || 0, busy ? 1 : 0, 9, dt)), S = Math.sin(this.yaw), C = Math.cos(this.yaw), B = this.BT || { x: -0.25, z: 0.15, turn: 0.7, pose: 'stalk' }; p.pos.x += (S * B.z + C * B.x) * k; p.pos.z += (C * B.z - S * B.x) * k; if (busy) { p.yaw = dampAngle(yaw, this.yaw + Math.PI / 2 + B.turn, 12, dt); p.pose = B.pose; p.model.purr = 1; } return stay; }
+  /** While she is busy with the beard she moves back a little, so that her paw comes out under his chin. He goes on petting. */
+  control(dt, p, input, mv) { const yaw = p.yaw, stay = super.control(dt, p, input, mv); this.batT -= dt; const busy = stay && this.batT > 0, k = (this.outK = damp(this.outK || 0, busy ? 1 : 0, 9, dt)), S = Math.sin(this.yaw), C = Math.cos(this.yaw); p.pos.x += (S * 0.05 - C * 0.2) * k; p.pos.z += (C * 0.05 + S * 0.2) * k; if (busy) { p.yaw = dampAngle(yaw, this.yaw + Math.PI / 2 + 0.2, 12, dt); p.pose = 'loaf'; p.model.purr = 1; } return stay; }
   /** The beard swings when it has been hit. On top of what hermit.js does with it. */
   #sway(dt) { this.bv = (this.bv || 0) + (-(this.ba || 0) * 90 - (this.bv || 0) * 4) * dt; this.ba = (this.ba || 0) + this.bv * dt; const b = this.g.beard.bones; b.tip.rotation.z += this.ba * 0.55; b.tip.rotation.x -= Math.abs(this.ba) * 0.3; b.jaw.rotation.z = this.ba * 0.12; }
   released(p) { super.released(p); this.trust = 4; this.sat = true; }
