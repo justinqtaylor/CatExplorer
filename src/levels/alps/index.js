@@ -32,6 +32,7 @@ import { AlpineMusic } from './music.js';
 import { spruce, midSpruce, pine, farTree, treeMaterials, stones, tuft, twig, drift, iceShard, iceMaterial } from './nature.js';
 import { buildRocks } from './rocks.js';
 import * as Toys from './toys.js';
+import { Cheese, Crockery, Cuckoo } from './huttoys.js';
 
 /** Level 2: a hut on a snowy mountain, the man who lives in it, and weather that sends the cat indoors. See LEVEL2.md. */
 export class AlpsLevel {
@@ -41,6 +42,7 @@ export class AlpsLevel {
     this.activities = [
       { id: 'urs', name: 'The man in the hut', get hint() { return game.level.urs.hint; }, cap: 18, behind: 'hut' },
       { id: 'lap', name: 'A warm lap', hint: 'He needs a little time first. Visit him more than once', cap: 20, again: true, behind: 'hut' }, { id: 'milk', name: 'A saucer of milk', hint: 'He was going to put it there anyway', cap: 6, behind: 'hut' },
+      { id: 'cuckoo', name: 'The cuckoo clock', hint: 'On the back wall of the hut. Bat the weights, then be quick', cap: 13, again: true, behind: 'hut' }, { id: 'cheese', name: 'A wheel of cheese', hint: 'On top of the rack in the hut. It is round', cap: 16, again: true, behind: 'hut' }, { id: 'crockery', name: 'Things near the edge', hint: 'On the table in the hut, and on the shelf over the bed', cap: 16, behind: 'hut' },
       { id: 'bells', name: 'Cowbells', hint: 'On a beam in the hut. Ring them all', cap: 16, again: true, behind: 'hut' }, { id: 'door', name: 'The hut door', hint: 'Closed. We shall see about that', cap: 4 }, { id: 'icicles', name: 'Icicles', hint: 'Under the eaves of the hut', cap: 16, again: true },
       { id: 'washing', name: 'Frozen washing', hint: 'Beside the hut. It has been out for a while', cap: 14 }, { id: 'horn', name: 'The alphorn', hint: 'In front of the hut. Somebody should blow it', cap: 14, again: true },
       { id: 'sledge', name: 'The sledge', hint: 'At the top of the slope down to the lake', cap: 16, again: true }, { id: 'ermine', name: 'Somebody small', hint: 'Round holes in the snow, on the way to the old wood', cap: 14, again: true },
@@ -78,7 +80,7 @@ export class AlpsLevel {
     await step(0.5); this.#nature(q);
     await step(0.72); this.#ring(); this.warmth = new Warmth(this);
     this.choughs = Array.from({ length: 8 }, (_, i) => { const b = makeBird(false); b.o = i * 1.9; b.pos = new THREE.Vector3(); b.group.scale.setScalar(0.8); b.group.traverse((o) => { o.castShadow = false; }); scene.add(b.group); return b; }); this.flown = 0;
-    this.toys = [Urs, Toys.Door, Toys.Bells, Toys.Icicles, Toys.Powder, Toys.Snowball, Toys.Slide, Toys.Tracks, Toys.Shake, Belly].map((K) => new K(this, this.snowMat)); this.toys.push(this.urs.milk, this.urs.model, new Colony(this), new Secrets(this), (this.wood = new Wood(this)), new Tooth(this), (this.horn = new Horn(this)), new Washing(this), new Sledge(this), new Peep(this, this.snowMat), (this.friend = new Friend(this, this.hut.world(-0.05, 0.215, -2.05), 0.2 + PLACES.hut.yaw))); this.door = this.toys[1];
+    this.toys = [Urs, Toys.Door, Toys.Bells, Toys.Icicles, Toys.Powder, Toys.Snowball, Toys.Slide, Toys.Tracks, Toys.Shake, Belly].map((K) => new K(this, this.snowMat)); this.toys.push(this.urs.milk, this.urs.model, new Colony(this), new Secrets(this), (this.wood = new Wood(this)), new Tooth(this), (this.horn = new Horn(this)), new Washing(this), new Sledge(this), new Peep(this, this.snowMat), new Cuckoo(this), new Cheese(this), new Crockery(this), (this.friend = new Friend(this, this.hut.world(-0.05, 0.215, -2.05), 0.2 + PLACES.hut.yaw))); this.door = this.toys[1];
     this.weather.when('warning', () => { this.game.audio.caw(); }); this.weather.when('storm', () => { if (!this.found.hut && this.cave.k < 0.5) this.game.hud.banner('Snowstorm', 'Find shelter', 'There is a light on the mountain', 4.5); }); this.weather.when('clearing', () => { this.game.audio.gain(3); if (this.cave.k < 0.5) this.game.hud.hint('The storm has blown itself out. Fresh snow, everywhere', 5); });
     // For testing: N skips to the next kind of weather, P goes to the one place from which the cave can be seen, U lets the man's next chapter begin without the wait, and without the bench or the finds it needs
     if (import.meta.env.DEV) addEventListener('keydown', (e) => { if (e.code === 'KeyP' && game.level === this && game.state === 'play' && !this.cat.host) { this.cat.spawn({ x: DOOR.x - 13, z: DOOR.z - 0.3, yaw: Math.PI / 2 }); game.rig.snap(this.cat); } if (e.code === 'KeyN' && game.level === this && game.state === 'play') { this.weather.held = false; this.weather.next(); game.hud.hint(`Testing: weather is now "${this.weather.phase}"`, 2.5); } if (e.code === 'KeyU' && game.level === this && game.state === 'play') { this.urs.out = 99; this.urs.far = this.urs.skip = true; this.urs.turn = false; game.hud.hint('Testing: go in, and his next chapter begins', 2.5); } });
@@ -135,7 +137,7 @@ export class AlpsLevel {
   /** If the cat is under the snow, the picture goes white for a moment while the camera passes through the roof, both ways. */
   openPortal() { this.portal.open(); if (this.urs.part) this.later(16, () => { if (!this.game.past.has('bye')) this.game.hud.hint('There is still a light in the hut. Somebody may want to say goodbye', 6); }); if (this.cave.k < 0.5) return; const H = this.game.hud; for (const [t, on] of [[0, true], [0.7, false], [5.1, true], [6.7, false]]) if (t) this.later(t, () => H.fade(on, '#dfe9f5')); else H.fade(on, '#dfe9f5'); }
   bestTarget(p) {
-    let best = null, bs = Infinity; if (p.host) return null; const talk = this.colony.prompt() || this.urs.prompt(); if (talk) return talk;
+    let best = null, bs = Infinity; if (p.host) return p.host === this.urs ? this.urs.chin : null; const talk = this.colony.prompt() || this.urs.prompt(); if (talk) return talk;
     for (const t of this.toys) { const g = t.target(p); if (!g) continue; const dx = g.pos.x - p.pos.x, dz = g.pos.z - p.pos.z, d = p.pos.distanceTo(g.pos), f = d > 0.3 ? (dx * Math.sin(p.yaw) + dz * Math.cos(p.yaw)) / (Math.hypot(dx, dz) || 1) : 1, s = d * (1.6 - f * 0.6) + (g.weight || 0); if (s < bs) { bs = s; best = g; } } return best;
   }
 

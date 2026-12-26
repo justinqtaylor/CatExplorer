@@ -20,6 +20,12 @@ export class Knock extends Toy {
   shade() { this.blob = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: softDot(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }), this.list.length); this.blob.frustumCulled = false; this.blob.renderOrder = 1; this.root.add(this.blob); this.ob = new THREE.Object3D(); this.#blobs(); }
   /** For a subclass: something has been pushed, has broken (may return what to say), has come down, and every frame while the cat is near. */
   nudged() {} smashed() {} fallen() {} more() {}
+  /** For a subclass: is this a place that things bounce off without breaking? */
+  springy() { return false; }
+  /** Puts something back where it stood. */
+  back(o, { x, z }) { Object.assign(o, { x, z, vx: 0, vz: 0, wob: 0, wv: 0, state: 'up', lie: null }); o.g.position.set(x, o.y, z); o.g.quaternion.setFromAxisAngle(UP, o.yaw).multiply(o.base); this.#blobs(); }
+  /** The broken pieces are swept up. */
+  sweep() { for (const s of this.shards) this.root.remove(s.m); this.shards = []; }
   #blobs() { this.list.forEach((o, i) => { const on = o.state === 'up', b = this.ob; b.position.set(o.x, o.surf.y + 0.003, o.z); b.scale.setScalar(on ? o.r * 3.1 : 0); b.updateMatrix(); this.blob.setMatrixAt(i, b.matrix); }); this.blob.instanceMatrix.needsUpdate = true; }
 
   /** Cat position in the room's own coordinates. */
@@ -55,7 +61,7 @@ export class Knock extends Toy {
       }
       if (o.state === 'fall') {
         o.v.y -= 13 * dt; o.g.position.addScaledVector(o.v, dt); q0.setFromAxisAngle(o.ax, o.av * dt); o.g.quaternion.premultiply(q0); const w = this.root.localToWorld(tmp.copy(o.g.position)), g = ph.ground(w.x, w.z, w.y + 0.02).y - k.o.y, low = o.flatX ? 0.03 : o.r * 0.9;
-        if (o.g.position.y < g + low) { o.floor = g; if (o.shards) this.#break(o); else this.#bounce(o, g + low); } continue;
+        if (o.g.position.y < g + low && this.springy(o.g.position.x, o.g.position.z, g)) { const [a, b] = o.surf.out[0]; o.g.position.y = g + low; o.v.set(a * 1.9 + o.v.x * 0.3, 2.7, b * 1.9 + o.v.z * 0.3); o.av = 5; this.game.audio.rustle(0.18); this.game.audio.whump(0.25); } else if (o.g.position.y < g + low) { o.floor = g; if (o.shards) this.#break(o); else this.#bounce(o, g + low); } continue;
       }
       if (o.state === 'roll') { const s = Math.hypot(o.v.x, o.v.z); if (o.lie) { o.g.quaternion.slerp(o.lie, 1 - Math.exp(-11 * dt)); if (!o.flatX) { q0.setFromAxisAngle(tmp.set(o.v.z, 0, -o.v.x).normalize(), (s * dt) / o.r); if (s > 0.02) o.lie.premultiply(q0); } } const f = Math.max(0, s - (o.flatX ? 3 : 0.7) * dt) / (s || 1); o.v.x *= f; o.v.z *= f; o.g.position.x += o.v.x * dt; o.g.position.z += o.v.z * dt; const w = this.root.localToWorld(tmp.copy(o.g.position)), g = ph.ground(w.x, w.z, w.y + 0.05).y - k.o.y; o.v.y -= 13 * dt; o.g.position.y += o.v.y * dt; if (o.g.position.y < g + o.rest) { o.g.position.y = g + o.rest; o.v.y = o.v.y < -0.8 ? -o.v.y * 0.3 : 0; } if (s < 0.01 && (o.t += dt) > 1) o.state = 'gone'; if (Math.abs(o.g.position.x) > room.ix - 0.1 || Math.abs(o.g.position.z) > room.iz - 0.1) { o.v.x *= -0.4; o.v.z *= -0.4; o.g.position.x = clamp(o.g.position.x, -room.ix + 0.1, room.ix - 0.1); o.g.position.z = clamp(o.g.position.z, -room.iz + 0.1, room.iz - 0.1); } }
     }

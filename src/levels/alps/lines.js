@@ -14,7 +14,7 @@ const MEANS = {
 const L = (t, ...words) => ({ t, gloss: Object.fromEntries(words.map((w) => [w, MEANS[w]])) });
 
 /** Each line in these groups is said once and never again. When they run out he just looks up. The other groups begin again when every line has been heard. */
-export const ONCE = new Set(['startled', 'curious', 'milk', 'offer', 'ask', 'bench', 'back', 'worried', 'next', 'posted', 'sockAgain']);
+export const ONCE = new Set(['startled', 'curious', 'milk', 'offer', 'ask', 'bench', 'back', 'worried', 'next', 'posted', 'sockAgain', 'broke', 'cheese', 'sprung', 'beard']);
 
 /** What Urs says. `gloss` explains the foreign words. */
 export const LINES = {
@@ -127,6 +127,10 @@ export const LINES = {
     sledge: [
       L('Somebody has taken the sledge down to the lake. I see the tracks from the window.'),
       L('It has no brakes. On the railway, this would not have been allowed.'),
+    ],
+    cheese: [
+      L('A cheese has gone past my window, down to the valley.'),
+      L('Three hours I needed to carry it up. It needed one minute for the way back.'),
     ],
   },
   // The portal has opened, and his story is told
@@ -282,6 +286,25 @@ export const LINES = {
     L('Chrüsimüsi! It means a big mess. It also sounds like one.', 'Chrüsimüsi'),
     L('I saw that. You looked at me first, and then you did it.'),
     L('Gravity works. Thank you for checking.'),
+  ],
+  // The top cheese has come down from the rack
+  cheese: [
+    L('That one was for the winter.'),
+    L('Close the door, or it goes home without me.'),
+    L('In this house, we eat it with bread. But yours is also a way.'),
+  ],
+  // The cuckoo has been caught three times, and now it hangs on its spring
+  sprung: [
+    L('Since my grandfather, nobody has ever caught that bird.'),
+    L('I had just mended him. He was very nervous already.'),
+    L('So. Now it is always lunchtime.'),
+  ],
+  // A cat on his knees has found his beard
+  beard: [
+    L('That is not a mouse. That is my face.'),
+    L('Yes, it is attached. Thank you for checking.'),
+    L('Eleven years I have grown this. Leave me the other half.'),
+    L('There was some cheese in there. Now there is not.'),
   ],
   // Carving, and muttering to himself
   idle: [

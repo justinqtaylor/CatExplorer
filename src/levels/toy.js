@@ -21,7 +21,7 @@ export class Toy {
  * Somebody's lap: hop up, be petted until the ring runs out, hop down. A subclass sets
  *  g      the person: lap(out) gives the spot, stroke counts pets so far
  *  yaw    which way they face     secs   seconds per pet     knees   collider to land on
- *  words  { first, more: [...], done }     speak(text)
+ *  words  { first, more: [...], done }     speak(text)     paw(p)  optional: what the act button does there, true if it did something. Otherwise it is one more way down
  */
 export class LapSeat extends Toy {
   constructor(level, id) { super(level, id); this.pos = new V(); this.on = 0; this.talk = 0; this.gap = 0; this.line = 0; }
@@ -29,7 +29,7 @@ export class LapSeat extends Toy {
   control(dt, p, input, mv) {
     this.t += dt; const u = smooth(0, 0.55, this.t), t = this.t, more = this.words.more; this.g.lap(this.pos); p.pos.lerpVectors(this.from, this.pos, u); p.pos.y += Math.sin(u * Math.PI) * 0.35; p.yaw = dampAngle(p.yaw, this.yaw + Math.PI / 2, u < 1 ? 6 : 9, dt); p.pose = t < 0.55 ? 'rise' : t < 0.95 ? 'stand' : t < 1.7 ? 'loaf' : 'sleep'; p.happy = 1; this.on = t > 0.9; p.model.purr = damp(p.model.purr || 0, t > 1.2 ? 1 : 0, 2, dt);
     if (t > 1.5 && this.line === 0) { this.line = 1; this.speak(this.words.first); } const n = Math.floor(this.g.stroke + 0.35); this.#clock(); if (n > this.paid) { this.paid = n; if (n <= this.need && !this.capped) this.earn(3, ['Pet, pet', 'Purring', 'Pure contentment'][n % 3], p.pos); this.game.particles.sparkle(tmp.copy(p.pos).setY(p.pos.y + 0.5), 4, [2.4, 1.3, 1.4], 0.35); if (n % 3 === 0 && n < this.need && this.talk <= 0) { this.speak(more[(this.line++ - 1) % more.length]); } }
-    if (t > 0.9 && (mv.mag > 0.4 || input.hit('jump') || input.hit('act'))) { const a = this.yaw + 0.15; p.yaw = a; p.vel.set(Math.sin(a) * 2.6, 3.4, Math.cos(a) * 2.6); return false; } return true;
+    if (t > 0.9 && (mv.mag > 0.4 || input.hit('jump') || (input.hit('act') && !this.paw?.(p)))) { const a = this.yaw + 0.15; p.yaw = a; p.vel.set(Math.sin(a) * 2.6, 3.4, Math.cos(a) * 2.6); return false; } return true;
   }
   /** Counts down the petting, then says plainly that it is over. */
   #clock() {
