@@ -13,7 +13,7 @@ const BITS = { snow: [0.9, 0.93, 1], sand: [0.83, 0.74, 0.56], grass: [0.27, 0.2
 
 export class Kevin extends Follower {
   constructor(game) {
-    const dog = new Dog({ quality: game.settings.quality, env: game.level.env }); super(game, dog.group, [0.14 * S, 0.186 * S, 0.059 * S], { size: S, r: 0.2, high: 0.42, gap: [1.2, 0.85, 1.05, 2.3], girth: 0.62, paw: [0.075, 0.032, 0.038, 0.19], air: 'leap' });
+    const dog = new Dog({ quality: game.settings.quality, env: game.level.env }); super(game, dog.group, [0.14 * S, 0.186 * S, 0.059 * S], { size: S, r: 0.19, high: 0.4, gap: [1.15, 0.82, 1, 2.25], girth: 0.58, paw: [0.071, 0.03, 0.036, 0.18], air: 'leap' });
     this.dog = dog; this.shares = true; this.heat = 0; this.fear = 0; this.soaked = 0; this.joy = 0; this.lead = 4; this.next = 1.5; this.breath = 0; this.rests = {}; this.how = {}; this.nose = new V(); this.see = new V(); this.time = 0;
   }
   hello(g) { if (this.fear > 0) return; woof(this.game.audio, 0.7 * g); this.dog.bark(); }
@@ -29,7 +29,7 @@ export class Kevin extends Follower {
     const G = this.game, p = G.player, on = this.on && this.group.visible; this.time += dt; if (this.fear > 0) this.fear -= dt * (p.speed < 0.3 ? 1.25 : 1); this.joy = Math.max(0, this.joy - dt);
     // Something nice has happened to her: he cannot keep that to himself
     if (G.fulfillment > (this.had ?? G.fulfillment) || (p.happy > 2.5 && !(this.was > 2.5))) this.joy = 5; this.had = G.fulfillment; this.was = p.happy;
-    const mate = G.buddies.pack.some((o) => o !== this && o.size); this.gap[0] = mate ? 1.9 : 1.2; this.gap[2] = mate ? 1.5 : 1.05; if (on) { const deep = this.wet(this.x, this.pos.y, this.z); if (deep) this.soaked = Math.min(4, this.soaked + dt * 3); }
+    const mate = G.buddies.pack.some((o) => o !== this && o.size); this.gap[0] = mate ? 1.85 : 1.15; this.gap[2] = mate ? 1.45 : 1; if (on) { const deep = this.wet(this.x, this.pos.y, this.z); if (deep) this.soaked = Math.min(4, this.soaked + dt * 3); }
     if (!this.on && !this.bye) this.act = null; super.update(dt); if (p.gaze === this.see && (this.act?.kind !== 'laps' || !this.job)) p.gaze = null;
   }
 
@@ -70,12 +70,12 @@ export class Kevin extends Follower {
   }
   /** A place close to her where he is not in the way: not between her and the camera, and where nobody else is. */
   #place(p, nap) {
-    const c = this.game.camera.position, cam = Math.atan2(c.x - p.pos.x, c.z - p.pos.z), side = Math.sign(wrapAngle(Math.atan2(this.pos.x - p.pos.x, this.pos.z - p.pos.z) - p.yaw)) || 1; let best = null, low = 1e9;
-    for (const r of nap ? [0.5, 0.75] : [0.9, 1.1, 0.75]) for (const a of nap ? [1.57, -1.57] : [1.0, -1.0, 1.5, -1.5, 0.6, -0.6, 2.1, -2.1]) { const w = p.yaw + a, x = p.pos.x + Math.sin(w) * r, z = p.pos.z + Math.cos(w) * r; if (Math.abs(wrapAngle(w - cam)) < (nap ? 0.3 : 0.75)) continue; const y = this.footing(x, z, p.pos.y); if (y === null || !this.free(x, z)) continue; const s = Math.hypot(x - this.pos.x, z - this.pos.z) + (Math.sign(a) === side ? 0 : 0.8) + Math.abs(r - 0.9) * 0.6; if (s < low) { low = s; best = new V(x, y, z); } } return best;
+    const c = this.game.camera.position, cam = Math.atan2(c.x - p.pos.x, c.z - p.pos.z), side = Math.sign(wrapAngle(Math.atan2(this.pos.x - p.pos.x, this.pos.z - p.pos.z) - p.yaw)) || 1, found = [];
+    for (const r of nap ? [0.5, 0.75] : [0.9, 1.1, 0.75]) for (const a of nap ? [1.57, -1.57] : [1.0, -1.0, 1.5, -1.5, 0.6, -0.6, 2.1, -2.1]) { const w = p.yaw + a, x = p.pos.x + Math.sin(w) * r, z = p.pos.z + Math.cos(w) * r; if (Math.abs(wrapAngle(w - cam)) < (nap ? 0.3 : 0.75)) continue; const y = this.footing(x, z, p.pos.y); if (y === null || !this.free(x, z)) continue; const s = Math.hypot(x - this.pos.x, z - this.pos.z) + (Math.sign(a) === side ? 0 : 0.8) + Math.abs(r - 0.9) * 0.6; found.push([s, new V(x, y, z)]); } return found.sort((a, b) => a[0] - b[0]).find(([, q]) => this.open(this.pos, q))?.[1] || null;
   }
   /** Nothing special: he goes to his place and stays there, for as long as a dog like him can. */
   #near(dt, p, nap) {
-    const h = this.how, P = this.pos; this.crowd = this.spot && !this.free(this.spot.x, this.spot.z, -0.12) ? (this.crowd || 0) + dt : 0; if (!this.spot || flat(this.from, p.pos) > 0.45 || this.nap !== nap || this.crowd > 0.7) { this.nap = nap; this.from = p.pos.clone(); this.spot = this.#place(p, nap) || P.clone(); this.crowd = -4; this.lost = 0; this.sat = 0; } const d = flat(P, this.spot), to = Math.atan2(p.pos.x - P.x, p.pos.z - P.z), H = Object.assign(h, { pose: 'stand', speed: 0, look: this.see.set(p.pos.x, p.pos.y + 0.42, p.pos.z), nose: null, paw: null, wag: undefined, pant: undefined, cock: undefined, eyes: undefined, up: 0, tilt: 0, lean: 0, lying: false, quiet: false, then: null });
+    const h = this.how, P = this.pos; const at = this.lost < 0.4 ? this.spot : P; this.crowd = this.spot && !this.free(at.x, at.z, -0.12) ? (this.crowd || 0) + dt : 0; if (!this.spot || flat(this.from, p.pos) > 0.45 || this.nap !== nap || this.crowd > 0.7) { this.nap = nap; this.from = p.pos.clone(); this.spot = this.#place(p, nap) || P.clone(); this.crowd = -4; this.lost = 0; this.sat = 0; } const d = flat(P, this.spot), to = Math.atan2(p.pos.x - P.x, p.pos.z - P.z), H = Object.assign(h, { pose: 'stand', speed: 0, look: this.see.set(p.pos.x, p.pos.y + 0.42, p.pos.z), nose: null, paw: null, wag: undefined, pant: undefined, cock: undefined, eyes: undefined, up: 0, tilt: 0, lean: 0, lying: false, quiet: false, then: null });
     if (d > 0.09 && this.lost < 0.4) { H.speed = clamp(d * 2.6, 0.5, 3); this.lost = this.walk(this.spot, H.speed, dt, true) ? 0 : this.lost + dt; this.sat = 0; return H; } this.sat += dt; const t = this.sat; this.yaw = dampAngle(this.yaw, nap ? p.yaw : to, nap ? 3 : 4, dt);
     if (nap) { H.pose = t < 1 ? 'stand' : t < 9 ? 'chin' : 'sleep'; H.lying = t > 1; H.eyes = clamp(1 - (t - 4) / 4); if (t > 4) H.look = null; if (t > 1 && t - dt <= 1) sigh(this.game.audio); } else { H.pose = t < 1 ? 'stand' : this.heat > 0.5 || t > 16 ? 'down' : 'sit'; H.lying = H.pose === 'down'; H.wag = t < 4 ? 0.7 : 0.35; const k = Math.sin(this.time * 0.37) * Math.sin(this.time * 0.23 + 1); H.cock = H.pose === 'sit' && k > 0.55 ? 0.42 : H.pose === 'sit' && k < -0.6 ? -0.42 : 0; } return H;
   }

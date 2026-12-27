@@ -8,7 +8,7 @@ import { GROUPS, HEAD, NOSE, SOLES, TAILS, kevinBody } from './kevin.js';
 
 const V = THREE.Vector3, Q = THREE.Quaternion, v1 = new V(), v2 = new V(), v3 = new V(), q1 = new Q(), M4 = new THREE.Matrix4(), rnd = (a, b) => a + (b - a) * Math.random();
 /** How large he is drawn: a little bigger than the cat, who stands at 1.3 */
-export const KEVIN_SCALE = 1.42;
+export const KEVIN_SCALE = 1.34;
 const BIG_HEAD = 1.1;
 
 /**

@@ -23,7 +23,7 @@ The mountain made the cat go indoors, and the sea gave and took. Here **the mark
 
 - **Nothing is explained in advance.** The people say what is missing. A marker shows the way only while she is carrying something.
 - **What has been given stays.** From then on the bell really rings when a batch is done, the wooden sheep wears its coat, Ion wears the mitten, the plate with her paw prints stands on the shelf, the tree is lit. All of it is remembered from one visit to the next, and "Give everything back" in the pause menu clears it.
-- **Nobody has to.** Everything is open from the beginning. The goal is 100 of 203 points, and every stall can be played without the others.
+- **Nobody has to.** Everything is open from the beginning. The goal is 100 of 218 points, and every stall can be played without the others.
 
 ## The map
 
@@ -36,7 +36,7 @@ One meter in the game is one meter on the square. The outlines of the houses fol
  z = -42            honey (57)                 table     wine (70)
  z = -39       (7) toys (52)         tea (61)      (8) glass balls (67)
  z = -35     spoons (50)                              (6) cheese, the dog (66)
- z = -32               baskets (55)  (2) potter (58)
+ z = -32               baskets (55)  (2) potter (58)     jam table, Kevin (66)
  z = -29    (5) wool (49)    (1) chestnuts (56)      candles (64)
  z = -24        grill (51)                         hats (61)
  z = -21                                     (4) gingerbread (59)
@@ -113,6 +113,32 @@ Two achievements belong to it: *A natural twenty*, and *It did blink* for the wi
 
 The code: `src/core/stats.js` (points, check, page), `src/core/die.js` (the die), `src/levels/market/tries.js` and `tries2.js` (the eight places). A level says `this.stats = true` to have all of this, and `game.stats.check({ ability, need, what }, (r) => ...)` lets the die decide something anywhere.
 
+## Kevin
+
+A town that is getting ready for Christmas lets off rockets, and there is a dog who cannot bear it. He has crept under a trestle table with jam, beside the candle hut, and shakes. **He is a real dog**, made after photographs: a small, shaggy, white and golden mix with dark tips on his ears, a black nose, a collar and three tags. He is a little bigger than the cat, and once he has got over his fright he hardly ever stands still.
+
+Getting him out takes patience, not skill (15 points):
+
+1. **Creep closer** (4 points). She creeps under the table, but only while it is quiet. When a rocket whistles she has to lie still until it has banged. If she moves, he shrinks back and she loses a little ground.
+2. **Stay with him** (4 points). She lies down beside him. Every time it bangs she can press close, and he shakes a little less.
+3. **Lead him out** (7 points). When he is calm, and best when no rocket is due, she walks ahead and he comes after her. If the moment was a bad one, one more rocket sends him back under the table, and he tries again by himself.
+
+How nose to nose goes, and whether the moment is right, is decided by the die (Charisma 12, then Wisdom 11, or 15 if a rocket is in the air). A bad result makes it take longer, it never shuts him out.
+
+She can stop at any time. That she has been nose to nose with him (`kev_near`) and that he is calm (`kev_calm`) stays, also when the page is loaded again. While he is still under the table there is a rocket now and then, more often when she is near. Afterward there is one every few minutes.
+
+**As a buddy** he goes wherever she goes, in every level. When she stands still he runs circles around her, bows, wants to play, sniffs, digs, rolls on his back, chases birds without ever getting one, and runs ahead to see what is there. He never pushes her: if she walks at him, he steps aside. When she sits in a lap or rides something he waits beside it, and beside water he waits on dry ground. Loud noises (rockets, the noon gun and the plane on Salt Cay) send him to her side, and he presses against her until it is over. Press M and he answers. When he stays at home, he lies beside the jam table.
+
+### Two buddies at a time
+
+Two can come along at once, chosen on the pause screen. Whoever is called third takes the place of the one who has been along the longest. Every two of them do things together that they do with nobody else, while the cat stands or sits around. A scene comes about once a minute at most, each one is seen before the first comes again, and as soon as she walks off it is over.
+
+| | What they do |
+|---|---|
+| **The fox pup and Kevin** | They chase each other and change roles. The pup stalks his tail. They pull at two ends of a stick. The pup curls up against him to sleep |
+| **The fox pup and the anole** | The pup stalks the lizard, who is not impressed. The lizard sits on the pup's head like a hat. One goes up and down on his arms, as lizards do to say hello, and the pup takes it for a dance. The pup rolls up, and the lizard lies down on the warm fur |
+| **The anole and Kevin** | The lizard walks up his nose, he squints at him, and then he must not move, because somebody is sitting between his ears. The lizard goes to bed in his coat until only the head looks out. He is too loud, and the lizard turns dark and makes himself flat until he has understood |
+
 ## What could still come
 
 These huts already stand there with their goods and a seller. What the cat could do at them:
@@ -177,6 +203,10 @@ The code is in `src/levels/market/`, the people in `src/entities/stallholder.js`
 8. The people call out to her once, and then not again for two and a half minutes.
 9. The die decides only what is extra. Nothing that a story or a favor needs depends on it.
 10. The sled stands in the lane on purpose: it is the first thing she meets, and with it the first roll. The visitors walk around it, wherever it is.
+11. Kevin's back is as high as hers, his head is above hers. That is what "a little bigger" looks like, coat and all.
+12. Nobody loses Kevin. A bad moment costs time, never the dog.
+13. The rockets go up behind the roofs. Nothing burns at the market, and nobody there is startled but him.
+14. Two buddies, not three. More than that and she walks in a crowd.
 
 ## Still to decide
 

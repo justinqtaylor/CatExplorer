@@ -13,7 +13,7 @@
 export const BUDDIES = {
   pup: { name: 'The fox pup', line: 'From the den in the old wood', load: async () => (await import('../entities/pup.js')).Pup, needs: { hunt: 'Bring the pup along for this. Press Esc' } },
   anole: { name: 'The silver key anole', line: 'From the big stone on Little Bluff', load: async () => (await import('../entities/anole.js')).Anole },
-  kevin: { name: 'Kevin', line: 'From under a table at the Christmas market', load: async () => (await import('../entities/kevinBuddy.js')).Kevin },
+  kevin: { name: 'Kevin', line: 'From under a table at the market', load: async () => (await import('../entities/kevinBuddy.js')).Kevin },
 };
 /** How many can come along at the same time. */
 export const MOST = 2;
