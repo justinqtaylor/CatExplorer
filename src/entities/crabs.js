@@ -70,9 +70,11 @@ export function stand(b, i, k, L, x, y, z) {
 const GHOST = [[0.030, 0.42, 0.092, 0.132, 0.128], [-0.002, 0.10, 0.104, 0.144, 0.146], [-0.032, -0.24, 0.102, 0.142, 0.144], [-0.056, -0.66, 0.084, 0.120, 0.120]].map(([z, az, a, l, r], i) => ({ hip: [0.078 - (i === 3 ? 0.012 : 0), 0.056, z], az, a, l, r }));
 const TONES = [
   { top: hex(0x9da394), side: hex(0xd2c492), low: hex(0xeae2c8), dot: hex(0x6f7672), leg: hex(0xd8b768), leg2: hex(0xba8a3c), tip: hex(0x5a3c1c), hair: hex(0xa87222), hair2: hex(0xf0cf86), claw: hex(0xefeade), claw2: hex(0xfffdf6) },
-  { top: hex(0x8f8c80), side: hex(0xc5b795), low: hex(0xe6decb), dot: hex(0x5d5a52), leg: hex(0xcdb88c), leg2: hex(0xb0935c), tip: hex(0x55422c), hair: hex(0x94733c), hair2: hex(0xe6d2a4), claw: hex(0xeae4d8), claw2: hex(0xfdfaf2) }];
+  { top: hex(0x8f8c80), side: hex(0xc5b795), low: hex(0xe6decb), dot: hex(0x5d5a52), leg: hex(0xcdb88c), leg2: hex(0xb0935c), tip: hex(0x55422c), hair: hex(0x94733c), hair2: hex(0xe6d2a4), claw: hex(0xeae4d8), claw2: hex(0xfdfaf2) },
+  // The blue land crab, which lives beside the ponds and in the bush: slate blue, and one claw much bigger than the other
+  { top: hex(0x4f6c8c), side: hex(0x7d93a8), low: hex(0xc3c6bf), dot: hex(0x36495f), leg: hex(0x6d87a2), leg2: hex(0x47607c), tip: hex(0x3b342c), hair: hex(0x3d3a38), hair2: hex(0x8b8272), claw: hex(0xb9c2ca), claw2: hex(0xeceee9) }];
 /** Which claw is the big one: the left on one kind, the right on the other. */
-const big = (kind, s) => ((kind ? -1 : 1) === s ? 1.22 : 0.86);
+const big = (kind, s) => (kind === 2 ? (s > 0 ? 1.62 : 0.82) : (kind ? -1 : 1) === s ? 1.22 : 0.86);
 const ghostBones = () => { const B = [['body', null, [0, 0.065, 0]]]; both((s, k) => B.push(['arm' + k, 'body', [s * 0.078, 0.060, 0.040]], ['claw' + k, 'arm' + k, [s * 0.128, 0.068, 0.092]], ['tip' + k, 'claw' + k, [s * 0.112, 0.070, 0.134]], ['eye' + k, 'body', [s * 0.031, 0.092, 0.058]])); return [...B, ...legBones(GHOST)]; };
 function ghost(M, kind) {
   const C = TONES[kind], far = M.far, K = far ? 16 : 36;

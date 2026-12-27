@@ -88,3 +88,5 @@ export const makeTern = () => new Bird(TERN, 'tern', { reach: 0.75, far: 12, rat
 export const makeTurnstone = () => new Bird(STONE, 'turnstone', { reach: 0.32, far: 7, rate: 6.5, stride: 0.050, swing: 0.60, span: 0.25, arch: [0.10, -0.06, -0.08], beat: [0.75, 0.35, 0.30], legs: 0.6 });
 /** pose(dt, s): s.fly 0 sits upright, 1 is in the air; s.beat: how hard it beats its wings; s.yaw: where it looks. */
 export function makeOsprey() { const b = new Bird(OSPREY, 'ospreybody', { reach: 1.05, far: 30, rate: 2.3, stride: 0.12, swing: 0.4, span: 0.8, arch: [0.30, -0.30, -0.26], beat: [0.50, 0.32, 0.28], legs: 0.75, reachy: 0.02 }); return { group: b.group, pose(dt, s) { b.update(dt, { fly: s.fly, flap: s.beat, look: s.yaw }); b.detail(shared.uCat.value.distanceTo(b.group.position)); } }; }
+/** For birds that are built like these two, see nestbirds.js. */
+export { STONE, TERN };

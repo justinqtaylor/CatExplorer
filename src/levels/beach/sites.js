@@ -55,6 +55,8 @@ const MADE = [
   { id: 'weaver', x: -1292, z: 372, yaw: Math.PI, hw: 2.7, hd: 2.4, y: 2.24 }, { id: 'bucket', x: 430, z: -72, yaw: 0.2, hw: 1.9, hd: 1.6, flat: false },
   { id: 'crystals', x: -1006.5, z: 1207.7, yaw: 0, hw: 2, hd: 2.6, flat: false }, { id: 'conchs', x: -1991, z: 7.9, yaw: 0, hw: 4, hd: 3.4, flat: false },
   ...[[-2690, 45], [-1788, 572], [-350, 1680], [1576, 1936], [985, -95]].map(([x, z], i) => ({ id: 'horn' + i, x, z, yaw: 0, hw: 1.3, hd: 1.3, flat: false })), // the posts in horns.js
+  // Open ground far from everything, for what lives there, see open/. No plants grow on it, or not many
+  ...[['turtles', 982, 698, 4.5], ['leastN', 1212, 1155, 7], ['ploverN', 1412, 1500, 5], ['barrelN', 1812, 2392, 4], ['barrelE', -652, 1566, 4], ['ploverS', -2625, 492, 5], ['leastS', -850, 768, 7], ['crabsE', 37, 934, 5], ['crabsS', -1287, 812, 5], ['leaf0', 1350, 2250, 3.4], ['leaf1', 590, 540, 3.4], ['leaf2', 37, 1400, 3.4], ['dust0', 925, 1162, 4.2], ['dust1', 800, 1640, 4.2], ['dust2', -2262, 237, 4.2]].map(([id, x, z, r]) => ({ id, x, z, yaw: 0, hw: r, hd: r, flat: false })),
   field('airport', 62.6, 79.4, 26.5, 17), // terminal, fire truck, generator. The apron lies between them and the runway
 ];
 /** The houses where people live, see homes.js, and all of them together. */

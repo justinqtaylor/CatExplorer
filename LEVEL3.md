@@ -153,6 +153,22 @@ From then on he is a buddy like the fox pup. He rides on her back through every 
 
 **The salt ponds.** The low stone walls between the ponds are a network of paths that a cat can walk. There are junctions, dead ends, gaps to jump, planks over the channel, and places where the wall has slid into the water, so she has to find another way. One wet paw and the walk starts again. The longer she stays dry, the more each junction pays, and crossing from the road to the far bank pays extra and is an achievement. Two great egrets, a snowy egret, a reddish egret and a great blue heron fish there. Creep up on them and they let the cat come close. Walk, and they step aside. Run or splash, and they fly to another wall. The snowy egret sometimes drops its fish.
 
+## Out in the empty country
+
+Between the town, the airport and the two ends of the island there was a lot of land with nothing to do on it: 36 percent of it lay more than 250 meters from anything. Now it is 9 percent. What has been added lives there or was left there by the sea. None of it has a sign, and it can be seen or heard from a distance: a bird in the air, a cloud of dust, an orange tree, a flag on a pole.
+
+- **A plover on the sand** (two places). It runs off and lets one wing hang, to lead the cat away from its eggs. Far enough off it can fly after all. The three eggs lie where it started. If she then lies still a little way off, it comes home. The next time she comes by they have hatched.
+- **Least terns** (two places). They nest on the bare ground and come down on whoever is too near. She can bat at them, and one of them loses a feather. When she keeps still they settle, and one brings a fish.
+- **Ten small turtles** on the beach in the north-east. They come out of the sand and crawl to the sea, and ghost crabs are after them. A crab lets go when the cat comes close. All ten without a nip are an achievement. A crab only holds them up: every one of them gets to the water.
+- **A barrel with a flag** (two places), washed up. She stands on it and leans forward and back to roll it along the beach. There are marks at 6, 14 and 24 meters.
+- **Land crabs** (two places) in holes beside the ponds. A leaf sticks out of a hole and somebody pulls at the other end. Click when it comes loose. Pulling at the wrong moment loses it.
+- **The dry tree** (three places) with orange butterflies round it. On its lowest branch hang twelve dead leaves, and one of them is a butterfly that looks like a leaf. It opens its wings a crack now and then.
+- **A dust bath** (three places). A donkey rolls in the dust, and the cloud can be seen from far off. When it has finished it is her turn: she rocks from side to side with A and D, in time, until she goes right round.
+
+**Company on the way.** While she is moving through empty country something comes to her now and then, about every one and a half to two minutes of galloping there, and never the same thing twice in a row: two wild donkeys that race her foal, a flock of laughing gulls to run through, pelicans that fly along beside her, yellow butterflies, or a float that the wind rolls over the ground. Each begins out of sight and ends by itself. Nothing comes while she is busy or something is written on the screen.
+
+The code is in `src/levels/beach/open/`, one file each. The two small birds are `src/entities/nestbirds.js`. All of it sleeps when she is far away.
+
 ## What there is to play with
 
 | Thing | When | What the cat does |
@@ -171,6 +187,7 @@ From then on he is a buddy like the fox pup. He rides on her back through every 
 | The Salt Raker House | Always | See above |
 | The horns, the stumps, dominoes and a drum, the hat maker, the shells, the bucket, the sloop, the salt on a rope | Always | See "On the way" |
 | A chick on its own, two empty boxes | Always | See "Two quests" |
+| Nests without a nest, empty beaches, out in the scrub, company on the way | Always | See "Out in the empty country". Four entries in the list |
 | The spice shelf, the ceiling fan, the mirror, the carved shelf, the screen door | Always | Upstairs in Pirates Hideaway |
 | The yard of Pirates Hideaway | Always | The bush by the green stair, and under its steps |
 | Royal terns | Always | They rest at the low end of the sea wall with their bills into the wind. Too close, and all of them go up at once |
@@ -195,7 +212,7 @@ From then on he is a buddy like the fox pup. He rides on her back through every 
 
 Without points, just to be seen: two pairs of oystercatchers at the edge of the water, pelicans that plunge, an osprey with a nest on an old windmill, and cattle with their egrets.
 
-The goal is 150 points. Everything together is worth 1173, or 1197 for a cat that comes with the fox pup. What can be done at any tide is worth 1131, so nobody has to wait for the sea.
+The goal is 400 points, about a third of what there is. (It was 150 until the island had grown so much. Whoever had the portal open by then keeps it, see `before` in the level.) Everything together is worth 1272, or 1296 for a cat that comes with the fox pup. What can be done at any tide is worth 1230, so nobody has to wait for the sea.
 
 When the cat first comes near the White House, St. John's Church, Pirates Hideaway, the Salt Raker House, Little Bluff Lookout, the Town Salina, the airport or the power station, the name appears with one sentence about the place.
 
@@ -209,6 +226,7 @@ When the cat first comes near the White House, St. John's Church, Pirates Hideaw
 - **The salt.** It was raked here from the 1600s to the 1960s, at first by enslaved people. The game says so in one plain sentence at the ponds, and makes no jokes about it.
 
 - **What he asks about.** HMS Endymion, 44 guns, was lost on a rock south of the island in 1790, and the rock has her name now. Whalers worked from Whale House Bay and kept watch on Taylor's Hill. The south wells, the canals into the ponds, the old windmills and the Lucayans were there. The ospreys and the frigatebirds that rob them still are.
+- **The empty country.** The salt ponds and the creek are an area of world importance for birds because of the least terns, with about 280 pairs, and Wilson's plovers and laughing gulls nest there as well. Its beaches are thought to be important for nesting turtles. The broken wing, the diving terns, the crabs that hunt young turtles, the land crabs that dig near salt ponds and eat leaves, and the leafwing that looks like a dead leaf are all true. So are the wild donkeys.
 
 ## What was squeezed, changed or left out
 
@@ -219,12 +237,13 @@ When the cat first comes near the White House, St. John's Church, Pirates Hideaw
 - **The lizards.** The silver key anole lives on Salt Cay: it is in the list of the islands' reptiles from 2026, and people photographed it there in 2025. The one in the game is about twice as big as a real one, so that it can be seen. The small **curly-tailed lizards** that run around in the sand are native to these islands too, but the same list says that they have disappeared from Salt Cay itself.
 - **On the way.** The straw work, the goatskin drum, the saw and the concertina, cricket, model sloops with races between them, and conch pearls, about one in ten thousand shells, all belong to these islands. That boats blew a conch horn when they came in is true as well. Horns that stand on posts and are sounded by the wind are invented. So are the places of all these things. Dominoes and salt growing on ropes are known from elsewhere, but nothing was found about them for Salt Cay.
 - **The two quests.** The chick, the man with the boxes and all the brands are invented. What he has bought is what such boxes usually hold on these islands: nearly everything in the kitchen comes by boat or plane. GDT and SLX on the boxes are the real codes of the two airports.
-- **The seasons are mixed.** Humpback whales pass from January to April.
+- **Out in the empty country.** Where each of these things is was made up. Most young turtles come out at night and most land crabs in the evening; here they do it by day. Small animals are larger than life, so that they can be seen. No source was found for this one leafwing on Salt Cay itself, only for the Turks Islands, and none for so many yellow butterflies at once. In life many young turtles are lost, and here none is.
+- **The seasons are mixed.** Humpback whales pass from January to April. Young turtles, nesting birds and land crabs belong to the summer.
 - **Left out:** the Methodist church, and the smaller herons and stilts. The inside of the church is closed. The only real names on signs are those of the Salt Raker House and Pirates Hideaway, and there are no names of real people.
 
 ## Still to decide
 
-1. **Is the list too long?** There are 62 entries now, 63 with the fox pup. It fits on a small screen because it stands in columns now and shows only the names of the finds. What they are is in the pause menu.
+1. **Is the list too long?** There are 67 entries now, 68 with the fox pup. It fits on a small screen because it stands in columns now and shows only the names of the finds. What they are is in the pause menu.
 2. **How strict the water is.** It costs only time. Should a soaking also cost a few points, like the storm on the mountain?
 3. **Anything you know about the island that is wrong here.** That is worth more than any photograph.
 
@@ -237,6 +256,7 @@ Pictures and texts were used for looking and reading only. Nothing from them is 
 - For what the old man says: Turks and Caicos National Museum on [the salt industry](https://www.tcmuseum.org/culture-history/salt-industry/) and [emancipation](https://www.tcmuseum.org/culture-history/slavery/emancipation-beyond/); Times of the Islands on [the salt ponds](https://www.timespub.tc/2008/09/toiling-in-the-salt-ponds/), [the flag](https://www.timespub.tc/2014/01/from-igloos-to-lobster-legs/), [the whalers](https://www.timespub.tc/2019/07/the-hunt-for-whales/), [the salt trade](https://www.timespub.tc/2022/06/shaking-it-out/) and [the families of Salt Cay](https://www.timespub.tc/2007/09/salt-cay-family-robinson/)
 - For what he would like to know: Visit Turks and Caicos Islands on [Whale House Bay](https://www.visittci.com/salt-cay/whale-house-bay), [Taylor Hill](https://www.visittci.com/salt-cay/taylor-hill), [Little Bluff](https://www.visittci.com/salt-cay/little-bluff-lookout), [South Creek](https://www.visittci.com/salt-cay/south-creek), [South Point](https://www.visittci.com/salt-cay/south-point), [Northeast Point](https://www.visittci.com/salt-cay/northeast-point) and [North Bay](https://www.visittci.com/salt-cay/north-bay); The Shipwreck Survey on the Endymion ([1](https://theshipwrecksurvey.com/?p=234), [2](https://theshipwrecksurvey.com/?p=1983)); Times of the Islands, [Going Under](https://www.timespub.tc/2019/12/going-under/)
 - For the things on the way: Visit Turks and Caicos Islands on [straw work](https://www.visittci.com/nature-and-history/culture-and-heritage/turks-and-caicos-straw-work), [the Caicos sloop](https://www.visittci.com/nature-and-history/culture-and-heritage/caicos-sloop) and [the races with model sloops](https://www.visittci.com/events/valentines-day-cup); [ripsaw music](https://en.wikipedia.org/wiki/Ripsaw_music); [cricket](https://www.icc-cricket.com/about/members/associate/turks-and-caicos-islands); GIA on [conch pearls](https://www.gia.edu/gems-gemology/winter-1987-queen-conch-pearls-fritsch), National Jeweler on [how rare they are](https://nationaljeweler.com/articles/blog/6329-5-things-to-know-about-conch-pearls); Matador Network on [the conch horn](https://matadornetwork.com/read/go-beyond-beach-historic-things-turks-caicos/)
+- For the empty country: [Key Biodiversity Areas](https://www.keybiodiversityareas.org/site/factsheet/19777) and [BirdLife](https://datazone.birdlife.org/site/factsheet/salt-cay-creek-and-salinas-iba-turks-and-caicos-islands-(to-uk)) on Salt Cay Creek and Salinas; Stanford on [birds that play lame](https://web.stanford.edu/group/stanfordbirds/text/essays/Distraction_Displays.html); National Park Service on [Wilson's plovers](https://home.nps.gov/foma/learn/nature/plover.htm) and [least terns](https://home.nps.gov/foma/learn/nature/least-terns.htm); Marine Ecology Progress Series on [young turtles and ghost crabs](https://www.doi.org/10.3354/meps13751); Times of the Islands on [land crabs](https://www.timespub.tc/2008/06/the-crustacean-invasion/) and [butterflies](https://www.timespub.tc/2005/04/the-butterflies-of-the-turks-and-caicos-islands/); Animal Diversity Web on [the blue land crab](https://animaldiversity.org/accounts/Cardisoma_guanhumi); U.S. Fish and Wildlife Service on [a leafwing](https://www.fws.gov/species/florida-leafwing-butterfly-anaea-troglodyta-floridalis); Visit Turks and Caicos Islands on [donkeys and cattle](https://www.visittci.com/nature-and-history/fauna), [things washed up at South Point](https://www.visittci.com/salt-cay/south-point) and [North Bay](https://www.visittci.com/salt-cay/north-bay); [dust bathing](https://en.wikipedia.org/wiki/Dust_bath)
 - MaSS, the ship and coast archive of the Dutch heritage agency: [White House](https://mass.cultureelerfgoed.nl/white-house), [North Point wreck](https://mass.cultureelerfgoed.nl/north-point-wreck)
 - Don Wiss: [photographs of Salt Cay, May 2007](https://donwiss.com/pictures/Salt-Cay-2007/)
 - The shape of the island: satellite pictures (Esri World Imagery), for looking only

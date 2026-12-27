@@ -105,4 +105,4 @@ All sounds, and all models and textures of the normal settings, are generated in
 
 The message that opens Level 1 is in `src/levels/farm/dedication.js`; `src/core/dedication.js` puts it on the screen. On a phone or tablet it also says to open the game on a computer. To drop it, remove `dedication` from the farm in `src/levels/index.js`.
 
-To tune how long a level takes, change `goal` in `src/levels/farm/index.js` (150 points open the portal in every level; a level without one uses 100). To tune each toy, change its `cap` there and the points passed to `earn(...)` in `toys.js` and `housetoys.js`.
+To tune how long a level takes, change `goal` in `src/levels/farm/index.js` (150 points open the portal on the farm and in the Alps, 400 on Salt Cay, 100 at the market). If you raise it later, write the old number into `before`: then a portal that was open stays open. To tune each toy, change its `cap` there and the points passed to `earn(...)` in `toys.js` and `housetoys.js`.

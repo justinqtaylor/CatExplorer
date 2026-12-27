@@ -160,8 +160,9 @@ const DOWNS = [
   { buff: 0xdca763, pale: 0xf3dcaa, dark: 0x55371f, leg: 0xd98a55, seam: 0xa85e35, bill: 0xdc9a68, stripes: 1, wing: (v) => 0.12 + 0.3 * v },
   { buff: 0x1d1a19, pale: 0xefdfae, dark: 0x100e0e, leg: 0x4d4741, seam: 0x231f1c, bill: 0x4a4038, bib: 1 },
   { buff: 0x6a4327, pale: 0xa9794a, dark: 0x2b1a10, leg: 0x9a6a45, seam: 0x5e3b22, bill: 0x8a6248, stripes: 1, wing: (v) => 0.25 + 0.4 * v },
+  { buff: 0xbfa986, pale: 0xf6f1e6, dark: 0x4a3d2e, leg: 0xb99a8c, seam: 0xa85e35, bill: 0xdc9a68, stripes: 1, wing: (v) => 0.12 + 0.3 * v }, // a plover's, for nestbirds.js
 ];
-/** Down, hair by hair in small tufts, over a body like an egg. kind: 0 buff with a few dark smudges, 1 with dark stripes along the back, 2 black with a pale belly and face, 3 brown all over with darker stripes. */
+/** Down, hair by hair in small tufts, over a body like an egg. kind: 0 buff with a few dark smudges, 1 with dark stripes along the back, 2 black with a pale belly and face, 3 brown all over with darker stripes, 4 a plover's, the color of sand. */
 function chick(kind, far) {
   const D = DOWNS[kind], striped = !!D.stripes;
   const M = new Mold(CHICKBONES.map((b) => b[0]), far), H = ['head', 1], buff = hex(D.buff), pale = hex(D.pale), dark = hex(D.dark), leg = hex(D.leg), seam = hex(D.seam), bill = hex(D.bill), hang = (t) => (t < 0.40 ? ['body', 1] : ['body', 1 - smooth(0.40, 0.58, t), 'head', smooth(0.40, 0.58, t)]);
@@ -180,7 +181,7 @@ function chick(kind, far) {
   });
   return M.geo();
 }
-/** A chick, a few days old. kind: 0 buff, 1 striped, 2 black with a pale belly, 3 brown. */
+/** A chick, a few days old. kind: 0 buff, 1 striped, 2 black with a pale belly, 3 brown, 4 a plover's. */
 export function makeChick(kind) {
   const group = new THREE.Group(), bones = {}, list = []; for (const [k, up, at] of CHICKBONES) { const b = (bones[k] = new THREE.Bone()), p = up ? CHICKBONES.find((q) => q[0] === up)[2] : [0, 0, 0]; b.position.set(at[0] - p[0], at[1] - p[1], at[2] - p[2]); (up ? bones[up] : group).add(b); list.push(b); } group.updateMatrixWorld(true);
   const skeleton = new THREE.Skeleton(list), I = new THREE.Matrix4(), skin = (away) => { const m = new THREE.SkinnedMesh(once('chick' + kind + away, () => chick(kind, away)), plumage()); m.bind(skeleton, I); m.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.06, 0), 0.10); m.castShadow = m.receiveShadow = true; m.customDepthMaterial = birdShade(); group.add(m); return m; }, away = skin(true); let close = shared.low ? null : skin(false), blink = Math.random() * 3, ph = Math.random() * 9, sq = 0; group.scale.setScalar(1.3);
