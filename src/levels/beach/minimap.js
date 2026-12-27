@@ -73,7 +73,7 @@ export class MiniMap {
     const [ax, ay] = [M - f * 2, f * 2.6]; g.beginPath(); g.moveTo(ax, ay - f * 1.5); g.lineTo(ax + f * 0.5, ay + f * 0.3); g.lineTo(ax, ay); g.lineTo(ax - f * 0.5, ay + f * 0.3); g.closePath(); g.fillStyle = '#3a2412'; g.fill(); say('N', ax, ay + f * 1.1, f * 1.1, 'center', '600');
     for (const s of STOPS) { if (!isOpen(s, this.game)) continue; const [X0, Y0] = to(s.x, s.z), X = X0 + (s.side ?? 1) * 18 * r, Y = Y0 + (s.down || 0) * r; if (!seen(X, Y)) continue; if (s.hidden && v.k > 0.16) say(s.name, X + 14 * r, Y, f, 'left'); if (hot === s) this.#ring(g, X, Y, 19 * r); this.#ears(g, X, Y, (hot === s ? 11 : 8.5) * r); spots.push({ x: X / r, y: Y / r, stop: s }); }
     // What somebody has asked her for: a heart where it is, or a circle to search in
-    const mine = L.log.followed, list = L.log.active.flatMap((q) => L.log.marks(q).map((m) => ({ ...m, q }))).sort((a, b) => (a.q === mine) - (b.q === mine));
+    const mine = L.log.followed, list = [...new Set([...L.log.active, mine, L.log.shown])].filter(Boolean).flatMap((q) => L.log.marks(q).map((m) => ({ ...m, q }))).sort((a, b) => (a.q === mine) - (b.q === mine));
     for (const m of list) {
       const [X, Y] = to(m.x, m.z), on = m.q === mine || hot === m.q; if (m.r) { const R = Math.max(m.r * k, 11 * r); if (!seen(X, Y, R / r)) continue; g.beginPath(); g.arc(X, Y, R, 0, TAU); g.fillStyle = on ? 'rgba(255,196,60,.42)' : 'rgba(255,210,90,.2)'; g.strokeStyle = on ? '#b8391f' : 'rgba(122,74,16,.75)'; g.lineWidth = (on ? 2.4 : 1.4) * r; g.fill(); g.stroke(); }
       if (!seen(X, Y)) continue; if (!m.r || !on) this.#gold(g, X, Y, (on ? 8.5 : 6.5) * r, true); spots.push({ x: X / r, y: Y / r, quest: m.q });

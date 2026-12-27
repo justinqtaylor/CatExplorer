@@ -290,9 +290,11 @@ export class Crows extends Toy {
     for (let i = 0; i < 11; i++) { const b = makeBird(false); b.home = new V(P.x + rnd(-11, 11), 0, P.z + rnd(-9, 9)); b.home.y = level.heightAt(b.home.x, b.home.z); b.pos = b.home.clone(); b.yaw = rnd(0, TAU); b.o = rnd(0, 9); b.fly = 0; b.up = 0; level.scene.add(b.group); this.list.push(b); }
   }
   markers() { return this.state === 'ground' ? [{ pos: new V(this.P.x, this.level.heightAt(this.P.x, this.P.z) + 0.6, this.P.z), label: 'Crows' }] : []; }
+  /** For the dog, see kevinBuddy.js: who sits here, and what happens when he comes running */
+  groundBirds() { return this.state === 'ground' ? this.list.map((b) => ({ pos: b.pos, shoo: () => { this.chased = true; } })) : []; }
   update(dt) {
     const c = this.cat, t = this.level.time; this.t -= dt;
-    if (this.state === 'ground' && this.list.some((b) => flat(b.pos, c.pos) < (c.speed > 6 ? 4.5 : c.stalking ? 0.9 : 2.6))) { this.state = 'air'; this.t = 32; for (let i = 0; i < 5; i++) setTimeout(() => this.game.audio.caw(), i * 170); this.list.forEach((b) => { b.up = rnd(0, 0.5); for (let k = 0; k < 2; k++) this.game.particles.emit({ x: b.pos.x, y: b.pos.y + 0.2, z: b.pos.z, vx: rnd(-1, 1), vy: 1.2, vz: rnd(-1, 1), g: -0.8, drag: 1, life: 2.5, size: 0.12, r: 0.03, gr: 0.03, b: 0.05, shape: STRAW, spin: 3 }); }); this.earn(7, 'Scattered the crows', c.pos); }
+    if (this.state === 'ground' && (this.chased || this.list.some((b) => flat(b.pos, c.pos) < (c.speed > 6 ? 4.5 : c.stalking ? 0.9 : 2.6)))) { this.chased = false; this.state = 'air'; this.t = 32; for (let i = 0; i < 5; i++) setTimeout(() => this.game.audio.caw(), i * 170); this.list.forEach((b) => { b.up = rnd(0, 0.5); for (let k = 0; k < 2; k++) this.game.particles.emit({ x: b.pos.x, y: b.pos.y + 0.2, z: b.pos.z, vx: rnd(-1, 1), vy: 1.2, vz: rnd(-1, 1), g: -0.8, drag: 1, life: 2.5, size: 0.12, r: 0.03, gr: 0.03, b: 0.05, shape: STRAW, spin: 3 }); }); this.earn(7, 'Scattered the crows', c.pos); }
     if (this.state === 'air' && this.t < 0 && flat(c.pos, this.P) > 16) this.state = 'ground';
     for (const b of this.list) {
       const air = this.state === 'air' && (b.up -= dt) < 0, px = b.pos.x, pz = b.pos.z; b.fly = damp(b.fly, air ? 1 : 0, air ? 5 : 1.2, dt);

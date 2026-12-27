@@ -8,6 +8,7 @@ import { halo } from '../farm/cottage.js';
 import { Toy } from '../toy.js';
 import { RUNWAY_YAW, outAt } from './island.js';
 import { photo, scanned } from '../../photo/state.js';
+import { SCALE_ACTIVITY, Scale } from './scale.js';
 import { TownKit, boxGeo, faces, leaf, rect } from './town/parts.js';
 import { FC, FIELD, FS, Flight, KIND, Motor, RUN, TAXI, loft, paintMat, rbox, toField, toWorld, tube } from './plane.js';
 
@@ -21,7 +22,7 @@ const TX = 44, TZ = -36.6, PAD = [113.4, -18.1], SOCK = [84, 0, 15];
 export const AIRPORT_ACTIVITIES = [
   { id: 'flight', name: 'The seat beside the pilot', hint: 'At the airport, while the plane stands in front of the terminal with its door open', cap: 24, again: true },
   { id: 'bag', name: 'An open suitcase', hint: 'On the bench in front of the airport terminal', cap: 15, again: true },
-  { id: 'counter', name: 'The check-in counter', hint: 'Inside the airport terminal. A few small things stand on it', cap: 16 },
+  { id: 'counter', name: 'The check-in counter', hint: 'Inside the airport terminal. A few small things stand on it', cap: 16 }, SCALE_ACTIVITY,
 ];
 
 // ---------------------------------------------------------------- asphalt
@@ -94,7 +95,7 @@ function pavement(level) {
 // ---------------------------------------------------------------- lettering
 
 /** Everything that is printed or painted by hand, on one sheet. [x, y, width, height] in points of it. */
-const SHEET = { sign: [0, 0, 512, 176], board: [0, 180, 512, 54], fire: [0, 240, 250, 40], clock: [384, 240, 128, 128], news: [0, 288, 376, 224], check: [384, 376, 128, 34], push: [384, 414, 60, 30], weigh: [450, 414, 62, 62], exit: [384, 450, 60, 26] };
+const SHEET = { sign: [0, 0, 512, 176], board: [0, 180, 512, 54], fire: [0, 240, 250, 40], clock: [384, 240, 128, 128], news: [0, 288, 376, 224], check: [384, 376, 128, 34], push: [384, 414, 60, 30], exit: [384, 450, 60, 26] };
 function sheet() {
   const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'), R = rng(41), at = (k, f) => { const [x, y, w, h] = SHEET[k]; g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.translate(x, y); f(w, h); g.restore(); }, fill = (s, ...r) => { g.fillStyle = s; g.fillRect(...r); }, text = (s, x, y, font, color, o) => { g.font = font; g.textAlign = 'center'; g.textBaseline = 'middle'; if (o) { g.lineJoin = 'round'; g.lineWidth = o[1]; g.strokeStyle = o[0]; g.strokeText(s, x, y); } g.fillStyle = color; g.fillText(s, x, y); };
   at('sign', (w, h) => { const q = g.createLinearGradient(0, 0, 0, h); [[0, '#f2dc2e'], [0.30, '#dbd93a'], [0.52, '#6fbf57'], [0.72, '#1f93b4'], [0.86, '#1b62b4'], [1, '#184f9e']].forEach((s) => q.addColorStop(...s)); fill(q, 0, 0, w, h); g.fillStyle = 'rgba(255,255,255,.16)'; for (let i = 0; i < 3; i++) { g.beginPath(); g.moveTo(0, h * (0.8 + i * 0.07)); for (let x = 0; x <= w; x += 16) g.lineTo(x, h * (0.8 + i * 0.07) + Math.sin(x * 0.02 + i) * 4); g.lineTo(w, h); g.lineTo(0, h); g.fill(); } text('Welcome to', w * 0.44, 30, 'italic 600 31px Georgia, serif', '#1c6a3c'); text('SALT CAY', w / 2, 95, 'italic 700 86px "Brush Script MT", "Snell Roundhand", Georgia, serif', '#137a52', ['#fbfbe6', 9]); });
@@ -110,7 +111,6 @@ function sheet() {
     note(150, 114, 92, 96, -0.04, '#fff6b8', (a, b) => lines(a, b, 18, 10, '#3a55a0')); note(254, 142, 108, 70, 0.02, '#f4f4f0', (a, b) => { text('LOST: ONE SANDAL', a / 2, 19, '700 10px Arial, sans-serif', '#a02a20'); lines(a, b, 30, 9); }); note(26, 182, 88, 34, 0.03, '#dff0d2', (a, b) => lines(a, b, 11, 8)); g.lineWidth = 9; g.strokeStyle = '#6a4a2c'; g.strokeRect(3, 3, w - 6, h - 6);
   });
   at('check', (w, h) => { fill('#1d57a8', 0, 0, w, h); text('CHECK-IN', w / 2, h / 2 + 1, '700 21px Arial, sans-serif', '#f4f3ec'); }); at('push', (w, h) => { fill('#e9e6da', 0, 0, w, h); text('PUSH', w / 2, h / 2 + 1, '700 17px Arial, sans-serif', '#333'); }); at('exit', (w, h) => { fill('#1f7a46', 0, 0, w, h); text('EXIT', w / 2, h / 2 + 1, '700 18px Arial, sans-serif', '#fff'); });
-  at('weigh', (w) => { fill('#ece8da', 0, 0, w, w); g.translate(w / 2, w / 2); g.strokeStyle = '#333'; for (let i = 0; i < 40; i++) { g.lineWidth = i % 5 ? 1 : 2; g.beginPath(); g.moveTo(0, -27); g.lineTo(0, i % 5 ? -24 : -20); g.stroke(); g.rotate(TAU / 40); } g.strokeStyle = '#b3261e'; g.lineWidth = 2.5; g.rotate(0.5); g.beginPath(); g.moveTo(0, 5); g.lineTo(0, -22); g.stroke(); });
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 }
 /** One thing from that sheet, w metres wide. */
@@ -176,7 +176,7 @@ function inside(k, c, letters, o) {
   const dx = -2.45, dz = -0.55, dl = 2.3, top = F + 1.0; k.add(c.desk, boxGeo(0.62, 0.92, dl, 1, true), dx, F + 0.47, dz); for (let i = 0; i < 4; i++) k.add(c.top, boxGeo(0.02, 0.72, dl / 4 - 0.07, 1, true), dx + 0.318, F + 0.48, dz - dl / 2 + ((i + 0.5) * dl) / 4); k.add(c.top, new RoundedBoxGeometry(0.78, 0.055, dl + 0.12, 2, 0.02), dx, top - 0.0275, dz); k.solid(0.74, dl + 0.08, dx, dz, top, F); k.add(c.iblack, boxGeo(0.6, 0.06, dl), dx + 0.02, F + 0.03, dz);
   letters.push(print('check', 0.72).applyMatrix4(new THREE.Matrix4().makeRotationY(HALF).setPosition(dx + 0.334, F + 0.72, dz))); o.desk = { x0: dx - 0.37, x1: dx + 0.37, z0: dz - dl / 2 - 0.04, z1: dz + dl / 2 + 0.04, y: top };
   k.add(c.iblack, boxGeo(0.5, 0.06, 0.02), dx - 0.05, top + 0.03, dz - 0.62, 0, HALF); k.add(c.paper, boxGeo(0.24, 0.035, 0.33), dx - 0.14, top + 0.018, dz - 0.72, 0, 0.12); k.add(c.dado, boxGeo(0.25, 0.012, 0.34), dx - 0.14, top + 0.041, dz - 0.72, 0, 0.12); k.beam(c.iblack, [dx - 0.28, top, dz + 0.95], [dx - 0.2, top + 0.36, dz + 0.9], 0.02); k.add(c.iblack, new THREE.CylinderGeometry(0.075, 0.085, 0.018, 22), dx - 0.275, top + 0.009, dz + 0.945); k.cylinder(dx - 0.24, dz + 0.92, 0.07, top + 0.46, top, 'nocam'); k.add(c.igreen, new THREE.CylinderGeometry(0.045, 0.1, 0.13, 18, 1, true), dx - 0.15, top + 0.36, dz + 0.87, 0.2, 0, -0.5);
-  const sx = -2.35, sz = 1.55; k.add(c.ialu, boxGeo(0.62, 0.05, 0.62), sx, F + 0.12, sz); k.add(c.iblack, boxGeo(0.56, 0.09, 0.56), sx, F + 0.06, sz); k.add(c.ialu, boxGeo(0.07, 0.95, 0.07), sx - 0.27, F + 0.6, sz); k.add(c.itrim, new THREE.CylinderGeometry(0.19, 0.19, 0.08, 28), sx - 0.27, F + 1.2, sz, 0, 0, HALF); letters.push(print('weigh', 0.32).applyMatrix4(new THREE.Matrix4().makeRotationY(HALF).setPosition(sx - 0.226, F + 1.2, sz))); k.solid(0.62, 0.62, sx, sz, F + 0.145, F); k.solid(0.1, 0.36, sx - 0.27, sz, F + 1.38, F + 0.1); o.scale = [sx, F + 0.145, sz];
+  const sx = -2.35, sz = 1.55; k.add(c.ialu, boxGeo(0.62, 0.05, 0.62), sx, F + 0.12, sz); k.add(c.iblack, boxGeo(0.56, 0.09, 0.56), sx, F + 0.06, sz); k.add(c.ialu, boxGeo(0.07, 0.95, 0.07), sx - 0.27, F + 0.6, sz); k.add(c.itrim, new THREE.CylinderGeometry(0.19, 0.19, 0.08, 28), sx - 0.27, F + 1.2, sz, 0, 0, HALF); k.solid(0.62, 0.62, sx, sz, F + 0.145, F); k.solid(0.1, 0.36, sx - 0.27, sz, F + 1.38, F + 0.1); o.scale = [sx, F + 0.145, sz]; o.dial = [sx - 0.226, F + 1.2, sz];
   // Behind it a chair, shelves with files, and the clock
   const chx = -3.55, chz = -0.6; k.add(c.seat, new RoundedBoxGeometry(0.46, 0.08, 0.46, 3, 0.035), chx, F + 0.47, chz); k.add(c.seat, new RoundedBoxGeometry(0.07, 0.42, 0.42, 3, 0.03), chx - 0.24, F + 0.82, chz, 0, 0, 0.12); k.add(c.iblack, new THREE.CylinderGeometry(0.03, 0.03, 0.36, 10), chx, F + 0.26, chz); for (let i = 0; i < 5; i++) { const q = (i / 5) * TAU; k.beam(c.iblack, [chx, F + 0.1, chz], [chx + Math.cos(q) * 0.27, F + 0.06, chz + Math.sin(q) * 0.27], 0.035); } k.solid(0.46, 0.46, chx, chz, F + 0.51, F); k.solid(0.08, 0.42, chx - 0.26, chz, F + 1.02, F + 0.4);
   const bx = -IX + 0.2; for (const y of [0.45, 0.85]) k.add(c.top, boxGeo(0.34, 0.03, 1.5, 1, true), bx, F + y, -1.75); for (const z of [-2.5, -1.0]) k.add(c.top, boxGeo(0.34, 0.87, 0.03, 1, true), bx, F + 0.43, z); k.solid(0.34, 1.56, bx, -1.75, F + 0.87, F); { let z = -2.44, i = 0; while (z < -1.1) { const t = R.range(0.045, 0.075); k.add([c.dado, c.ired, c.igreen, c.iblack, c.paper][(i * 7) % 5], boxGeo(0.26, R.range(0.27, 0.31), t - 0.004), bx, F + 0.475 + 0.15, z + t / 2, i % 6 === 5 ? 0.12 : 0); z += t; i++; } } k.add(c.paper, boxGeo(0.24, 0.12, 0.32), bx, F + 0.93, -2.2, 0, 0.2); k.add(c.ired, boxGeo(0.2, 0.17, 0.26), bx, F + 0.955, -1.5, 0, -0.1);
@@ -428,7 +428,7 @@ export function buildAirport(level, mats) {
   if (!photo.on) { const v = corners(T0, house.desk); scene.add(v); level.fade(v, 0, 60); }
   const room = (pos) => { const x = pos.x - T0.x, z = pos.z - T0.z, lx = x * FC - z * FS, lz = x * FS + z * FC, y = pos.y - T0.y, q = Math.min(IX - Math.abs(lx), IZ - Math.abs(lz)); return y > -0.3 && y < H && q > -0.3 ? clamp(q / 0.9 + 0.35) : 0; };
   const marks = [['Salt Cay Airport', 'The runway is about 800 meters long. Small planes come over from Grand Turk and Providenciales', (p) => { const q = toField(p, tmp); return (q.z > -43 && q.z < 6 && q.x > 14 && q.x < 98) || (q.x > RUN.x0 - 4 && q.x < RUN.x1 + 4 && Math.abs(q.z - RUN.z) < RUN.half); }]];
-  return { toys: [flight, bag, counter], marks, indoors: room, update(dt) {
+  return { toys: [flight, bag, counter, new Scale(level, inWorld(T0, ...house.scale, new V()), inWorld(T0, ...house.dial, new V()), RUNWAY_YAW)], marks, indoors: room, update(dt) {
     truck.update(dt); const p = level.game.player.pos; if (Math.abs(p.x - T0.x) + Math.abs(p.z - T0.z) > 45) return; fan.rotation.y += dt * 7.4; if ((tick -= dt) < 0) { tick = 5; const d = new Date(), m = d.getMinutes() + d.getSeconds() / 60; mins.rotation.z = (-m / 60) * TAU; hours.rotation.z = (-((d.getHours() % 12) + m / 60) / 12) * TAU; }
   } };
 }

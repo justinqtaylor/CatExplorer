@@ -9,6 +9,7 @@ export const KEEPSAKES = {
   hat: { name: 'Santa hat', about: 'From the tree with the candles' },
   pup: { name: 'A fox pup', about: 'Goes wherever you go. Press M and it answers' },
   anole: { name: 'A silver key anole', about: 'Rides on your back. Press M and it opens its throat fan' },
+  kevin: { name: 'Kevin', about: 'Runs circles around you. Press M and he answers' },
   pin: { name: 'Summit pin', about: 'The Tooth, 2,158 metres' },
   sock: { name: 'A grey sock', about: 'Still smells of squirrel. Somebody must have the other one' },
   wood: { name: 'A wooden cat', about: 'Carved by Urs. The ears took eleven years' },
@@ -19,6 +20,7 @@ export const KEEPSAKES = {
   pearl: { name: 'A pink pearl', about: 'Rolled out of an old conch' },
   crystal: { name: 'A salt crystal', about: 'Press M near a donkey. They can smell it' },
   six: { name: 'The double six', about: 'It fell out of a drum. Somebody is one domino short' },
+  tag: { name: 'A luggage tag', about: 'From Grand Turk to Salt Cay, once round the island' },
 };
 /** What the man in the hut remembers: how far his story has got, how far his second carving, and which finds he has already talked about. See urs.js. */
 export const CHAPTERS = ['met', 'knees', 'story', 'ears'], SECOND = ['block', 'legs', 'tail'];
@@ -55,6 +57,7 @@ export class Pockets {
 export class Tally {
   constructor(name) { this.name = name; this.n = {}; const [cookie, copy] = recall(name); for (const k of (cookie || copy).split('.')) { const m = /^(\w+)-(\d+)$/.exec(k); if (m) this.n[m[1]] = +m[2]; } }
   count(k) { return this.n[k] || 0; }
-  add(k) { this.n[k] = this.count(k) + 1; store(this.name, Object.entries(this.n).map(([k, n]) => `${k}-${n}`).join('.')); }
+  add(k) { this.set(k, this.count(k) + 1); }
+  set(k, n) { this.n[k] = n; store(this.name, Object.entries(this.n).map(([k, n]) => `${k}-${n}`).join('.')); }
   empty() { this.n = {}; store(this.name, ''); }
 }

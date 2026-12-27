@@ -140,6 +140,8 @@ export class Chickens extends Toy {
     const r = (this.rooster = makeRooster()); this.posts = [new V(60.4, level.physics.ground(60.4, 26.92, SEA + 3.4).y, 26.92), H(61.5, 28.4)]; Object.assign(r, { pos: this.posts[0].clone(), yaw: 0.2, at: 0, t: 40, crow: 0, hop: 0, next: 6, stare: 0, rest: 0, v: 0 }); level.scene.add(r.group);
   }
   markers() { return [{ pos: this.rooster.pos, label: 'Rooster' }]; }
+  /** For the dog, see kevinBuddy.js: who is about, and what happens when he comes running */
+  groundBirds() { return this.hens.filter((h) => h.state !== 'flee').map((h) => ({ pos: h.pos, shoo: (from) => { h.state = 'flee'; h.t = rnd(1.1, 1.8); h.want = toward(from, h.pos) + rnd(-0.6, 0.6); this.game.audio.cluck(); this.game.particles.dust(h.pos, 3); } })); }
   crow() { const r = this.rooster; r.crow = 2.1; cockcrow(this.game.audio, loud(this.cat, r.pos, 14)); }
   update(dt) {
     const c = this.cat, F = this.folk, A = this.game.audio, H = this.level.heightAt;

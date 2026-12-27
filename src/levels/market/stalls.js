@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { clamp, damp, dampAngle, smooth } from '../../core/util.js';
 import { Toy } from '../toy.js';
-import { FOLK, STORIES } from './lines.js';
+import { FOLK, STORIES, TRIES } from './lines.js';
 import { glassBall } from './folk.js';
 import { makeBrush, makeHeart, makeMitten, makeTuft } from './goods.js';
 import { makeBell, makeNut, makeString, Wheelhead } from './things.js';
@@ -68,7 +68,7 @@ export class Fireside extends Stall {
   target(p) { return this.rest > 0 || this.level.errand.has === 'bell' || p.pos.distanceTo(this.seat) > 1.8 ? null : { pos: this.seat, label: this.known ? 'Sit with Nea Costel' : 'Sit by the fire', range: 1.8, weight: 0.35, act: () => this.sit(p) }; }
   markers() { return [{ pos: this.head, label: this.name }]; }
   greet() {
-    const G = this.game, L = this.known ? [] : [...this.me.first], n = this.next; this.mood = 'warm'; const gift = this.gift; this.gift = false; if (gift) L.push(...this.me.bell); else if (n >= 0) L.push(...STORIES[n]); else L.push(this.pick('again'));
+    const G = this.game, L = this.known ? [] : [...this.me.first], n = this.next; this.mood = 'warm'; const gift = this.gift; this.gift = false; if (gift) L.push(...this.me.bell); else if (n >= 0) L.push(...STORIES[n]); else L.push(this.pick('again')); if (G.noted('eyes_2') && !G.noted('eyes_told')) { G.note('eyes_told'); L.push(...TRIES.eyes.costel); }
     this.begin(L, () => { if (n >= 0 && !gift) { G.note('story_' + n); this.earn(3, n ? 'Something new about the square' : 'A place by the fire', this.seat); } this.glad = 4; if (!this.told) { this.told = true; G.hud.hint('He tells one thing each time. Walk or press Space to get up', 5); } });
   }
   doing(dt, p) { p.pose = this.t > 2.5 ? 'loaf' : 'sit'; p.model.purr = damp(p.model.purr || 0, 1, 1.5, dt); }

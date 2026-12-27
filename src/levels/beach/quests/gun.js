@@ -32,7 +32,7 @@ export class Gun extends Quest {
   #down(p) { p.vel.set(1.6, 2.6, -0.6); return false; }
   released() { this.rest = 0.8; if (this.n < 3) this.game.hud.hint('', 0.01); }
   #fire(p) {
-    const A = this.game.audio, P = this.game.particles, z = (this.liz = makeLizard(0)); A.tone({ f: 132, f1: 46, t: 0.32, g: 0.34, type: 'triangle', wet: 1 }); A.hiss({ f0: 700, f1: 180, t: 0.4, g: 0.26, q: 0.6, wet: 1 });
+    this.game.buddies.noise(1); const A = this.game.audio, P = this.game.particles, z = (this.liz = makeLizard(0)); A.tone({ f: 132, f1: 46, t: 0.32, g: 0.34, type: 'triangle', wet: 1 }); A.hiss({ f0: 700, f1: 180, t: 0.4, g: 0.26, q: 0.6, wet: 1 });
     P.burst(34, this.mouth, () => { const v = rnd(0.6, 5); return { vx: rnd(-0.5, 0.5) * v * 0.35, vy: rnd(-0.15, 0.4) * v * 0.35, vz: -v, g: -0.6, drag: 2.4, life: rnd(0.8, 1.8), size: rnd(0.05, 0.16), grow: 0.35, r: 0.62, gr: 0.54, b: 0.43, a: 0.55 }; });
     z.pos = this.mouth.clone(); z.v = new V(rnd(-0.5, 0.5), 2.7, -4.4); z.yaw = Math.PI; z.t = 0; z.down = false; z.group.scale.setScalar(1.35); this.level.scene.add(z.group); p.vel.set(0, 4.6, 2.6); p.happy = 0; A.trill(); this.finish('It was still loaded', this.mouth);
   }

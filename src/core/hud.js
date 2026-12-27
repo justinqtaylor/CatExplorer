@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { KEEPSAKES } from './pockets.js';
 import { AWARDS, AWARD_COUNT } from './awards.js';
-import { damp } from './util.js';
+import { clamp, damp } from './util.js';
 import { FACES } from '../entities/cats.js';
 const $ = (id) => document.getElementById(id), v = new THREE.Vector3();
 
@@ -42,7 +42,7 @@ export class Hud {
   }
   /** Draws the meter. It has a canvas of its own because a browser that is short of graphics memory leaves ordinary bits of the page out without a word, and the meter was the first to go. */
   draw() {
-    const c = $('bar'), x = (this.cx ||= c.getContext('2d')), d = (devicePixelRatio || 1) * (c.currentCSSZoom || 1), W = Math.round(Math.min(440, innerWidth * 0.82)), H = 69, L = this.lose; if (c.width !== Math.round(W * d) || c.height !== Math.round(H * d)) { c.width = Math.round(W * d); c.height = Math.round(H * d); c.style.width = W + 'px'; c.style.height = H + 'px'; }
+    const c = $('bar'), x = (this.cx ||= c.getContext('2d')), d = (devicePixelRatio || 1) * (c.currentCSSZoom || 1), W = Math.round(Math.min(440, innerWidth * 0.82)), H = 69, L = this.lose; this.tall = innerHeight / (c.currentCSSZoom || 1); if (c.width !== Math.round(W * d) || c.height !== Math.round(H * d)) { c.width = Math.round(W * d); c.height = Math.round(H * d); c.style.width = W + 'px'; c.style.height = H + 'px'; }
     const pill = (a, b, w, h, r, fill) => { x.fillStyle = fill; x.beginPath(); x.roundRect(a, b, w, h, r); x.fill(); }, text = (t, a, align, fill) => { x.fillStyle = fill; x.textAlign = align; x.fillText(t, a, 32); }; x.setTransform(d, 0, 0, d, 0, 0); x.clearRect(0, 0, W, H); pill(0, 0, W, H, H / 2, L ? 'rgba(28, 66, 110, .85)' : 'rgba(22, 32, 20, .62)');
     this.mug = this.#picture(this.cat, this.mood) || this.mug; if (this.mug) x.drawImage(this.mug, 12, 9, 54, 50.6); x.font = '600 18px "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif'; x.shadowColor = 'rgba(0, 0, 0, .55)'; x.shadowOffsetY = d; x.shadowBlur = 3 * d;
     text(L ? 'The storm is taking it!' : 'Fulfillment', 78, 'left', '#fff6e3'); x.globalAlpha = L && !this.calm ? 0.75 + 0.25 * Math.cos(performance.now() / 127) : 1; text(this.tally, W - 20, 'right', L ? '#bfe4ff' : '#fff6e3'); x.globalAlpha = 1; x.shadowColor = 'transparent';
@@ -57,6 +57,10 @@ export class Hud {
   /** The meter while points are being lost: cold, and it says why. */
   losing(on) { if (on === this.lose) return; this.lose = on; $('meter').classList.toggle('losing', !!on); this.draw(); }
   pulse() { const m = $('meter'); m.classList.remove('pulse'); void m.offsetWidth; m.classList.add('pulse'); }
+  /** What she is playing with just now, and how much of it there still is, in one line over the meter. */
+  goal(a) {
+    const e = $('goal'), full = a.got >= a.cap; if (!e.firstChild) e.innerHTML = '<b></b><span></span><div class="bar"><i></i></div>'; e.children[0].textContent = a.name; e.children[1].textContent = full ? 'Completed' : `${Math.floor(a.got)} of ${a.cap}`; e.querySelector('i').style.width = (a.got / a.cap) * 100 + '%'; e.classList.toggle('full', full); e.classList.add('on'); clearTimeout(this.gt); this.gt = setTimeout(() => e.classList.remove('on'), full ? 5000 : 3200);
+  }
   pop(points, label, pos) {
     v.copy(pos); v.y += 0.75; v.project(this.game.camera); const s = document.createElement('span'); if (points > 0) { const e = document.createElement('em'); e.textContent = '+' + Math.round(points); s.append(e); } s.append(label);
     const n = $('pops').childElementCount; s.style.left = Math.min(80, Math.max(20, (v.x * 0.5 + 0.5) * 100)) + '%'; s.style.top = Math.min(74, Math.max(16, (-v.y * 0.5 + 0.5) * 100 - n * 4)) + '%'; $('pops').append(s); setTimeout(() => s.remove(), 1900);
@@ -74,8 +78,8 @@ export class Hud {
   medals(have) { return Object.entries(AWARDS).map(([k, a]) => { const got = have.has(k), veil = !got && a.secret; return `<li class="${got ? '' : 'not'}"><svg aria-hidden="true"><use href="#i-medal"/></svg><span><b>${veil ? 'Not found yet' : a.name}</b><small>${veil || a.about}</small></span></li>`; }).join(''); }
   /** An achievement has been earned. */
   award(id) { this.medal.list.push({ icon: 'medal', small: `Achievement, ${this.game.awards.list.length} of ${AWARD_COUNT}`, big: AWARDS[id].name, gain: 8 }); }
-  /** Something about a quest: `kind` is 'New quest' or 'Quest finished'. */
-  quest(kind, title) { this.notice({ icon: 'quest', small: kind, big: title, gain: 5 }); }
+  /** Something about a quest: `kind` is 'New quest' or 'Quest completed'. */
+  quest(kind, title) { this.notice({ icon: kind === 'Quest completed' ? 'done' : 'quest', small: kind, big: title, gain: 5 }); }
   /** A notice in the corner: { icon, small, big }. It waits until nothing else is going on. */
   notice(o) { this.medal.list.push(o); }
   /** The quest she follows, in a few words under the small map: { title, next, count }, or nothing. */
@@ -85,7 +89,7 @@ export class Hud {
   }
   #medal(dt) {
     const M = this.medal, e = $('award'); if (M.t > 0) { if ((M.t -= dt) < 0.6) e.classList.remove('on'); return; } if (!M.list.length || this.game.state !== 'play' || !$('journal').classList.contains('hidden')) return;
-    const a = M.list.shift(); e.querySelector('use').setAttribute('href', '#i-' + a.icon); e.querySelector('b').textContent = a.big; e.querySelector('small').textContent = a.small; e.classList.add('on'); M.t = 6.2; if (a.gain) this.game.audio.gain(a.gain);
+    const a = M.list.shift(); e.querySelector('use').setAttribute('href', '#i-' + a.icon); e.querySelector('b').textContent = a.big; e.querySelector('small').textContent = a.small; e.classList.add('on'); M.t = M.list.length ? 4.2 : 6.2; if (a.gain) this.game.audio.gain(a.gain);
   }
   /** Big announcement card. `art` is a picture to show in place of the icon, and `read` is what screen readers say if the words are in the picture. Pass null to close it. */
   found(card) { const e = $('found'); e.classList.toggle('on', !!card); this.root.classList.toggle('showing', !!card); if (!card) return; $('hint').classList.remove('on'); $('banner').classList.remove('on'); this.hush(); e.querySelector('use').setAttribute('href', '#i-' + card.icon); e.querySelector('.pass')?.remove(); e.classList.toggle('wide', !!card.art); if (card.art) e.querySelector('.prize').insertAdjacentHTML('beforeend', card.art); e.querySelector('h2').textContent = card.title; e.querySelector('p').textContent = card.text; $('sayLive').textContent = `${card.title} ${card.read || card.text}`; }
@@ -117,7 +121,7 @@ export class Hud {
   journal(on) {
     const j = $('journal'), opens = on && j.classList.contains('hidden'); j.classList.toggle('hidden', !on); if (!on) return;
     j.classList.toggle('many', this.game.level.activities.length > 27);
-    j.innerHTML = `<h2>Things to play with<small>Achievements: ${this.game.awards.list.length} of ${AWARD_COUNT}, see the pause menu</small></h2><ul>` + this.game.level.activities.map((a) => { const hid = this.game.hides(a); return `<li class="${a.got >= a.cap ? 'full' : hid ? 'hid' : ''}"><b>${hid ? 'Not found yet' : a.name}</b><div class="bar"><i style="width:${(a.got / a.cap) * 100}%"></i></div><small>${a.got >= a.cap ? 'Thoroughly enjoyed' : hid ? a.secret || 'Behind a closed door' : this.game.buddies.hint(a.id) || a.hint}</small></li>`; }).join('') + '</ul>' + (this.game.pockets.list.length ? `<h2>What you have found</h2><ul class="kept">${this.kept(this.game.pockets.list)}</ul>` : '');
+    j.innerHTML = `<h2>Things to play with<small>Achievements: ${this.game.awards.list.length} of ${AWARD_COUNT}, see the pause menu</small></h2><ul>` + this.game.level.activities.map((a) => { const hid = this.game.hides(a); return `<li class="${a.got >= a.cap ? 'full' : hid ? 'hid' : ''}"><b>${hid ? 'Not found yet' : a.name}</b><div class="bar"><i style="width:${(a.got / a.cap) * 100}%"></i></div><small>${a.got >= a.cap ? 'Completed' : hid ? a.secret || 'Behind a closed door' : this.game.buddies.hint(a.id) || a.hint}</small></li>`; }).join('') + '</ul>' + (this.game.pockets.list.length ? `<h2>What you have found</h2><ul class="kept">${this.kept(this.game.pockets.list)}</ul>` : '');
     // A long list on a small screen: a little smaller, until all of it can be seen
     if (opens) { j.style.removeProperty('--ui'); for (let u = parseFloat(getComputedStyle(j).getPropertyValue('--ui')) || 1; u > 0.74 && j.scrollHeight > j.clientHeight + 1;) j.style.setProperty('--ui', (u -= 0.03).toFixed(2)); }
   }
@@ -133,7 +137,10 @@ export class Hud {
     list.sort((a, b) => a.d - b.d); while (list.length > 4 && list.at(-1).d > 260) list.pop();
     if (level.beacon) list.push({ ...level.beacon, d: level.beacon.pos.distanceTo(player.pos), cls: 'beacon' });
     if (level.portal.isOpen) list.push({ pos: level.portal.center, label: 'Portal', d: level.portal.center.distanceTo(player.pos), cls: 'portal' });
-    let i = 0; for (const m of list) { v.copy(m.pos); v.y += 0.5; v.project(camera); if (v.z > 1) continue; const e = (this.pool[i] ||= $('markers').appendChild(document.createElement('div'))); i++; const text = `${m.label}, ${Math.round(m.d)} m`; if (e.textContent !== text) e.textContent = text; e.className = m.cls || ''; e.style.display = ''; e.style.left = (v.x * 0.5 + 0.5) * 100 + '%'; e.style.top = (-v.y * 0.5 + 0.5) * 100 + '%'; }
+    // What is outside the picture, or behind her, is at the edge on that side, with an arrow: the further round, the lower down
+    let i = 0; const put = (m, cls, x, y, turn) => { const e = (this.pool[i] ||= $('markers').appendChild(document.createElement('div'))); i++; const text = `${m.label}, ${Math.round(m.d)} m`; if (e.textContent !== text) e.textContent = text; e.className = `${m.cls || ''} ${cls}`; e.style.display = ''; e.style.left = x; e.style.top = y; if (turn !== undefined) e.style.setProperty('--turn', turn.toFixed(2) + 'rad'); }, sides = [[], []];
+    for (const m of list) { v.copy(m.pos); v.y += 0.5; v.applyMatrix4(camera.matrixWorldInverse); const a = Math.atan2(v.x, -v.z), ahead = v.z < 0; v.applyMatrix4(camera.projectionMatrix); if (ahead && Math.abs(v.x) < 0.97 && Math.abs(v.y) < 1) put(m, '', (v.x * 0.5 + 0.5) * 100 + '%', (-v.y * 0.5 + 0.5) * 100 + '%'); else if (m.cls !== 'done') sides[a > 0 ? 1 : 0].push({ m, a }); }
+    const H = this.tall || innerHeight; sides.forEach((l, s) => { l.length = Math.min(l.length, l.some((k) => k.m.cls) ? 5 : 4); l.sort((p, q) => Math.abs(p.a) - Math.abs(q.a)); let y = 0; for (const { m, a } of l) { y = Math.max(y + 40, H * (0.4 + 0.32 * clamp((Math.abs(a) - 0.6) / 2.5))); put(m, s ? 'edge right' : 'edge', s ? 'auto' : '20px', y + 'px', a); } });
     for (; i < this.pool.length; i++) this.pool[i].style.display = 'none';
   }
 }

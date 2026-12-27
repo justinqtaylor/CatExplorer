@@ -134,7 +134,7 @@ class Beast {
   update(dt, { speed = 0, pose = 'stand', look = null, chew = false, soles = null } = {}) {
     dt = Math.min(dt, 0.05); this.soles = soles; const { b, q: n, spec: S, tails } = this, N = tails.length, u = S.size, w = Math.sqrt(u), t = (this.t += dt), P = this.blend(dt, pose), [y, z, pitch, waist, hips, neck, head, curl, , roll, , , heel, lid] = P;
     // Bigger animals take slower strides, so the sums are done at the speed of an animal with a fox's legs. Turning on the spot takes small steps too
-    const yaw = this.group.rotation.y, spin = dt ? Math.abs(wrapAngle(yaw - this.yaw)) / dt : 0; this.yaw = yaw; this.v = damp(this.v, pose === 'stand' ? speed : 0, 9, dt); this.spin = damp(this.spin, pose === 'stand' && spin < 9 ? Math.min(spin * 0.22, 0.6) : 0, 6, dt); const v = Math.max(this.v / w, this.spin), go = smooth(0.04, 0.5, v), run = smooth(3, 4.6, v), trot = smooth(0.6, 1.3, v) * (1 - run), f = (v < 1 ? 1.1 + v * 0.7 : lerp(1.55 + v * 0.42, 2.1 + v * 0.17, run)) / w, duty = lerp(lerp(0.62, 0.44, trot), lerp(0.34, 0.2, smooth(4, 9, v)), run), travel = Math.min(this.v * duty / f, 0.44 * u);
+    const yaw = this.group.rotation.y, spin = dt ? Math.abs(wrapAngle(yaw - this.yaw)) / dt : 0; this.yaw = yaw; const up = pose === 'stand' || pose === 'crouch'; this.v = damp(this.v, up ? speed : 0, 9, dt); this.spin = damp(this.spin, up && spin < 9 ? Math.min(spin * 0.22, 0.6) : 0, 6, dt); const v = Math.max(this.v / w, this.spin), go = smooth(0.04, 0.5, v), run = smooth(3, 4.6, v), trot = smooth(0.6, 1.3, v) * (1 - run), f = (v < 1 ? 1.1 + v * 0.7 : lerp(1.55 + v * 0.42, 2.1 + v * 0.17, run)) / w, duty = lerp(lerp(0.62, 0.44, trot), lerp(0.34, 0.2, smooth(4, 9, v)), run), travel = Math.min(this.v * duty / f, 0.44 * u);
     this.phase = (this.phase + dt * f * (go > 0.01 ? 1 : 0)) % 1; const ph = this.phase * TAU, G = this.group.position.y; this.vy = damp(this.vy, dt && this.lastY !== null ? clamp((G - this.lastY) / dt, -9, 9) : 0, 14, dt); this.lastY = G;
     // In a leap the body follows the arc: nose up on the way up, nose down on the way down
     const leap = S.leaps ? smooth(0.35, 0.9, heel) : 0, breath = Math.sin(t * lerp(2.4, 1.3, 1 - lid)), rock = Math.sin(ph - 0.6) * run, wave = Math.sin(ph + 0.6) * run, stiff = S.stiff;
@@ -213,12 +213,14 @@ const FOX = {
   sit: [0.322, 0.03, -1.05, -0.1, 0, 0.02, 0, 0, 0, 0, -0.07, 0.25, -1.35, 1, 0, 0, ...brush([0.2, 0.08, 0, 0, 0, 0, 0], [-1.1, -1.8, -2.6, -3.15, -3.5, -4.0, -4.5])],
   sleep: [0.092, 0.02, 0, -0.02, -0.1, 0.92, 0.55, 1, 1, 0.12, 0, 0, 0, 0, 0, 0, ...brush([-0.45, -0.3, -0.08, 0, 0.08, 0.1, 0.05], [-2.0, -2.4, -2.8, -3.2, -3.7, -4.2, -4.7])],
   pounce: [0.4, 0.08, 0, 0.18, 0.12, 0.45, 0.55, 0, 0, 0, 0.12, -0.12, 0.9, 1, 0, 0, ...brush([0.1, 0.2, 0.25, 0.25, 0.2, 0.1, 0], 0)],
+  play: [0.275, 0.07, 0.4, 0.05, 0.02, -0.34, -0.05, 0, 0, 0, 0.075, 0, 0, 1, 0, 0, ...brush([0.7, 0.4, 0.2, 0.1, 0, -0.1, -0.2], 0)],
+  crouch: [0.255, 0.08, 0.04, 0.08, 0.06, 0.6, 0.1, 0, 0, 0, 0.02, 0.03, 0, 1, 0, 0, ...brush([-0.55, -0.35, -0.15, 0, 0.1, 0.1, 0.05], 0)],
 };
 
 /** Red fox. */
 export class Fox extends Beast {
   constructor({ env = null } = {}) {
-    super('fox', foxGeo(), env, FOX_PAINT, { length: 0.034, density: 230 }, { poses: FOX, rate: { stand: 7, sit: 6, sleep: 3.5, pounce: 12 }, front: [0.053, 0, 0.17], hind: [0.054, 0, -0.228], size: 1, stiff: 1, tilt: 0.07, trail: 1, leaps: true, reach: [1.35, 0.7, 0.75], sway: (t, i) => Math.sin(t * 1.3 - i * 0.55) * 0.07, eyes: { at: [0.0297, 0.607, 0.3505], r: 0.0132, turn: 0.7, tilt: 0.1, slant: 0.24, iris: [0.8, 0.3, 0.02], rim: [0.34, 0.09, 0.005], size: 0.8, pupil: [0.17, 0.52], lid: [0.4, 0.13, 0.03], open: 0.72, under: 0.55 } });
+    super('fox', foxGeo(), env, FOX_PAINT, { length: 0.034, density: 230 }, { poses: FOX, rate: { stand: 7, sit: 6, sleep: 3.5, pounce: 12, play: 11, crouch: 8 }, front: [0.053, 0, 0.17], hind: [0.054, 0, -0.228], size: 1, stiff: 1, tilt: 0.07, trail: 1, leaps: true, reach: [1.35, 0.7, 0.75], sway: (t, i) => Math.sin(t * 1.3 - i * 0.55) * 0.07, eyes: { at: [0.0297, 0.607, 0.3505], r: 0.0132, turn: 0.7, tilt: 0.1, slant: 0.24, iris: [0.8, 0.3, 0.02], rim: [0.34, 0.09, 0.005], size: 0.8, pupil: [0.17, 0.52], lid: [0.4, 0.13, 0.03], open: 0.72, under: 0.55 } });
   }
 }
 
@@ -400,4 +402,4 @@ export class Squirrel {
   }
 }
 
-export { PAINT, both, tube, sculpt, hide, pelt, Eyes, face };
+export { PAINT, both, tube, sculpt, hide, pelt, Eyes, face, Leg };

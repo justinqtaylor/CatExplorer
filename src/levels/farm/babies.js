@@ -32,6 +32,8 @@ export class Babies extends Toy {
 
   // ---- Chicks ----
 
+  /** The lizard rides there already, if it has come along: then there is only room on her head and on her hips */
+  #taken(k) { return !!this.game.anole?.on && PERCH[k.i][0] !== 'head' && PERCH[k.i][3] > -0.09; }
   #perch(k, out) { const [n, x, y, z] = PERCH[k.i], b = this.cat.model.bones[n]; b.updateWorldMatrix(true, false); return b.localToWorld(out.set(x, y, z)); }
   #chicks(dt, c) {
     const H = this.hen, A = this.game.audio, ph = this.level.physics, last = this.trail[0]; if (!last || flat(last, H.pos) > 0.07) { this.trail.unshift({ x: H.pos.x, z: H.pos.z }); if (this.trail.length > 40) this.trail.pop(); }
@@ -40,7 +42,7 @@ export class Babies extends Toy {
     for (const k of this.chicks) {
       k.t -= dt; let v = 0, peck = 0, flap = 0, goal = null; const near = flat(k.pos, c.pos);
       if (k.state === 'mum') {
-        k.wait = calm ? k.wait + dt : 0; if (k.wait > 0.3 + k.i * 0.42) { k.state = 'go'; k.t = 9; A.peep(1); }
+        k.wait = calm && !this.#taken(k) ? k.wait + dt : 0; if (k.wait > 0.3 + k.i * 0.42) { k.state = 'go'; k.t = 9; A.peep(1); }
         const moving = H.v > 0.15; if (moving) { goal = this.trail[Math.min(this.trail.length - 1, Math.round((0.24 + k.i * 0.145) / 0.07))]; k.t = 0; }
         else { if (k.t < 0) { const a = rnd(0, TAU), r = rnd(0.22, 0.62); k.spot.set(H.pos.x + Math.cos(a) * r, 0, H.pos.z + Math.sin(a) * r); k.t = rnd(0.9, 3.4); k.look = rnd(-0.9, 0.9); } goal = k.spot; }
         const q = flat(goal, k.pos); v = q < 0.05 ? 0 : clamp(q * 5, 0.25, H.v > 2 || q > 2.5 ? 4.3 : 1.9); if (v > 3) flap = 1; if (!moving && q < 0.08) peck = Math.max(0, Math.sin(this.t * 7 + k.i * 2)) * (Math.sin(this.t * 0.9 + k.i * 1.7) > 0.1 ? 1 : 0);

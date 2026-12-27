@@ -28,7 +28,7 @@ export class MapPage {
     // Safari has events of its own for that
     let was = 1; for (const k of ['gesturestart', 'gesturechange', 'gestureend']) c.addEventListener(k, (e) => { e.preventDefault(); if (k === 'gesturechange') this.zoom(e.scale / was, ...at(e)); was = k === 'gesturechange' ? e.scale : 1; });
   }
-  closed() { this.size?.disconnect(); this.c = this.size = null; }
+  closed() { this.size?.disconnect(); this.c = this.size = null; this.level.log.shown = null; }
   /** So that all of the island can be seen. */
   #all() { const a = this.level.chart.whole; return { x: a.x, z: a.z, k: Math.min(this.w / a.w, this.h / a.h) }; }
   /** The island stays in the picture. */

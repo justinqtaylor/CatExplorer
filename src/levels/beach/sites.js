@@ -45,6 +45,11 @@ const MADE = [
   { id: 'bowl', x: -935, z: 1473, yaw: 0, hw: 0.9, hd: 0.9, flat: false },
   { id: 'wells', x: -2942, z: 261, yaw: 0, hw: 8.5, hd: 7, flat: false },
   // Things to find on the way, see isle/
+  { id: 'crate', x: 8.4, z: 33, yaw: 2.75, hw: 0.8, hd: 0.8, flat: false }, { id: 'hens', x: 301, z: 240, yaw: 0, hw: 4.6, hd: 4.6, flat: false }, { id: 'hens2', x: 158, z: 139, yaw: 0, hw: 3.8, hd: 3.8, flat: false }, // quests/chick.js: the crate by the parked cart, and the two yards
+  // quests/finds.js: where the groceries came down. The can rolls down its strip, and the tea stands in a ring of cactus
+  { id: 'gr_peas', x: 1777.3, z: 2382.1, yaw: 0.76, hw: 14.8, hd: 2, flat: false }, { id: 'gr_sugar', x: 100, z: 1866, yaw: 0, hw: 1.8, hd: 1.8, flat: false }, { id: 'gr_crack', x: -1950, z: 330, yaw: 0, hw: 2.8, hd: 2.8, flat: false },
+  { id: 'gr_bread', x: -3050, z: 107, yaw: 0, hw: 2, hd: 2, flat: false }, { id: 'gr_beans', x: -2550, z: 620, yaw: 0, hw: 2.4, hd: 2.4, flat: false }, { id: 'gr_rice', x: -661, z: 196, yaw: 0, hw: 2, hd: 0.9, flat: false },
+  { id: 'gr_tea', x: -600, z: 900, yaw: 0, hw: 2.4, hd: 2.4, flat: false, pears: Array.from({ length: 7 }, (_, i) => { const a = 0.35 + i * 0.9 + [0, 0.1, -0.08, 0.06, -0.05, 0.12, -0.1][i], r = [1.32, 1.5, 1.28, 1.42, 1.55, 1.3, 1.46][i]; return [Math.cos(a) * r, Math.sin(a) * r, i % 2, [1.3, 1.1, 1.45, 1.2, 1.35, 1.05, 1.25][i], i * 1.9]; }) },
   { id: 'pitch', x: 295, z: 140, yaw: 0, hw: 13, hd: 5, y: 2.2 }, // where they play cricket
   { id: 'dominoes', x: 177, z: 320.5, yaw: 3.5, hw: 2.6, hd: 2.5, y: 2.2 }, { id: 'band', x: 110, z: 350, yaw: 3.39, hw: 2.7, hd: 2.4, y: 2.2 },
   { id: 'weaver', x: -1292, z: 372, yaw: Math.PI, hw: 2.7, hd: 2.4, y: 2.24 }, { id: 'bucket', x: 430, z: -72, yaw: 0.2, hw: 1.9, hd: 1.6, flat: false },

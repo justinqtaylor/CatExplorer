@@ -38,6 +38,10 @@ class Ways {
   }
   at(x, z) { const i = Math.round((x - this.x0) / this.s), j = Math.round((z - this.z0) / this.s); return i < 1 || j < 1 || i >= this.nx - 1 || j >= this.nz - 1 ? -1 : j * this.nx + i; }
   room(x, z) { const i = this.at(x, z); return i < 0 ? 0 : this.near[i]; }
+  /** Something that can be pushed about, as circles [x, z, r]: people walk around the place where it is now */
+  put(key, list) {
+    const M = (this.moved ||= new Map()), { s, nx, nz, x0, z0, near } = this, now = new Map(); for (const [i, d] of M.get(key) || []) near[i] = d; for (const [x, z, r] of list) for (let j = Math.max(0, Math.ceil((z - r - 1 - z0) / s)); j <= Math.min(nz - 1, (z + r + 1 - z0) / s); j++) for (let i = Math.max(0, Math.ceil((x - r - 1 - x0) / s)); i <= Math.min(nx - 1, (x + r + 1 - x0) / s); i++) { const k = j * nx + i, d = Math.max(0, Math.hypot(x0 + i * s - x, z0 + j * s - z) - r); if (d < near[k]) { if (!now.has(k)) now.set(k, near[k]); near[k] = d; } } M.set(key, now); this.fields.clear();
+  }
   /** How far every square is from a place. Squares close to something cost more, so that people keep to the middle */
   field(x, z) {
     const key = x.toFixed(2) + z.toFixed(2); let F = this.fields.get(key); if (F) return F; const { nx, near } = this, n = near.length; F = new Float32Array(n).fill(1e6); let cur = [this.at(x, z)], g = 0; F[cur[0]] = 0; const next = new Map(), put = (i, c) => { if (c < F[i] - 1e-4) { F[i] = c; const b = Math.floor(c * 4); (next.get(b) || next.set(b, []).get(b)).push(i); } }; next.set(0, cur);

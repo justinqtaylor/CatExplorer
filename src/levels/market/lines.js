@@ -55,6 +55,19 @@ export const FOLK = {
     gift: ['Wool! Real wool, and it still smells of sheep. Look, now it has a coat.', 'I have something that has to go to Ilinca, who paints the glass balls. The handle of her finest brush broke, and I have turned a new one.', 'It is here on the counter. Carry it across, the way you carry a feather.'] }
 };
 
+/** What is said when the die has decided, see tries.js: it did not work, it worked, it worked very well */
+export const TRIES = {
+  grill: { name: 'The man at the grill', voice: 104, no: [['Nu, nu. These are hot, and every one of them is counted.', { 'Nu, nu': 'no, no' }], 'I know that look. I see it forty times a night.'], smoke: ['That is the fat. It does that when you lean in.'], yes: ['Here. This one has split, nobody will pay for it.'], great: [['Oh, those eyes. All right, a whole mic, just for you. Poftă bună!', { mic: 'a small grilled sausage without a skin', 'Poftă bună': 'enjoy your meal' }]] },
+  wine: { name: 'The man with the hot wine', voice: 116, no: [['Hopa! It was empty, luckily. And they are hard to break.', { Hopa: 'oops' }]], yes: ['I heard that. But stay, if you like. It is warm next to the kettle.'], great: [['Măi, how did you get up here? I have not heard a thing.', { 'Măi': 'hey, you' }]] },
+  fire: { no: ['Too hot for you? Some nights it is too hot for me.'], bang: ['That one I forgot to cut. They burst if you do not cut them.'], yes: ['You have held out. Here is a good one, and it is peeled already.'], great: [['This one has been lying at the very bottom all evening. I always keep it for myself. Poftim.', { Poftim: 'here you are' }]] },
+  sled: { yes: ['There are my chestnuts! That sled has been frozen to the stones since noon.'], great: ['There are my chestnuts! And somebody is riding on them.'] },
+  box: { no: ['Everybody pulls at the lid. My grandfather used to laugh at that.', 'It is not stuck. It only wants to be asked in the right place.'], yes: ['You have it! First the end, and then the lid. That took me a week.'], great: ['Wait. There is a drawer in it? I have had this box for twenty years.', 'That is his hand. There was always a cat under his bench.'] },
+  clay: { no: ['It is cold tonight, and cold clay is stubborn.', 'It pushes back, I know. Try again when it has rested.'], yes: ['Good, now it is soft. That will be a cup.'], great: ['You knead better than I do. Wait, I will make something of it.', ['A fluieraș. Every potter where I come from makes them for the children.', { 'fluieraș': 'a little whistle' }]] },
+  dog: { no: ['Do not ask me. After eleven years I still cannot tell.'], yes: ['Look at his ears. As long as they hang, he is far away.'], great: ['He is dreaming. When his paws run like that, the whole flock could walk past him.'] },
+  eyes: { costel: ['So you have seen it too. Good. All these years I thought I was the only one.'] },
+  top: { yes: ['You caught it, right on the rim!'], great: ['How did you do that? It is faster than before.'] }
+};
+
 /** What Nea Costel tells by the fire, one a visit */
 export const STORIES = [
   [[`Do you see the tower behind the stalls? Turnul Sfatului, ${TOWN.tower}. It has stood there since the 13th century.`, { 'Turnul Sfatului': TOWN.tower }], 'They have kept grain in it, and prisoners. And from the top somebody watched over the town.'],

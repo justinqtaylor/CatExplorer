@@ -172,7 +172,7 @@ export class CameraRig {
     this.shake = Math.max(0, this.shake - dt); const k = this.shake * 0.05; if (k) { c.x += (Math.random() - 0.5) * k; c.y += (Math.random() - 0.5) * k; }
     // Nobody wants to see a cat from the inside
     { const s = Math.sin(p.yaw), k = Math.cos(p.yaw), m = p.model.group, q = m.position, t = clamp((c.x - q.x) * s + (c.z - q.z) * k, -0.3, 0.38); m.visible = Math.hypot(c.x - q.x - s * t, c.y - q.y - 0.3, c.z - q.z - k * t) > (m.visible ? 0.3 : 0.34); }
-    const f = lerp(54, 63, smooth(5, 9, p.speed)); this.cam.fov = damp(this.cam.fov, f, 4, dt); this.cam.near = lerp(0.045, 0.08, smooth(0.5, 1.5, this.dist)); this.cam.updateProjectionMatrix();
+    const f = shot?.fov ?? lerp(54, 63, smooth(5, 9, p.speed)); this.cam.fov = damp(this.cam.fov, f, 4, dt); this.cam.near = lerp(0.045, 0.08, smooth(0.5, 1.5, this.dist)); this.cam.updateProjectionMatrix();
   }
   /** Would something cut through the picture here? Looks along the edges and the diagonals of the small pyramid between the eye and the front of the picture. */
   #cuts(physics) {

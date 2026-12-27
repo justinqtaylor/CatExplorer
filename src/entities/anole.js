@@ -81,7 +81,7 @@ const SIZE = 0.72, UP = new V(0, 1, 0), FORE = 0.050, HIND = -0.080, MID = -0.00
  */
 export class Anole {
   constructor(game) {
-    this.game = game; const m = (this.body = makeAnole()), g = (this.group = m.group); g.scale.setScalar(SIZE); g.visible = false; game.level.scene.add(g); this.pos = new V(); this.yaw = 0; this.v = 0; this.on = false; this.mode = 'free'; this.t = 0; this.nodT = -1; this.next = 8; this.glance = 0; this.look = 0; this.tilt = 0; this.seat = { p: new V(), q: new THREE.Quaternion(), bend: 0 }; this.from = { p: new V(), q: new THREE.Quaternion() }; this.n = new V(0, 1, 0); this.how = {}; this.side = 1;
+    this.game = game; const m = (this.body = makeAnole()), g = (this.group = m.group); g.scale.setScalar(SIZE); g.visible = false; game.level.scene.add(g); this.pos = new V(); this.yaw = 0; this.v = 0; this.on = false; this.mode = 'free'; this.t = 0; this.nodT = -1; this.next = 8; this.glance = 0; this.look = 0; this.tilt = 0; this.seat = { p: new V(), q: new THREE.Quaternion(), bend: 0 }; this.from = { p: new V(), q: new THREE.Quaternion() }; this.n = new V(0, 1, 0); this.how = {}; this.side = 1; this.scare = 0;
   }
   /** At the start of a level: there it is, on her back. */
   join() { this.on = true; this.mode = 'ride'; this.t = 9; }
@@ -92,6 +92,14 @@ export class Anole {
   /** From here on it goes with her: first it climbs up. */
   follow() { this.on = true; this.mode = 'chase'; this.t = 0; this.late = 0; }
   #gone() { this.mode = 'free'; this.group.visible = false; }
+  /** For a scene with somebody else, see pairs.js: meanwhile that says where he is and how he looks. ride(): he is back on her. down(): he is somewhere else, and comes after her */
+  lend() { this.mode = 'lent'; this.t = 0; this.nodT = -1; }
+  ride() { this.mode = 'ride'; this.t = 9; this.wait = 6; }
+  down() { this.mode = 'chase'; this.t = 0; this.late = 0; this.v = 0; this.yaw = this.game.player.yaw; }
+  /** Where he sits when he is on her: { p, q } */
+  back(p) { return this.#back(p); }
+  /** A loud noise */
+  startle(loud = 1) { this.scare = Math.max(this.scare, 0.5 + loud * 0.5); }
   /** Shows its throat fan, as they do to say who they are. */
   bow() { if (this.nodT < 0) this.nodT = 0; }
 
@@ -104,7 +112,7 @@ export class Anole {
   }
   #wet(x, y, z) { const q = probe.pos.set(x, y, z); return y < 0 || this.game.level.soak?.depth(probe) > 0.02; }
   /** Dry, level, open ground next to her. */
-  #spot(p) { const L = this.game.level, ph = L.physics, pup = this.game.pup; for (const r of [0.42, 0.55, 0.7]) for (const a of [1.35, -1.35, 1.9, -1.9, 0.8, -0.8]) { const s = a * this.side, x = p.pos.x + Math.sin(p.yaw + s) * r, z = p.pos.z + Math.cos(p.yaw + s) * r, g = ph.ground(x, z, p.pos.y + 0.12).y; if (Math.abs(g - p.pos.y) > 0.14 || this.#wet(x, g, z) || ph.solid(x, g + 0.12, z, 0.12) || (pup?.group.visible && flat(pup.pos, { x, z }) < 0.4)) continue; const u = Math.abs(ph.ground(x + 0.1, z, g + 0.1).y - ph.ground(x - 0.1, z, g + 0.1).y), v = Math.abs(ph.ground(x, z + 0.1, g + 0.1).y - ph.ground(x, z - 0.1, g + 0.1).y); if (Math.max(u, v) > 0.09) continue; return new V(x, g, z); } return null; }
+  #spot(p) { const L = this.game.level, ph = L.physics, near = this.game.buddies.pack; for (const r of [0.42, 0.55, 0.7]) for (const a of [1.35, -1.35, 1.9, -1.9, 0.8, -0.8]) { const s = a * this.side, x = p.pos.x + Math.sin(p.yaw + s) * r, z = p.pos.z + Math.cos(p.yaw + s) * r, g = ph.ground(x, z, p.pos.y + 0.12).y; if (Math.abs(g - p.pos.y) > 0.14 || this.#wet(x, g, z) || ph.solid(x, g + 0.12, z, 0.12) || near.some((o) => Math.hypot(o.x - x, o.z - z) < o.r + 0.25)) continue; const u = Math.abs(ph.ground(x + 0.1, z, g + 0.1).y - ph.ground(x - 0.1, z, g + 0.1).y), v = Math.abs(ph.ground(x, z + 0.1, g + 0.1).y - ph.ground(x, z - 0.1, g + 0.1).y); if (Math.max(u, v) > 0.09) continue; return new V(x, g, z); } return null; }
   /** Somewhere on the ground outside the picture, not far from her. */
   #behind(p) { const G = this.game, ph = G.level.physics, c = G.camera, a0 = Math.atan2(c.position.x - p.pos.x, c.position.z - p.pos.z); for (const d of [7, 5, 4]) for (const a of [0, 0.5, -0.5, 1, -1]) { const x = p.pos.x + Math.sin(a0 + a) * d, z = p.pos.z + Math.cos(a0 + a) * d, g = ph.ground(x, z, p.pos.y + 0.8).y; if (Math.abs(g - p.pos.y) > 0.9 || this.#wet(x, g, z) || ph.solid(x, g + 0.15, z, 0.15) || !this.unseen(tmp.set(x, g, z))) continue; this.pos.set(x, g, z); this.yaw = a0 + a + Math.PI; this.v = 0; return true; } return false; }
   unseen(q) { const c = this.game.camera; c.updateMatrixWorld(); const s = tmp2.copy(q); s.y += 0.08; const far = s.distanceTo(c.position); s.applyMatrix4(c.matrixWorldInverse); const h = -s.z * Math.tan((c.fov * Math.PI) / 360); return far > 26 || s.z > 0.3 || Math.abs(s.x) > h * c.aspect + 0.35 || Math.abs(s.y) > h + 0.35; }
@@ -122,9 +130,9 @@ export class Anole {
 
   update(dt) {
     const G = this.game, p = G.player, g = this.group, M = this.mode, h = this.how; if (M === 'free') return; if (G.state === 'title' || G.state === 'choose' || G.state === 'loading' || !p.model) { g.visible = false; if (!this.on) this.mode = 'free'; else this.mode = 'ride'; return; }
-    this.t += dt; if (this.nodT >= 0 && (this.nodT += dt) > LONG) this.nodT = -1; const calm = p.speed < 0.3 && p.grounded; h.v = 0; h.cling = h.flat = h.bend = h.curl = h.gape = 0; h.doze = false; h.nod = this.nodT >= 0 ? nod(this.nodT) : 0; h.fan = fan(this.nodT); h.dark = WARM.includes(G.level.id) ? 0 : 0.85 * (1 - (G.level.indoors?.(p.pos) || 0));
+    this.t += dt; if (this.nodT >= 0 && (this.nodT += dt) > LONG) this.nodT = -1; const calm = p.speed < 0.3 && p.grounded; h.v = 0; h.cling = h.flat = h.bend = h.curl = h.gape = 0; h.doze = false; h.nod = this.nodT >= 0 ? nod(this.nodT) : 0; h.fan = fan(this.nodT); this.scare = Math.max(0, this.scare - dt / 6); h.dark = Math.max(this.scare, WARM.includes(G.level.id) ? 0 : 0.85 * (1 - (G.level.indoors?.(p.pos) || 0)));
     if (G.state === 'play' && G.input.hit('meow') && flat(this.pos, p.pos) < 25) this.answer = 0.6; if (this.answer > 0 && (this.answer -= dt) <= 0) this.bow(); if (calm && M !== 'chase' && (this.next -= dt) < 0) { this.next = rnd(14, 34); this.bow(); }
-    if ((this.glance -= dt) < 0) { this.glance = rnd(1.2, 4.5); this.look = rnd(-1, 1) * (calm ? 0.9 : 0.35); this.tilt = rnd(-0.2, 0.35); } h.look = this.look; h.tilt = this.tilt;
+    if ((this.glance -= dt) < 0) { this.glance = rnd(1.2, 4.5); this.look = rnd(-1, 1) * (calm ? 0.9 : 0.35); this.tilt = rnd(-0.2, 0.35); } h.look = this.look; h.tilt = this.tilt; if (M === 'lent') return;
     if (M === 'ride' || M === 'up' || M === 'down') {
       const s = this.#back(p), run = smooth(2, 7, p.speed); if (M !== 'down') this.pos.copy(p.pos); h.cling = 1; h.bend = s.bend; h.curl = -s.bend * 1.4 - clamp((p.turn || 0) * 0.12, -0.5, 0.5) * run; if (run > 0.4) { h.look *= 0.3; h.tilt = -0.15; }
       if (M === 'ride') { g.position.copy(s.p); g.quaternion.copy(s.q); this.body.pose(dt, h); g.visible = p.model.group.visible; if (this.wait > 0) this.wait -= dt; else if (this.#sunny(p)) { const at = this.#spot(p); this.wait = 3; if (at) { this.side = -this.side; this.#climb(at); } } return; }

@@ -1,6 +1,13 @@
-# Tools for the Photo picture of Salt Cay
+# Tools
 
 The files in `public/photo` are made here. The game itself never runs any of this.
+
+## check: does everything still work?
+
+Plays every level for a moment with real keys, in several looks: starts it, walks, looks round, opens every page of the menu, closes it, and opens the page again. It takes a few minutes, names what is wrong, and leaves pictures to look at. **Run it after every merge, and once more on the finished page before a push.** It needs Chrome and puppeteer-core, see below. From `tools/check`, with the game running:
+
+    node check.cjs C:/some/work/folder http://localhost:5173/                 # everything
+    node check.cjs C:/some/work/folder http://localhost:5173/ beach:photo     # one level in one look
 
 ## light: `public/photo/light.bin`
 
@@ -25,7 +32,7 @@ All from Poly Haven (polyhaven.com) and ambientCG (ambientcg.com), both CC0: fre
 
 ## people: `public/photo/people`
 
-Mr. Lightbourne, the two on the sea wall, the people in the golf carts, the pilot, the driver of the fire truck and the hat maker, as models with skin, faces, hands and clothes. They stand in for the figures of `src/entities/islander.js` in Photo and in High; `src/photo/folk.js` fetches them, `src/photo/people.js` moves them.
+Mr. Lightbourne, the two on the sea wall, the people in the golf carts, the pilot, the driver of the fire truck, the hat maker and the man with the boxes at the airport, as models with skin, faces, hands and clothes. They stand in for the figures of `src/entities/islander.js` in Photo and in High; `src/photo/folk.js` fetches them, `src/photo/people.js` moves them.
 
 Made from avatars of the Microsoft Rocketbox Avatar Library (https://github.com/microsoft/Microsoft-Rocketbox, MIT license, Copyright (c) 2020 Microsoft). **`public/photo/people/LICENSE.txt` has to stay next to the models.** From its folder `Assets/Avatars` these are used:
 
@@ -35,14 +42,15 @@ Made from avatars of the Microsoft Rocketbox Avatar Library (https://github.com/
 - the women in the carts: Female_Adult_01 and Female_Adult_02 (body), Female_Adult_02, Business_Female_01 (heads)
 - the pilot: Pilot_Male_03; the driver of the fire truck: Male_Adult_11 (body), Military_Male_01 (head)
 - the hat maker: Female_Adult_01 and Female_Adult_02 (body), Medical_Female_01 (head)
+- the man with the boxes: Male_Adult_01 (body), Fire_Male_06 (head)
 
 Needs Python 3.11 with `bpy` 4.5 (Blender as a module), numpy, scipy, numba, opencv-python and Pillow. In any work folder, with `P` for the path of `tools/people`:
 
 1. Put `Export/*_facial.fbx` and `Textures/*.tga` of each avatar together into `dl/rb/<avatar>/`.
 2. `python -I $P/extract.py -- dl/rb/Male_Adult_11/Male_Adult_11_facial.fbx ...` turns them into plain arrays in `work/npz`.
-3. `OUT=<game>/public/photo/people python -I $P/build.py elder sitterA sitterB cart0 cart1 cart1b cart2 cart3 pilot fire weaver` shapes, dresses, seats and paints them and writes models and pictures, up to a minute each. `-g` at the end leaves the pictures as they are.
+3. `OUT=<game>/public/photo/people python -I $P/build.py elder sitterA sitterB cart0 cart1 cart1b cart2 cart3 pilot fire weaver shopper` shapes, dresses, seats and paints them and writes models and pictures, up to a minute each. `-g` at the end leaves the pictures as they are.
 
-`figure.py` holds the figure and writes the files, `build.py` shapes, seats and shades, `elder.py` paints Mr. Lightbourne, `sitters.py` the two on the wall, `crew.py` everybody who drives or rides along, and the hat maker, `hair.py` lays hair, `skin.py` has the brushes. A `.bin` is a GLB packed with gzip, with a near and a far model in it.
+`figure.py` holds the figure and writes the files, `build.py` shapes, seats and shades, `elder.py` paints Mr. Lightbourne, `sitters.py` the two on the wall, `crew.py` everybody who drives or rides along, the hat maker and the man with the boxes, `hair.py` lays hair, `skin.py` has the brushes. A `.bin` is a GLB packed with gzip, with a near and a far model in it.
 
 ## things: `public/photo/things`
 

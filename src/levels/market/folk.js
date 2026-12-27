@@ -61,13 +61,18 @@ export function makeFolk(level) {
 
 /** A small picture of everybody's face for the speech frame, taken once at the stall */
 export function portraits(level) {
-  const r = level.game.renderer, w = 240, h = 288, t = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 4 }), cam = new THREE.PerspectiveCamera(12.5, w / h, 0.1, 60), out = {}, eye = new THREE.Vector3(), way = new THREE.Vector3(), px = new Uint16Array(w * h * 4), c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), hide = level.snow.mesh, half = THREE.DataUtils.fromHalfFloat; hide.visible = false;
-  for (const n in level.folk) {
-    const f = level.folk[n]; f.detail(0); f.group.updateMatrixWorld(true); f.group.getWorldDirection(way); f.update(2, { cat: eye.copy(f.group.position).addScaledVector(way, 2).setY(f.group.position.y + (n === 'toma' ? 1.05 : n === 'reghina' ? 1.12 : 1.45)).clone(), glad: 0.75 }); for (let i = 0; i < 40; i++) f.update(0.05, { cat: eye, glad: 0.75 }); f.lips(eye); f.group.getWorldDirection(way); cam.position.copy(eye).addScaledVector(way, 1.62).add(V.set(way.z, 0, -way.x).multiplyScalar(0.28)); cam.position.y += 0.05; eye.y += 0.045; cam.lookAt(eye); cam.updateMatrixWorld();
+  const C = photographer(level), out = {}, eye = new THREE.Vector3(), way = new THREE.Vector3();
+  for (const n in level.folk) { const f = level.folk[n]; f.detail(0); f.group.updateMatrixWorld(true); f.group.getWorldDirection(way); f.update(2, { cat: eye.copy(f.group.position).addScaledVector(way, 2).setY(f.group.position.y + (n === 'toma' ? 1.05 : n === 'reghina' ? 1.12 : 1.45)).clone(), glad: 0.75 }); for (let i = 0; i < 40; i++) f.update(0.05, { cat: eye, glad: 0.75 }); f.lips(eye); f.group.getWorldDirection(way); out[n] = C.take(n, eye, way); }
+  C.done(); return out;
+}
+/** take: a portrait of whoever has their lips at `eye` and looks along `way` */
+export function photographer(level) {
+  const r = level.game.renderer, w = 240, h = 288, t = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 4 }), cam = new THREE.PerspectiveCamera(12.5, w / h, 0.1, 60), px = new Uint16Array(w * h * 4), c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), hide = level.snow.mesh, half = THREE.DataUtils.fromHalfFloat; hide.visible = false;
+  return { cam, done() { hide.visible = true; t.dispose(); }, take(n, eye, way) {
+    cam.position.copy(eye).addScaledVector(way, 1.62).add(V.set(way.z, 0, -way.x).multiplyScalar(0.28)); cam.position.y += 0.05; eye.y += 0.045; cam.lookAt(eye); cam.updateMatrixWorld();
     const k = 1.75 * (0.2 / Math.max(0.02, brightAt(eye))) ** 0.7; r.setRenderTarget(t); r.clear(); r.render(level.scene, cam); r.readRenderTargetPixels(t, 0, 0, w, h, px); r.setRenderTarget(null); const d = g.createImageData(w, h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) for (let i = ((h - 1 - y) * w + x) * 4, o = (y * w + x) * 4, j = 0; j < 4; j++) d.data[o + j] = j > 2 ? 255 : 255 * (1 - Math.exp(-half(px[i + j]) * k * [0.95, 1, 1.18][j])) ** (1 / 2.2); g.putImageData(d, 0, 0);
-    out[n] = `<svg class="cameo" viewBox="0 0 100 120" aria-hidden="true"><defs><clipPath id="cameo-${n}"><ellipse cx="50" cy="60" rx="41" ry="51"/></clipPath></defs><image href="${c.toDataURL('image/jpeg', 0.9)}" x="0" y="0" width="100" height="120" clip-path="url(#cameo-${n})"/><ellipse cx="50" cy="60" rx="41" ry="51" fill="none" stroke="#caa95c" stroke-width="2.4"/></svg>`;
-  }
-  hide.visible = true; t.dispose(); return out;
+    return `<svg class="cameo" viewBox="0 0 100 120" aria-hidden="true"><defs><clipPath id="cameo-${n}"><ellipse cx="50" cy="60" rx="41" ry="51"/></clipPath></defs><image href="${c.toDataURL('image/jpeg', 0.9)}" x="0" y="0" width="100" height="120" clip-path="url(#cameo-${n})"/><ellipse cx="50" cy="60" rx="41" ry="51" fill="none" stroke="#caa95c" stroke-width="2.4"/></svg>`;
+  } };
 }
 
 /** The red mug that every market hands out for a deposit */

@@ -113,6 +113,9 @@ export class Audio {
   /** A rubber stamp, coming down on ice. */
   stamp(last) { this.tone({ f: last ? 150 : 200, f1: 70, t: 0.13, g: last ? 0.34 : 0.22, type: 'triangle' }); this.hiss({ f0: 1300, f1: 500, t: 0.06, g: 0.14 }); }
   tick(k) { this.hiss({ f0: k ? 2600 : 2100, t: 0.018, g: 0.02, q: 5 }); }
+  /** A die on wood, and what comes of it: 0, 1 or 2 */
+  die(k = 1) { const f = 300 + Math.random() * 130; this.tone({ f, f1: f * 0.62, t: 0.055, g: 0.2 * k, type: 'triangle', a: 0.001 }); this.tone({ f: f * 4.7, f1: f * 4.1, t: 0.028, g: 0.05 * k, type: 'triangle', a: 0.001 }); this.hiss({ f0: 2300, f1: 1200, t: 0.026, g: 0.16 * k, q: 1.1 }); }
+  verdict(tier) { [[146.8, 138.6], [293.7, 440], [293.7, 440, 587.3, 880]][tier].forEach((f, i) => { this.tone({ f, t: tier ? 0.9 : 0.5, g: tier ? 0.055 : 0.07, delay: i * (tier ? 0.085 : 0.15), wet: 1, type: 'triangle', a: tier ? 0.004 : 0.02 }); if (tier) this.tone({ f: f * 2.01, t: 0.4, g: 0.012, delay: i * 0.085, wet: 1 }); }); }
   /** A kindly mumble: one soft hum per syllable, shaped by the vowels in the text. Returns its length in seconds. */
   murmur(text, base = 205, speech = false) {
     let bus; if (speech) { this.hushSpeech(); if (this.ctx) { bus = this.speech = this.ctx.createGain(); bus.connect(this.master); bus.connect(this.reverb); } }

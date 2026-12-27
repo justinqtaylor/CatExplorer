@@ -7,7 +7,7 @@ const V = THREE.Vector3, tmp = new V();
  * Something to play with. Override what you need:
  *  update(dt)   runs every frame
  *  target(p)    returns { pos, label, range, act, pounce? } when the cat could use it right now
- *  markers()    places to point at when the player uses Sense (Q)
+ *  markers()    places to point at when the player uses Sense (F)
  */
 export class Toy {
   constructor(level, id) { this.level = level; this.game = level.game; this.id = id; }

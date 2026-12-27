@@ -26,6 +26,8 @@ export class Terns extends Toy {
   /** They talk all the time while they are in the air. */
   #call(m, g = 1) { const A = this.game.audio, k = g * smooth(75, 6, flat(this.cat.pos, m.pos)); if (k > 0.03) for (let i = 0; i < 2; i++) A.tone({ f: rnd(1750, 1950) + i * 330, f1: 1500 + i * 250, t: 0.09, g: 0.03 * k, a: 0.012, type: 'triangle', delay: i * 0.085, wet: 1, bus: A.air }); }
   #flush(paid) { this.state = 'air'; this.t = 0; for (const m of this.list) { m.wait = 0.05 + 0.11 * m.i * Math.random() + flat(this.cat.pos, m.pos) * 0.05; m.a = rnd(-0.5, 0.5); m.r = 8 + m.i * 0.8; m.h = 3.2 + (m.i % 3) * 0.9; m.far = rnd(15, 18); } if (flat(this.cat.pos, this.spot) < 30) this.game.audio.hiss({ f0: 500, f1: 1100, t: 0.5, g: 0.10, q: 0.8 }); if (paid) this.earn(3, 'All of them at once', this.list[3].pos); }
+  /** For the dog, see kevinBuddy.js: who sits here, and what happens when he comes running */
+  groundBirds() { return this.state === 'rest' ? this.list.map((m) => ({ pos: m.pos, shoo: () => this.state === 'rest' && this.#flush(true) })) : []; }
   update(dt) {
     const p = this.cat, S = this.spot, C = this.game.camera.position, d = Math.hypot(p.pos.x - S.x, p.pos.z - S.z); if (d > 190) { const s = SPOTS.reduce((a, b) => (Math.hypot(p.pos.x - b.x, p.pos.z - b.z) < Math.hypot(p.pos.x - a.x, p.pos.z - a.z) ? b : a)); if (s !== S) this.#settle(s); }
     const seen = d < 200; for (const m of this.list) m.b.group.visible = seen; if (!seen) return; this.t += dt; const still = p.speed < 0.3 && !p.lunging, near = Math.min(...this.list.map((m) => (m.up ? 99 : m.pos.distanceTo(p.pos)))); this.quiet = still ? this.quiet + dt : 0;

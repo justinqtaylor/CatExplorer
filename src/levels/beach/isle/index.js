@@ -28,6 +28,7 @@ const REMARKS = [
   ['r_pearl', (G) => G.pockets.has('pearl'), 'A pink one! I have opened conch all my life and never saw that. One in ten thousand, they say. Do not show it to the gull.'],
   ['r_straw', (G) => G.pockets.has('straw'), 'That hat has a good brim. I know whose hands those are. She made this one of mine as well.'],
   ['r_anole', (G) => G.pockets.has('anole'), 'There have been anoles on my porch for ninety years, and not one of them ever let me near. And here comes one, sitting on a cat.'],
+  ['r_tag', (G) => G.pockets.has('tag'), 'So that was you, with the bag. A man came by on the cart with all his shopping, and he told everybody on the road about it.'],
   ['r_crystal', (G) => G.pockets.has('crystal'), 'So it still grows, and nobody has to rake it. Show that to a donkey some time.'],
 ];
 /** The next of those lines, or nothing. */

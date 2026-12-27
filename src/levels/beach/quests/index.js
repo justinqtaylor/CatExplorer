@@ -10,6 +10,8 @@ import { Bones } from './bones.js';
 import { Canal } from './canal.js';
 import { Bowl } from './bowl.js';
 import { Wells } from './wells.js';
+import { LostChick } from './chick.js';
+import { groceryToys } from './groceries.js';
 
 // What Mr. Lightbourne would like to know. After a story he lets the cat choose from three things, and the one she takes is a quest from then on, see ../log.js.
 // Every place is there from the beginning, so whoever comes by without having been asked can do it as well. The words are in tales.js.
@@ -44,4 +46,4 @@ export class Quests extends Toy {
 }
 
 /** The places themselves. */
-export const questToys = (level) => [new Gun(level), new Whale(level), new Hawk(level), new Wheel(level), new Cow(level), new Bones(level), new Canal(level), new Bowl(level), new Wells(level)];
+export const questToys = (level) => [new Gun(level), new Whale(level), new Hawk(level), new Wheel(level), new Cow(level), new Bones(level), new Canal(level), new Bowl(level), new Wells(level), new LostChick(level), ...groceryToys(level)];
