@@ -324,6 +324,7 @@ export class CatModel {
     this.phase = 0; this.time = 0; this.blink = 2; this.look = { yaw: 0, pitch: 0 }; this.lookT = { yaw: 0, pitch: 0 };
     this.swat = 0; this.swatSide = 1; this.press = null; /* the height at which a paw rests on something, instead of a tap in the air */ this.gait = 0; this.turn = 0; this.curl = 0; this.wiggle = 0; this.squash = 0; this.tuck = 0;
     this.eyesClosed = 0; this.purr = 0;
+    this.worn = {}; // what it has on, by name, see core/outfit.js
   }
 
   #face() {
@@ -372,15 +373,6 @@ export class CatModel {
     head.add(new THREE.Mesh((real.whiskers ||= longHairs(W, 12)), hairMaterial([255, 255, 255], { roughness: 0.45 })));
   }
 
-  /** Gold collar with a bell. */
-  wearCollar(env) {
-    if (this.collar) return; const g = (this.collar = new THREE.Group()), gold = new THREE.MeshStandardMaterial({ color: 0xffb93a, roughness: 0.2, metalness: 1, envMap: env || null, envMapIntensity: 1.6, emissive: 0x4a2a00, emissiveIntensity: 0.5 }), gem = new THREE.MeshStandardMaterial({ color: 0x0f8a4c, roughness: 0.05, metalness: 0.1, emissive: 0x0a5a30, emissiveIntensity: 0.7 }), add = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; g.add(o); return o; };
-    const R = 0.0735; g.scale.x = 0.89; const band = add(new THREE.CylinderGeometry(R, R, 0.02, 40, 1, true), gold, 0, 0, 0); band.material.side = THREE.DoubleSide; for (const y of [-0.01, 0.01]) add(new THREE.TorusGeometry(R, 0.0026, 8, 44).rotateX(Math.PI / 2), gold, 0, y, 0); for (let i = 0; i < 10; i++) { const a = ((i + 0.5) / 10) * TAU; add(new THREE.SphereGeometry(0.0052, 10, 8), i % 2 ? gem : gold, Math.sin(a) * R, 0, Math.cos(a) * R); }
-    this.bell = new THREE.Group(); const bell = new THREE.Mesh(new THREE.SphereGeometry(0.0145, 20, 16), gold), slot = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.0026, 0.0135), new THREE.MeshStandardMaterial({ color: 0x1a0f00 })); bell.position.y = -0.016; bell.castShadow = true; slot.position.set(0, -0.021, 0.006); this.bell.add(bell, slot); this.bell.position.set(0, -0.009, R + 0.007); g.add(this.bell);
-    g.position.set(0, 0.032, 0.03); if (this.real) { const [x, y, z] = this.real.L.collar; g.scale.set(x, y, z); g.position.set(0, 0.036, 0.0255); } g.rotation.x = 0.72; this.bones.neck.add(g);
-  }
-  /** The scarf that Urs gives away. */
-  wearScarf(env) { if (this.scarf) return; this.scarf = makeScarf(env); if (this.real) { this.scarf.scale.setScalar(this.real.L.scarf); this.scarf.position.set(0, 0.034, 0.0265); } this.bones.neck.add(this.scarf); }
   /** Hold an object crosswise in the mouth, or drop it with null. */
   carry(o) { if (this.held) this.bones.head.remove(this.held); this.held = o; if (o) { o.position.set(0, -0.012, 0.118); o.rotation.set(0, 0, 0); this.bones.head.add(o); } }
   /** Snow sitting on the head and back. `dusted` runs down from 1 as it is shaken off. */
@@ -468,7 +460,6 @@ export class CatModel {
         Math.sin(lag) * sway * (0.5 + tip) - this.turn * 0.12 + (s.pose === 'sit' ? 0.3 : 0) + this.curl * 0.42 + this.tuck * 0.34, 0);
     }
 
-    if (this.bell) { this.bell.rotation.x = Math.sin(t * 13) * 0.35 * G - this.neckX * 0.4; this.bell.rotation.z = Math.sin(t * 9) * 0.25 * G; }
     // Eyes and ears
     this.blink -= dt; if (this.blink < -0.13) this.blink = 1.5 + Math.random() * 4;
     this.eyesClosed = damp(this.eyesClosed, s.pose === 'sleep' ? 1 : s.happy ? 0.72 : 0, 5, dt);
@@ -480,14 +471,6 @@ export class CatModel {
     this.tilt.rotation.x = damp(this.tilt.rotation.x, s.slope || 0, 10, dt);
     this.tilt.rotation.z = damp(this.tilt.rotation.z, s.lean || 0, 8, dt);
     if (this.cold > 0) { this.tilt.position.x = Math.sin(t * 74) * 0.0045 * this.cold; this.tilt.rotation.z += Math.sin(t * 61) * 0.012 * this.cold; }
+    for (const k in this.worn) this.worn[k].move?.(dt, this, s);
   }
-}
-
-/** Knitted, red with a white cross-stripe, and long enough to have a loose end. */
-function makeScarf(env) {
-  const tex = canvasTexture(256, 64, (g) => { g.fillStyle = '#b3222c'; g.fillRect(0, 0, 256, 64); g.fillStyle = '#f0e8da'; for (const x of [40, 60, 168, 188]) g.fillRect(x, 0, 10, 64); for (let y = 0; y < 64; y += 8) for (let x = 0; x < 256; x += 8) { g.strokeStyle = 'rgba(40,0,0,.32)'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 4, y + 6); g.lineTo(x + 8, y); g.stroke(); } }); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(2, 1);
-  const m = new THREE.MeshStandardMaterial({ map: tex, bumpMap: tex, bumpScale: 1.5, roughness: 1, envMap: env, envMapIntensity: 0.6, side: THREE.DoubleSide }), g = new THREE.Group(), add = (geo) => { const o = new THREE.Mesh(geo, m); o.castShadow = o.receiveShadow = true; g.add(o); return o; };
-  for (const [y, r, t, z] of [[-0.006, 0.079, 0.021, 0], [0.016, 0.072, 0.019, 0.12]]) { const q = add(new THREE.TorusGeometry(r, t, 12, 40).rotateX(Math.PI / 2)); q.position.y = y; q.rotation.z = z; q.scale.set(0.95, 0.92, 1.02); }
-  add(new THREE.SphereGeometry(0.026, 16, 12)).position.set(0.045, -0.012, 0.075);
-  const s = new THREE.PlaneGeometry(0.046, 0.13, 4, 10), P = s.attributes.position; for (let i = 0; i < P.count; i++) { const v = 0.5 - P.getY(i) / 0.13; P.setZ(i, Math.sin(v * 2.6) * 0.02 + Math.cos((P.getX(i) / 0.046) * TAU) * 0.002); } s.translate(0, -0.065, 0); s.computeVertexNormals(); const end = add(s); end.position.set(0.05, -0.02, 0.092); end.rotation.set(-0.75, 0.3, 0.25); g.position.set(0, 0.03, 0.03); g.rotation.x = 0.68; return g;
 }

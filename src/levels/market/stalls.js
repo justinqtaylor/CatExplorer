@@ -30,7 +30,7 @@ export class Stall extends Toy {
     const S = this.play; if (!S) return; if (S.line) { S.age += dt; return; } if ((S.wait -= dt) > 0) return;
     if (S.i >= S.list.length) { this.play = null; S.end?.(); return; } S.full = this.speak(S.list[S.i++], S.i < S.list.length ? 'Continue' : 'Done'); S.line = true; S.age = 0;
   }
-  #shut(more) { const S = this.play; if (S) { S.line = false; S.wait = more ? 0 : 0.2; } this.talk = 0; this.game.audio.hushSpeech(); if (!more) this.game.hud.hush(); }
+  #shut(more) { const S = this.play; if (S) { S.line = false; S.wait = more ? 0 : 0.2; } this.talk = 0; this.game.audio.hushSpeech(); if (more) this.game.hud.linger(); else this.game.hud.hush(); }
   #next() { const S = this.play; if (!S?.line) return; if (S.age < S.full) { S.age = S.full; this.game.hud.sayAll(); return; } this.#shut(S.i < S.list.length); }
 
   sit(p) { this.from = p.pos.clone(); this.t = 0; this.open = false; this.level.errand.rest(p, this); p.attach(this); this.game.audio.jump(); this.game.hud.hush(); }

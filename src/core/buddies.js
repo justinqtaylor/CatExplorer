@@ -11,6 +11,7 @@
  */
 export const BUDDIES = {
   pup: { name: 'The fox pup', line: 'From the den in the old wood', load: async () => (await import('../entities/pup.js')).Pup, needs: { hunt: 'Bring the pup along for this. Press Esc' } },
+  iguana: { name: 'The rock iguana', line: 'From the big stone on Little Bluff', load: async () => (await import('../entities/iguana.js')).Iguana },
 };
 
 export class Buddies {

@@ -6,7 +6,7 @@
 
 const MEANS = {
   Allegra: 'hello (Romansh)', Büsi: 'kitty, cat (Swiss German)', Chrüsimüsi: 'a big mess (Swiss German)', Chum: 'come (Swiss German)', 'En Guete': 'enjoy your meal (Swiss German)',
-  'Es bitzeli': 'a little bit (Swiss German)', Füchsli: 'little fox (Swiss German)', Exgüsi: 'sorry, excuse me (Swiss German)', Glöggli: 'little bell (Swiss German)', Gmüetlich: 'cosy (Swiss German)', Grüezi: 'hello, good day (Swiss German)',
+  'Es bitzeli': 'a little bit (Swiss German)', Füchsli: 'little fox (Swiss German)', Drächli: 'little dragon (Swiss German)', Exgüsi: 'sorry, excuse me (Swiss German)', Glöggli: 'little bell (Swiss German)', Gmüetlich: 'cosy (Swiss German)', Grüezi: 'hello, good day (Swiss German)',
   Hopp: 'quick, off you go (Swiss German)', Lueg: 'look (Swiss German)', Mungg: 'marmot (Swiss German)', Nidel: 'cream (Swiss German)', 'Piano, piano': 'slowly, gently (Swiss Italian)', Trychel: 'a big cowbell of hammered metal (Swiss German)',
   'Uf Widerluege': 'goodbye, until we see each other again (Swiss German)', 'bun di': 'good morning (Romansh)', giat: 'cat (Romansh)', gäll: 'right? (Swiss German)', Gäll: 'right? (Swiss German)', 'Ça joue': 'all is well (Swiss French)',
 };
@@ -106,6 +106,10 @@ export const LINES = {
     pup: [
       L('Who is this behind you? A Füchsli. A little fox. Good. The room was too big for two.', 'Füchsli'),
       L('There was a fox at my station, too. Every night he took the last train home, without a ticket. I never reported him.'),
+    ],
+    iguana: [
+      L('There is a dragon on your back. A small one. Grüezi, Drächli.', 'Grüezi', 'Drächli'),
+      L('It looks at my stove the way I used to look at the timetable. It may stay until the fire is out.'),
     ],
     pin: [
       L('You were on the Tooth? Without a rope? I signed that book once, too.'),

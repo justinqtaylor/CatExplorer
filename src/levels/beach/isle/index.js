@@ -1,0 +1,34 @@
+import { Band } from './band.js';
+import { Bucket } from './bucket.js';
+import { Conchs } from './conchs.js';
+import { Cricket } from './cricket.js';
+import { Crystals } from './crystals.js';
+import { Dominoes } from './dominoes.js';
+import { HORNS, Horn } from './horns.js';
+import { Sloop } from './sloop.js';
+import { Weaver } from './weaver.js';
+
+// More to do on the way: things that belong to life on these islands, in places between the town, the airport and the two ends where there was nothing before. One file each. What they have in common is in base.js.
+
+export const ISLE_ACTIVITIES = [
+  { id: 'horns', name: 'Five conch horns', hint: 'On posts by the sea, far away from the houses. Listen for the wind', cap: 20 },
+  { id: 'cricket', name: 'Three stumps', hint: 'On the flat ground behind Balfour Town', cap: 18, again: true },
+  { id: 'evening', name: 'Dominoes and a drum', hint: 'Both in Balfour Town, the drum by the pond', cap: 22, again: true },
+  { id: 'weaver', name: 'The hat maker', hint: 'In the South District, in the shade of an old sail', cap: 14, again: true },
+  { id: 'conchs', name: 'Empty shells', hint: 'A heap of them, on the beach south of the power station', cap: 12 },
+  { id: 'bucket', name: 'Somebody\u2019s catch', hint: 'Where a track ends at the sea, before Little Bluff', cap: 13, again: true },
+  { id: 'sloop', name: 'A small sloop', hint: 'On the round pond by the road to Little Bluff', cap: 17, again: true },
+  { id: 'crystals', name: 'Salt on a rope', hint: 'At the end of the track behind the South District', cap: 9 },
+];
+export const isleToys = (level) => [...HORNS.map((_, i) => new Horn(level, i)), new Cricket(level), new Dominoes(level), new Band(level), new Weaver(level), new Conchs(level), new Bucket(level), new Sloop(level), new Crystals(level)];
+
+/** What Mr. Lightbourne says about the things she has brought from there, once each: [note, when, line]. */
+const REMARKS = [
+  ['r_horns', (G) => G.awards.has('horns'), 'Somebody has turned the conch horns into the wind. Before there was a radio, a boat blew one when it came in. This morning I stood up before I remembered how old I am.'],
+  ['r_pearl', (G) => G.pockets.has('pearl'), 'A pink one! I have opened conch all my life and never saw that. One in ten thousand, they say. Do not show it to the gull.'],
+  ['r_straw', (G) => G.pockets.has('straw'), 'That hat has a good brim. I know whose hands those are. She made this one of mine as well.'],
+  ['r_iguana', (G) => G.pockets.has('iguana'), 'Now I have seen it all. On some of these cays it was the cats that ate the last rock iguana. And here comes one, sitting on a cat.'],
+  ['r_crystal', (G) => G.pockets.has('crystal'), 'So it still grows, and nobody has to rake it. Show that to a donkey some time.'],
+];
+/** The next of those lines, or nothing. */
+export function remark(G) { const r = REMARKS.find(([k, when]) => !G.noted(k) && when(G)); if (!r) return null; G.note(r[0]); return r[2]; }

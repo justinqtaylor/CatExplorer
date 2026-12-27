@@ -1,6 +1,7 @@
 import { TAU, noise2, rng, smooth } from '../../core/util.js';
 import { RUNWAY, airfield, rockyAt, runwayAt, shelfAt } from './island.js';
 import { SEA, bluffAt, brineAt, canalAt, clear, height, ironAt, lushAt, outAt, profile, siteAt, streetAt, tended, tunnelAt, wayAt } from './layout.js';
+import { SITES } from './sites.js';
 import { T } from './tile.js';
 
 // What grows where, and what lies about: scrub that is thick in some places and thin in others, sea grape and dune grass along every beach, cactus, weeds beside the runway, stones, shells, and rocks on the windward side.
@@ -59,6 +60,8 @@ export function plantsIn(i, j, tile, low) {
   if (Math.abs(mid) < 52) for (let n = 0; n < (low ? 900 : 1800); n++) { const x = x0 + R() * T, z = z0 + R() * T, a = R(), b = R(), u = outAt(x, z); if (u < -7 || u > 14) continue; const h = profile(u); if (h > 1.7 || (a < 0.86 ? Math.abs(h - 1) > 0.18 && b > 0.16 : Math.abs(h - 1.03) > 0.1) || rockyAt(x, z, u) > 0.2 || ironAt(x, z) > 0.1 || bluffAt(x, z).L > -1.5 || siteAt(x, z, true).d < 0.6) continue; const y = ground(x, z);
     if (a > 0.86) { put(KIND.wrack + (b * 2 | 0), x, y, z, R.range(0.3, 0.8)); continue; } const k = R() < 0.36 ? 0 : R() < 0.16 ? 1 : R() < 0.55 ? 2 : 3, s = [0.024, 0.03, 0.022, 0.019][k] * R.range(0.7, 1.5); put(KIND.shell + k, x, y + (k > 1 ? s * 0.15 : 0.002), z, s, { rz: R.range(-0.2, 0.2) }); }
   if (Math.abs(mid) < 60) for (const l of ledges(x0, z0, rng(seed(i, j) + 9))) put(KIND.ledge + l.kind, l.x, l.y, l.z, 1, l);
+  // And the cactus that has its fixed place
+  for (const s of SITES) for (const [dx, dz, k, size, ry] of s.pears || []) if (mine(s.x + dx, s.z + dz)) put(KIND.pear + k, s.x + dx, ground(s.x + dx, s.z + dz) - 0.07 * size, s.z + dz, size, { ry });
   for (const [x, y, z, s, ry, f] of trees(i, j)) put(KIND.tree + f, x, y, z, s, { ry });
   // Sorted by kind, then by little square
   const C2 = CELLS * CELLS, slot = (q) => q[0] * C2 + Math.min(CELLS - 1, Math.max(0, Math.floor((q[3] - z0) / CELL))) * CELLS + Math.min(CELLS - 1, Math.max(0, Math.floor((q[1] - x0) / CELL))), at = new Uint16Array(KINDS * C2 + 1); for (const q of list) at[slot(q) + 1]++; for (let k = 0; k < KINDS * C2; k++) at[k + 1] += at[k]; const next = at.slice(), m = new Float32Array(list.length * 16);

@@ -56,7 +56,7 @@ In front of the Brown House two people sit on the edge of the wall and look out 
 
 **The White House** has a living room, a bedroom and a dining room above the salt store, reached by the outside stair and the veranda. There is a window to sleep in, a piano nobody has tuned, a rocking chair that wants to be pushed at the right moment, and a sea chest with a heavy lid. The three rooms are built after a text and a few photographs; the bedroom and most of the furniture are made up.
 
-**Pirates Hideaway** in the South District has its upstairs apartment open, up the green stair and past the screen door: dark boards, a sloping white ceiling with beams, a shelf of spice jars over the stove, a ceiling fan with a chain, and a door that is good for looking out of. It is a living room with a couch, a small kitchen and a dining table under the back window; behind the plank door on the left is a small bedroom, and a back door leads to a stair behind the house. After two photographs.
+**Pirates Hideaway** in the South District has its upstairs apartment open, up the green stair and past the screen door: dark boards, a sloping white ceiling with beams, a shelf of spice jars over the stove, a ceiling fan with a chain, and a door that is good for looking out of. It is a living room with a couch, a small kitchen and a dining table with a patchwork cloth. On one wall is a big painting of two cats, a brown one and a ginger one, on a white wall in a garden, and next to it a tall mirror in which the cat really sees herself. In the corner is a shelf with carved figures, which she reaches by way of a chair and the table. Behind the plank door on the left is a small bedroom, and a back door leads to a stair behind the house. After four photographs.
 
 In the yard a hen lives with five chicks in a hollow of the bush in front of the green stair. She takes them out to scratch along the house and runs back when a cat comes too fast, but a cat that crawls in and lies still is let in. In the shade under the steps the hermit crabs gather. The rooster and the black hen that go up to the screen door live there too.
 
@@ -75,6 +75,21 @@ It is a big island. From the Brown House to the White House is almost a kilomete
 - **The blowhole** in the rocks at North East Point breathes in before it blows. A coconut goes up quite high. So does a cat.
 - **Every place on the map** counts once. There are twenty, and all of them are an achievement.
 
+## On the way
+
+Smaller things that belong to life on these islands, in places where there was nothing before.
+
+- **Five conch horns** stand on posts by the sea, far from the houses. The cat turns the shell with A and D until the wind blows into its cut tip and it sounds. All five are an achievement.
+- **Three stumps** stand on the flat ground behind Balfour Town, with a ball and lines at 5, 10 and 15 meters. She aims with A and D and bats. Hitting them from the farthest line is an achievement.
+- **Dominoes and a drum.** On a table in Balfour Town somebody has stood a whole set of dominoes on end, but the row stops at a gap: the double six is missing. It has fallen into the drum on the small stage by the pond, and comes out if she drums. Back in the row it brings down all twenty-eight, and that is an achievement.
+- **The hat maker** sits under an old sail in the South District and plaits. Whoever catches the strip of straw five times when it hangs still gets a small straw hat. She has no name.
+- **Empty shells** lie in a heap on the beach south of the power station. One of the loose ones rattles. A pink pearl rolls out of it and down to the sea, and she has to catch it. The sea gives it back with a later wave. It is an achievement too.
+- **Somebody's catch**: a bucket of small striped fish at the end of a track. A paw has to come down just before one swims past.
+- **A small sloop**, carved by hand, lies on the round pond by the road to Little Bluff. She pushes it off, and the wind takes it across in about 47 seconds. It pays most to be on the other bank first, with dry paws.
+- **Salt on a rope.** Crystals grow on a rope that hangs in the brine. She bats the big lump until it comes off. With the crystal, M calls the nearest donkey: they like salt.
+
+Mr. Lightbourne has something to say about four of these, and about the rock iguana, once she has been there. The code is in `src/levels/beach/isle/`, one file each, and the hat is `src/entities/strawhat.js`.
+
 ## The map
 
 A small round map lies in the corner of the screen, only on this level. It turns with the camera, and it can be switched off in the pause menu. Hold **B** for the big one, with the names of the places. A ring means that the cat has not been there yet, a donkey's head is a place that the pause menu can take her to, and a gold dot with a red heart is something Mr. Lightbourne would like to know.
@@ -89,6 +104,14 @@ The code is in `src/photo/`, the files are in `public/photo/`. After moving a bu
 
 - **Golf carts** drive along Victoria Street with people in them, and stop. The cat can hop on and be driven to the other end of the town.
 - **Baby donkeys** can be ridden, and they go where she wants, more than twice as fast as she can run. They live beside their mothers, along the roads and tracks. The grown ones do not carry anybody and shrug her off.
+
+## The rock iguana
+
+Beside the path up Little Bluff lies a big flat stone with a burrow under it, and prickly pears grow around. On the stone a young **Turks and Caicos rock iguana** lies in the sun, an animal that lives on these islands and nowhere else. It is sage green, with a comb of pale spines and a rust brown tail with rings. It goes down its hole when a cat runs or comes too close.
+
+They like the red fruit of the cactus and cannot get at what grows higher up. The cat can: she bats one down, carries it to the stone, puts it down and keeps away while the iguana eats. The second time she may stay nearer, and the third time she can sit beside it. After that it climbs onto her back and comes with her for good, and that is an achievement.
+
+From then on it is a buddy like the fox pup. It rides on her back through every level, through jumps, rides and naps. Where it is warm it climbs down when she rests, lies in the sun next to her, and comes running when she walks on. Press M and it nods, the way rock iguanas greet each other. On the pause screen it can be sent home, and then it lies on its stone again.
 
 ## Three bigger games
 
@@ -110,12 +133,14 @@ The code is in `src/photo/`, the files are in `public/photo/`. After moving a bu
 | Buried things | Always, more after low tide | Digs up a queen conch, a sea bean, a bottle neck, a sand dollar, a hermit crab that walks off, or a clam that squirts |
 | Ghost crabs | Always | They pinch whatever is in front of them. Creep up from behind |
 | Curly-tailed lizards | Always | On the walls along the road. Too quick to catch. If the cat sits still, they do their press-ups |
+| A rock iguana | Until it has come along | See above |
 | The pup goes hunting | Always, if the fox pup from Level 2 is with her | The pup is quick enough. It catches lizards, brings them to her, and lets them go again |
 | Whales | Always | Far out in the west. First they blow, then they jump. It counts when she is looking at the right moment |
 | Flamingos | Always | See above |
 | The lookout, the kite, the lost foal, the blowhole, every place on the map | Always | See above |
 | The Salt Raker House | Always | See above |
-| The spice shelf, the ceiling fan, the screen door | Always | Upstairs in Pirates Hideaway |
+| The horns, the stumps, dominoes and a drum, the hat maker, the shells, the bucket, the sloop, the salt on a rope | Always | See "On the way" |
+| The spice shelf, the ceiling fan, the mirror, the carved shelf, the screen door | Always | Upstairs in Pirates Hideaway |
 | The yard of Pirates Hideaway | Always | The bush by the green stair, and under its steps |
 | Royal terns | Always | They rest at the low end of the sea wall with their bills into the wind. Too close, and all of them go up at once |
 | Conch fritters | Always | A laughing gull guards them on the dock, but it cannot look everywhere at once |
@@ -139,7 +164,7 @@ The code is in `src/photo/`, the files are in `public/photo/`. After moving a bu
 
 Without points, just to be seen: two pairs of oystercatchers at the edge of the water, pelicans that plunge, an osprey with a nest on an old windmill, and cattle with their egrets.
 
-The goal is 150 points. Everything together is worth 805, or 829 for a cat that comes with the fox pup. What can be done at any tide is worth 763, so nobody has to wait for the sea.
+The goal is 150 points. Everything together is worth 1127, or 1151 for a cat that comes with the fox pup. What can be done at any tide is worth 1085, so nobody has to wait for the sea.
 
 When the cat first comes near the White House, St. John's Church, Pirates Hideaway, the Salt Raker House, Little Bluff Lookout, the Town Salina, the airport or the power station, the name appears with one sentence about the place.
 
@@ -160,12 +185,14 @@ When the cat first comes near the White House, St. John's Church, Pirates Hideaw
 - **The hills.** Heights are estimated from pictures and texts, not measured.
 - **The tide.** The real one is under a metre. It uncovers far more here, because the game needs it to.
 - **The sea cave** in Little Bluff and the blowhole at North East Point are invented. So are the back wall and the inside of the Salt Raker House, and what happens at the nine places he asks about: the shot from the gun, the skeleton, the bowl, the well behind the ponds, and how the windmill looks.
+- **The rock iguana.** The animal is real, and what it looks like, eats and does is taken from descriptions and photographs. That one lives on Little Bluff is invented: nothing was found about rock iguanas on Salt Cay itself.
+- **On the way.** The straw work, the goatskin drum, the saw and the concertina, cricket, model sloops with races between them, and conch pearls, about one in ten thousand shells, all belong to these islands. That boats blew a conch horn when they came in is true as well. Horns that stand on posts and are sounded by the wind are invented. So are the places of all these things. Dominoes and salt growing on ropes are known from elsewhere, but nothing was found about them for Salt Cay.
 - **The seasons are mixed.** Humpback whales pass from January to April.
 - **Left out:** the Methodist church, and the smaller herons and stilts. The inside of the church is closed. The only real names on signs are those of the Salt Raker House and Pirates Hideaway, and there are no names of real people.
 
 ## Still to decide
 
-1. **Is the list too long?** There are 47 entries now, 48 with the fox pup. It fits on a small screen, but only just.
+1. **Is the list too long?** There are 60 entries now, 61 with the fox pup. It fits on a small screen because it stands in columns now and shows only the names of the finds. What they are is in the pause menu.
 2. **How strict the water is.** It costs only time. Should a soaking also cost a few points, like the storm on the mountain?
 3. **Anything you know about the island that is wrong here.** That is worth more than any photograph.
 
@@ -177,7 +204,9 @@ Pictures and texts were used for looking and reading only. Nothing from them is 
 - Times of the Islands: [Inside the White House](https://www.timespub.tc/2007/01/inside-the-white-house/), [A Tour Back in Time](https://www.timespub.tc/2000/01/a-tour-back-in-time/), [Bringing the Past to Life](https://www.timespub.tc/2010/02/bringing-the-past-to-life/)
 - For what the old man says: Turks and Caicos National Museum on [the salt industry](https://www.tcmuseum.org/culture-history/salt-industry/) and [emancipation](https://www.tcmuseum.org/culture-history/slavery/emancipation-beyond/); Times of the Islands on [the salt ponds](https://www.timespub.tc/2008/09/toiling-in-the-salt-ponds/), [the flag](https://www.timespub.tc/2014/01/from-igloos-to-lobster-legs/), [the whalers](https://www.timespub.tc/2019/07/the-hunt-for-whales/), [the salt trade](https://www.timespub.tc/2022/06/shaking-it-out/) and [the families of Salt Cay](https://www.timespub.tc/2007/09/salt-cay-family-robinson/)
 - For what he would like to know: Visit Turks and Caicos Islands on [Whale House Bay](https://www.visittci.com/salt-cay/whale-house-bay), [Taylor Hill](https://www.visittci.com/salt-cay/taylor-hill), [Little Bluff](https://www.visittci.com/salt-cay/little-bluff-lookout), [South Creek](https://www.visittci.com/salt-cay/south-creek), [South Point](https://www.visittci.com/salt-cay/south-point), [Northeast Point](https://www.visittci.com/salt-cay/northeast-point) and [North Bay](https://www.visittci.com/salt-cay/north-bay); The Shipwreck Survey on the Endymion ([1](https://theshipwrecksurvey.com/?p=234), [2](https://theshipwrecksurvey.com/?p=1983)); Times of the Islands, [Going Under](https://www.timespub.tc/2019/12/going-under/)
+- For the things on the way: Visit Turks and Caicos Islands on [straw work](https://www.visittci.com/nature-and-history/culture-and-heritage/turks-and-caicos-straw-work), [the Caicos sloop](https://www.visittci.com/nature-and-history/culture-and-heritage/caicos-sloop) and [the races with model sloops](https://www.visittci.com/events/valentines-day-cup); [ripsaw music](https://en.wikipedia.org/wiki/Ripsaw_music); [cricket](https://www.icc-cricket.com/about/members/associate/turks-and-caicos-islands); GIA on [conch pearls](https://www.gia.edu/gems-gemology/winter-1987-queen-conch-pearls-fritsch), National Jeweler on [how rare they are](https://nationaljeweler.com/articles/blog/6329-5-things-to-know-about-conch-pearls); Matador Network on [the conch horn](https://matadornetwork.com/read/go-beyond-beach-historic-things-turks-caicos/)
 - MaSS, the ship and coast archive of the Dutch heritage agency: [White House](https://mass.cultureelerfgoed.nl/white-house), [North Point wreck](https://mass.cultureelerfgoed.nl/north-point-wreck)
 - Don Wiss: [photographs of Salt Cay, May 2007](https://donwiss.com/pictures/Salt-Cay-2007/)
 - The shape of the island: satellite pictures (Esri World Imagery), for looking only
+- For the rock iguana: [Turks and Caicos rock iguana](https://en.wikipedia.org/wiki/Turks_and_Caicos_rock_iguana), and the Florida Museum on [how they live](https://flmnhbulletin.com/index.php/flmnh/article/view/flmnh-vol24-no3)
 - Map data: [OpenStreetMap](https://www.openstreetmap.org/#map=14/21.333/-71.208) and its contributors

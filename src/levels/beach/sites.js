@@ -26,6 +26,7 @@ const MADE = [
   { id: 'cottageD', x: 90, z: -2, yaw: 0, hw: 5.2, hd: 5, y: 2.2 },
   { id: 'mill', x: -805.8, z: 116, yaw: 0, hw: 1.2, hd: 1.6, y: 1.72 }, // the restored windmill, on the bank beside the causeway
   { id: 'cannon', x: 572, z: -94, yaw: 0, hw: 1.7, hd: 1.9, y: 7.45 }, // top of Little Bluff
+  { id: 'iguana', x: 604, z: -47, yaw: 0, hw: 4.6, hd: 4.6, flat: false, pears: [[-3.1, 1.7, 0, 1.45, 0.4], [2.9, -2.3, 1, 1.35, 2.1], [1.6, 3.5, 0, 1.2, 4.0]] }, // the big stone beside the path up Little Bluff, see iguana.js. Its cactus: [x, z, shape, size, turn]
   { id: 'light', x: 580, z: -87, yaw: 0, hw: 1.5, hd: 1.5, y: 7.5 }, // what is left of the light tower
   { id: 'power', x: -1800, z: 116, yaw: 0, hw: 14, hd: 13, y: 2.2 }, // the power station, inside its fence
   { id: 'solar', x: -1792, z: 204, yaw: 0, hw: 13, hd: 10, y: 2.2 }, // its solar panels, across the road
@@ -43,6 +44,12 @@ const MADE = [
   { id: 'bones', x: 1000, z: 2461, yaw: 0.3, hw: 8.6, hd: 3.4, y: 2.38 }, // what the whalers left, under the sand
   { id: 'bowl', x: -935, z: 1473, yaw: 0, hw: 0.9, hd: 0.9, flat: false },
   { id: 'wells', x: -2942, z: 261, yaw: 0, hw: 8.5, hd: 7, flat: false },
+  // Things to find on the way, see isle/
+  { id: 'pitch', x: 295, z: 140, yaw: 0, hw: 13, hd: 5, y: 2.2 }, // where they play cricket
+  { id: 'dominoes', x: 177, z: 320.5, yaw: 3.5, hw: 2.6, hd: 2.5, y: 2.2 }, { id: 'band', x: 110, z: 350, yaw: 3.39, hw: 2.7, hd: 2.4, y: 2.2 },
+  { id: 'weaver', x: -1292, z: 372, yaw: Math.PI, hw: 2.7, hd: 2.4, y: 2.24 }, { id: 'bucket', x: 430, z: -72, yaw: 0.2, hw: 1.9, hd: 1.6, flat: false },
+  { id: 'crystals', x: -1006.5, z: 1207.7, yaw: 0, hw: 2, hd: 2.6, flat: false }, { id: 'conchs', x: -1991, z: 7.9, yaw: 0, hw: 4, hd: 3.4, flat: false },
+  ...[[-2690, 45], [-1788, 572], [-350, 1680], [1576, 1936], [985, -95]].map(([x, z], i) => ({ id: 'horn' + i, x, z, yaw: 0, hw: 1.3, hd: 1.3, flat: false })), // the posts in horns.js
   field('airport', 62.6, 79.4, 26.5, 17), // terminal, fire truck, generator. The apron lies between them and the runway
 ];
 /** The houses where people live, see homes.js, and all of them together. */

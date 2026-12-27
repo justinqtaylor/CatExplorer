@@ -7,7 +7,6 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Fox, Owl, Squirrel } from '../../entities/wild.js';
 import { Pup } from '../../entities/pup.js';
 import { Stance } from '../../entities/stance.js';
-import { wearHat } from '../../entities/hat.js';
 import { halo } from '../farm/cottage.js';
 import { Toy } from '../toy.js';
 import { boulder, spruce, pine } from './nature.js';
@@ -43,7 +42,7 @@ export class Wood extends Toy {
   }
   #unwrap(p) {
     this.open = 0.001; p.yaw = Math.atan2(this.box.x - p.pos.x, this.box.z - p.pos.z); p.swat(); const G = this.game, L = this.level; G.audio.rustle(0.3); L.later(0.25, () => { G.particles.straw(this.box, 26, 0.6, 0.25); G.particles.sparkle(this.box, 22, [2.4, 1.9, 0.9], 0.8); G.audio.gain(5); });
-    L.later(0.95, () => { this.earn(5, 'It was for you after all', this.box); if (G.pockets.has('hat')) { G.hud.hint('Only a ribbon this time. You already have the hat', 4); L.secrets.find('hat'); return; } G.found({ icon: 'hat', title: 'You found a Santa hat!', text: 'It is knitted, and exactly the size of a cat. Somebody lights these candles every evening, and must have hoped that you would come by.', then: () => { G.keep('hat'); wearHat(p.model, L.env); p.happy = 3; L.secrets.find('hat'); } }); });
+    L.later(0.95, () => { this.earn(5, 'It was for you after all', this.box); if (G.pockets.has('hat')) { G.hud.hint('Only a ribbon this time. You already have the hat', 4); L.secrets.find('hat'); return; } G.found({ icon: 'hat', title: 'You found a Santa hat!', text: 'It is knitted, and exactly the size of a cat. Somebody lights these candles every evening, and must have hoped that you would come by.', then: () => { G.keep('hat'); p.happy = 3; L.secrets.find('hat'); } }); });
   }
 
   /** A dead tree with a tenant. */

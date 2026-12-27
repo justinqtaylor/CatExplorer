@@ -54,22 +54,24 @@ export class Colony extends Toy {
   /** A click: first the rest of the words, then on to the next line. */
   next() { const N = this.line; if (!N) return; if (N.age < N.full) { N.age = N.full; this.game.hud.sayAll(); return; } const S = this.play; this.#shut(!!S && S.i < S.list.length && !S.hold); if (S) S.wait = 0; }
   /** Ends the line that is up. `more` leaves the box where it is, because the next one follows at once. */
-  #shut(more) { this.line = null; this.talk = 0; this.gap = Math.max(this.gap, 3); if (this.speaker) this.speaker.talk = 0; this.game.audio.hushSpeech(); if (!more) this.game.hud.hush(); }
+  #shut(more) { this.line = null; this.talk = 0; this.gap = Math.max(this.gap, 3); if (this.speaker) this.speaker.talk = 0; this.game.audio.hushSpeech(); if (more) this.game.hud.linger(); else this.game.hud.hush(); }
   /** What a click does while somebody is talking. In the short pause between two lines it does nothing, so quick clicking never turns into a swipe. */
-  prompt() { const S = this.play, a = this.speaker; if (!a || !this.near || !(this.line || (S && S.wait > 0 && flat(this.cat.pos, this.who.gaston) < S.reach))) return null; return { pos: tmp2.set(a.x, a.y + a.g.height * 0.9, a.z).clone(), act: () => this.next() }; }
+  prompt() { const S = this.play, a = this.speaker; if (!a || !this.near || !(this.line || (S && S.wait > 0 && this.#hears(S)))) return null; return { pos: tmp2.set(a.x, a.y + a.g.height * 0.9, a.z).clone(), act: () => this.next() }; }
   /** Is the cat where a click should do something better than small talk: the top of the run, or the sardine? */
   #spot(p) { const T = TRACK.P[0]; return (p.pos.y > T.y - 0.35 && flat(p.pos, T) < 1.5) || (this.fish.visible && flat(p.pos, this.fishAt) < 1.1); }
   /** Closes the line if the cat has wandered off. One that had not finished is said again when it comes back. */
   #line(dt, p) {
     const N = this.line, S = this.play; if (!N) return; N.age += dt; const cut = this.game.state === 'cutscene';
     if (!N.told) { if (cut || (N.age > N.full + 0.8 && this.#spot(p)) || (N.age > N.full + 2.6 && !(this.near && flat(p.pos, this.speaker) < 3.2))) this.#shut(); return; }
-    if (!cut && (p.host === this.ride || (this.near && flat(p.pos, this.who.gaston) < S.reach + 1.5))) return; if (N.age < N.full) S.i--; this.#shut(); if (S.i >= S.list.length && !S.hold) this.#end();
+    if (!cut && (p.host === this.ride || this.#hears(S))) return; if (N.age < N.full) S.i--; this.#shut(); if (S.i >= S.list.length && !S.hold) this.#end();
   }
+  /** Is the cat close enough to go on listening? Once it has begun it may stand a little further off, and the line that is up and the one after it have to agree on that. */
+  #hears(S) { return this.near && flat(this.cat.pos, this.who.gaston) < S.reach + (S.i > 0 ? 1.5 : 0); }
   #end() { const S = this.play; this.play = null; S.done?.(); }
   /** Works through a list of lines, for as long as the cat stays within `reach` of Gaston. */
   script(list, reach, done, at = {}) { if (this.line) this.#shut(); this.play = { list, reach, done, at: { ...at }, i: 0, wait: 0.3 }; }
   #script(dt) {
-    const S = this.play; if (!S || this.line || (S.wait -= dt) > 0 || this.game.state !== 'play') return; const close = this.near && flat(this.cat.pos, this.who.gaston) < S.reach; if (!close || this.cat.host === this.ride) return; if (S.hold && !S.hold()) return; S.hold = null;
+    const S = this.play; if (!S || this.line || (S.wait -= dt) > 0 || this.game.state !== 'play') return; const close = this.#hears(S); if (!close || this.cat.host === this.ride) return; if (S.hold && !S.hold()) return; S.hold = null;
     if (S.i >= S.list.length) { this.#end(); return; } const n = S.i++, cue = S.at[n]; this.speak(S.list[n]); delete S.at[n]; S.hold = cue?.() || null;
   }
   chat(a) { const L = CHAT[a.id]; if (!L) return; const n = (this.said[a.id] = (this.said[a.id] ?? -1) + 1); this.speak(L[n % L.length]); a.face0 = 3; }

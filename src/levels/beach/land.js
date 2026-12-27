@@ -13,7 +13,7 @@ export const land = { uField: { value: null }, uLines: { value: null }, uSlots: 
 export const GLSL_LAND = /* glsl */`
 uniform sampler2D uField, uLines, uSlots, uBase, uMap; uniform float uTiles;
 /** Is the fine ground there? In the last metre of a square the next one is read as well. */
-bool there(vec2 t){ return all(lessThan(abs(texelFetch(uSlots, ivec2(mod(t, uTiles) + .5), 0).xy - t), vec2(.5))); }
+bool there(vec2 t){ return all(lessThan(abs(texelFetch(uSlots, ivec2(mod(t + .5, uTiles)), 0).xy - t), vec2(.5))); }
 bool loaded(vec2 p){ vec2 t = floor(p/${T}.), u = floor((p + 1.)/${T}.); return there(t) && (t == u || there(u)); }
 vec4 fineAt(vec2 p){ return texture2D(uField, (p + .5)/(${T}.*uTiles)); }
 vec4 linesAt(vec2 p){ return texture2D(uLines, (p + .5)/(${T}.*uTiles)); }

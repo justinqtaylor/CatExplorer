@@ -23,6 +23,11 @@ export const AWARDS = {
   flamingos: { name: 'One of the flock', about: 'Sit still among the flamingos until they feed all around you' },
   errands: { name: 'Nothing left to wonder about', about: 'Look into everything Mr. Lightbourne would like to know' },
   places: { name: 'The whole island', about: 'Visit every place that is on the map' },
+  iguana: { name: 'Fruit for a stranger', about: 'Win over a rock iguana', keep: 'iguana', secret: 'Somebody on Little Bluff has a hole under a stone' },
   hermits: { name: 'Ten hermit crabs', about: 'Bat all ten before the time is up' },
+  horns: { name: 'Five conch horns', about: 'Turn every one of them into the wind' },
+  stumps: { name: 'Clean bowled', about: 'Hit the stumps from the farthest line' },
+  dominoes: { name: 'Twenty-eight', about: 'Make every domino fall in one go' },
+  pearl: { name: 'One in ten thousand', about: 'Find a pearl', keep: 'pearl', secret: 'One of the empty shells rattles' },
 };
 export const AWARD_COUNT = Object.keys(AWARDS).length;

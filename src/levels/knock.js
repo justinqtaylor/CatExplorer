@@ -14,7 +14,7 @@ export class Knock extends Toy {
   constructor(level, id, kit, room) {
     super(level, id); this.k = kit; this.room = room; this.list = []; this.shards = []; this.count = 0; this.root = new THREE.Group(); this.root.position.set(kit.o.x, kit.o.y, kit.o.z); this.root.rotation.y = kit.yaw; level.scene.add(this.root);
   }
-  /** One thing: g its shape with the middle at 0, h height, r radius. shards and mat: it breaks. soft: it thuds. flatX: it lands on its side, like a book. metal, wet, size, name. */
+  /** One thing: g its shape with the middle at 0, h height, r radius. shards and mat: it breaks. soft: it thuds. flatX: it lands on its side, like a book. metal, wood, wet, size, name, say: what to say when it is down. */
   put(S, x, z, o) { const it = { surf: S, x, z, vx: 0, vz: 0, y: S.y + o.h / 2, wob: 0, wv: 0, state: 'up', yaw: 0, base: new Q(), ...o }; it.g.position.set(x, it.y, z); it.g.quaternion.setFromAxisAngle(UP, it.yaw).multiply(it.base); it.g.traverse((m) => { m.receiveShadow = true; }); this.root.add(it.g); this.list.push(it); return it; }
   /** One soft shadow under each thing, so nothing looks as if it floats. */
   shade() { this.blob = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: softDot(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }), this.list.length); this.blob.frustumCulled = false; this.blob.renderOrder = 1; this.root.add(this.blob); this.ob = new THREE.Object3D(); this.#blobs(); }
@@ -36,7 +36,7 @@ export class Knock extends Toy {
   /** Which way is off? Down on the floor a paw hooks things toward the cat; up on the shelf it pushes them away. */
   #way(o, c) { const S = o.surf; if (S.out.length === 1) return S.out[0]; const pull = c.y < S.y - 0.3 ? -1 : 1, dx = (o.x - c.x) * pull, dz = (o.z - c.z) * pull; let best = S.out[0], b = -9; for (const w of S.out) { const s = w[0] * dx + w[1] * dz; if (s > b) { b = s; best = w; } } return best; }
   nudge(o) {
-    const p = this.cat, c = this.local(p.pos, tmp2), w = this.#way(o, c); p.yaw = Math.atan2(o.x - c.x, o.z - c.z) + this.k.yaw; p.swat(); const v = rnd(0.66, 0.8); o.vx = w[0] * v + rnd(-0.06, 0.06); o.vz = w[1] * v + rnd(-0.06, 0.06); o.way = w; o.wv += rnd(1.6, 2.4); if (o.metal || o.soft) this.game.audio.thud(); else { this.game.audio.tone({ f: rnd(1500, 2100) * (1.2 - o.size * 0.5), t: 0.14, g: 0.05, type: 'triangle' }); this.game.audio.hiss({ f0: 1500, t: 0.16, g: 0.03, q: 2 }); } this.nudged(o);
+    const p = this.cat, c = this.local(p.pos, tmp2), w = this.#way(o, c); p.yaw = Math.atan2(o.x - c.x, o.z - c.z) + this.k.yaw; p.swat(); const v = rnd(0.66, 0.8); o.vx = w[0] * v + rnd(-0.06, 0.06); o.vz = w[1] * v + rnd(-0.06, 0.06); o.way = w; o.wv += rnd(1.6, 2.4); if (o.metal || o.soft) this.game.audio.thud(); else if (o.wood) this.game.audio.tone({ f: rnd(420, 560) / (0.6 + o.size), f1: 300, t: 0.07, g: 0.07, type: 'triangle' }); else { this.game.audio.tone({ f: rnd(1500, 2100) * (1.2 - o.size * 0.5), t: 0.14, g: 0.05, type: 'triangle' }); this.game.audio.hiss({ f0: 1500, t: 0.16, g: 0.03, q: 2 }); } this.nudged(o);
   }
 
   update(dt) {
@@ -75,7 +75,7 @@ export class Knock extends Toy {
     while (this.shards.length > 110) this.root.remove(this.shards.shift().m); this.#score(o, this.smashed(o, at) || ['Oops. It just fell.', 'It was like that already.', 'Gravity!', 'Nobody saw that.', 'It was in the way.'][this.count % 5]);
   }
   #bounce(o, y) {
-    o.state = 'roll'; o.t = 0; o.rest = y - o.floor; o.g.position.y = y; const s = Math.hypot(o.v.x, o.v.z) || 1; if (o.flatX) { o.lie = new Q().setFromUnitVectors(new V(1, 0, 0), UP).premultiply(new Q().setFromAxisAngle(UP, rnd(-0.6, 0.6))); this.game.audio.thud(); } else { o.lie = new Q().setFromUnitVectors(UP, tmp.set(o.v.z / s, 0, -o.v.x / s)); this.game.audio.clang(); } o.v.y = 1.1; o.v.x *= 1.3; o.v.z *= 1.3; this.#score(o, o.flatX ? 'A gripping read' : 'Clang!');
+    o.state = 'roll'; o.t = 0; o.rest = y - o.floor; o.g.position.y = y; const s = Math.hypot(o.v.x, o.v.z) || 1; if (o.flatX) { o.lie = new Q().setFromUnitVectors(new V(1, 0, 0), UP).premultiply(new Q().setFromAxisAngle(UP, rnd(-0.6, 0.6))); this.game.audio.thud(); } else { o.lie = new Q().setFromUnitVectors(UP, tmp.set(o.v.z / s, 0, -o.v.x / s)); if (o.wood) { this.game.audio.thud(); for (const d of [0, 0.13, 0.21]) this.game.audio.tone({ f: rnd(330, 460) / (0.6 + o.size), f1: 240, t: 0.06, g: 0.1 - d * 0.3, type: 'triangle', delay: d }); } else this.game.audio.clang(); } o.v.y = 1.1; o.v.x *= 1.3; o.v.z *= 1.3; this.#score(o, o.say || (o.flatX ? 'A gripping read' : 'Clang!'));
   }
   #debris(dt, ph) {
     const room = this.room;

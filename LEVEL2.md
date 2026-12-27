@@ -24,7 +24,7 @@ Level 1 has no pressure. Here the mountain sets the rhythm: **play outside while
 - **There is shelter all over the mountain.** From most places the nearest is about six metres away, and it is marked as soon as the cat is out in a storm.
   - *Fully sheltered:* the hut, the cave, the hollow tree, the small shelter on the Tooth, and nine rock formations with a roof (a slab on two stones, a leaning slab, a boulder jammed between two others). It does not snow in there, and the cat warms up quickly.
   - *Out of the wind:* close beside any larger rock, or under a spruce. Nothing more is lost there, and the cat warms up slowly.
-- **There is no losing.** If the cat gets too cold, the man comes out with a lantern and carries it in. It wakes up by the stove, wrapped in his scarf. The scarf stays on for the rest of the level.
+- **There is no losing.** If the cat gets too cold, the man comes out with a lantern and carries it in. It wakes up by the stove, wrapped in his scarf. The scarf stays on until it is taken off in the pause menu.
 - Every storm resets the snow: tracks fill in and the icicles grow back.
 
 ## The man

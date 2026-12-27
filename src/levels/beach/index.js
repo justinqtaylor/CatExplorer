@@ -18,6 +18,7 @@ import { Boats, buildBreakwater, buildDock, buildDoorway, shoreMaterials } from 
 import { buildSalina } from './salina.js';
 import { buildNature } from './nature.js';
 import { Cave, TRENCH } from './cave.js';
+import { RockIguana } from './iguana.js';
 import { Buoy, Dig, Hammock, Pools, SeaGlass } from './toys.js';
 import { Crabs, Fritters, Hunt, Lizards, Oysters, Turtle } from './wild.js';
 import { Terns } from './terns.js';
@@ -40,6 +41,7 @@ import { Blowhole, HOLE_ACTIVITY } from './blowhole.js';
 import { FAR_ACTIVITIES, Kite, Lookout, LostFoal, Places } from './far.js';
 import { AIRPORT_ACTIVITIES, buildAirport } from './airport.js';
 import { POWER_ACTIVITIES, buildPower } from './power.js';
+import { ISLE_ACTIVITIES, isleToys } from './isle/index.js';
 import { Letter } from './letter.js';
 import { BeachMusic } from './music.js';
 import { QUEST_ACTIVITY, Quests, questToys } from './quests/index.js';
@@ -57,10 +59,11 @@ export class BeachLevel {
       { id: 'cart', name: 'Catch a ride', hint: 'On Victoria Street. They stop if you wait', cap: 14, again: true }, { id: 'glass', name: 'Sea glass', hint: 'On the wet sand, where the waves run up', cap: 30, again: true }, { id: 'mosaic', name: 'The glass window', hint: 'By the road, next to the Brown House', cap: 30 }, { id: 'ponds', name: 'The salt ponds', hint: 'Walk the walls, and keep your paws dry', cap: 30, again: true },
       { id: 'waders', name: 'Egrets and herons', hint: 'In the ponds. Creep up to them', cap: 22, again: true }, { id: 'dig', name: 'Buried things', hint: 'Small humps in the sand', cap: 26, again: true },
       { id: 'hermits', name: 'Hermit crabs', hint: 'Behind the beach. Bat ten before time is up', cap: 24, again: true }, { id: 'crabs', name: 'Ghost crabs', hint: 'On the beach. The claws are at the front', cap: 20, again: true }, { id: 'lizards', name: 'Curly-tailed lizards', hint: 'On the walls along the road', cap: 20, again: true }, ...(game.pockets?.has('pup') ? [{ id: 'hunt', name: 'The pup goes hunting', hint: 'Take it for a walk along the walls', cap: 24, again: true }] : []),
+      ...(game.pockets?.has('iguana') ? [] : [{ id: 'iguana', name: 'A rock iguana', hint: 'Beside the path up Little Bluff. It is shy, and it likes fruit', cap: 18 }]),
       { id: 'whale', name: 'Whales', hint: 'Watch the deep water off the west coast. They blow first, and then they jump', cap: 20, again: true },
       { id: 'flamingos', name: 'Flamingos', hint: 'In the shallow bay at the far south end. Go slowly', cap: 24, again: true },
       { id: 'terns', name: 'Royal terns', hint: 'They rest at the low end of the sea wall, in front of the Brown House', cap: 9, again: true },
-      { id: 'chips', name: 'Conch fritters', hint: 'On the dock. They belong to a gull', cap: 20, again: true }, ...(Town.TOWN_ACTIVITIES || []), ...(Town.TOWN_ACTIVITIES ? [...INDOOR_ACTIVITIES, ...HIDE_ACTIVITIES] : []), ...AIRPORT_ACTIVITIES, ...POWER_ACTIVITIES, ...FAR_ACTIVITIES, HOLE_ACTIVITY,
+      { id: 'chips', name: 'Conch fritters', hint: 'On the dock. They belong to a gull', cap: 20, again: true }, ...(Town.TOWN_ACTIVITIES || []), ...(Town.TOWN_ACTIVITIES ? [...INDOOR_ACTIVITIES, ...HIDE_ACTIVITIES] : []), ...AIRPORT_ACTIVITIES, ...POWER_ACTIVITIES, ...FAR_ACTIVITIES, HOLE_ACTIVITY, ...(Town.TOWN_ACTIVITIES ? ISLE_ACTIVITIES : []),
       { id: 'wall', name: 'The sea wall', hint: 'In front of the Brown House, where the waves end', cap: 14, again: true }, { id: 'rug', name: 'The long hall', hint: 'Upstairs in the Brown House. The boards are polished', cap: 16, again: true },
       { id: 'quilt', name: 'The four-poster', hint: 'Upstairs in the Brown House. Somebody has made the bed', cap: 10, again: true }, { id: 'nest', name: 'Under the Brown House', hint: 'Look among the old things down there', cap: 12, again: true }, { id: 'hammock', name: 'A hammock', hint: 'In the shade by the Brown House', cap: 14, again: true }, { id: 'friend', name: 'A nap together', hint: 'In the shade of the parked golf cart', cap: 10, again: true },
       { id: 'pools', name: 'Rock pools', hint: 'On the flat rocks, while the sea is out', cap: 22, again: true }, { id: 'turtle', name: 'Somebody small', hint: 'In the sea cave. It would like some company', cap: 20, behind: 'cave', secret: 'When the sea goes out, it leaves a door open' },
@@ -84,7 +87,7 @@ export class BeachLevel {
     await step(0.46); if (Town.buildTown) this.town = Town.buildTown(this); this.places = this.town ? [buildAirport(this, this.town.mats), buildPower(this, this.town.mats)] : [];
     await step(0.58); this.salina = buildSalina(this, q); buildNature(this, q);
     await step(0.75); this.soak = new Soak(this); const c = this.cart || (() => { const s = site('cart'); return { x: s.x, z: s.z, y: this.heightAt(s.x, s.z) + 0.02, yaw: 0.3 }; })(); this.friend = new Friend(this, new THREE.Vector3(c.x, c.y, c.z), c.yaw);
-    this.glass = new SeaGlass(this); this.buoy = new Buoy(this); this.afar = new Afar(this); this.toys = [this.glass, (this.mosaic = new Mosaic(this)), new Ponds(this), new Waders(this), (this.flamingos = new Flamingos(this)), new Dig(this), new Crabs(this), new Hermits(this), (this.lizards = new Lizards(this)), ...(this.activities.some((a) => a.id === 'hunt') ? [new Hunt(this, this.lizards)] : []), new Fritters(this), new Hammock(this), new Pools(this), new Turtle(this), new Oysters(this), new Terns(this), (this.elder = new Elder(this)), (this.wall = new SeaWall(this)), ...(this.town ? [new HallRug(this, this.town.brown.hall), new Covers(this, this.town.brown.bed), new Nest(this, this.town.brown.nest)] : []), (this.carts = new Carts(this)), this.friend, (this.letter = new Letter(this)), ...(this.town?.toys || []), ...indoorToys(this, this.town?.house?.rooms), ...hideToys(this, this.town?.hide), ...this.places.flatMap((k) => k.toys), new Kite(this), new LostFoal(this), new Blowhole(this), (this.lookout = new Lookout(this)), new Places(this), ...(this.town ? [new Quests(this), ...questToys(this)] : [])]; this.chart = new MiniMap(this); this.#signs();
+    this.glass = new SeaGlass(this); this.buoy = new Buoy(this); this.afar = new Afar(this); this.toys = [this.glass, (this.mosaic = new Mosaic(this)), new Ponds(this), new Waders(this), (this.flamingos = new Flamingos(this)), new Dig(this), new Crabs(this), new Hermits(this), (this.lizards = new Lizards(this)), ...(this.activities.some((a) => a.id === 'hunt') ? [new Hunt(this, this.lizards)] : []), new Fritters(this), new Hammock(this), new Pools(this), new Turtle(this), new Oysters(this), (this.iguana = new RockIguana(this)), new Terns(this), (this.elder = new Elder(this)), (this.wall = new SeaWall(this)), ...(this.town ? [new HallRug(this, this.town.brown.hall), new Covers(this, this.town.brown.bed), new Nest(this, this.town.brown.nest)] : []), (this.carts = new Carts(this)), this.friend, (this.letter = new Letter(this)), ...(this.town?.toys || []), ...indoorToys(this, this.town?.house?.rooms), ...hideToys(this, this.town?.hide), ...this.places.flatMap((k) => k.toys), new Kite(this), new LostFoal(this), new Blowhole(this), (this.lookout = new Lookout(this)), new Places(this), ...(this.town ? [new Quests(this), ...questToys(this), ...isleToys(this)] : [])]; this.chart = new MiniMap(this); this.#signs();
     if (import.meta.env.DEV) addEventListener('keydown', (e) => { if (e.code === 'KeyN' && game.level === this && game.state === 'play') { this.tide.held = false; this.tide.next(); game.hud.hint(`Testing: the tide is now "${this.tide.phase}"`, 2.5); } if (e.code === 'KeyL' && game.level === this && game.state === 'play') { this.letter.come(); game.hud.hint('Testing: the letter from Urs has arrived', 2.5); } });
     await step(0.9); if (photo.on) this.under = new photo.Under(this);
   }
@@ -107,8 +110,8 @@ export class BeachLevel {
   }
   arrive(p, other, model) { this.friend.arrive(other, model); this.paws = null; }
   airPass(cam) { return photo.on ? photo.pass(cam) : null; }
-  /** Before each picture: what stands in the sea, for the water to show. */
-  below(renderer, cam) { this.under?.draw(renderer, cam); }
+  /** Before each picture: what stands in the sea, for the water to show, and what is seen in the mirror. */
+  below(renderer, cam) { this.under?.draw(renderer, cam); this.mirror?.draw(renderer, cam); }
   setQuality(q) { const size = Math.min(photo.on ? photo.shadows : 4096, { high: 4096, medium: 2048, low: 1024 }[q]), sh = this.sun.shadow; if (sh.mapSize.x !== size) { sh.mapSize.set(size, size); sh.map?.dispose(); sh.map = null; } }
   /** The sea is the edge of this level. Only if somebody gets past that, by whatever way, the end of the ground is. */
   hold(p) { if (inLand(p.x, p.z, 4)) return false; p.x = Math.min(LAND.x0 + LAND.w - 4, Math.max(LAND.x0 + 4, p.x)); p.z = Math.min(LAND.z0 + LAND.d - 4, Math.max(LAND.z0 + 4, p.z)); return true; }

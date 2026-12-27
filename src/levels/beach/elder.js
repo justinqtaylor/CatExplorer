@@ -6,6 +6,7 @@ import { Toy } from '../toy.js';
 import { photo } from '../../photo/state.js';
 import { site } from './sites.js';
 import { ASKS, LINES, OFFER, TALES } from './tales.js';
+import { remark } from './isle/index.js';
 import { TownKit, boxGeo } from './town/parts.js';
 
 const V = THREE.Vector3, tmp = new V(), CRATE = 0.42, SIDE = 0.55;
@@ -54,6 +55,7 @@ export class Elder extends Toy {
   #begin() {
     const M = this.level.mosaic, k = ORDER.find((n) => !this.game.past.has(n)), list = this.known ? [] : [...LINES.first]; this.new = !!k;
     if (M?.fresh && this.known) { list.push(M.done ? LINES.glass.done : this.glass || M.placed > M.fresh ? this.pick('glass', LINES.glass.more) : LINES.glass.first); this.glass = true; M.fresh = 0; }
+    if (this.known) { const r = remark(this.game); if (r) list.push(r); } /* and about what she has brought from the other end of the island */
     // What she has found out for him comes before anything else
     const Q = this.level.quests, news = this.known ? Q.news : []; for (const q of news) { list.unshift(...ASKS[q.id].done); Q.told(q); this.level.later(1.5, () => this.earn(4, 'He wanted to know that', this.pos)); } if (news.length && Q.done && !Q.news.length) list.push(OFFER.all);
     if (!this.ready && this.known) { if (!list.length) { if (!Q.offer().length) { this.speak(this.pick('soon')); return; } list.push(this.pick('soon')); } this.play = { list, i: 0, wait: 0.5 }; return; }
@@ -64,7 +66,7 @@ export class Elder extends Toy {
     const S = this.play; if (!S) return; if (S.line) { S.age += dt; return; } if ((S.wait -= dt) > 0) return;
     if (S.i >= S.list.length) { this.play = null; if (S.tale) this.#heard(S.tale); if (!S.last) this.#offer(); else if (this.marked) { this.marked = false; this.tip = 7; this.game.hud.hint('It is marked on the map. Hold B to see where. Press Space to hop down', 7); } return; } S.full = this.speak(S.list[S.i++], S.i < S.list.length ? 'Continue' : 'Done'); S.line = true; S.age = 0;
   }
-  #shut(more) { const S = this.play; if (S) { S.line = false; S.wait = more ? 0 : 0.3; } this.talk = 0; this.game.audio.hushSpeech(); if (!more) this.game.hud.hush(); }
+  #shut(more) { const S = this.play; if (S) { S.line = false; S.wait = more ? 0 : 0.3; } this.talk = 0; this.game.audio.hushSpeech(); if (more) this.game.hud.linger(); else this.game.hud.hush(); }
   /** He asks where she is going, and she may choose. */
   #offer() {
     const Q = this.level.quests, l = Q.offer(); if (!l.length || this.asked) return; this.asked = true; const text = Q.list.some((q) => Q.is(q, 1)) ? OFFER.more[(this.offers = (this.offers ?? -1) + 1) % OFFER.more.length] : OFFER.first;

@@ -5,11 +5,12 @@ import { clamp, damp, dampAngle, rng, smooth, TAU, wrapAngle } from '../../core/
 import { Knock } from '../knock.js';
 import { Toy } from '../toy.js';
 import { YARD_ACTIVITIES, yardToys } from './hideyard.js';
+import { Mirror } from './mirror.js';
 import { cockcrow } from './roamers.js';
 import { D, F, HOLES, MID, STAIR, T, X } from './town/hideaway.js';
 import { FAN } from './town/hideroom.js';
 
-// What there is to do upstairs in Pirates Hideaway: the shelf over the stove, the chain of the ceiling fan, and the birds on the other side of the screen door.
+// What there is to do upstairs in Pirates Hideaway: the shelf over the stove, the carved things on the one in the corner, the chain of the ceiling fan, the mirror (see mirror.js), and the birds on the other side of the screen door.
 // All places are in the frame of the house, see town/hideaway.js.
 
 const V = THREE.Vector3, tmp = new V(), tmp2 = new V(), rnd = (a, b) => a + (b - a) * Math.random();
@@ -17,6 +18,8 @@ const V = THREE.Vector3, tmp = new V(), tmp2 = new V(), rnd = (a, b) => a + (b -
 export const HIDE_ACTIVITIES = [
   { id: 'spices', name: 'The spice shelf', hint: 'Upstairs in Pirates Hideaway, over the stove', cap: 12, again: true },
   { id: 'fan', name: 'The ceiling fan', hint: 'Upstairs in Pirates Hideaway. A chain hangs from it', cap: 8, again: true },
+  { id: 'mirror', name: 'The mirror', hint: 'Upstairs in Pirates Hideaway, in a frame of woven cane', cap: 8, again: true },
+  { id: 'carvings', name: 'The carved shelf', hint: 'Upstairs in Pirates Hideaway, in the corner at the back. The table is a good place to start from', cap: 8, again: true },
   { id: 'screen', name: 'The screen door', hint: 'Pirates Hideaway, at the top of the green stair. Sit inside, look out and keep still', cap: 10, again: true }, ...YARD_ACTIVITIES,
 ];
 
@@ -50,6 +53,27 @@ export class Spices extends Knock {
   }
   /** What was in it hangs in the air for a moment. */
   smashed(o, at) { const c = new THREE.Color(o.puff), w = this.root.localToWorld(tmp2.copy(at)).clone(); this.game.particles.dust(w, 14, [c.r * 1.3, c.g * 1.3, c.b * 1.3]); return ['One less', 'That was the good one', 'Seasoned'][this.count % 3]; }
+}
+
+// ---------------------------------------------------------------- the carved things in the corner
+
+/** Several pieces as one, each in its own color. */
+const join = (parts) => { const all = parts.map((g) => (g.index ? g.toNonIndexed() : g)), out = new THREE.BufferGeometry(); for (const [k, s] of [['position', 3], ['normal', 3], ['uv', 2], ['color', 3]]) out.setAttribute(k, new THREE.Float32BufferAttribute(all.flatMap((g) => [...g.attributes[k].array]), s)); return out; };
+const ball = (hex, r, at, n = 16) => tint(new THREE.SphereGeometry(1, n, n * 0.7).scale(...r).translate(...at), hex);
+
+export class Carvings extends Knock {
+  constructor(level, o, k) {
+    const cx = (X.flat + X.end) / 2, w = k.world(cx, F, MID); super(level, 'carvings', { o: w, yaw: k.yaw }, { ix: (X.end - X.flat) / 2 - T, iz: -D / 2 - T }); const b = o.carvings, S = { y: b.y, x0: b.x0 - cx, x1: b.x1 - cx, z0: b.z0 - MID, z1: b.z1 - MID, out: [[0, 1]] }, mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, envMap: level.env, envMapIntensity: 0.6 }), dark = 0x241510, red = 0x5a2a1a, brown = 0x4a2c1a, pale = 0xb08a58;
+    const add = (x, h, r, parts, o2) => { const g = new THREE.Group(); g.add(new THREE.Mesh(join(parts).translate(0, -h / 2, 0), mat)); this.put(S, x - cx, S.z0 + 0.12, { g, h, r, wood: true, size: clamp(h * 1.6), yaw: 0, ...o2 }); };
+    // A tall thin person with folded arms
+    add(5.24, 0.44, 0.036, [tint(lathe([[0.0001, 0], [0.036, 0], [0.036, 0.02], [0.024, 0.03], [0.024, 0.13], [0.03, 0.2], [0.026, 0.25], [0.033, 0.315], [0.013, 0.335], [0.012, 0.36], [0.0001, 0.36]], 18), dark), ball(dark, [0.022, 0.034, 0.024], [0, 0.388, 0.002]), ball(dark, [0.004, 0.01, 0.006], [0, 0.388, 0.026], 8), ball(dark, [0.016, 0.02, 0.018], [0, 0.42, -0.006]), ...[-1, 1].flatMap((a) => [ball(dark, [0.009, 0.045, 0.011], [a * 0.034, 0.275, 0.002], 10), ball(dark, [0.026, 0.0085, 0.01], [a * 0.016, 0.238 + a * 0.007, 0.028], 10)])], { name: 'carved figure', say: 'Not as light as it looks' });
+    // A vessel with a lid like an onion
+    add(5.45, 0.36, 0.092, [tint(lathe(new THREE.SplineCurve([[0.0001, 0], [0.05, 0], [0.047, 0.014], [0.034, 0.03], [0.05, 0.055], [0.088, 0.115], [0.09, 0.16], [0.064, 0.215], [0.038, 0.235], [0.036, 0.25]].map((p) => new THREE.Vector2(...p))).getPoints(36).map((p) => [Math.max(p.x, 0.0001), p.y]), 28), red), tint(lathe([[0.043, 0.25], [0.045, 0.258], [0.034, 0.272], [0.012, 0.29], [0.008, 0.31], [0.013, 0.32], [0.011, 0.334], [0.004, 0.345], [0.0001, 0.36]], 22), dark), ...[0.105, 0.17].map((y, i) => tint(new THREE.TorusGeometry(i ? 0.0875 : 0.083, 0.0028, 5, 34).rotateX(Math.PI / 2).translate(0, y, 0), pale))], { name: 'carved urn', say: 'The lid was only resting there' });
+    add(5.63, 0.135, 0.05, [tint(lathe([[0.0001, 0], [0.026, 0], [0.024, 0.012], [0.015, 0.03], [0.014, 0.085], [0.0001, 0.085]], 16), brown), tint(lathe([[0.012, 0.078], [0.046, 0.074], [0.05, 0.084], [0.043, 0.108], [0.024, 0.128], [0.0001, 0.135]], 22), red)], { name: 'wooden mushroom', say: 'Not edible' });
+    // A cat, sitting very straight
+    add(5.8, 0.36, 0.046, [tint(lathe([[0.0001, 0], [0.044, 0], [0.046, 0.02], [0.042, 0.07], [0.03, 0.15], [0.021, 0.22], [0.018, 0.255], [0.0001, 0.262]], 18), dark), ball(dark, [0.03, 0.028, 0.032], [0, 0.285, 0.004]), ball(dark, [0.013, 0.01, 0.014], [0, 0.277, 0.032], 10), ...[-1, 1].flatMap((a) => [tint(new THREE.ConeGeometry(0.0125, 0.052, 8).rotateZ(-a * 0.16).translate(a * 0.018, 0.325, -0.002), dark), ball(pale, [0.0055, 0.004, 0.003], [a * 0.0125, 0.291, 0.032], 8), ball(dark, [0.012, 0.075, 0.014], [a * 0.015, 0.078, 0.034], 10)]), ...[0, 1, 2, 3].map((i) => tint(new THREE.TorusGeometry(0.0425 - i * 0.0055, 0.0016, 4, 24).rotateX(Math.PI / 2).translate(0, 0.066 + i * 0.045, 0), pale))], { name: 'wooden cat', say: 'It never blinked' });
+    this.shade(); level.fades.push({ m: this.root, x: w.x, z: w.z, r: 0, from: 0, to: 24 });
+  }
 }
 
 // ---------------------------------------------------------------- the chain of the fan
@@ -142,4 +166,4 @@ export class ScreenDoor extends Toy {
 }
 
 /** All of it, for the list in index.js. */
-export function hideToys(level, hide) { if (!hide) return []; const door = new ScreenDoor(level, hide.in, hide.k); return [new Spices(level, hide.in, hide.k), new FanChain(level, hide.in, hide.k), door, ...yardToys(level, hide, door.birds)]; }
+export function hideToys(level, hide) { if (!hide) return []; const door = new ScreenDoor(level, hide.in, hide.k); level.mirror = new Mirror(level, hide.in, hide.k); return [new Spices(level, hide.in, hide.k), new Carvings(level, hide.in, hide.k), new FanChain(level, hide.in, hide.k), level.mirror, door, ...yardToys(level, hide, door.birds)]; }

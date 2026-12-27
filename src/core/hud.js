@@ -93,6 +93,8 @@ export class Hud {
   point(i) { const l = $('say').querySelectorAll('.answers li'); l.forEach((e, k) => e.classList.toggle('on', k === i)); if (l[i]) $('sayLive').textContent = l[i].textContent; }
   /** Shows the rest of the words at once. */
   sayAll() { $('say').classList.add('all'); }
+  /** The next line is about to follow in the same box. Should it not come after all, because the cat has walked off, the box closes by itself. */
+  linger() { clearTimeout(this.st); this.st = setTimeout(() => this.hush(), 500); }
   hush() { clearTimeout(this.st); $('say').classList.remove('on'); this.root.classList.remove('talk'); }
   /** How warm the cat is, from 1 down to 0. null hides the gauge. The edges of the view freeze over as it falls. */
   warmth(v) {

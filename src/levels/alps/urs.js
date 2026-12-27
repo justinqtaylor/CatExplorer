@@ -73,7 +73,7 @@ export class Urs extends LapSeat {
     const x = S.list[S.i++]; if (typeof x === 'function') { S.hold = x() || null; return; } S.full = this.speak(x, S.list.slice(S.i).some((q) => typeof q !== 'function') ? 'Continue' : 'Done'); S.line = true; S.age = 0;
   }
   /** Ends the line that is up. `more` leaves the box where it is, because the next one follows at once. */
-  #shut(more) { const S = this.play; S.line = false; S.wait = more ? 0 : 0.5; this.talk = 0; this.game.audio.hushSpeech(); if (!more) this.game.hud.hush(); }
+  #shut(more) { const S = this.play; S.line = false; S.wait = more ? 0 : 0.5; this.talk = 0; this.game.audio.hushSpeech(); if (more) this.game.hud.linger(); else this.game.hud.hush(); }
   /** A click: first the rest of the words, then on to the next line. */
   #next() { const S = this.play; if (!S?.line) return; if (S.age < S.full) { S.age = S.full; this.game.hud.sayAll(); return; } this.#shut(S.i < S.list.length && typeof S.list[S.i] !== 'function'); }
   /** What a click does while he is telling something. In the pause between two lines it does nothing, so quick clicking never turns into a swipe. */
@@ -123,7 +123,7 @@ export class Urs extends LapSeat {
    * What the cat has found and he has not talked about yet, in the order it was found. It is a queue that lasts: what does not fit into this visit is still there on the next one, and on another day.
    * After two of them he keeps the rest until he has told why he is here, or the steps would come too early.
    */
-  #waiting() { const G = this.game; return this.part < 2 || !this.done || (this.part === 2 && this.steps > 1) ? [] : G.pockets.list.filter((k) => LINES.things[k] && (k === 'sock' || !G.past.has(k)) && !G.buddies.home(k)); }
+  #waiting() { const G = this.game; return this.part < 2 || !this.done || (this.part === 2 && this.steps > 1) ? [] : G.pockets.list.filter((k) => LINES.things[k] && (k === 'sock' || !G.past.has(k)) && !G.buddies.home(k) && !G.outfit.off(k)); }
   /** The step that follows a find. Once he has decided to go there are no more. */
   #step() { const n = this.steps; return this.game.past.has('promise') || n >= STEPS || (n > 1 && this.part < 3) ? [] : LINES.steps[n]; }
   /** Is there a find to talk about, or a step that is still missing for one he has talked about? */
@@ -156,8 +156,8 @@ export class Urs extends LapSeat {
   /** He finds the cat in the snow, and it wakes up beside his stove. */
   rescue() { this.rang = false; if (this.play?.line) this.#shut(); this.queue = []; this.say('rescued'); }
   awake() { this.say('woke'); this.small = 0; this.shown = FINDS; this.poured = true; if (this.part === 0) { this.part = this.trust = 1; this.mood = 'wary'; this.t0 = 6; this.here = true; } else { this.here = false; this.carried = true; } }
-  /** His scarf, round a cat's neck. It stays on. */
-  wrap(p) { if (!this.scarf) { p.model.wearScarf(this.level.env); this.scarf = p.model.scarf; } this.game.keep('scarf'); }
+  /** His scarf, round a cat's neck. It stays on until she takes it off, and he puts it on her again the next time. */
+  wrap() { const G = this.game; G.keep('scarf'); G.outfit.choose('scarf', true); }
   /** Remarks about what the cat has just done in here (bells, broken things, the cheese, the clock), one a visit, when he is in the mood. */
   remark(group) { if (this.done && !this.belled && this.home && this.gap < 3 && this.talk <= 0 && !this.play && !this.queue.length && !this.cat.host && this.say(group)) { this.belled = true; this.gap += 9; } }
 
