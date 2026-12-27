@@ -88,7 +88,7 @@ Smaller things that belong to life on these islands, in places where there was n
 - **A small sloop**, carved by hand, lies on the round pond by the road to Little Bluff. She pushes it off, and the wind takes it across in about 47 seconds. It pays most to be on the other bank first, with dry paws.
 - **Salt on a rope.** Crystals grow on a rope that hangs in the brine. She bats the big lump until it comes off. With the crystal, M calls the nearest donkey: they like salt.
 
-Mr. Lightbourne has something to say about four of these, and about the rock iguana, once she has been there. The code is in `src/levels/beach/isle/`, one file each, and the hat is `src/entities/strawhat.js`.
+Mr. Lightbourne has something to say about four of these, and about the anole, once she has been there. The code is in `src/levels/beach/isle/`, one file each, and the hat is `src/entities/strawhat.js`.
 
 ## The map
 
@@ -105,13 +105,13 @@ The code is in `src/photo/`, the files are in `public/photo/`. After moving a bu
 - **Golf carts** drive along Victoria Street with people in them, and stop. The cat can hop on and be driven to the other end of the town.
 - **Baby donkeys** can be ridden, and they go where she wants, more than twice as fast as she can run. They live beside their mothers, along the roads and tracks. The grown ones do not carry anybody and shrug her off.
 
-## The rock iguana
+## The silver key anole
 
-Beside the path up Little Bluff lies a big flat stone with a burrow under it, and prickly pears grow around. On the stone a young **Turks and Caicos rock iguana** lies in the sun, an animal that lives on these islands and nowhere else. It is sage green, with a comb of pale spines and a rust brown tail with rings. It goes down its hole when a cat runs or comes too close.
+Beside the path up Little Bluff lies a big flat stone with a crack under it, and prickly pears grow around. On the stone an old male **silver key anole** (*Anolis scriptus*) keeps watch: slender, with a long head, dark bars across his back and a tail much longer than his body. He says who he is the way anoles do, with two quick bobs, and then he opens an orange throat fan and bobs again. When a cat runs or comes too close he turns dark brown and slips into the crack.
 
-They like the red fruit of the cactus and cannot get at what grows higher up. The cat can: she bats one down, carries it to the stone, puts it down and keeps away while the iguana eats. The second time she may stay nearer, and the third time she can sit beside it. After that it climbs onto her back and comes with her for good, and that is an achievement.
+Anoles live on insects, and grasshoppers sit on the cactus, where he will not go while she is about. She bats one down, carries it to the stone, puts it down and keeps away while he eats. The second time she may stay nearer, and the third time she can sit beside him. After that he climbs onto her back and comes with her for good, and that is an achievement.
 
-From then on it is a buddy like the fox pup. It rides on her back through every level, through jumps, rides and naps. Where it is warm it climbs down when she rests, lies in the sun next to her, and comes running when she walks on. Press M and it nods, the way rock iguanas greet each other. On the pause screen it can be sent home, and then it lies on its stone again.
+From then on he is a buddy like the fox pup. He rides on her back through every level, through jumps, rides and naps. Where it is warm he climbs down when she rests, lies in the sun next to her, and comes running when she walks on. Where it is cold he stays up there and turns dark, as anoles do, and by the stove in the hut he turns light again. Press M and he opens his throat fan. On the pause screen he can be sent home, and then he sits on his stone again.
 
 ## Three bigger games
 
@@ -133,7 +133,7 @@ From then on it is a buddy like the fox pup. It rides on her back through every 
 | Buried things | Always, more after low tide | Digs up a queen conch, a sea bean, a bottle neck, a sand dollar, a hermit crab that walks off, or a clam that squirts |
 | Ghost crabs | Always | They pinch whatever is in front of them. Creep up from behind |
 | Curly-tailed lizards | Always | On the walls along the road. Too quick to catch. If the cat sits still, they do their press-ups |
-| A rock iguana | Until it has come along | See above |
+| A silver key anole | Until he has come along | See above |
 | The pup goes hunting | Always, if the fox pup from Level 2 is with her | The pup is quick enough. It catches lizards, brings them to her, and lets them go again |
 | Whales | Always | Far out in the west. First they blow, then they jump. It counts when she is looking at the right moment |
 | Flamingos | Always | See above |
@@ -185,7 +185,7 @@ When the cat first comes near the White House, St. John's Church, Pirates Hideaw
 - **The hills.** Heights are estimated from pictures and texts, not measured.
 - **The tide.** The real one is under a metre. It uncovers far more here, because the game needs it to.
 - **The sea cave** in Little Bluff and the blowhole at North East Point are invented. So are the back wall and the inside of the Salt Raker House, and what happens at the nine places he asks about: the shot from the gun, the skeleton, the bowl, the well behind the ponds, and how the windmill looks.
-- **The rock iguana.** The animal is real, and what it looks like, eats and does is taken from descriptions and photographs. That one lives on Little Bluff is invented: nothing was found about rock iguanas on Salt Cay itself.
+- **The lizards.** The silver key anole lives on Salt Cay: it is in the list of the islands' reptiles from 2026, and people photographed it there in 2025. The one in the game is about twice as big as a real one, so that it can be seen. The small **curly-tailed lizards** that run around in the sand are native to these islands too, but the same list says that they have disappeared from Salt Cay itself.
 - **On the way.** The straw work, the goatskin drum, the saw and the concertina, cricket, model sloops with races between them, and conch pearls, about one in ten thousand shells, all belong to these islands. That boats blew a conch horn when they came in is true as well. Horns that stand on posts and are sounded by the wind are invented. So are the places of all these things. Dominoes and salt growing on ropes are known from elsewhere, but nothing was found about them for Salt Cay.
 - **The seasons are mixed.** Humpback whales pass from January to April.
 - **Left out:** the Methodist church, and the smaller herons and stilts. The inside of the church is closed. The only real names on signs are those of the Salt Raker House and Pirates Hideaway, and there are no names of real people.
@@ -208,5 +208,5 @@ Pictures and texts were used for looking and reading only. Nothing from them is 
 - MaSS, the ship and coast archive of the Dutch heritage agency: [White House](https://mass.cultureelerfgoed.nl/white-house), [North Point wreck](https://mass.cultureelerfgoed.nl/north-point-wreck)
 - Don Wiss: [photographs of Salt Cay, May 2007](https://donwiss.com/pictures/Salt-Cay-2007/)
 - The shape of the island: satellite pictures (Esri World Imagery), for looking only
-- For the rock iguana: [Turks and Caicos rock iguana](https://en.wikipedia.org/wiki/Turks_and_Caicos_rock_iguana), and the Florida Museum on [how they live](https://flmnhbulletin.com/index.php/flmnh/article/view/flmnh-vol24-no3)
+- For the lizards: R. G. Reynolds, [An annotated checklist of the native terrestrial reptiles of the Turks and Caicos Islands](https://doi.org/10.3897/zookeys.1290.198843), ZooKeys 2026; photographs of silver key anoles on [iNaturalist](https://www.inaturalist.org/taxa/36624), three of them taken on Salt Cay
 - Map data: [OpenStreetMap](https://www.openstreetmap.org/#map=14/21.333/-71.208) and its contributors

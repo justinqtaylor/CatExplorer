@@ -32,7 +32,7 @@ If the build or the site push fails, the game's push stops too, and the live sit
 - **Turn it on, once per clone:** `npm install`, then `git config core.hooksPath .githooks`
 - **Push without publishing:** `git push --no-verify`, or push any branch other than `main`
 - **Publish the current commit without a push:** `npm run publish:site`
-- **Undo a release:** `git revert` the commit here and push
+- **Undo a release:** `git revert` the commit here and push. Do not go back to a version from before December 27, 2026, 2 pm: until then the game deleted every saved find that it did not know, so newer finds would be lost for good
 
 Don't edit `public/cat` in the site repo; the next push replaces it. The work happens in `scripts/publish-site.mjs`.
 
@@ -59,7 +59,7 @@ Gamepads work too.
 - **Levels:** any level you have reached can be picked from the title screen or the pause menu. The game opens with the one you played last. The link under the list unlocks all levels with a code (`CODE` in `src/core/game.js`).
 - **Points:** the fulfillment of each level and how far every thing in the Tab list has got, so she can stop and go on another day. A level that was finished opens its portal again. "Restart level" in the pause menu starts that level at 0. (`src/core/progress.js`)
 - **Things you found:** the gold collar, the penguin card, the Santa hat, the fox pup, the wooden cat and the rest stay with you in every level. The list is in `src/core/pockets.js`.
-- **Buddies:** the pause menu shows who has joined you, so far the fox pup and the rock iguana, and lets you choose who comes along. The list is in `src/core/buddies.js`; a new friend needs one entry there.
+- **Buddies:** the pause menu shows who has joined you, so far the fox pup and the silver key anole, and lets you choose who comes along. The list is in `src/core/buddies.js`; a new friend needs one entry there.
 - **What she wears:** the pause menu has a switch for everything to wear that has been found, and shows the cat with it on. The list is in `src/core/outfit.js`, which also says how to add something.
 - **Achievements:** listed in the pause menu, and announced in the top right corner when one is earned. Each is given once. The list is in `src/core/awards.js`; `game.award('name')` gives one.
 
@@ -83,7 +83,7 @@ Closing the page once a level has begun asks first, because Cmd+W is so close to
 | Path | What it holds |
 |---|---|
 | `src/core/` | Game loop, input, sound, HUD, collisions, particles. `walls.js` keeps the camera out of walls |
-| `src/entities/` | The two cats (`cats.js`, `catModel.js`), the camera and the animals. `pup.js` is the fox pup that follows the cat, `iguana.js` the rock iguana that rides on her back, `worn.js` the hat, scarf and collar, `strawhat.js` the hat from Salt Cay, `stance.js` keeps feet on the ground |
+| `src/entities/` | The two cats (`cats.js`, `catModel.js`), the camera and the animals. `pup.js` is the fox pup that follows the cat, `anole.js` the silver key anole that rides on her back, `worn.js` the hat, scarf and collar, `strawhat.js` the hat from Salt Cay, `stance.js` keeps feet on the ground |
 | `src/world/` | Reusable terrain, sky, water, plants, building kit and portal |
 | `src/levels/farm/` | Level 1. `layout.js` is the map, `toys.js` holds the outdoor toys, `housetoys.js` the door, shelves, lap, high places, dog and tower. `babies.js` the chicks, lambs and calf. `cottage.js` and `tower.js` build the two interiors |
 | `src/levels/alps/` | Level 2. `layout.js` is the map, `weather.js` the storms, `urs.js` the man, `lines.js` everything he says, `wood.js` the wood and the fox, `tooth.js` the rock tower, `secrets.js` the seven secrets, `huttoys.js` the cuckoo clock, the rolling cheese and the crockery, `horn.js`, `sledge.js`, `washing.js` and `ermine.js` the toys around the hut, `rocks.js` the rocks and the shelter they give, `cave.js` and `colony.js` the penguins |

@@ -10,6 +10,6 @@ export class Progress {
     for (const k of (cookie || copy).split('.')) { const m = /^(\w+)-(\d+)$/.exec(k); if (m) this.got[m[1]] = +m[2]; else if (/^\d+$/.test(k)) this.points = +k; else if (/^\+\w+$/.test(k)) this.notes.add(k.slice(1)); }
   }
   /** Writes down where the level stands now. */
-  save(points, activities) { this.points = Math.floor(points); this.got = Object.fromEntries(activities.filter((a) => a.got > 0).map((a) => [a.id, a.got])); const text = [this.points || '', ...Object.entries(this.got).map(([k, n]) => `${k}-${n}`), ...[...this.notes].map((k) => '+' + k)].filter(Boolean).join('.'); if (text !== this.text) store(this.name, (this.text = text)); }
+  save(points, activities) { this.points = Math.floor(points); for (const a of activities) if (a.got > 0) this.got[a.id] = a.got; else delete this.got[a.id]; /* what is not in the list today stays */ const text = [this.points || '', ...Object.entries(this.got).map(([k, n]) => `${k}-${n}`), ...[...this.notes].map((k) => '+' + k)].filter(Boolean).join('.'); if (text !== this.text) store(this.name, (this.text = text)); }
   forget() { store(this.name, ''); }
 }

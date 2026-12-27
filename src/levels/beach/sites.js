@@ -26,7 +26,7 @@ const MADE = [
   { id: 'cottageD', x: 90, z: -2, yaw: 0, hw: 5.2, hd: 5, y: 2.2 },
   { id: 'mill', x: -805.8, z: 116, yaw: 0, hw: 1.2, hd: 1.6, y: 1.72 }, // the restored windmill, on the bank beside the causeway
   { id: 'cannon', x: 572, z: -94, yaw: 0, hw: 1.7, hd: 1.9, y: 7.45 }, // top of Little Bluff
-  { id: 'iguana', x: 604, z: -47, yaw: 0, hw: 4.6, hd: 4.6, flat: false, pears: [[-3.1, 1.7, 0, 1.45, 0.4], [2.9, -2.3, 1, 1.35, 2.1], [1.6, 3.5, 0, 1.2, 4.0]] }, // the big stone beside the path up Little Bluff, see iguana.js. Its cactus: [x, z, shape, size, turn]
+  { id: 'anole', x: 604, z: -47, yaw: 0, hw: 4.6, hd: 4.6, flat: false, pears: [[-3.1, 1.7, 0, 1.45, 0.4], [2.9, -2.3, 1, 1.35, 2.1], [1.6, 3.5, 0, 1.2, 4.0]] }, // the big stone beside the path up Little Bluff, see anole.js. Its cactus: [x, z, shape, size, turn]
   { id: 'light', x: 580, z: -87, yaw: 0, hw: 1.5, hd: 1.5, y: 7.5 }, // what is left of the light tower
   { id: 'power', x: -1800, z: 116, yaw: 0, hw: 14, hd: 13, y: 2.2 }, // the power station, inside its fence
   { id: 'solar', x: -1792, z: 204, yaw: 0, hw: 13, hd: 10, y: 2.2 }, // its solar panels, across the road

@@ -8,7 +8,7 @@ export const KEEPSAKES = {
   scarf: { name: 'Red scarf', about: 'Much too big, and very warm' },
   hat: { name: 'Santa hat', about: 'From the tree with the candles' },
   pup: { name: 'A fox pup', about: 'Goes wherever you go. Press M and it answers' },
-  iguana: { name: 'A rock iguana', about: 'Rides on your back. Press M and it nods' },
+  anole: { name: 'A silver key anole', about: 'Rides on your back. Press M and it opens its throat fan' },
   pin: { name: 'Summit pin', about: 'The Tooth, 2,158 metres' },
   sock: { name: 'A grey sock', about: 'Still smells of squirrel. Somebody must have the other one' },
   wood: { name: 'A wooden cat', about: 'Carved by Urs. The ears took eleven years' },
@@ -41,15 +41,15 @@ export function store(name, text) {
   try { if (text) localStorage.setItem(name, text); else localStorage.removeItem(name); } catch { /* the cookie will have to do */ }
 }
 
-/** A list of names that is still there next time. `all` has every name that may be in it. */
+/** A list of names that is still there next time. `all` has every name that may be in it. Names it does not know stay in the saved copy, they may be from a newer version: so never change or remove a name that people may have saved. */
 export class Pockets {
-  constructor(name = NAME, all = KEEPSAKES) { this.name = name; this.all = all; this.list = [...new Set(recall(name).flatMap((text) => text.split('.').filter((k) => all[k])))]; if (this.list.length) this.#save(); }
+  constructor(name = NAME, all = KEEPSAKES) { this.name = name; this.all = all; const saved = [...new Set(recall(name).flatMap((text) => text.split('.')))].filter((k) => /^\w+$/.test(k)); this.list = saved.filter((k) => all[k]); this.rest = saved.filter((k) => !all[k]); if (saved.length) this.#save(); }
   has(id) { return this.list.includes(id); }
   /** True if it was not there yet. */
   add(id) { if (!this.all[id] || this.has(id)) return false; this.list.push(id); this.#save(); return true; }
   remove(id) { this.list = this.list.filter((k) => k !== id); this.#save(); }
-  empty() { this.list = []; this.#save(); }
-  #save() { store(this.name, this.list.join('.')); }
+  empty() { this.list = []; this.rest = []; this.#save(); }
+  #save() { store(this.name, [...this.list, ...this.rest].join('.')); }
 }
 /** How often something has happened, by name, and still there next time. For example back-3.idle-5 */
 export class Tally {

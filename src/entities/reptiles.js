@@ -7,11 +7,11 @@ import { CELLS, legBones, limb, stand, tube } from './crabs.js';
 // Curly-tailed lizards and the green turtle of Salt Cay. They look toward +z and stand at y = 0.
 
 const cache = {}, once = (k, f) => (cache[k] ||= f()), V = (...a) => new THREE.Vector3(...a);
-/** What a corner belongs to: the eye, bare skin, claws and beak; rows of keeled scales; the small plates of the head; the shell of the turtle from above; its skin, dark scales with pale seams; the fine grain of an iguana, with rings of spines round the tail. */
-export const EYE = -1, BARE = 0, KEEL = 10, HEAD = 11, SHELL = 12, TURTLE = 13, GRAINED = 14;
+/** What a corner belongs to: the eye, bare skin, claws and beak; rows of keeled scales; the small plates of the head; the shell of the turtle from above; its skin, dark scales with pale seams; the fine grain of an anole, with dark bars; and the skin of its throat fan. */
+export const EYE = -1, BARE = 0, KEEL = 10, HEAD = 11, SHELL = 12, TURTLE = 13, GRAINED = 14, FAN = 15;
 /** Middles of the big plates on the turtle's back: five in a row, four to each side. */
 const PLATES = [[0, 0.132], [0, 0.058], [0, -0.022], [0, -0.102], [0, -0.172], ...[[0.093, 0.098], [0.105, 0.016], [0.098, -0.070], [0.072, -0.146]].flatMap(([x, z]) => [[x, z], [-x, z]])];
-export const hide = () => once('hide', () => patch(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.7, envMapIntensity: 0.6 }), {
+const makeHide = () => patch(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.7, envMapIntensity: 0.6 }), {
   key: 'hide', uniforms: { uNoise: shared.uNoise }, vertHead: 'attribute vec4 plume; attribute vec3 rim; varying vec4 vPl; varying vec3 vRim, vRest;', vert: { begin_vertex: 'vPl = plume; vRim = rim; vRest = position;' },
   fragHead: `varying vec4 vPl; varying vec3 vRim, vRest; uniform sampler2D uNoise; float plH, wet; const vec2 plates[13] = vec2[13](${PLATES.map((p) => `vec2(${p.map((v) => v.toFixed(4)).join(',')})`).join(',')});
     ${CELLS}
@@ -20,12 +20,12 @@ export const hide = () => once('hide', () => patch(new THREE.MeshStandardMateria
   frag: {
     color_fragment: `plH = 0.; wet = .7; vec3 base = diffuseColor.rgb; float kind = vPl.x;
 if (kind < -.5) wet = .06;
-      else if (kind > 13.5) { // rows of little round scales. vPl.w: from 0 to 1 the rings of the tail, below 0 the folds of the throat
-        float y = vPl.z, row = floor(y), x = vPl.y + .5*mod(row,2.), T = clamp(vPl.w,0.,1.), F = clamp(-vPl.w,0.,1.); vec2 c = vec2(fract(x) - .5, fract(y) - .5), id = vec2(floor(x), row); float near = smoothstep(.55,.2, fwidth(y)), dome = 1. - smoothstep(.22,.56, length(c)), one = fract(sin(dot(id, vec2(12.99,78.23)))*4375.85);
-        float blot = texture2D(uNoise, vRest.zx*3.1 + vRest.y*2.).r*.6 + texture2D(uNoise, vRest.xz*9. + vRest.y*5.).g*.4, u = fract(-vRest.z/.0082 + .3), line = smoothstep(.16,.04,u) + smoothstep(.97,1.,u), spine = smoothstep(.60,.90,u)*(1. - line);
-        float bar = smoothstep(.72,.96, sin(vRest.z*330. + blot*5.))*smoothstep(.030,.040,vRest.y)*(1. - T)*(1. - F); vec3 col = mix(base, vRim, smoothstep(.40,.64, blot*.75 + one*.30)*.62); col = mix(col, vec3(.40,.46,.34), bar*.34);
-        float fold = texture2D(uNoise, vec2(vRest.z*5.6 + vRest.y*1.6, vRest.x*.6)).r; col *= 1. - F*.50*smoothstep(.50,.36,fold); col *= mix(1., 1. + spine*.30 - line*.52, T);
-        diffuseColor.rgb = col*mix(1., (.76 + .42*one)*mix(.62,1.10,dome), near)*mix(.88,1.,near); plH = (dome*.00030 + T*spine*.0009 - T*line*.0004)*near + F*fold*.0022; wet = .58 + .12*one; }
+      else if (kind > 14.5) { // a thin fan of skin with rows of pale scales on it
+        float row = floor(vPl.z); vec2 c = vec2(fract(vPl.y + .5*mod(row,2.)) - .5, fract(vPl.z) - .5); float near = smoothstep(.8,.3, fwidth(vPl.z)), dot1 = smoothstep(.30,.16, length(c*vec2(1.,1.15))), fine = texture2D(uNoise, vRest.zy*11.).r; diffuseColor.rgb = mix(base*(.86 + .28*fine), vRim, mix(.16, dot1*.85, near)); plH = dot1*.00022*near; wet = .60; }
+      else if (kind > 13.5) { // rows of little round scales, with marbling, and dark bars across the back and the tail. vPl.w: how strong the bars are
+        float y = vPl.z, row = floor(y), x = vPl.y + .5*mod(row,2.); vec2 c = vec2(fract(x) - .5, fract(y) - .5), id = vec2(floor(x), row); float near = smoothstep(.55,.2, fwidth(y)), dome = 1. - smoothstep(.22,.56, length(c)), one = fract(sin(dot(id, vec2(12.99,78.23)))*4375.85);
+        float blot = texture2D(uNoise, vRest.zx*4.3 + vRest.y*2.6).r*.6 + texture2D(uNoise, vRest.xz*12. + vRest.y*7.).g*.4, wave = sin(vRest.z*250. + blot*5. + abs(vRest.x)*150.), bar = smoothstep(.15,.70, wave + (blot - .5)*2.2)*clamp(vPl.w,0.,1.); if (vPl.w > 1.) bar = (vPl.w - 1.)*(.6 + .7*blot); float vein = smoothstep(.045,.0, abs(blot - .5))*.38; vec3 col = mix(base, vRim, max(bar*.86, max(vein, smoothstep(.50,.68, blot*.72 + one*.30)*.55))); col = mix(col, col*1.28 + .015, smoothstep(.62,.95, one)*.6);
+        diffuseColor.rgb = col*mix(1., (.80 + .34*one)*mix(.66,1.08,dome), near)*mix(.90,1.,near); plH = dome*.00022*near; wet = .56 + .12*one; }
       else if (kind > 12.5) { float s = max(vPl.y, 1e-3), px = length(fwidth(vRest))/s, near = smoothstep(.7,.25,px), fine = texture2D(uNoise, vRest.xz*7. + vRest.y*5.).r, big = texture2D(uNoise, vRest.zx*1.7 + vRest.y).g; vec3 c = seams(vRest/s); float seam = smoothstep(.20,.07, c.y - c.x)*vPl.z, dark = .75 + .5*c.z; diffuseColor.rgb = mix(base*mix(1., dark, vPl.z), vRim, mix(.30*vPl.z, seam, near))*(.80 + .24*fine + .16*big); float fold = texture2D(uNoise, vec2(vRest.z*3.6 + vRest.y*.8, vRest.x*.5)).r*.55 + texture2D(uNoise, vec2(vRest.z*9.5 + vRest.y*2.6, vRest.x*1.6 + vRest.y*.7)).g*.45; diffuseColor.rgb *= 1. - vPl.w*.55*smoothstep(.52,.36,fold); plH = ((1. - seam)*s*.045 + fine*.0004 + vPl.w*fold*.006)*near; wet = .46 + .2*fine; 
         // The mouth, a thin line round the beak with a paler edge above it, and two nostrils
         if (vRest.z > .255) { float my = vRest.y - mix(.0788, .0826, smoothstep(.262,.312, vRest.z)) + (fine - .5)*.0006, lip = smoothstep(.258,.274, vRest.z), w1 = max(.00035, fwidth(vRest.y)*.8), cut = smoothstep(w1*2., w1*.6, abs(my))*lip*min(1., .0007/w1), nose = smoothstep(.0016,.0009, length(vec2(abs(vRest.x) - .0044, (vRest.y - .0962)*.8)))*step(.305, vRest.z); diffuseColor.rgb = mix(diffuseColor.rgb, vRim, .30*lip*smoothstep(.0045,.001, my)*step(0., my)); diffuseColor.rgb *= (1. - .72*cut)*(1. - .85*nose); plH -= cut*.0007; } }
@@ -41,7 +41,10 @@ if (kind < -.5) wet = .06;
       diffuseColor.rgb = max(diffuseColor.rgb, 0.);`,
     normal_fragment_maps: 'if (plH > 0.) normal = raised(normal, -vViewPosition, plH);', roughnessmap_fragment: 'roughnessFactor = wet;',
   },
-}));
+});
+export const hide = () => once('hide', makeHide);
+/** The same skin once more, for the one animal that can change its color. */
+export const ownHide = () => once('ownhide', makeHide);
 
 /** How wide a shape made of these rows is at a height y, at the place z. */
 export const wide = (L, z, y) => { const R = through(L, 8), a = R.reduce((p, q) => (Math.abs(q[2] - z) < Math.abs(p[2] - z) ? q : p)), h = (y - a[1]) / (y > a[1] ? a[4] : a[5]); return a[3] * Math.sqrt(Math.max(0, 1 - h * h)); };

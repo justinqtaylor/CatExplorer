@@ -107,9 +107,9 @@ export const LINES = {
       L('Who is this behind you? A Füchsli. A little fox. Good. The room was too big for two.', 'Füchsli'),
       L('There was a fox at my station, too. Every night he took the last train home, without a ticket. I never reported him.'),
     ],
-    iguana: [
+    anole: [
       L('There is a dragon on your back. A small one. Grüezi, Drächli.', 'Grüezi', 'Drächli'),
-      L('It looks at my stove the way I used to look at the timetable. It may stay until the fire is out.'),
+      L('Look, it was almost black when it came in, and by the stove it turns light again. In April I am the same.'),
     ],
     pin: [
       L('You were on the Tooth? Without a rope? I signed that book once, too.'),
