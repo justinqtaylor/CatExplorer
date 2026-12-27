@@ -21,7 +21,6 @@ import { CatModel } from '../entities/catModel.js';
 import { ANY, CATS, Chooser } from './chooser.js';
 import { BUDDIES, Buddies } from './buddies.js';
 import { Outfit, WORN } from './outfit.js';
-import { Stats } from './stats.js';
 import { QuestLog } from './log.js';
 import { QuestPage } from './questpage.js';
 import { ALL, LEVELS, UPCOMING } from '../levels/index.js';
@@ -42,7 +41,7 @@ export class Game {
     this.canvas = canvas; this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false });
     const r = this.renderer; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 0.82; setAnisotropy(r.capabilities.getMaxAnisotropy());
     this.camera = new THREE.PerspectiveCamera(54, 1, 0.08, 3600); this.rig = new CameraRig(this.camera); this.input = new Input(canvas); this.audio = new Audio(); this.audio.volume = this.settings.volume; this.audio.music = this.settings.music;
-    this.hud = new Hud(this); this.buddies = new Buddies(this); this.outfit = new Outfit(this); this.stats = new Stats(this); this.menu = new Menu(this, screen); this.state = 'loading'; this.fulfillment = 0; this.levelIndex = 0; this.pockets = new Pockets(); this.past = new Pockets('catexplorer_past', REMEMBERED); this.said = new Tally('catexplorer_said'); this.reached = new Pockets('catexplorer_levels', Object.fromEntries(LEVELS.map((l) => [l.id, l]))); this.reached.add(LEVELS[0].id); this.awards = new Pockets('catexplorer_awards', AWARDS); for (const k in AWARDS) if (this.pockets.has(AWARDS[k].keep)) this.awards.add(k); this.hud.pockets(this.pockets.list); this.titleT = 0; this.clock = new THREE.Clock(); this.fps = []; this.scene = null;
+    this.hud = new Hud(this); this.buddies = new Buddies(this); this.outfit = new Outfit(this); this.menu = new Menu(this, screen); this.state = 'loading'; this.fulfillment = 0; this.levelIndex = 0; this.pockets = new Pockets(); this.past = new Pockets('catexplorer_past', REMEMBERED); this.said = new Tally('catexplorer_said'); this.reached = new Pockets('catexplorer_levels', Object.fromEntries(LEVELS.map((l) => [l.id, l]))); this.reached.add(LEVELS[0].id); this.awards = new Pockets('catexplorer_awards', AWARDS); for (const k in AWARDS) if (this.pockets.has(AWARDS[k].keep)) this.awards.add(k); this.hud.pockets(this.pockets.list); this.titleT = 0; this.clock = new THREE.Clock(); this.fps = []; this.scene = null;
     addEventListener('resize', () => this.resize()); this.input.onLockLost = () => { if (this.state === 'play') this.pause(); };
     // Cmd+W or Ctrl+W closes the page, and W is the key to walk with, so once a level has begun the browser asks first, on the pause screen too. The words in that question are the browser's own
     addEventListener('beforeunload', (e) => { if (this.leaving || ['loading', 'title', 'choose'].includes(this.state)) return; e.preventDefault(); e.returnValue = 'Your cat is still playing'; if (this.state === 'play') this.pause(); });
@@ -115,7 +114,7 @@ export class Game {
   begin() {
     this.audio.start(this.level.score); if (this.dedication) { const d = this.dedication; this.dedication = null; dedicate(screen, d, () => this.begin()); return; }
     if (!this.chosen) { this.#choose(); return; }
-    this.reached.add(this.level.id); this.settings.level = this.level.id; this.save(); this.hud.fade(true, '#1b2917'); setTimeout(() => { screen.innerHTML = ''; screen.className = ''; this.chooser = null; this.player.spawn(this.level.spawn); this.rig.snap(this.player); this.playT = 0; this.hud.show(true); this.hud.fade(false, '#1b2917'); const go = () => { this.resume(); this.hud.banner('Level ' + (this.levelIndex + 1), this.level.name, this.level.tagline, 4.5); this.audio.trill(); if (this.fulfillment >= this.goal || this.progress.notes.has('portal')) { this.level.openPortal(); this.hud.hint('The portal is still open', 5); } }; if (this.stats.due) this.stats.open(go); else go(); }, 700); if (!this.stats.due) this.input.lock();
+    this.reached.add(this.level.id); this.settings.level = this.level.id; this.save(); this.hud.fade(true, '#1b2917'); setTimeout(() => { screen.innerHTML = ''; screen.className = ''; this.chooser = null; this.player.spawn(this.level.spawn); this.rig.snap(this.player); this.playT = 0; this.hud.show(true); this.hud.fade(false, '#1b2917'); const go = () => { this.resume(); this.hud.banner('Level ' + (this.levelIndex + 1), this.level.name, this.level.tagline, 4.5); this.audio.trill(); if (this.fulfillment >= this.goal || this.progress.notes.has('portal')) { this.level.openPortal(); this.hud.hint('The portal is still open', 5); } }; go(); }, 700); this.input.lock();
   }
   resume() { this.menu.close(); this.input.enabled = true; this.input.held.clear(); this.input.endFrame(); this.state = 'play'; this.buddies.settle(); this.audio.ctx?.resume(); this.input.lock(); if (this.swapped) { this.swapped = false; this.audio.meow(); this.particles.sparkle(this.player.pos.clone().setY(this.player.pos.y + 0.3), 16); this.player.happy = 2; } }
   /** Stops the game and opens the menu, at one of its pages. See menu.js. */
@@ -159,6 +158,10 @@ export class Game {
   /** One bad frame must not stop the game for good, and it would: three.js only asks for the next frame when this one has come to its end. */
   #stumble(e) { const seen = (this.stumbles ||= new Set()); if (!seen.has(e.message)) { seen.add(e.message); console.error(e); } this.input.endFrame(); try { this.#render(); } catch { /* drawn again next time */ } }
 
+  /** Whoever is held somewhere, or talked to, can always see how to get away. A seat or a ride that asks for the space bar lets her go with it, so nobody has to say so. `exit` is another word for it, or [key, word] where it is another key */
+  #wayOut() { const { input, hud, player } = this, f = this.state === 'play' && !player.host && hud.leave; if (f && input.pressed.has('jump')) { input.pressed.delete('jump'); hud.leave = null; f(); } input.asked = false; }
+  #way(dt) { const { input, hud } = this, h = this.player.host, x = [h?.exit || 'Get up'].flat(), text = this.state !== 'play' ? null : h ? (input.asked ? (hud.open ? 'Leave' : x.at(-1)) : null) : hud.leave ? 'Leave' : null; this.wayT = text ? 0.3 : (this.wayT || 0) - dt; if (text || this.wayT <= 0) hud.way(text, x.length > 1 ? x[0] : undefined); }
+
   /** One tick of the whole game. Split out so tests can step time directly. */
   frame(dt, draw = true) {
     if (this.state === 'loading') return; const { input, player, level } = this; input.poll(dt); if (this.state === 'play') { const p = input.pressed.has('pause') ? {} : level.pages?.find((k) => input.hit(k.id)); if (p) this.pause(p.id, !!p.id); } else if (this.state === 'pause') for (const a of input.pads) this.menu.pad(a);
@@ -167,14 +170,14 @@ export class Game {
     if (this.state === 'choose') { this.chooser.update(dt); level.update(dt); }
     else if (this.state === 'title') { this.titleT += dt; level.titleCamera(this.camera, this.titleT); player.model.update(dt, { pose: 'sit', speed: 0, grounded: true }); entered = level.update(dt); }
     else {
-      const rolls = this.stats.update(dt), target = this.state === 'play' && !rolls ? level.bestTarget(player) : null;
+      const target = this.state === 'play' ? level.bestTarget(player) : null;
       if (this.state === 'play') {
-        this.playT += dt; if (this.playT > 16) this.hud.hideKeys(); if (input.hit('act') && !player.host && !rolls) { if (!target) { player.stalking || player.speed > 5 ? player.lunge(null) : player.swat(); } else if (target.pounce) player.lunge(target.pos); else target.act(); }
+        this.playT += dt; if (this.playT > 16) this.hud.hideKeys(); if (input.hit('act') && !player.host) { if (!target) { player.stalking || player.speed > 5 ? player.lunge(null) : player.swat(); } else if (target.pounce) player.lunge(target.pos); else target.act(); }
         if (input.hit('meow')) { this.audio.meow(); } if (input.hit('sense')) { this.hud.sense(); this.audio.trill(); } if (input.hit('journal')) this.jOpen = true; this.hud.journal(input.is('journal'));
         this.hud.prompt(target?.label); const L = player.model.lookT, at = target?.pos || player.gaze; if (at) { const dx = at.x - player.pos.x, dz = at.z - player.pos.z, a = Math.atan2(dx, dz) - player.yaw; L.yaw = Math.atan2(Math.sin(a), Math.cos(a)); L.pitch = -Math.atan2(at.y - player.pos.y - 0.5, Math.hypot(dx, dz)); if (Math.abs(L.yaw) > 2) L.yaw = 0; } else L.yaw = L.pitch = 0;
         if (this.pending > 0 && (this.pending -= dt) <= 0) this.#openPortal();
       }
-      if (this.state === 'complete') player.model.update(dt, { pose: 'stand', speed: 0, grounded: true }); else player.update(dt, rolls || this.state === 'dialog' || this.state === 'sheet' ? STILL : input, this.rig.yaw);
+      if (this.state === 'complete') player.model.update(dt, { pose: 'stand', speed: 0, grounded: true }); else { this.#wayOut(); player.update(dt, this.state === 'dialog' ? STILL : input, this.rig.yaw); this.#way(dt); }
       if (this.state === 'dialog') { this.cardT += dt; if (['act', 'jump'].some((a) => input.pressed.has(a))) this.closeFound(); }
       // The bell on the collar rings at a trot
       if (this.outfit.on('collar') && player.grounded && !player.host && player.speed > 2 && (this.ring = (this.ring || 0) - dt * player.speed) < 0) { this.ring = 2.2; this.audio.jingle(0.35); }

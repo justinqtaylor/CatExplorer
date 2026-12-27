@@ -24,6 +24,7 @@ function clods(level, list, R) {
 }
 
 export class LandCrabs extends Wild {
+  exit = 'Stop';
   constructor(level, i) { const S = site(CRABS[i]); super(level, 'scrub', S.x, S.z, 160); this.i = i; this.tug = null; this.free = true; this.mark = [{ pos: this.at.clone().setY(this.at.y + 1), label: 'Holes in the ground, with somebody in them' }]; }
   has(k) { return this.game.noted('lc' + this.i + k); }
   markers() { return this.mark; }

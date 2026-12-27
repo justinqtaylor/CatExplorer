@@ -15,6 +15,7 @@ function along(s) { let i = 1; while (i < LEN.length - 1 && LEN[i] < s) i++; con
 function find(x, z) { let best = 99, s = 0; for (let i = 1; i < CANAL.length; i++) { const [ax, az] = CANAL[i - 1], dx = CANAL[i][0] - ax, dz = CANAL[i][1] - az, l = LEN[i] - LEN[i - 1], t = clamp(((x - ax) * dx + (z - az) * dz) / (l * l)), d = Math.hypot(x - ax - dx * t, z - az - dz * t); if (d < best) { best = d; s = LEN[i - 1] + t * l; } } return { s, d: best }; }
 
 export class Canal extends Quest {
+  exit = 'Stop';
   constructor(level) {
     super(level, 'canal'); const o = CANAL[4], k = new TownKit(null, { x: o[0], y: SEA, z: o[1] }), c = level.town.mats.c, { lime } = level.town.mats, R = rng(14), tone = [lime(0xbfb298, 0.62), lime(0xb0a489, 0.72), lime(0xcabda3, 0.55), c.ruin];
     // Two courses of cut stone on each side. Here and there one has sunk or gone

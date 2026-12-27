@@ -10,6 +10,7 @@ const V = THREE.Vector3, SEAT = 0.25, tmp = new V();
 
 /** The hermit's sledge, at the top of the slope down to the lake. It steers a little, stops for nothing, and is back in its place once nobody is looking. */
 export class Sledge extends Glide {
+  exit = 'Hop off';
   constructor(level) {
     super(level, 'sledge', { wide: 0.3, tall: 0.42, drag: 0.3, steer: 1.5 }); const k = new Kit(null); sledge(k, level.hut.woods, level.M); this.group = k.finish(level.scene).group; this.group.rotation.order = 'YXZ';
     this.col = level.physics.addCylinder({ x: 0, z: 0, r: 0.3, top: 0, bottom: 0, tag: 'nocam' }); this.body = new V(); this.seat = new V(); this.#home();

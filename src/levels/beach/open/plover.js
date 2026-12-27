@@ -11,6 +11,7 @@ import { V, Wild, bird, eggGeo, flat, fly, rnd, toward } from './base.js';
 export const PLOVERS = ['ploverN', 'ploverS'];
 const tmp = new V(), NEAR = 10, LED = 21, SIT = -0.045;
 export class Plover extends Wild {
+  exit = 'Stop';
   constructor(level, i) { const S = site(PLOVERS[i]); super(level, 'nests', S.x, S.z, 130); this.i = i; this.nest = this.at.clone(); this.state = 'nest'; this.t = 0; this.quiet = 0; this.home = this.nest.clone(); this.marks = [{ pos: this.nest, label: 'A bird on the sand' }]; this.peepT = 0; this.off = 0; }
   has(k) { return this.game.noted('wp' + this.i + k); }
   get hatched() { return this.grown; }

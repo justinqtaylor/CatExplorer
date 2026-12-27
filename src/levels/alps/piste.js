@@ -15,6 +15,7 @@ const GATES = (() => {
 
 /** What an honorary penguin may do: run, throw itself down, and go down the mountain on its belly. Little flags show the best way. */
 export class Belly extends Glide {
+  exit = 'Hop off';
   constructor(level) { super(level, 'belly'); this.asked = 0; this.tips = 0; this.#flags(); }
   get able() { return this.game.pockets.has('card'); }
   markers() { const g = GATES[0]; return this.able ? [{ pos: new V(g.x, this.level.heightAt(g.x, g.z) + 1, g.z), label: 'The penguin run' }] : []; }

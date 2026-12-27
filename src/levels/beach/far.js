@@ -132,6 +132,7 @@ function rim(k, x, z, b) { for (let i = 0; i < 12; i++) { const a = (i / 12) * T
 
 /** She fits exactly into the pot. Whoever sits there for a while and watches the water sees a whale. */
 export class Lookout extends Toy {
+  exit = 'Climb out';
   constructor(level) { super(level, 'lookout'); const B = buildLookout(level); this.pos = B.pot; this.yaw = B.yaw; this.rest = 0; this.sits = 0; }
   markers() { return [{ pos: this.pos, label: 'An iron pot' }]; }
   target(p) { return this.rest <= 0 && p.pos.distanceTo(this.pos) < 2.3 ? { pos: this.pos, label: 'Climb into the pot', range: 2.3, weight: 0.1, act: () => { this.t = 0; this.paid = 0; this.from = p.pos.clone(); p.attach(this); this.game.audio.jump(); } } : null; }

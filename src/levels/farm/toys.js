@@ -62,6 +62,7 @@ export class Rats extends Mice {
 }
 
 export class Rope extends Toy {
+  exit = 'Let go';
   constructor(level) {
     super(level, 'rope'); this.top = level.barn.world(1.7, 4.26, 0); this.N = 15; this.L = 2.95 / (this.N - 1); this.p = []; this.q = [];
     for (let i = 0; i < this.N; i++) { const v = this.top.clone(); v.y -= i * this.L; v.x += i * 0.012; this.p.push(v); this.q.push(v.clone()); }
@@ -171,6 +172,7 @@ export class Yarn extends Toy {
 }
 
 export class Sheep extends Toy {
+  exit = 'Hop off';
   constructor(level) {
     super(level, 'sheep'); this.home = PLACES.sheep; this.list = []; level.flock = this;
     for (let i = 0; i < 8; i++) { const s = makeSheep(i === 3); Object.assign(s, { pos: new V(this.home.x + rnd(-13, 13), 0, this.home.z + rnd(-13, 13)), yaw: rnd(0, TAU), v: 0, want: 0, state: 'graze', t: rnd(2, 9) }); s.k = 1; level.scene.add(s.group); this.list.push(s); }
@@ -249,6 +251,7 @@ export class Pots extends Toy {
 }
 
 export class Scratch extends Toy {
+  exit = 'Stop';
   constructor(level) { super(level, 'scratch'); const b = level.barn, f = PLACES.fairyTree; this.posts = [[b.world(-3, 0, 3.9), 0.12], [b.world(-3, 0, 0.9), 0.12], [new V(f.x, level.heightAt(f.x, f.z), f.z), 0.32], [new V(27, level.heightAt(27, 10.5), 10.5), 0.44], [new V(-25, level.heightAt(-25, 9.5), 9.5), 0.38]]; }
   markers() { return this.posts.map(([p]) => ({ pos: tmp.copy(p).setY(p.y + 0.6).clone(), label: 'Good for scratching' })); }
   target(p) { if (!p.grounded) return null; for (const [pos, r] of this.posts) { const d = flat(p.pos, pos); if (d < r + 0.62 && Math.abs(p.pos.y - pos.y) < 0.6) return { pos: tmp2.copy(pos).setY(p.pos.y).clone(), label: 'Scratch', range: 1.2, act: () => this.start(pos, r) }; } return null; }

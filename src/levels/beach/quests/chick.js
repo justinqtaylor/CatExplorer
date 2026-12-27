@@ -69,6 +69,7 @@ function crate(level, S, y) {
 
 /** The one that has to find its mother, and everything that belongs to it. */
 export class LostChick extends Toy {
+  exit = 'Climb out';
   constructor(level) {
     super(level, 'lostchick'); const S = site('crate'), y = level.heightAt(S.x, S.z); this.k = crate(level, S, y); this.nest = this.k.world(0.03, 0.022, -0.09); this.mouth = this.k.world(0.02, 0, 0.27); this.bed = this.k.world(0.56, 0, 0.6); this.bed.y = level.heightAt(this.bed.x, this.bed.z); this.yaw = S.yaw; this.view = { yaw: S.yaw - 0.5, pitch: 0.26, dist: 1.75, look: this.k.world(0.2, 0.2, 0.3) };
     this.families = FAMILIES.map((f) => new Family(level, f)); this.mum = this.families[0]; const k = (this.c = Object.assign(makeChick(OURS), { pos: this.nest.clone(), vel: new V(), from: new V(), yaw: S.yaw + 0.3, v: 0, ph: 0, look: 0, tilt: 0, turn: 0, flap: 0, lean: 0, t: 0, away: true })); level.scene.add(k.group); this.shy = 0; this.cry = 1; this.seen = new Map(); this.tried = new Set(['street', 1].filter((k) => this.game.noted('chickno' + k))); this.fits = new Map(); this.was = new V(1e9, 0, 0); this.rest = 0; this.next = 0;

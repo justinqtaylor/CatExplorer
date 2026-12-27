@@ -21,6 +21,7 @@ export function domino([a, b]) {
 
 /** The table, with a bench on two sides and a roof of old iron on four posts. */
 export class Dominoes extends Spot {
+  exit = 'Stop';
   constructor(level) {
     const S = site('dominoes'); super(level, 'evening', S.x, S.z); const y = this.at.y, k = (this.k = new TownKit(level.physics, { x: S.x, y, z: S.z, yaw: S.yaw })), { c, wood } = level.town.mats, Q = rng(77), blue = wood(0x4f86a0, 0.42);
     // Table: boards that have been painted often, and are dark in the middle from all those hands

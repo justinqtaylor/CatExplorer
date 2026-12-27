@@ -8,10 +8,9 @@ import { LOOK, stuff } from './matter.js';
 import { spot } from './stalls.js';
 import { makeNut } from './things.js';
 
-// Things that could go either way: the die decides, together with what she is good at (core/stats.js), and one of three things happens.
-//   the grill (Charisma), the counter with the hot wine (Dexterity), a sled that has frozen to the stones (Strength), the heat of the fire (Constitution)
-//   and in tries2.js: a box with a secret (Intelligence), the potter's clay (Strength), the roofs with the eyes (Wisdom)
-// Nobody gets stuck: it can be tried again at once, and every time that it has not worked makes the next time a little easier. How well it has gone at best is kept in the notes: grill_1, grill_2 and so on.
+// Eight things to have a go at, each a small scene: the grill, the counter with the hot wine, a sled that has frozen to the stones, the heat of the fire,
+//   and in tries2.js a box with a secret, the potter's clay, the dog, and the roofs with the eyes.
+// The first time it works, the second time it could not go better. How well it has gone at best is kept in the notes: grill_1, grill_2 and so on.
 
 const V = THREE.Vector3, tmp = new V(), tm2 = new V(), tm3 = new V(), PI = Math.PI, UP = new V(0, 1, 0);
 export const hut = (level, n) => { const [x, z, yaw] = level.world.mark.huts[n]; return { x, y: 0, z, yaw }; }, facing = (p, at) => Math.atan2(at.x - p.x, at.z - p.z);
@@ -19,19 +18,20 @@ export const mesh = (g, m, p, r) => { const o = new THREE.Mesh(g, m); p && o.pos
 /** A point on the way from a to b that goes up in between */
 export const arc = (a, b, k, up, out) => { out.lerpVectors(a, b, k); out.y += Math.sin(clamp(k) * PI) * up; return out; };
 
-/** o: key (for the notes), ability, need, ask (the prompt), what (on the roll), sign (what Sense says) */
+/** o: key (for the notes), ask (the prompt), sign (what Sense says) */
 export class Try extends Toy {
-  constructor(level, o) { super(level, 'tries'); Object.assign(this, o); this.range = o.range || 1.8; this.t = 0; this.s = -1; this.fails = 0; this.rest = 0; this.wait = 0; this.seat = new V(); this.yaw = 0; this.out = 0; this.end = [1.4, 2, 2]; }
+  exit = 'Stop';
+  constructor(level, o) { super(level, 'tries'); Object.assign(this, o); this.range = o.range || 1.8; this.t = 0; this.s = -1; this.rest = 0; this.wait = 0; this.seat = new V(); this.yaw = 0; this.out = 0; this.end = [1.4, 2, 2]; }
   get best() { return this.game.noted(this.key + '_2') ? 2 : this.game.noted(this.key + '_1') ? 1 : 0; }
   get lines() { return TRIES[this.key]; }
-  target(p) { if (this.rest > 0 || this.wait > 0 || p.pos.distanceTo(this.seat) > this.range) return null; return { pos: this.seat, label: this.game.stats.label(this.ask, this.ability), range: this.range, weight: this.weight ?? 0.3, act: () => this.sit(p) }; }
+  target(p) { if (this.rest > 0 || this.wait > 0 || p.pos.distanceTo(this.seat) > this.range) return null; return { pos: this.seat, label: this.ask, range: this.range, weight: this.weight ?? 0.3, act: () => this.sit(p) }; }
   markers() { return this.wait > 0 ? [] : [{ pos: this.head || this.seat, label: this.sign }]; }
   sit(p) { this.from = p.pos.clone(); this.t = 0; this.s = -1; this.asked = false; this.tier = -1; this.level.errand.rest(p); p.attach(this); this.game.audio.jump(); this.game.hud.hush(); }
-  /** Lets the die decide, and then the scene begins */
-  roll(p) { this.asked = true; this.game.stats.check({ ability: this.ability, need: Math.max(6, this.need - 2 * this.fails), what: this.what }, (r) => { this.tier = r.tier; this.die = r.die; this.s = 0; this.fails = r.tier ? 0 : this.fails + 1; if (p.host === this) this.begin?.(p, r); }); }
+  /** How well it goes: the first time it works, and once she knows how it is done it could not go better */
+  go(p) { this.asked = true; this.tier = this.best ? 2 : 1; this.s = 0; this.begin?.(p); }
   control(dt, p, input, mv) {
     const was = this.t, t = (this.t += dt); if (t < 0.6) { arc(this.from, this.seat, smooth(0, 0.5, t), 0.12 + Math.abs(this.seat.y - this.from.y) * 0.35, p.pos); p.pose = 'rise'; p.yaw = dampAngle(p.yaw, this.yaw, 9, dt); } else if (was < 0.6) { p.pos.copy(this.seat); this.game.audio.land(0.35); }
-    if (t > 0.6 && this.s < 0) { p.yaw = dampAngle(p.yaw, this.yaw, 7, dt); this.ready(p, dt); } if (!this.asked && t > 1) this.roll(p);
+    if (t > 0.6 && this.s < 0) { p.yaw = dampAngle(p.yaw, this.yaw, 7, dt); this.ready(p, dt); } if (!this.asked && t > 1) this.go(p);
     if (this.s >= 0) { const w = this.s; this.s += dt; if (this.scene(dt, p, w, this.s, input, mv) === false) return this.off(p); /* once it has paid, nobody has to watch the rest */ if (this.tier && this.s > 1 && this.best >= this.tier && (input.hit('jump') || mv.mag > 0.4)) return this.off(p); if (this.s > this.end[this.tier]) { if (!this.tier && !this.once) { if (!this.told_ && this.s > this.end[0] + 0.6) { this.told_ = true; this.game.hud.hint('Click to try again, or walk off', 4); } if (input.hit('act')) { this.s = -1; this.t = 0.61; this.asked = false; this.again?.(p); return true; } } if (input.hit('jump') || mv.mag > 0.4) return this.off(p); } } return true;
   }
   ready(p) { p.pose = 'sit'; }
@@ -70,7 +70,7 @@ const makePlate = () => mesh(new THREE.LatheGeometry([[0.0005, 0.002], [0.055, 0
 /** At the grill: she sits at the end of the counter and looks hungry */
 export class Grill extends Try {
   constructor(level) {
-    super(level, { key: 'grill', ability: 'cha', need: 12, ask: 'Look hungry', what: 'Look hungry at the grill', sign: 'Something smells of smoke and meat' }); const m = (this.m = hut(level, 'grill')); this.seat = spot(m, 1.36, 0.963, 1.3); this.food = spot(m, 1.29, 0.963, 1.03); this.yaw = facing(this.seat, spot(m, 1.12, 0, 0.6, tmp)); this.out = m.yaw + 0.3; this.head = spot(m, 0.1, 1.5, 0.6);
+    super(level, { key: 'grill', ask: 'Look hungry', sign: 'Something smells of smoke and meat' }); const m = (this.m = hut(level, 'grill')); this.seat = spot(m, 1.36, 0.963, 1.3); this.food = spot(m, 1.29, 0.963, 1.03); this.yaw = facing(this.seat, spot(m, 1.12, 0, 0.6, tmp)); this.out = m.yaw + 0.3; this.head = spot(m, 0.1, 1.5, 0.6);
     this.view = { yaw: m.yaw + 0.02, pitch: 0.24, dist: 2.05, dip: 0.42, look: spot(m, 0.95, 1.16, 0.95) }; this.man = new Seller(level, 'grill'); this.man.to = spot(m, 0.86, 0.09, 0.44); this.man.turn = this.man.yaw0 + 0.32; this.end = [2.2, 5.6, 6.4]; this.tongs = makeTongs(); this.tongs.visible = false; level.scene.add(this.tongs); this.tip = new V(); this.grid = spot(m, 0.02, 1.185, 1.12); this.plate = makePlate(); this.face = spot(m, 0.95, 1.6, 0.45);
   }
   ready(p) { p.pose = 'sit'; (p.gaze ||= new V()).copy(this.face); this.man.goes = 1; }
@@ -94,7 +94,7 @@ export class Grill extends Try {
 /** On the counter with the hot wine: past the mugs, to the warm corner beside the kettle */
 export class Wine extends Try {
   constructor(level) {
-    super(level, { key: 'wine', ability: 'dex', need: 12, ask: 'Walk along the counter', what: 'Past the mugs without a sound', sign: 'A warm kettle, behind a lot of mugs' }); const m = (this.m = hut(level, 'wine')); this.seat = spot(m, 1.42, 0.966, 1.37); this.yaw = m.yaw - PI / 2; this.out = m.yaw; this.head = spot(m, -0.6, 1.5, 1.0);
+    super(level, { key: 'wine', ask: 'Walk along the counter', sign: 'A warm kettle, behind a lot of mugs' }); const m = (this.m = hut(level, 'wine')); this.seat = spot(m, 1.42, 0.966, 1.37); this.yaw = m.yaw - PI / 2; this.out = m.yaw; this.head = spot(m, -0.6, 1.5, 1.0);
     this.way = new THREE.CatmullRomCurve3([[1.42, 1.37], [1.1, 1.415], [0.84, 1.36], [0.6, 1.405], [0, 1.415], [-0.6, 1.415], [-1.1, 1.41], [-1.33, 1.33], [-1.37, 1.17]].map(([x, z]) => spot(m, x, 0.966, z))); this.long = this.way.getLength(); this.view = { yaw: m.yaw + PI / 2 + 0.1, pitch: 0.3, dist: 1.85, dip: 0.08, look: new V().copy(this.seat) }; this.man = new Seller(level, 'wine'); this.near_ = spot(m, -1.2, 0.09, 0.42); this.far_ = spot(m, 0.66, 0.09, 0.5); this.man.to = this.near_; this.end = [1.2, 5.4, 5.4]; this.once = true;
     this.home = spot(m, 0.8, 0.966, 1.462); this.under = spot(m, 0.74, 0.7, 0.68); this.mug = this.fresh(this.home); this.vel = new V();
   }
@@ -124,7 +124,7 @@ export class Wine extends Try {
 const kernel = (big) => { const g = new THREE.SphereGeometry(big ? 0.0175 : 0.0145, 18, 14).scale(1, 0.72, 0.95), P = g.attributes.position, C = new Float32Array(P.count * 3); for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), f = 1 - 0.1 * Math.exp(-((x / 0.0022) ** 2)) - 0.05 * Math.sin(z * 700 + x * 300), k = big ? 1 : 0.86; P.setXYZ(i, x * f, y * f, z * f); C.set([0.60 * k * f, 0.40 * k * f ** 3, 0.135 * k * f ** 4], i * 3); } g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.computeVertexNormals(); return new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62 })); };
 export class Heat extends Try {
   constructor(level) {
-    super(level, { key: 'fire', ability: 'con', need: 12, ask: 'Sit right in the heat', what: 'Stay until the best one is done', sign: 'The hottest place at the fire', range: 1.25 }); const D = (this.D = { ...level.world.mark.drum, y: 0 }); this.seat = spot(D, -0.14, 0, 0.86); this.seat.y = level.heightAt(this.seat.x, this.seat.z); this.yaw = facing(this.seat, D); this.out = this.yaw + PI; this.head = spot(D, 0, 0.6, 0.5); this.view = { yaw: D.yaw - 0.95, pitch: 0.1, dist: 2.1, dip: 0.55, look: spot(D, -0.1, 0.5, 0.8) }; this.end = [2.4, 6.4, 8.4]; this.weight = 0.15; this.lay = spot(D, -0.13, 0, 0.57); this.lay.y = level.heightAt(this.lay.x, this.lay.z) + 0.011; this.pan = spot(D, 0, level.world.mark.drum.y + 0.05, 0.15);
+    super(level, { key: 'fire', ask: 'Sit right in the heat', sign: 'The hottest place at the fire', range: 1.25 }); const D = (this.D = { ...level.world.mark.drum, y: 0 }); this.seat = spot(D, -0.14, 0, 0.86); this.seat.y = level.heightAt(this.seat.x, this.seat.z); this.yaw = facing(this.seat, D); this.out = this.yaw + PI; this.head = spot(D, 0, 0.6, 0.5); this.view = { yaw: D.yaw - 0.95, pitch: 0.1, dist: 2.1, dip: 0.55, look: spot(D, -0.1, 0.5, 0.8) }; this.end = [2.4, 6.4, 8.4]; this.weight = 0.15; this.lay = spot(D, -0.13, 0, 0.57); this.lay.y = level.heightAt(this.lay.x, this.lay.z) + 0.011; this.pan = spot(D, 0, level.world.mark.drum.y + 0.05, 0.15);
   }
   ready(p) { p.pose = 'sit'; p.model.eyesClosed = 0.4; }
   scene(dt, p, was, s) {
@@ -155,7 +155,7 @@ const START = -18.9, STOP = -25.35, LANE = 56.62;
 /** It has frozen to the stones in the middle of the lane, on its way to the fire. Once it is loose it slides by itself, and with luck she rides on it */
 export class Sled extends Try {
   constructor(level) {
-    super(level, { key: 'sled', ability: 'str', need: 12, ask: 'Push the sled', what: 'Push the sled free', sign: 'A sled in the middle of the lane', range: 1.35 }); this.o = makeSled(); this.o.rotation.order = 'YXZ'; this.dark = patch(0.62, 1.35); level.scene.add(this.o, this.dark); this.pos = new V(LANE, 0, START); this.v = 0; this.end = [1.5, 1.3, 1.2]; this.once = false; this.pause = 0.5; if (this.game.noted('sled_home')) this.pos.z = STOP; this.body = [[0.5, 0.21], [0.35, 0.56]].map(([hz, top]) => level.physics.addBox({ x: this.pos.x, z: this.pos.z, hx: 0.19, hz, top, bottom: 0, tag: 'nocam' })); this.view = null; this.put();
+    super(level, { key: 'sled', ask: 'Push the sled', sign: 'A sled in the middle of the lane', range: 1.35 }); this.o = makeSled(); this.o.rotation.order = 'YXZ'; this.dark = patch(0.62, 1.35); level.scene.add(this.o, this.dark); this.pos = new V(LANE, 0, START); this.v = 0; this.end = [1.5, 1.3, 1.2]; this.once = false; this.pause = 0.5; if (this.game.noted('sled_home')) this.pos.z = STOP; this.body = [[0.5, 0.21], [0.35, 0.56]].map(([hz, top]) => level.physics.addBox({ x: this.pos.x, z: this.pos.z, hx: 0.19, hz, top, bottom: 0, tag: 'nocam' })); this.view = null; this.put();
   }
   get home() { return this.pos.z <= STOP + 0.02; }
   put() { const P = this.pos, H = this.level.heightAt; P.y = (H(P.x, P.z - 0.35) + H(P.x, P.z + 0.35)) / 2; this.o.position.copy(P); this.o.rotation.set(Math.atan2(H(P.x, P.z - 0.35) - H(P.x, P.z + 0.35), 0.7), PI, 0); this.dark.position.set(P.x, P.y + 0.008, P.z); for (const b of this.body) this.level.physics.move(b, P.x, P.z); this.block(); this.seat.set(P.x, H(P.x, P.z + 0.74), P.z + 0.74); this.head = tm3.copy(P).setY(P.y + 0.4).clone(); this.yaw = PI; this.out = 0; }

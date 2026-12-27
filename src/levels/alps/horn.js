@@ -27,6 +27,7 @@ function model(k, W, M) {
 
 /** The alphorn. The first breath only fetches the snow out of it; after that, the mountain answers. */
 export class Horn extends Toy {
+  exit = 'Stop';
   constructor(level) {
     super(level, 'horn'); const P = PLACES.horn, H = level.terrain.heightAt, end = { x: P.x + Math.sin(P.yaw) * 2.8, z: P.z + Math.cos(P.yaw) * 2.8 }, y0 = H(P.x, P.z), y1 = H(end.x, end.z), k = new Kit(null, { x: P.x, y: y0, z: P.z, yaw: P.yaw }); model(k, level.hut.woods, level.M); k.finish(level.scene);
     k.group.rotation.order = 'YXZ'; k.group.rotation.x = -Math.atan2(y1 - y0, 2.8); k.group.updateMatrixWorld(true); const at = (z, y) => k.group.localToWorld(new V(0, y, z)); this.mouth = at(0, MOUTH); this.bell = at(LONG + 0.05, 0.3); for (const z of [1, 2]) { const q = at(z, 0); level.physics.addBox({ x: q.x, z: q.z, hx: 0.05, hz: 0.5, top: q.y + 0.3, bottom: q.y - 0.4, yaw: P.yaw, tag: 'nocam' }); } { const q = at(2.85, 0); level.physics.addCylinder({ x: q.x, z: q.z, r: 0.13, top: q.y + 0.34, bottom: q.y - 0.4, tag: 'nocam' }); }

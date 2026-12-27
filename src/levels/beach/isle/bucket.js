@@ -15,6 +15,7 @@ const HALF = Math.PI / 2, tmp = new V(), R = 0.145, RIM = 0.37, WATER = 0.305, F
 const TURN = -0.5, FROM = 0.845, ON = (u, v = 0) => [(u - FROM) * Math.cos(TURN) + v * Math.sin(TURN), -(u - FROM) * Math.sin(TURN) + v * Math.cos(TURN)], SIDE = Math.atan2(Math.cos(TURN), -Math.sin(TURN)), PAW = Math.atan2(Math.sin(TURN), -Math.cos(TURN));
 
 export class Bucket extends Spot {
+  exit = 'Stop';
   constructor(level) {
     const S = site('bucket'); super(level, 'bucket', S.x, S.z); const y = this.at.y, k = (this.k = new TownKit(level.physics, { x: S.x, y, z: S.z, yaw: S.yaw })), { c, wood, paint } = level.town.mats, Q = rng(23), H = (x, z) => { const p = k.world(x, 0, z); return level.heightAt(p.x, p.z) - y; };
     // A plank on two blocks to clean fish on, a cutting board, a line on its wooden winder, two old sandals

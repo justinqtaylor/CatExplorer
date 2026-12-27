@@ -105,6 +105,7 @@ const [DA, DB] = HOLES.screen, DX = (DA + DB) / 2, SEAT = [DX + 0.2, -0.52];
 const WAY = [[-1.0, 0.9, 1], [0.2, 0.75, 1], [1.3, 0.42, 1], [DX, 0.4, 1], [DX + 0.03, 0.85, 1], [DX + 0.03, 2.3, 0.5], [DX + 0.03, STAIR.z1 + 0.15, 0], [1.35, 3.98, 0], [-0.9, 3.75, 0], [-3.6, 2.9, 0], [-6.0, 3.8, 0]];
 
 export class ScreenDoor extends Toy {
+  exit = 'Stop';
   constructor(level, o, k) {
     super(level, 'screen'); this.k = k; this.o = o; this.g = o.screen; this.a = this.w = this.want = 0; this.press = 0; this.t = 0; this.still = 0; this.spook = 0; this.seat = k.world(SEAT[0], F, SEAT[1]); this.net = k.world(DX, F + 0.5, -0.05); this.mid = k.world(DX, F, 0.4);
     const c = new THREE.CatmullRomCurve3(WAY.map(([x, z, up]) => new V(x, up * F, z)), false, 'centripetal'); this.n = 240; this.way = c.getSpacedPoints(this.n); this.len = c.getLength(); const at = (x, z) => { let b = 0, d = 9e9; this.way.forEach((q, i) => { const e = Math.hypot(q.x - x, q.z - z); if (e < d) { d = e; b = i; } }); return (b / this.n) * this.len; }; this.door = at(DX, 0.4); this.foot = at(DX + 0.03, STAIR.z1); this.yard = [at(1.35, 3.98), at(-0.9, 3.75), at(-3.6, 2.9), at(-6, 3.8) - 0.2];

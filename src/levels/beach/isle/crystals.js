@@ -22,6 +22,7 @@ export function salt(Q, n, size, spread = 1) {
 }
 
 export class Crystals extends Spot {
+  exit = 'Stop';
   constructor(level) {
     const S = site('crystals'); super(level, 'crystals', S.x, S.z); const y = (this.y = SEA + POND), k = (this.k = new TownKit(level.physics, { x: S.x, y, z: S.z, yaw: S.yaw })), { c } = level.town.mats, Q = rng(88), white = new THREE.MeshStandardMaterial({ color: 0xe9edee, vertexColors: true, roughness: 0.16, envMap: level.env, envMapIntensity: 1.1, emissive: 0x6f7f88, emissiveIntensity: 0.16 });
     // A plank to stand on, and two stakes with the rope

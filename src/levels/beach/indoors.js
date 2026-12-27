@@ -55,6 +55,7 @@ const PACE = 3.5, FAR = 0.285, CUSHION = 0.5; // how fast it swings, the lean (f
 
 /** The rocking chair. It rolls on its runners like a wheel on the floor: `th` is how far it leans forward, `om` how fast. A push while it swings back makes it go further, one while it comes forward brakes it. */
 export class Rocker extends Toy {
+  exit = 'Hop off';
   constructor(level, c) { super(level, 'rocker'); this.c = c; this.th = this.om = this.rest = this.wait = 0; this.seat = new V(); this.#pose(); }
   /** Where a point of the chair is now: y up from the floor, z toward its front. */
   #at(y, z, out) { const { r, at, yaw } = this.c, s = Math.sin(this.th), k = Math.cos(this.th), f = r * this.th + z * k + (y - r) * s; return out.set(at.x + Math.sin(yaw) * f, at.y + r + (y - r) * k - z * s, at.z + Math.cos(yaw) * f); }
@@ -90,6 +91,7 @@ const OPEN = 1.69; // the lid leans on the wall
 
 /** The sea chest. The lid takes two tries. Then there is a sail to sleep on. */
 export class Chest extends Toy {
+  exit = 'Climb out';
   constructor(level, c) { super(level, 'chest'); this.c = c; this.a = 0; this.t = -1; this.away = 0; this.still = 0; this.on = c.world(0, c.h + 0.1, 0.2); this.bed = c.world(-0.05, 0.25, 0); this.lie = c.yaw - Math.PI / 2; }
   #lid(a) { this.a = a; this.c.lid.rotation.x = -a; }
   #solid(open) { this.c.shut.on = !open; for (const o of this.c.open) o.on = open; }

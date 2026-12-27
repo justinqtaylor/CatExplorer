@@ -14,6 +14,7 @@ export const HORNS = [[-2690, 45, 146.8], [-1788, 572, 220], [-350, 1680, 293.7]
 
 /** One of the five. All of them pay into the same entry. */
 export class Horn extends Spot {
+  exit = 'Stop';
   constructor(level, i) {
     const [x, z, f] = HORNS[i]; super(level, 'horns', x, z); this.i = i; this.f = f; const Q = rng(40 + i), { c } = level.town.mats, k = new TownKit(level.physics, { x, y: this.at.y, z, yaw: Q() * 0.8 }), a = Q.range(-0.05, 0.05), b = Q.range(-0.05, 0.05);
     k.beam(i % 2 ? c.weathered : c.grey, [-a * 0.5, -0.3, -b * 0.5], [a * 0.5, HIGH - 0.075, b * 0.5], 0.105, 0.1); k.add(c.rust, new THREE.CylinderGeometry(0.008, 0.008, 0.12, 8), a * 0.5, HIGH - 0.03, b * 0.5); k.add(c.rust, new THREE.CylinderGeometry(0.036, 0.036, 0.006, 16), a * 0.5, HIGH - 0.072, b * 0.5); k.add(c.rope, lash(0.0525, 0.006, 3), a * 0.36, HIGH - 0.17, b * 0.36); k.finish(level.scene); level.fade(k.group, 0, 170);

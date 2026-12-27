@@ -22,6 +22,7 @@ const SIGHTS = [['whitehouse', 7, 'Past the White House'], ['church', 6, 'Past S
 /** One of them has lost its mother: where it stands and cries, and where she looks for it. */
 export const MISSING = { foal: [523, 2021], mom: [1112, 1794] };
 export class Foals extends Toy {
+  exit = ['Click', 'Get off'];
   constructor(level, folk, donkeys) {
     super(level, 'donkey'); this.folk = folk; this.donkeys = donkeys; this.free = true; this.rest = 0; this.rides = 0; this.told = 0; this.seen = new Set(); this.feet = new V(); this.others = [];
     this.list = [[0, 0], [1, 1], [3, 4], [4, 2], ...donkeys.list.flatMap((m, n) => (m.kid == null ? [] : [[n, m.kid]]))].map(([n, kind], i) => { const mom = donkeys.list[n], a = makeFoal(kind); Object.assign(a, { mom, pos: new V(), back: new V(), yaw: mom.yaw + rnd(-0.5, 0.5), v: 0, vy: 0, bend: 0, lean: 0, roll: 0, state: 'near', t: rnd(3, 9), up: false, bray: 0, look: 0, ears: 0, wait: 0, skip: i, block: 0, zone: mom.zone, trail: [], held: 0, tried: 0, hops: 0 }); mom.child = a; this.#place(a); level.scene.add(a.group); return a; });

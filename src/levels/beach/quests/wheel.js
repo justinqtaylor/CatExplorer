@@ -11,6 +11,7 @@ const V = THREE.Vector3, N = Math.PI / 2, tmp = new V(), Y = new V(0, 1, 0);
 const R = 1.2, AXLE = 2.62, DECK = 1.05, OUT = 0.86, GRAB = 0.80, LET = 2.32;
 
 export class Wheel extends Quest {
+  exit = 'Let go';
   constructor(level) {
     super(level, 'wheel'); const x = -2300, z = 486.6, y = level.heightAt(x, z) - 0.05, yaw = Math.atan2(0.613, 0.79), k = (this.kit = new TownKit(level.physics, { x, y, z, yaw })), { c, paint } = level.town.mats, Q = rng(8);
     // Four posts that lean together, boards and struts, a deck to stand on when it had to be oiled

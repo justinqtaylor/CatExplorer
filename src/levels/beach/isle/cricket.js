@@ -13,6 +13,7 @@ const tmp = new V(), HALF = Math.PI / 2, WICKET = -8.2, LINES = [5, 10, 15], R =
 const netting = () => canvasTexture(128, 128, (g) => { g.clearRect(0, 0, 128, 128); g.lineWidth = 5; g.strokeStyle = '#4b5a4c'; g.lineCap = 'round'; for (const s of [1, -1]) for (let i = -1; i < 3; i++) { g.beginPath(); g.moveTo(i * 64, s > 0 ? 0 : 128); g.quadraticCurveTo(i * 64 + 60, 64 + s * 6, i * 64 + 128, s > 0 ? 128 : 0); g.stroke(); } g.fillStyle = '#3c493f'; for (const [x, y] of [[0, 0], [64, 64], [128, 128], [0, 128], [128, 0], [64, 0], [0, 64], [64, 128], [128, 64]]) { g.beginPath(); g.arc(x, y, 6, 0, 7); g.fill(); } });
 
 export class Cricket extends Spot {
+  exit = 'Stop';
   constructor(level) {
     const S = site('pitch'); super(level, 'cricket', S.x, S.z); const y = this.at.y, k = (this.k = new TownKit(level.physics, { x: S.x, y, z: S.z, yaw: S.yaw })), { c, paint, wood } = level.town.mats, Q = rng(31);
     // The lines: lime out of a bucket, not very straight any more

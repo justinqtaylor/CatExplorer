@@ -26,6 +26,7 @@ function makeLeafwing() {
 }
 
 export class LeafTree extends Wild {
+  exit = 'Stop';
   constructor(level, i) { const S = site(TREES[i]); super(level, 'scrub', S.x, S.z, 170); this.i = i; this.free = false; this.pick = 0; this.finds = 0; const a = Math.atan2(WIND.x, WIND.z) + [1.5, -1.6, 1.3][i]; this.along = new V(Math.sin(a), 0, Math.cos(a)); this.front = new V(this.along.z, 0, -this.along.x); this.mark = [{ pos: this.at.clone().setY(this.at.y + 2.4), label: 'A dry tree full of butterflies' }]; }
   has() { return this.game.noted('lf' + this.i); }
   markers() { return this.mark; }

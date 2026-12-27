@@ -99,6 +99,7 @@ class Cart {
 
 /** Golf carts on Victoria Street and on the road to the airport. They stop here and there, and for a cat that waits beside the road. She rides on the roof. */
 export class Carts extends Toy {
+  exit = 'Hop off';
   constructor(level) { super(level, 'cart'); const [A, B] = ROUTES(), on = (q, x, z) => q.find(x, z).s; this.list = [new Cart(level, 0, A, on(A, 14, 37), 1), new Cart(level, 1, A, on(A, -930, 36), -1), new Cart(level, 2, B, on(B, -90, 36), 1), new Cart(level, 3, B, on(B, 224, 406), -1)]; this.rider = null; this.things = []; this.still = 0; this.rest = 0; this.far = 0; this.from = new V(); this.seat = new V(); }
   /** The driver of the nearest cart, for somebody who wants to wave at it. */
   near(pos, r) { let best = null; for (const c of this.list) { const d = Math.hypot(c.pos.x - pos.x, c.pos.z - pos.z); if (d < r) { r = d; best = c; } } return best && best.crew[0].facing(this.face ||= new V()); }

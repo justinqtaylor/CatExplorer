@@ -77,41 +77,48 @@ Nobody has a name in the game until they have said it themselves.
 
 **The other cat** sleeps on a lambskin beside Baba Reghina, as she does in every level, and there is room for two (10 points).
 
-## Stats and the die
+## Things to have a go at
 
-Level 4 is the first one with stats, after the old rule books. She arrives as a **level 4 cat explorer** with **4 points** to assign. At 50 and at 100 points of fulfillment she reaches level 5 and 6 and gets one more point each time.
+Eight small scenes at the stalls ("Worth a try", 28 points). The first time it works (2 points), the second time it could not go better (4 in all). Nothing is left to chance, and nothing can go wrong for good. There were stats, a die, experience and levels here for a while. They are gone since 27 December 2026, because they got in the way of playing.
 
-| | What it means for a cat | Where it counts here |
+| | The first time | The second time |
 |---|---|---|
-| **Strength** | Pushing, pulling and holding on | The sled, the clay |
-| **Dexterity** | Paws, balance and not being heard | The counter with the mugs, the top on the rim. Cali brings 2 |
-| **Constitution** | Cold, noise and staying awake | The heat at the fire |
-| **Intelligence** | Working out how a thing is done | The box |
-| **Wisdom** | Noticing, and knowing when to wait | The dog, the roofs. Tabby brings 2 |
-| **Charisma** | Getting people to do what she wants | The grill |
+| **Look hungry** at the grill (51, -24) | A piece that has split | A whole *mic* on a plate |
+| **Walk along the counter** with the hot wine (60, -17) | One mug rocks. She may stay in the warm corner beside the kettle | He notices her only when she lies there, and strokes her |
+| **Push the sled** that has frozen to the stones (57, -19) | It slides two and a half meters | She rides on it all the way to Nea Costel, who has been waiting for the chestnuts. It stays there |
+| **Sit right in the heat** at the fire (56, -27) | A peeled chestnut | The best one, from the very bottom |
+| **Open the carved box** on Matei's counter (52, -39) | First the end, then the lid: a wooden mouse | There is a drawer in the bottom that even Matei did not know about, and a cat in it. She stands beside the box from then on |
+| **Knead the clay** at Toma's feet (58, -32) | It gets soft. Later a small cup stands there | He makes a bird to whistle on out of it, plays it, and keeps it on the board |
+| **Watch the dog** (66, -35) | A ring shows how long he will snore, or listen, until she has the rind | He is dreaming, his feet run, and for 26 seconds nothing wakes him |
+| **Look up at the roofs** (57, -35) | A light goes past behind one of the windows | Both windows blink, slowly, and she blinks back. Nea Costel has something to say about it |
 
-- **The page** comes up on the first arrival and is a page of its own in the menu after that. Everything starts at 10. A point raises an ability by 2, and no ability takes more than three. The points belong to the player and stay when she changes cats. They can be taken back and assigned again at any time.
-- **The check**: a twenty-sided die plus the bonus (what the ability has above 10) against a number, mostly 12. Below it: it did not work. From there on: it worked. 5 or more above it, or a 20: it could not have gone better. A 1 never works, and something small goes wrong. Without a point it works 9 times in 20, with three points 15 times in 20.
-- **Failing shuts nothing off.** She can try again at once, and every time it did not work the number drops by 2.
-- The prompt names the ability and the bonus before she clicks. The roll takes about a second and a half, a click makes it shorter.
+One achievement belongs to it: *It did blink*, for the windows in the roof. The code: `src/levels/market/tries.js` and `tries2.js`.
 
-| | Ability | It did not work | It worked | It could not have gone better |
-|---|---|---|---|---|
-| **Look hungry** at the grill (51, -24) | Charisma 12 | He waves her off with the tongs. On a 1 she gets the smoke in her face | A piece that has split | A whole *mic* on a plate |
-| **Walk along the counter** with the hot wine (60, -17) | Dexterity 12 | Her tail sweeps a mug into the snow. He puts a new one there | One mug rocks. She may stay in the warm corner beside the kettle | He notices her only when she lies there, and strokes her |
-| **Push the sled** that has frozen to the stones (57, -19) | Strength 12 | Her paws slip. On a 1 she lies flat | It slides two and a half meters | She rides on it all the way to Nea Costel, who has been waiting for the chestnuts. It stays there |
-| **Sit right in the heat** at the fire (56, -27) | Constitution 12 | Back into the snow. On a 1 a chestnut bursts in the pan | A peeled chestnut | The best one, from the very bottom |
-| **Open the carved box** on Matei's counter (52, -39) | Intelligence 12 | The lid rattles. On a 1 the whole box turns | First the end, then the lid: a wooden mouse | There is a drawer in the bottom that even Matei did not know about, and a cat in it. She stands beside the box from then on |
-| **Knead the clay** at Toma's feet (58, -32) | Strength 12 | It springs back. On a 1 bits of it fly | It gets soft. Later a small cup stands there | He makes a bird to whistle on out of it, plays it, and keeps it on the board |
-| **Watch the dog** (66, -35) | Wisdom 12 | Not even Bade Ion can tell | A ring shows how long he will snore, or listen, until she has the rind | He is dreaming, his feet run, and for 26 seconds nothing wakes him |
-| **Look up at the roofs** (57, -35) | Wisdom 13 | Snow. On a 1 it falls on her head | A light goes past behind one of the windows | Both windows blink, slowly, and she blinks back. Nea Costel has something to say about it |
-| **The top on the rim** (part of the game with the top, once a round, after 5 seconds) | Dexterity 12 | It falls, as it always did | It comes back from the rim | It comes back and spins faster |
+## How things end
 
-Each of the first eight gives 2 points for "worked" and 4 for "could not have gone better", once. Together they count for 28 at most ("Put to the test"). What could be done before the stats can still be done without them, and gives what it always gave.
+- **Every quest and every stall has an end.** Whoever has asked her for something says thank you when it is done (`done` in `lines.js` and `words.js`, noted as `thx_...`), Smaranda and Bade Ion have something to eat for her as well, and then she hops down. On later visits there is only a word, or the question whether she would like one more round. Nobody goes on asking.
+- **Every talk and every seat can be left at any time**, and how is shown to the left of the meter: Space. Walking off works too.
+- **Kevin** decides nothing by chance. What counts is the moment: led out while a rocket is in the air, or just before one, he turns back once.
 
-Two achievements belong to it: *A natural twenty*, and *It did blink* for the windows in the roof.
+## Quests
 
-The code: `src/core/stats.js` (points, check, page), `src/core/die.js` (the die), `src/levels/market/tries.js` and `tries2.js` (the eight places). A level says `this.stats = true` to have all of this, and `game.stats.check({ ability, need, what }, (r) => ...)` lets the die decide something anywhere.
+People ask her for something, and she takes it on or says "Not now". Nothing is lost by that: they ask again when she comes back, and all quests hang on the **notice board** at the way in as well (left of the lane, *Anunțuri*). Whoever just begins with something has taken it on. Several can be open at once, she follows one of them, and all of it is on the page **Quests** (Q).
+
+W and S (or the wheel) go through the answers, a click takes one, and walking off to the side closes it.
+
+| Quest | Who asks |
+|---|---|
+| Hot chestnuts | Nea Costel |
+| From stall to stall (the eight favors) | Nea Costel |
+| Prints in the clay | Toma |
+| The glass balls | Ilinca |
+| A paw on the string | Smaranda |
+| Yarn on the run | Baba Reghina |
+| The rind behind the dog | Bade Ion |
+| The spinning top | Matei |
+| Under the table | Viorica, at the candles |
+
+The code: `quests/quests.js` (all of them, and what is asked), `quests/board.js`, `quests/giver.js` (somebody in one of the other huts who asks for something), `quests/words.js`. Between the lines of a conversation there can be a question with answers, see `Stall` in `stalls.js`. The notes of the level keep `q_...` (taken on) and `board` (she has read it).
 
 ## Kevin
 
@@ -123,7 +130,7 @@ Getting him out takes patience, not skill (15 points):
 2. **Stay with him** (4 points). She lies down beside him. Every time it bangs she can press close, and he shakes a little less.
 3. **Lead him out** (7 points). When he is calm, and best when no rocket is due, she walks ahead and he comes after her. If the moment was a bad one, one more rocket sends him back under the table, and he tries again by himself.
 
-How nose to nose goes, and whether the moment is right, is decided by the die (Charisma 12, then Wisdom 11, or 15 if a rocket is in the air). A bad result makes it take longer, it never shuts him out.
+Whether he comes along at once depends on the moment: led out while a rocket is in the air, or just before one, he turns back once and tries again. It never shuts him out.
 
 She can stop at any time. That she has been nose to nose with him (`kev_near`) and that he is calm (`kev_calm`) stays, also when the page is loaded again. While he is still under the table there is a rocket now and then, more often when she is near. Afterward there is one every few minutes.
 
@@ -201,8 +208,8 @@ The code is in `src/levels/market/`, the people in `src/entities/stallholder.js`
 6. Glass balls do not break here. The cat taps, she does not smash.
 7. The lamps are warm but not yellow: the picture is balanced slightly cool, as a camera would do it.
 8. The people call out to her once, and then not again for two and a half minutes.
-9. The die decides only what is extra. Nothing that a story or a favor needs depends on it.
-10. The sled stands in the lane on purpose: it is the first thing she meets, and with it the first roll. The visitors walk around it, wherever it is.
+9. Nothing is decided by chance, and there are no stats and no levels.
+10. The sled stands in the lane on purpose: it is the first thing she meets. The visitors walk around it, wherever it is.
 11. Kevin's back is as high as hers, his head is above hers. That is what "a little bigger" looks like, coat and all.
 12. Nobody loses Kevin. A bad moment costs time, never the dog.
 13. The rockets go up behind the roofs. Nothing burns at the market, and nobody there is startled but him.

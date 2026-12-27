@@ -57,7 +57,7 @@ export class Urs extends LapSeat {
   /** Speaks one line. With `next` it stays until it is clicked away. His name appears once he has given it. */
   speak(line, next) {
     const G = this.game; this.talk = Math.max(1.5, G.audio.murmur(line.t, 112, true)); if (!G.audio.ctx) this.talk = 2.2; if (/I am Urs/.test(line.t)) this.named = true; this.gap = this.talk + 7; this.eyes = this.talk + 1.2;
-    return G.hud.say(this.named ? 'Urs' : 'The man in the hut', line.t, this.talk + 2.8, { portrait: CAMEO, gloss: line.gloss, next });
+    return G.hud.say(this.named ? 'Urs' : 'The man in the hut', line.t, this.talk + 2.8, { portrait: CAMEO, gloss: line.gloss, next, leave: next && (() => { this.hushed = true; }) });
   }
   /** The next line of a group. Those in ONCE run out, and then there is nothing to say. The others begin again. */
   pick(group) { const L = LINES[group], n = this.said.count(group); if (n >= L.length && ONCE.has(group)) return null; this.said.add(group); return L[n % L.length]; }
@@ -66,8 +66,8 @@ export class Urs extends LapSeat {
   /** Tells a list of lines, one click each. A function in the list is something he does; if that returns a function, he goes on once it says so. */
   tell(list, done) { this.play = { list, done, i: 0, wait: 0.4, line: false }; this.queue = []; }
   #tell(dt, home) {
-    const S = this.play, G = this.game; if (!S) return; const here = home && !this.cat.host && G.state === 'play'; this.eyes = 0.6;
-    // A line that is up stays up, unless the cat walks off. What it has not heard to the end is said again later
+    const S = this.play, G = this.game; if (!home || !S) this.hushed = false; if (!S) return; const here = home && !this.cat.host && !this.hushed && G.state === 'play'; this.eyes = 0.6;
+    // A line that is up stays up, unless the cat walks off or has had enough (`hushed`). What it has not heard to the end is said again later
     if (S.line) { S.age += dt; if (here || G.state === 'dialog') return; if (S.age < S.full) S.i--; this.#shut(); return; }
     if (!here || (S.wait -= dt) > 0 || this.talk > 0 || (S.hold && !S.hold())) return; S.hold = null; if (S.i >= S.list.length) { this.play = null; this.gap = 9; S.done?.(); return; }
     const x = S.list[S.i++]; if (typeof x === 'function') { S.hold = x() || null; return; } S.full = this.speak(x, S.list.slice(S.i).some((q) => typeof q !== 'function') ? 'Continue' : 'Done'); S.line = true; S.age = 0;
@@ -77,7 +77,7 @@ export class Urs extends LapSeat {
   /** A click: first the rest of the words, then on to the next line. */
   #next() { const S = this.play; if (!S?.line) return; if (S.age < S.full) { S.age = S.full; this.game.hud.sayAll(); return; } this.#shut(S.i < S.list.length && typeof S.list[S.i] !== 'function'); }
   /** What a click does while he is telling something. In the pause between two lines it does nothing, so quick clicking never turns into a swipe. */
-  prompt() { return this.play && this.home && (this.play.line || this.play.wait > 0) ? { pos: this.g.face(new V()), act: () => this.#next() } : null; }
+  prompt() { return this.play && this.home && !this.hushed && (this.play.line || this.play.wait > 0) ? { pos: this.g.face(new V()), act: () => this.#next() } : null; }
 
   // ---- The story ----
   /**
@@ -162,7 +162,7 @@ export class Urs extends LapSeat {
   remark(group) { if (this.done && !this.belled && this.home && this.gap < 3 && this.talk <= 0 && !this.play && !this.queue.length && !this.cat.host && this.say(group)) { this.belled = true; this.gap += 9; } }
 
   markers() { return this.sends && !this.home ? [{ pos: this.level.secrets.seat, label: 'His bench' }] : this.trust > 0 ? [{ pos: tmp.copy(this.pos).setY(this.pos.y + 0.3).clone(), label: this.named ? 'Urs' : 'The man in the hut' }] : []; }
-  target(p) { return this.trust < 3 || this.wait > 0 || this.wants || p.pos.distanceTo(this.pos) > 1.75 ? null : { pos: this.pos, label: 'Curl up on his knees', range: 1.75, weight: -0.2, act: () => this.sit(p) }; }
+  target(p) { if (this.hushed && this.play && p.pos.distanceTo(this.pos) < 2.6) return { pos: this.g.face(new V()), label: 'Go on listening', range: 2.6, weight: -0.6, act: () => { this.hushed = false; this.play.wait = 0.1; } }; return this.trust < 3 || this.wait > 0 || this.wants || p.pos.distanceTo(this.pos) > 1.75 ? null : { pos: this.pos, label: 'Curl up on his knees', range: 1.75, weight: -0.2, act: () => this.sit(p) }; }
   // Once it has been on his knees he never coaxes it again, however short it was
   sit(p) { this.words.done = this.pick('lapEnd'); this.queue = []; this.pawed = this.batT = this.outK = 0; this.game.past.add('lap'); super.sit(p); }
   /** On his knees the beard is within reach. */

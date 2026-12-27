@@ -20,6 +20,7 @@ const NEST = [[0.27, 4.36], [0.4, 4.27], [0.58, 4.28], [0.68, 4.42], [0.34, 4.56
 const WARM = [[0.21, 0.1, 0], [-0.21, 0.06, 0], [0.12, 0.33, 0], [-0.1, 0.34, 0], [0.01, -0.07, 0.235]];
 
 class Brood extends Toy {
+  exit = 'Climb out';
   constructor(level, k, birds) {
     super(level, 'yard'); this.k = k; this.birds = birds; const at = ([x, z]) => { const w = k.world(x, 0, z); w.y = level.heightAt(w.x, w.z); return w; }; this.way = WAY.map(at); this.nest = NEST.map(at); this.bed = at(BED); this.mouth = at(MOUTH); this.mouth.y += 0.25; this.out = k.yaw + Math.PI; this.t = 0; this.last = -99; this.told = 0;
     this.view = { yaw: this.out - 0.25, pitch: 0.2, look: this.mouth.clone(), dist: 1.75 }; const hen = (this.hen = Object.assign(makeHen(0), { pos: this.way[0].clone(), yaw: this.out + 0.2, v: 0, sit: 1, i: 0, goal: 0, mode: 'in', t: rnd(20, 40), out: 0, ph: 0, peck: 0 })); level.scene.add(hen.group);

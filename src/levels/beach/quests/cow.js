@@ -10,6 +10,7 @@ import { Quest } from './quest.js';
 const V = THREE.Vector3, tmp = new V(), WAY = [[-392, 1092], [-405, 1088], [-419, 1080], [-432, 1069], [-442.6, 1061.6]], WELL = { x: -446, z: 1060 }, BACK = 1.30;
 
 export class Cow extends Quest {
+  exit = 'Hop off';
   constructor(level) {
     super(level, 'cow'); const a = (this.cow = makeRangeCow(1)); Object.assign(a, { pos: new V(WAY[0][0], level.heightAt(...WAY[0]), WAY[0][1]), yaw: -2.2, v: 0, r: 0.75 }); level.scene.add(a.group); this.leg = 1; this.rest = 0; this.noise = 12; this.seat = new V(); this.free = false;
     const y = level.heightAt(WELL.x, WELL.z) - 0.05, c = level.town.mats.c, k = new TownKit(level.physics, { x: WELL.x, y, z: WELL.z, yaw: 0.4 }); ring(k, c, 0.72, 77, { high: 0.44, gap: 5 }); rubble(k, c.ruin, rng(5), 16, 0, 0, 4.2, 4.2, 0, { min: 0.08, max: 0.3 }); k.finish(level.scene); level.fade(k.group, 0, 200);

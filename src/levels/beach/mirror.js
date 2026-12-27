@@ -11,6 +11,7 @@ const V = THREE.Vector3, HALF = Math.PI / 2, LAYER = 8, tmp = new V(), SIZE = { 
 const SEAT = [5.52, -5.12], EDGE = [5.5, -4.66];
 
 export class Mirror extends Toy {
+  exit = 'Stop';
   constructor(level, o, k) {
     super(level, 'mirror'); this.k = k; this.o = o.mirror; this.glass = o.mirror.glass; this.group = o.group; this.curtain = o.curtain; this.n = 0; this.t = 0; this.clock = 0; this.mid = k.world(this.o.at.x, this.o.at.y, this.o.at.z); this.eyes = this.mid.clone().setY(k.o.y + F + 0.5); this.seat = k.world(SEAT[0], F, SEAT[1]); this.edge = k.world(EDGE[0], F, EDGE[1]);
     this.cam = new THREE.PerspectiveCamera(); this.cam.layers.set(LAYER); this.cam.matrixAutoUpdate = true; this.dull = this.glass.material;

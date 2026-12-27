@@ -73,7 +73,7 @@ class Village {
     this.F = new THREE.Frustum(); this.M = new THREE.Matrix4(); this.S = new THREE.Sphere(); this.key = '';
   }
   /** For the camera, see core/walls.js: where each one stands and what it looks like. */
-  copies() { const G = new Map(); for (const { p } of this.sets) { const g = new THREE.Group(); for (const q of p.house) g.add(new THREE.Mesh(q.geometry, q.material)); G.set(p, g); } return this.list.map(({ h, p, c }) => ({ x: h.x, y: c.y - 1.6, z: h.z, yaw: h.yaw, r: p.r, group: G.get(p) })); }
+  copies() { const all = (list) => { const g = new THREE.Group(); for (const q of list) g.add(new THREE.Mesh(q.geometry, q.material)); return g; }, G = new Map(this.sets.map(({ p }) => [p, [all(p.house), all([...p.house, ...p.yard])]])); return this.list.map(({ h, p, c }) => ({ x: h.x, y: c.y - 1.6, z: h.z, yaw: h.yaw, r: p.r, group: G.get(p)[h.yard ? 1 : 0] })); }
   /** Which ones are near enough and in view. Their shadows reach further than they do themselves. */
   update(cam) {
     const near = [], far = []; let key = ''; this.F.setFromProjectionMatrix(this.M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); for (let i = 0; i < this.list.length; i++) { const o = this.list[i], d = Math.hypot(o.c.x - cam.position.x, o.c.z - cam.position.z) - o.r; if (o.p.h.ruin && d > NEAR) continue; if (d > NEAR) { far.push(o); continue; } this.S.center.copy(o.c); this.S.radius = o.r + 2.5; if (d < 42 || this.F.intersectsSphere(this.S)) { near.push(o); key += i + ','; } }

@@ -14,6 +14,7 @@
 //     act: 'groceries',               the activity that is the same thing. It is not listed twice then
 //     watch: true,                    the log sees by itself when it begins and ends, and nothing has to be called
 //     quiet: true,                    she does not follow it before she says so
+//     offer: () => true,              somebody has asked for it, but she has not taken it on yet. Then it is in the list as well, with a button that calls  take()
 //   });
 // and calls  level.log.began(id)  when it begins,  level.log.moved(id)  when there is something new about it, and  level.log.ended(id)  when it is done.
 import * as THREE from 'three';
@@ -25,6 +26,8 @@ export class QuestLog {
   open(q) { return !!q && !!q.begun() && !q.done(); }
   /** Under way, the newest first, and the finished ones. */
   get active() { const at = (q) => this.game.settings.quests?.indexOf(q.id) ?? -1; return this.list.filter((q) => this.open(q)).sort((a, b) => at(b) - at(a)); }
+  /** What she has been asked for and can still take on */
+  get offered() { return this.list.filter((q) => q.offer?.()); }
   get finished() { return this.list.filter((q) => q.done()); }
   marks(q) { return q.marks?.() || []; }
 
@@ -37,7 +40,7 @@ export class QuestLog {
     }));
   }
   /** Is there a quest that is the same as this activity, and has begun? */
-  #same(g) { return this.list.some((q) => q.act === g.act && q.begun() && !(q.done() && !g.done())); }
+  #same(g) { return this.list.some((q) => q.act === g.act && (q.offer?.() || (q.begun() && !(q.done() && !g.done())))); }
   /** To do: what has been begun first, then the rest, and at the end what has not been found. */
   get todo() { const w = (g) => (g.hidden ? 0 : g.play.got > 0 ? 2 : 1); return this.goals.filter((g) => !g.done() && !this.#same(g)).sort((a, b) => w(b) - w(a)); }
   get over() { return this.goals.filter((g) => g.done() && !this.#same(g)); }

@@ -120,11 +120,12 @@ export class Player {
   #tucked(dt) {
     const W = this.game.rig?.walls, old = this.tuck || 0; if (!W || !dt) return this.host ? 0 : old; if (this.host) return damp(old, 0, 9, dt);
     const s = Math.sin(this.yaw), c = Math.cos(this.yaw), { x, y, z } = this.pos, up = Math.sin(-this.slope), k = Math.cos(this.slope); let d = NOSE + 0.15; for (const [u, h] of HEAD) d = W.ray(x + c * u - s * 0.15, y + h - up * 0.15, z - s * u - c * 0.15, s * k, up, c * k, d);
+    if (d > NOSE) { const ph = this.game.level.physics; for (let q = 0.24; q < NOSE && d > NOSE; q += 0.05) if (ph.solid(x + s * k * q, y + 0.32 + up * q, z + c * k * q, 0, true) || ph.solid(x + s * k * q, y + 0.52 + up * q, z + c * k * q, 0, true)) d = q + 0.12; } // posts, trunks, and where only the solid boxes are known
     let want = clamp(NOSE + 0.15 - d, 0, 0.36); if (want > 0) want = Math.min(want, Math.max(0, W.ray(x, y + 0.36, z, -s * k, -up, -c * k, 0.7) - 0.32)); return want > old ? Math.min(want, old + (this.speed + 3) * dt) : damp(old, want, 9, dt);
   }
 }
 
-const NOSE = 0.49, HEAD = [[0, 0.3], [0, 0.57], [-0.08, 0.47], [0.08, 0.47]]; // how far her nose is in front of her middle, and where to look for a wall in front of it: how far to the side, how high
+const NOSE = 0.49, HEAD = [[0, 0.3], [0, 0.57], [0, 0.67], [-0.08, 0.47], [0.08, 0.47]]; // how far her nose is in front of her middle, and where to look for a wall in front of it: how far to the side, how high
 /** Places on the cat that should be in view: how far to the front, how high. */
 const BODY = [[0.3, 0.36], [0.05, 0.28], [-0.25, 0.24]];
 const TILT = new THREE.Euler(0, 0, 0, 'YXZ'), CORNERS = [0, 1, 2, 3].map(() => new THREE.Vector3());

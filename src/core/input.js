@@ -1,4 +1,4 @@
-const MAP = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', Space: 'jump', ShiftLeft: 'sprint', ShiftRight: 'sprint', KeyC: 'stalk', KeyE: 'act', KeyM: 'meow', KeyF: 'sense', KeyQ: 'quests', KeyB: 'map', KeyX: 'stats', Tab: 'journal' };
+const MAP = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', Space: 'jump', ShiftLeft: 'sprint', ShiftRight: 'sprint', KeyC: 'stalk', KeyE: 'act', KeyM: 'meow', KeyF: 'sense', KeyQ: 'quests', KeyB: 'map', Tab: 'journal' };
 
 /** Keyboard, mouse and gamepad merged into one set of actions. */
 export class Input {
@@ -35,7 +35,8 @@ export class Input {
   lock() { try { this.el.requestPointerLock()?.catch?.(() => {}); } catch { /* dragging still works */ } }
   unlock() { if (this.locked) document.exitPointerLock(); }
   is(a) { return this.enabled && this.held.has(a); }
-  hit(a) { return this.enabled && this.pressed.has(a); }
+  /** `asked`: somebody wanted to know about the space bar, see game.#wayOut */
+  hit(a) { if (a === 'jump') this.asked = true; return this.enabled && this.pressed.has(a); }
 
   poll(dt) {
     const m = this.move; m.x = (this.is('right') ? 1 : 0) - (this.is('left') ? 1 : 0); m.y = (this.is('up') ? 1 : 0) - (this.is('down') ? 1 : 0);

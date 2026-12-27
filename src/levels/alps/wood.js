@@ -172,6 +172,7 @@ function burrow() {
 
 /** An old tree with a door in it. Good against the weather, if you do not mind who lives upstairs. */
 class Hollow {
+  exit = 'Climb out';
   constructor(wood) {
     this.w = wood; const L = (this.level = wood.level), P = PLACES.hollow, y = L.terrain.heightAt(P.x, P.z) - 0.12; this.yaw = Math.atan2(-70 - P.x, 62.5 - P.z); const g = new THREE.Group(); g.position.set(P.x, y, P.z); g.rotation.y = this.yaw; L.scene.add(g); this.g = g; this.at = new V(P.x, y + 0.12, P.z); this.pos = this.world(0, 0.6, 0.95); const bark = L.M.bark.clone(); bark.side = THREE.DoubleSide; bark.color.set(0xd8d2cc); const Q = paints(L);
     const wall = new THREE.Mesh(shell(), bark); wall.castShadow = wall.receiveShadow = true; g.add(wall); const rim = new THREE.Mesh(this.#rim(), L.snowMat); rim.castShadow = rim.receiveShadow = true; g.add(rim); L.physics.addCylinder({ x: P.x, z: P.z, r: 1.12, top: y + 4.6, bottom: y - 1, tag: 'nocam' }); L.nooks.push({ x: P.x, z: P.z, y: y + 0.2, r: 1.45, name: 'The hollow tree' });

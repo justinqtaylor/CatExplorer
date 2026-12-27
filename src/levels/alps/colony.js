@@ -49,7 +49,7 @@ export class Colony extends Toy {
   /** Says one line. It stays up until it is clicked away (`next`), or until the cat has read it and walked off. */
   speak(l) {
     const a = this.who[l.who], G = this.game, S = this.play; this.talk = Math.max(1.6, G.audio.squawk(l.t, a.base, 1, true)); if (!G.audio.ctx) this.talk = 2.4; if (this.speaker) this.speaker.talk = 0; a.talk = this.talk; this.speaker = a; const last = !S || (S.i >= S.list.length && (S.list === STORY.test || S.list === STORY.after));
-    const full = G.hud.say(a.name, l.t, this.talk + 2.6, { portrait: { gaston: PENGUIN_CAMEO, odile: PENGUIN_CAMEO_CLERK }[a.id] || PENGUIN_CAMEO_PLAIN, gloss: l.gloss, next: last ? 'Done' : 'Continue' }); this.line = { full, age: 0, told: !!S }; this.gap = 5;
+    const full = G.hud.say(a.name, l.t, this.talk + 2.6, { portrait: { gaston: PENGUIN_CAMEO, odile: PENGUIN_CAMEO_CLERK }[a.id] || PENGUIN_CAMEO_PLAIN, gloss: l.gloss, next: last ? 'Done' : 'Continue', leave: () => { if (this.play) this.hushed = true; else this.#shut(); } }); this.line = { full, age: 0, told: !!S }; this.gap = 5;
   }
   /** A click: first the rest of the words, then on to the next line. */
   next() { const N = this.line; if (!N) return; if (N.age < N.full) { N.age = N.full; this.game.hud.sayAll(); return; } const S = this.play; this.#shut(!!S && S.i < S.list.length && !S.hold); if (S) S.wait = 0; }
@@ -65,8 +65,8 @@ export class Colony extends Toy {
     if (!N.told) { if (cut || (N.age > N.full + 0.8 && this.#spot(p)) || (N.age > N.full + 2.6 && !(this.near && flat(p.pos, this.speaker) < 3.2))) this.#shut(); return; }
     if (!cut && (p.host === this.ride || this.#hears(S))) return; if (N.age < N.full) S.i--; this.#shut(); if (S.i >= S.list.length && !S.hold) this.#end();
   }
-  /** Is the cat close enough to go on listening? Once it has begun it may stand a little further off, and the line that is up and the one after it have to agree on that. */
-  #hears(S) { return this.near && flat(this.cat.pos, this.who.gaston) < S.reach + (S.i > 0 ? 1.5 : 0); }
+  /** Is the cat close enough to go on listening, and does it want to? Once it has begun it may stand a little further off, and the line that is up and the one after it have to agree on that. */
+  #hears(S) { const here = this.near && flat(this.cat.pos, this.who.gaston) < S.reach + (S.i > 0 ? 1.5 : 0); if (!here) this.hushed = false; return here && !this.hushed; }
   #end() { const S = this.play; this.play = null; S.done?.(); }
   /** Works through a list of lines, for as long as the cat stays within `reach` of Gaston. */
   script(list, reach, done, at = {}) { if (this.line) this.#shut(); this.play = { list, reach, done, at: { ...at }, i: 0, wait: 0.3 }; }
@@ -79,6 +79,7 @@ export class Colony extends Toy {
   // ---- What there is to do ----
   markers() { return this.near ? [{ pos: tmp.set(this.who.gaston.x, this.who.gaston.y + 1, this.who.gaston.z).clone(), label: 'The penguins' }] : [{ pos: new V(DOOR.x - 4, this.level.terrain.heightAt(DOOR.x - 4, DOOR.z), DOOR.z), label: 'The hidden door' }]; }
   target(p) {
+    if (this.hushed && this.play && this.near && flat(p.pos, this.who.gaston) < 2.4) return { pos: tmp2.set(this.who.gaston.x, this.who.gaston.y + 0.6, this.who.gaston.z).clone(), label: 'Go on listening', range: 2.4, weight: -1, act: () => { this.hushed = false; } };
     if (!this.near || this.stage < 1) return null; const T = TRACK.P[0]; if (p.pos.y > T.y - 0.35 && flat(p.pos, T) < 1.5) return { pos: T, label: 'Slide down on your belly', range: 1.5, weight: -1.5, act: () => this.ride.go(p) };
     if (this.fish.visible && flat(p.pos, this.fishAt) < 1.1) return { pos: this.fishAt, label: 'Eat the sardine', range: 1.1, weight: -0.6, act: () => this.#eat(p) };
     if (this.stage < 2) return null; let best = null, bd = 1.25; for (const a of this.all) { const d = flat(p.pos, a) - a.r; if (d < bd && Math.abs(a.y - p.pos.y) < 0.6 && a.state !== 'slide') { bd = d; best = a; } } if (!best) return null; const a = best; return { pos: tmp2.set(a.x, a.y + a.g.height * 0.7, a.z).clone(), label: a.chick ? 'Boop the chick' : `Rub cheeks with ${a.name}`, range: 1.4, act: () => this.greet(a, p) };
@@ -191,6 +192,7 @@ export class Colony extends Toy {
 
 /** Going down the ice as a penguin does. */
 class Ride {
+  exit = 'Hop off';
   constructor(colony) { this.c = colony; this.w = spot(); this.on = false; this.view = { yaw: 0, pitch: 0.3, dist: 3.1, dip: 0, look: new V() }; }
   go(p, s = 0) { this.on = true; this.t = s > 0 ? 0.6 : 0; this.s = s; this.v = Math.max(1.4, p.speed); this.from = p.pos.clone(); this.y0 = p.yaw; this.roll = 0; this.late = s; p.attach(this); p.model.group.rotation.order = 'YXZ'; this.view.look.copy(p.pos).setY(p.pos.y + 0.5); if (!s) this.c.game.audio.trill(); }
   control(dt, p, input, mv) {

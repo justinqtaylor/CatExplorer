@@ -32,7 +32,6 @@ export const AWARDS = {
   groceries: { name: 'Air freight', about: 'Bring back everything that fell out of the plane', keep: 'tag' },
   pearl: { name: 'One in ten thousand', about: 'Find a pearl', keep: 'pearl', secret: 'One of the empty shells rattles' },
   blink: { name: 'It did blink', about: 'See what the man by the fire saw as a boy', secret: 'The man by the fire was sure of it when he was a boy' },
-  twenty: { name: 'A natural twenty', about: 'Roll the highest number on a twenty-sided die' },
   kevin: { name: 'Quiet under the table', about: 'Get Kevin out from under the stand', keep: 'kevin', secret: 'Somebody at the Christmas market does not like the noise' },
   turtles: { name: 'Ten small turtles', about: 'Bring all ten to the sea before a crab gets hold of one' },
 };

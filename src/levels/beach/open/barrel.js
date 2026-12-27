@@ -24,6 +24,7 @@ function barrelGeo() {
 }
 
 export class Barrel extends Wild {
+  exit = 'Hop off';
   constructor(level, i) { const S = site(BARRELS[i]); super(level, 'shore', S.x, S.z, 190); this.i = i; this.s = 0; this.v = 0; this.pos = this.at.clone(); this.marks = [{ pos: this.pos, label: 'A flag on the beach' }]; this.best = 0; this.paid = 0; }
   markers() { return this.marks; }
   /** The way it can roll: along the beach, always as far from the water as where it lies. Points every half metre. */

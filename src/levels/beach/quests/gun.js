@@ -11,6 +11,7 @@ const V = THREE.Vector3, tmp = new V(), rnd = (a, b) => a + (b - a) * Math.rando
 
 /** She sits on the barrel and feels about inside it, and the third time it goes off. */
 export class Gun extends Quest {
+  exit = 'Stop';
   constructor(level) {
     super(level, 'gun'); const s = site('cannon'), y = level.heightAt(s.x, s.z); const [h, up, z] = photo.on ? [1.08, 1.27, 0.35] : [1.28, 1.42, 0]; this.mouth = new V(s.x, y + h, s.z - 1.45 - z); this.seat = new V(s.x, y + up, s.z - 1.1 - z); this.rest = 0;   // the one in Photo is lower and longer
     this.view = { yaw: Math.PI - 1.05, pitch: 0.08, dist: 2.5, look: new V(s.x, y + h + 0.07, s.z - 1.55 - z) };

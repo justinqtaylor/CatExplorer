@@ -22,6 +22,7 @@ const patches = (bump) => canvasTexture(1024, 640, (g) => {
 
 /** `bed`: { x, y, z }: its middle, and the top of the mattress. Its head is to the sea (-z). */
 export class Covers extends Toy {
+  exit = 'Climb out';
   constructor(level, bed) {
     super(level, 'quilt'); this.bed = bed; this.h = 0; this.x = 0; this.z = 0; this.yaw = 0; this.rough = 0; this.t = 0; this.seen = new Set(); this.pos = new V(bed.x, bed.y + 0.15, bed.z);
     const g = (this.geo = new THREE.PlaneGeometry(1, 1, NX, NZ)); this.mesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: patches(false), bumpMap: patches(true), bumpScale: 2.2, roughness: 1, side: THREE.DoubleSide, envMap: level.env, envMapIntensity: 0.55 })); this.mesh.position.set(bed.x, bed.y, bed.z); this.mesh.castShadow = this.mesh.receiveShadow = true; this.mesh.material.shadowSide = THREE.DoubleSide; level.scene.add(this.mesh); this.#lay(); g.computeBoundingSphere(); g.boundingSphere.radius += 0.4;

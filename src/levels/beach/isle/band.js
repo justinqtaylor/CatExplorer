@@ -12,6 +12,7 @@ const HALF = Math.PI / 2, DECK = 0.14, HIGH = 0.5, R = 0.185, SLOW = 0.95, FAST 
 const CHORDS = [[196, 247, 294], [220, 294, 370], [196, 247, 294], [185, 220, 294]];
 
 export class Band extends Spot {
+  exit = 'Stop';
   constructor(level) {
     const S = site('band'); super(level, 'evening', S.x, S.z); const y = this.at.y, k = (this.k = new TownKit(level.physics, { x: S.x, y, z: S.z, yaw: S.yaw })), { c, wood, paint } = level.town.mats, Q = rng(53);
     // A floor of planks on two sleepers, a roof, and boards behind it against the wind

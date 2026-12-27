@@ -6,6 +6,7 @@ const V = THREE.Vector3, tmp = new V(), tmp2 = new V();
 
 /** The rope under the church tower. Jump at it, hang on, and her weight does the rest. */
 export class BellRope extends Toy {
+  exit = 'Let go';
   constructor(level, church, heard) {
     super(level, 'bell'); this.bell = church.bell; this.top = church.ropeTop; this.y = church.ropeY; this.heard = heard; this.a = 0; this.w = 0; this.pull = 0; this.rung = 0; const m = new THREE.MeshStandardMaterial({ color: 0xb59a6e, roughness: 1 }); this.rope = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.017, 1, 7).translate(0, -0.5, 0), m); const g = (this.knot = new THREE.Group()), a = new THREE.Mesh(new THREE.SphereGeometry(0.047, 12, 9), m), b = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.042, 0.2, 9), m); a.position.y = 0.04; b.position.y = -0.09; g.add(a, b); for (const o of [this.rope, a, b]) o.castShadow = o.receiveShadow = true; level.scene.add(this.rope, g); this.end = new V(this.top.x, this.y, this.top.z); this.#hang(0);
   }
@@ -27,6 +28,7 @@ export class BellRope extends Toy {
 
 /** Three hundred years of work in one white heap: jump into it, or slide down. */
 export class SaltHeap extends Toy {
+  exit = 'Hop off';
   constructor(level, house) { super(level, 'salt'); this.house = house; this.air = 0; this.rest = 0; }
   markers() { return [{ pos: this.house.top, label: 'Salt' }]; }
   target(p) { const h = this.house; return !this.rest && p.grounded && p.surface?.foot === 'salt' && p.pos.y > h.top.y - 0.75 ? { pos: tmp.copy(p.pos).setY(p.pos.y + 0.3).clone(), label: 'Slide down the salt', range: 1.5, weight: 0.1, act: () => { this.t = 0; this.v = 1.2; this.fall = 0; this.way = this.#down(p); p.attach(this); this.game.audio.jump(); } } : null; }

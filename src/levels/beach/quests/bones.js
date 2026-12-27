@@ -37,6 +37,7 @@ function skeleton(k, mats) {
 }
 
 export class Bones extends Quest {
+  exit = 'Stop';
   constructor(level) {
     super(level, 'bones'); const S = site('bones'), y = level.heightAt(S.x, S.z) - 0.03, k = (this.kit = new TownKit(level.physics, { x: S.x, y, z: S.z, yaw: S.yaw })); skeleton(k, level.town.mats); k.finish(level.scene); level.fade(k.group, 0, 320); this.bones = k.group; this.y = y;
     const done = this.done; this.shut = done ? [] : null; this.list = done ? [] : HEAPS.map(([a, b, r, h], i) => this.#heap(a, b, r, h, i)); if (done) this.#solid();

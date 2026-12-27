@@ -108,6 +108,7 @@ const FINDS = [
 
 /** Small humps in the sand with something sticking out of them. Dig, and it is yours, for as long as a cat owns anything. */
 export class Dig extends Toy {
+  exit = 'Stop';
   constructor(level) {
     super(level, 'dig'); this.list = []; this.loose = []; this.bag = []; this.sand = sandMaterial(true); this.mat = skin({ roughness: 0.5 }); this.shell = skin({ roughness: 0.42, side: THREE.DoubleSide }); this.parts = FINDS.map((f) => { const l = f.make(); return l && (l.length > 1 ? mergeGeometries(l) : l[0]); }); this.t = 0; this.next = 25;
     for (let i = 0; i < 3; i++) this.#random(1.4, 2.45, () => true, PLACES.spawn); level.tide.when('low', () => { for (let i = 0; i < 4; i++) this.#flats(); this.bar = 2; });
@@ -196,6 +197,7 @@ export class Pools extends Toy {
 
 /** A hammock between two casuarinas by the Brown House. Getting in is the hard part. */
 export class Hammock extends Toy {
+  exit = 'Climb out';
   constructor(level) {
     super(level, 'hammock'); const [ax, az] = PLACES.hammock.a, [bx, bz] = PLACES.hammock.b, H = level.terrain.heightAt, g = (this.g = new THREE.Group()), A = new V(ax, H(ax, az) + 1.38, az), B = new V(bx, H(bx, bz) + 1.38, bz), len = A.distanceTo(B); this.mid = A.clone().lerp(B, 0.5); this.axis = Math.atan2(B.x - A.x, B.z - A.z); this.sag = 0.80; g.position.copy(this.mid); g.rotation.order = 'YXZ'; g.rotation.y = this.axis - HALF; g.rotation.z = Math.asin((B.y - A.y) / len) * 1; level.scene.add(g);
     // The cloth: gathered at both ends, wide and deep in the middle. Local x runs from tree to tree

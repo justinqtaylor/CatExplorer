@@ -322,6 +322,7 @@ const inWorld = (T0, x, y, z, out) => out.set(T0.x + x * FC + z * FS, T0.y + y, 
 
 /** Somebody has opened a suitcase on the bench, looked for something, and gone. The clothes are still warm from the sun. */
 class Suitcase extends Toy {
+  exit = 'Climb out';
   constructor(level, T0, bench) {
     super(level, 'bag'); const [bx, by, bz] = bench, L = [], put = (g, c, k = 0) => L.push({ g, c, k }), W2 = 0.42, D2 = 0.26, HB = 0.17, hull = rgba(0x9a5a2e, 0.42), dark = rgba(0x4b2a17, 0.55), brass = rgba(0xa08a62, 2.42), lining = rgba(0xd8cdb2, 0.95), g = (this.g = new THREE.Group()); this.T0 = T0; this.at = [bx - 0.42, by, bz + 0.05]; inWorld(T0, ...this.at, g.position); g.rotation.y = RUNWAY_YAW; this.t = 0; this.n = 0; this.down = 0; this.away = 0;
     // The case: a tray of brown board with leather corners. Its lid leans against the wall behind it

@@ -132,11 +132,11 @@ export class Physics {
   /** Is the point inside the trunk of a tree? The camera lets trunks pass in front of it, or the view would jump all the time in a wood. */
   trunk(x, y, z, pad) { for (const c of this.#near(x, z)) if (c.tag === 'trunk' && Math.hypot(x - c.x, z - c.z) < c.r + pad && y < c.t0 && y > c.b0) return true; return false; }
 
-  /** True if the point is inside solid matter. Used to keep the camera out of walls. */
-  solid(x, y, z, pad = 0.12) {
+  /** True if the point is inside solid matter. Used to keep the camera out of walls, and with `all` her head out of posts and trunks too. */
+  solid(x, y, z, pad = 0.12, all = false) {
     const low = this.under?.solid(x, y, z, pad); if (low ?? y < this.heightAt(x, z) + pad) return true;
     for (const c of this.#near(x, z)) {
-      if (!c.on || c.tag === 'nocam' || c.tag === 'trunk') continue;
+      if (!c.on || (!all && (c.tag === 'nocam' || c.tag === 'trunk'))) continue;
       const dx = x - c.x, dz = z - c.z;
       if (c.type === 'box') {
         const lx = dx * c.cos - dz * c.sin, lz = dx * c.sin + dz * c.cos;

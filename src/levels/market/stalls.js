@@ -3,7 +3,7 @@ import { clamp, damp, dampAngle, smooth } from '../../core/util.js';
 import { Toy } from '../toy.js';
 import { FOLK, STORIES, TRIES } from './lines.js';
 import { glassBall } from './folk.js';
-import { makeBrush, makeHeart, makeMitten, makeTuft } from './goods.js';
+import { makeBrush, makeHeart, makeMitten, makeRind, makeTuft } from './goods.js';
 import { makeBell, makeNut, makeString, Wheelhead } from './things.js';
 
 // What there is to do at the stalls. Everybody here is short of something that somebody else has, and the cat goes from one to the other:
@@ -16,7 +16,7 @@ const V = THREE.Vector3, tmp = new V(), tm2 = new V(), tm3 = new V(), PI = Math.
 export const spot = (m, x, y, z, out = new V()) => { const s = Math.sin(m.yaw), c = Math.cos(m.yaw); return out.set(m.x + x * c + z * s, m.y + y, m.z - x * s + z * c); };
 const facing = (p, at) => Math.atan2(at.x - p.x, at.z - p.z);
 
-/** Somebody at a stall who talks to the cat while she sits there. Every line waits for a click. */
+/** Somebody at a stall who talks to the cat while she sits there. Every line waits for a click. Between the lines there can be a question with answers: { ask: line, info: { word: meaning }, answers: [{ label, then }] }, and what `then` gives back is said next */
 export class Stall extends Toy {
   constructor(level, id, who) { super(level, id); this.who = who; this.t = 0; this.talk = 0; this.rest = 0; this.glad = 0; this.acts = { mood: 'rest', talk: 0, glad: 0.3 }; }
   get man() { return this.level.folk[this.who]; } get me() { return FOLK[this.who]; } get known() { return this.game.noted('met_' + this.who); }
@@ -27,30 +27,61 @@ export class Stall extends Toy {
   /** The n-th of some lines, and then round again */
   pick(k) { const L = this.me[k], n = ((this.said ||= {})[k] = (this.said[k] ?? -1) + 1); return L[n % L.length]; }
   #tell(dt) {
-    const S = this.play; if (!S) return; if (S.line) { S.age += dt; return; } if ((S.wait -= dt) > 0) return;
-    if (S.i >= S.list.length) { this.play = null; S.end?.(); return; } S.full = this.speak(S.list[S.i++], S.i < S.list.length ? 'Continue' : 'Done'); S.line = true; S.age = 0;
+    const S = this.play; if (!S || this.asks) return; if (S.line) { S.age += dt; return; } if ((S.wait -= dt) > 0) return;
+    if (S.i >= S.list.length) { this.play = null; S.end?.(); return; } if (S.list[S.i].ask) { this.#ask(S.list[S.i++]); return; } S.full = this.speak(S.list[S.i++], S.i < S.list.length ? 'Continue' : 'Done'); S.line = true; S.age = 0;
   }
   #shut(more) { const S = this.play; if (S) { S.line = false; S.wait = more ? 0 : 0.2; } this.talk = 0; this.game.audio.hushSpeech(); if (more) this.game.hud.linger(); else this.game.hud.hush(); }
   #next() { const S = this.play; if (!S?.line) return; if (S.age < S.full) { S.age = S.full; this.game.hud.sayAll(); return; } this.#shut(S.i < S.list.length); }
 
-  sit(p) { this.from = p.pos.clone(); this.t = 0; this.open = false; this.level.errand.rest(p, this); p.attach(this); this.game.audio.jump(); this.game.hud.hush(); }
+  #ask(q) { const G = this.game, [text] = [q.ask].flat(); this.asks = { ...q, i: 0, age: 0 }; this.talk = Math.max(1.3, G.audio.murmur(text, this.me.voice, true)); G.hud.ask(this.name, text, q.answers.map((a) => a.label), { portrait: this.level.faces[this.who], gloss: q.info }); }
+  /** W and S or the wheel go through the answers, a click takes one. To the side she walks off, as always */
+  #choose(dt, input) {
+    const Q = this.asks, G = this.game, n = Q.answers.length, { x, y } = input.move; Q.age += dt; const push = Math.abs(y) > 0.5 && Math.abs(x) < 0.5 ? Math.sign(y) : 0, step = push && push !== Q.push ? -push : Math.sign(input.zoom || 0); Q.push = push; if (step) { Q.i = (Q.i + step + n) % n; G.hud.point(Q.i); G.audio.tick(1); }
+    Q.side = Math.abs(x) > 0.5 && !push ? (Q.side || 0) + dt : 0; if (Q.side > 0.25) return false; if (!input.hit('act') || Q.age < 0.35) return true; const S = this.play; this.asks = null; this.talk = 0; G.audio.hushSpeech(); S.list.splice(S.i, 0, ...(Q.answers[Q.i].then?.() || [])); S.wait = 0.05; if (S.i < S.list.length) G.hud.linger(); else G.hud.hush(); return true;
+  }
+  get exit() { return this.seat.y > 0.5 ? 'Hop down' : 'Get up'; }
+  /** Everything there was to do here has been done */
+  get full() { const a = this.activity; return !!a && a.got >= a.cap; }
+  /** What the thanks are kept under */
+  get job() { return this.id; }
+  /** How it ends: thanks once, and something to eat if there is anything. After that only a word, or one more round if she likes. Then she hops down, unless it is a place to stay */
+  farewell(first = []) {
+    const G = this.game, me = this.me, key = 'thx_' + this.job, bye = () => { this.bye = !me.stay; }; this.idle_ = false; this.wrap = 0; if (!G.noted(key)) { this.glad = 9; this.begin([...first, ...me.done], () => { G.note(key); this.shown = true; if (me.treat) this.#treat(); else bye(); }); return; }
+    if (this.once) { this.once = false; this.glad = 5; this.begin([this.pick('bravo')], bye); return; }
+    if (me.again_) this.begin([{ ask: me.again_[0], answers: [{ label: me.again_[1], then: () => { this.once = true; } }, { label: me.again_[2] }] }], () => { if (this.once) this.start(); else bye(); }); else this.begin([...first, this.pick(me.after ? 'after' : 'back')], bye);
+  }
+  #treat() { const [what, x, y, z, size] = this.me.treat, o = { heart: makeHeart, rind: makeRind }[what](); o.scale.setScalar(size); spot(this.m, x, y, z, o.position); if (this.seat.y < 0.5) o.position.y = this.level.heightAt(o.position.x, o.position.z) + 0.02; o.rotation.set(-PI / 2, 0.4, 0); this.level.scene.add(o); this.bite = { o, size, t: 0, n: 0 }; this.game.audio.rustle(0.15); }
+  /** She eats it where she sits, bite by bite */
+  #eat(dt, p) { const B = this.bite, n = Math.floor(((B.t += dt) - 0.7) / 0.42); p.pose = B.t > 0.4 ? 'stalk' : 'sit'; (p.gaze ||= new V()).copy(B.o.position); if (n > B.n && n < 7) { B.n = n; B.o.scale.setScalar(B.size * (1 - n * 0.14)); this.game.audio.hiss({ f0: 1500, f1: 800, t: 0.05, g: 0.05 }); } if (n >= 7) { this.#crumbs(p); this.bye = true; p.happy = 3; } }
+  #crumbs(p) { if (this.bite) this.level.scene.remove(this.bite.o); this.bite = null; p.gaze = null; }
+
+  /** What they want of her, as a question, if she has not taken it on yet */
+  get wish() { return this.level.quests?.ask(this.id); }
+
+  sit(p) { this.from = p.pos.clone(); this.t = 0; this.open = this.once = this.bye = false; this.wrap = 0; this.level.errand.rest(p, this); p.attach(this); this.game.audio.jump(); this.game.hud.hush(); }
   /** Hop to the place, sit down, listen. After that `doing` has the say */
   control(dt, p, input, mv) {
     const was = this.t, t = (this.t += dt), u = smooth(0, 0.5, t); if (t < 0.6) { p.pos.lerpVectors(this.from, this.seat, u); p.pos.y += Math.sin(u * PI) * (0.12 + Math.abs(this.seat.y - this.from.y) * 0.35); p.pose = 'rise'; p.yaw = dampAngle(p.yaw, this.yaw, 9, dt); } else if (was < 0.6) { p.pos.copy(this.seat); this.game.audio.land(0.35); }
     p.happy = Math.max(p.happy, 0.5); if (t > 0.6) { p.yaw = dampAngle(p.yaw, this.yaw, 6, dt); p.pose = t < 0.8 ? 'stand' : 'sit'; } if (!this.open && t > 0.85) { this.open = true; this.greet(p); } this.#tell(dt);
-    if (this.play) { if (was > 0.6 && input.hit('act')) this.#next(); } else if (this.idle_) { p.pose = 'sit'; if (t > 1 && input.hit('act')) this.greet(p); } else if (t > 1 && this.doing(dt, p, input, mv) === false) return this.off(p);
-    return t > 0.8 && (input.hit('jump') || (mv.mag > 0.4 && this.away(mv, input))) ? this.off(p) : true;
+    if (this.bye) { this.bye = false; return this.off(p); } if (this.wrap > 0 && (this.wrap -= dt) <= 0) this.farewell();
+    if (this.asks) { if (!this.#choose(dt, input)) return this.off(p); } else if (this.bite) this.#eat(dt, p); else if (this.play) { if (was > 0.6 && input.hit('act')) this.#next(); } else if (this.idle_) { p.pose = 'sit'; if (t > 1 && input.hit('act')) this.greet(p); } else if (t > 1 && this.doing(dt, p, input, mv) === false) return this.off(p);
+    return t > 0.8 && (input.hit('jump') || (!this.asks && mv.mag > 0.4 && this.away(mv, input))) ? this.off(p) : true;
   }
   doing() {} away() { return true; } start() {} more() { return [this.pick('back')]; }
   /** The usual way to a stall: hop there, or bring what is wanted. `takes` is the thing, `note` says that it has been brought */
-  target(p) { const R = this.range || 1.8, E = this.level.errand, g = !!this.takes && E.has === this.takes; if (this.rest > 0 || p.pos.distanceTo(this.seat) > R) return null; return { pos: this.seat, label: g ? `Give ${this.known ? this.me.name : this.me.whom} ${E.things[this.takes].what}` : this.known ? this.me.sit : this.me.come, range: R, weight: g ? -0.6 : 0.1, act: () => { this.given = g; if (g) E.give(); this.sit(p); } }; }
-  markers() { return [{ pos: this.head, label: this.name }]; }
+  target(p) { const R = this.range || 1.8, E = this.level.errand, g = !!this.takes && E.has === this.takes; if (this.rest > 0 || p.pos.distanceTo(this.seat) > R) return null; return { pos: this.seat, label: g ? `Give ${this.known ? this.me.name : this.me.whom} ${E.things[this.takes].what}` : !this.known ? this.me.come : (this.full && this.me.visit) || this.me.sit, range: R, weight: g ? -0.6 : 0.1, act: () => { this.given = g; if (g) E.give(); this.sit(p); } }; }
+  /** What Sense says about them */
+  get sign() { return this.name + (this.level.quests?.free(this.id) ? ' could use some help' : ''); }
+  markers() { return [{ pos: this.head, label: this.sign }]; }
   greet() {
-    const G = this.game, me = this.me, hello = this.known ? [] : me.first, L = []; this.idle_ = false; if (this.given) { this.given = false; this.glad = 7; if (!G.noted(this.note)) { G.note(this.note); this.level.errand.earn(5, me.thanks, this.head); } L.push(me.gift[0], ...hello, ...me.gift.slice(1)); this.begin(L, () => { this.idle_ = true; G.hud.hint(me.next, 5); }); return; }
-    const how = this.shown ? [] : me.how; this.shown = true; L.push(...hello, ...(hello.length || how.length ? [] : this.more()), ...how); this.begin(L, () => this.start());
+    const G = this.game, me = this.me, hello = this.known ? [] : me.first, L = []; this.idle_ = false; if (this.given) { this.given = false; this.glad = 7; if (!G.noted(this.note)) { G.note(this.note); this.level.errand.earn(5, me.thanks, this.head); } L.push(me.gift[0], ...hello, ...me.gift.slice(1)); this.begin(L, () => { this.idle_ = true; G.hud.hint(me.next, 5); }); return; } if (this.full) { this.farewell(hello); return; }
+    const how = this.shown ? [] : me.how, q = this.wish; this.shown = true; L.push(...hello, ...(hello.length || how.length ? [] : this.more()), ...how, ...(q ? [q] : [])); this.begin(L, () => this.#on());
   }
+  /** On with it, unless she has said not now: then she just sits there, and a click brings them back to it */
+  #on(f = () => this.start()) { if (this.level.quests?.free(this.id)) this.idle_ = true; else f(); }
+  after(f) { this.#on(f); }
   off(p) { p.vel.set(Math.sin(this.out) * 2.1, 2.6, Math.cos(this.out) * 2.1); p.yaw = this.out; return false; }
-  released(p) { this.rest = 0.8; p.model.purr = 0; if (this.play) { const S = this.play, last = S.line && S.i >= S.list.length && S.age >= S.full; if (S.line) this.#shut(); this.play = null; if (last) S.end?.(); } }
+  released(p) { this.rest = 0.8; p.model.purr = 0; this.#crumbs(p); if (this.asks) { this.asks = null; this.play = null; this.talk = 0; this.game.audio.hushSpeech(); this.game.hud.hush(); } if (this.play) { const S = this.play, last = S.line && S.i >= S.list.length && S.age >= S.full; if (S.line) this.#shut(); this.play = null; if (last) S.end?.(); } }
   update(dt) {
     this.talk -= dt; this.rest = Math.max(0, this.rest - dt); this.glad = Math.max(0, this.glad - dt); const A = this.acts, p = this.cat; A.talk = this.talk > 0 ? 1 : 0; A.glad = clamp(this.me.glad + (this.glad > 0 ? 0.5 : 0) + (p.host === this ? 0.15 : 0)); A.mood = this.mood || 'rest';
     // Whoever has not met her yet calls her once when she comes close
@@ -66,9 +97,10 @@ export class Fireside extends Stall {
   }
   get next() { return STORIES.findIndex((_, i) => !this.game.noted('story_' + i)); }
   target(p) { return this.rest > 0 || this.level.errand.has === 'bell' || p.pos.distanceTo(this.seat) > 1.8 ? null : { pos: this.seat, label: this.known ? 'Sit with Nea Costel' : 'Sit by the fire', range: 1.8, weight: 0.35, act: () => this.sit(p) }; }
-  markers() { return [{ pos: this.head, label: this.name }]; }
+  get sign() { const Q = this.level.quests; return this.name + (Q?.free('chestnuts') || Q?.free('favors') ? ' could use some help' : ''); }
+  markers() { return [{ pos: this.head, label: this.sign }]; }
   greet() {
-    const G = this.game, L = this.known ? [] : [...this.me.first], n = this.next; this.mood = 'warm'; const gift = this.gift; this.gift = false; if (gift) L.push(...this.me.bell); else if (n >= 0) L.push(...STORIES[n]); else L.push(this.pick('again')); if (G.noted('eyes_2') && !G.noted('eyes_told')) { G.note('eyes_told'); L.push(...TRIES.eyes.costel); }
+    const G = this.game, L = this.known ? [] : [...this.me.first], n = this.next; this.mood = 'warm'; const gift = this.gift; this.gift = false; if (gift) L.push(...this.me.bell); else if (n >= 0) L.push(...STORIES[n], ...(n === STORIES.length - 1 ? this.me.done : [])); else L.push(this.pick('again')); const Q = this.level.quests, o = ['chestnuts', 'favors'].filter((k) => Q.free(k)), q = !gift && o.length && Q.ask(o[(this.nth = (this.nth ?? -1) + 1) % o.length]); if (G.noted('eyes_2') && !G.noted('eyes_told')) { G.note('eyes_told'); L.push(...TRIES.eyes.costel); } if (q) L.push(q);
     this.begin(L, () => { if (n >= 0 && !gift) { G.note('story_' + n); this.earn(3, n ? 'Something new about the square' : 'A place by the fire', this.seat); } this.glad = 4; if (!this.told) { this.told = true; G.hud.hint('He tells one thing each time. Walk or press Space to get up', 5); } });
   }
   doing(dt, p) { p.pose = this.t > 2.5 ? 'loaf' : 'sit'; p.model.purr = damp(p.model.purr || 0, 1, 1.5, dt); }
@@ -87,19 +119,20 @@ export class Wheel extends Stall {
   target(p) {
     if (this.rest > 0 || p.pos.distanceTo(this.seat) > 1.9) return null; const nut = this.level.errand.has === 'nut'; return { pos: this.seat, label: nut ? `Bring ${this.known ? 'Toma' : 'the potter'} the chestnut` : 'Hop up to the wheel', range: 1.9, weight: nut ? -0.6 : 0, act: () => { this.given = nut; if (nut) this.level.errand.give(); this.sit(p); } };
   }
-  markers() { return [{ pos: this.head, label: this.name }]; }
+  markers() { return [{ pos: this.head, label: this.sign }]; }
   greet() {
     const G = this.game, L = [], hello = this.known ? [] : this.me.first; if (this.given) { this.given = false; this.mood = 'warm'; this.glad = 6; if (!G.noted('warm')) { G.note('warm'); this.level.errand.earn(5, 'Warm hands for a potter', this.head); L.push(...this.me.warm.slice(0, 2), ...hello, ...this.me.warm.slice(2)); } else L.push(this.pick('more')); this.nut = makeNut(); this.nut.scale.setScalar(1.05); this.level.scene.add(this.nut); }
-    else if (this.known) L.push(this.done ? this.pick('back') : this.me.clay[0]); else L.push(...hello); if (!this.shown) { this.shown = true; L.push(...this.me.how); } this.begin(L, () => { this.mood = 'watch'; this.nut && this.level.scene.remove(this.nut); this.nut = null; this.fresh(); });
+    else if (this.full) { this.farewell(hello); return; } else if (this.known) L.push(this.done ? this.pick('back') : this.me.clay[0]); else L.push(...hello); const q = !this.nut && this.wish; if (!this.shown) { this.shown = true; L.push(...this.me.how); } if (q) L.push(q); this.idle_ = false; this.begin(L, () => { this.mood = 'watch'; const nut = this.nut; nut && this.level.scene.remove(nut); this.nut = null; this.after(() => this.fresh()); if (nut && this.idle_) G.hud.hint('The bell lies beside the wheel. Click to talk on', 5); });
   }
   /** A flat, wet plate */
   fresh() { this.prints = []; this.wheel.clear(); this.busy = 0; if (!this.hinted) { this.hinted = true; this.game.hud.hint('Click when there is a free place under your paw', 5); } }
   off(p) { return super.off(p); }
-  released(p) { super.released(p); this.mood = null; this.prints = null; this.nut && this.level.scene.remove(this.nut); this.nut = null; }
+  start() { this.mood = 'watch'; this.fresh(); }
+  released(p) { super.released(p); this.mood = null; this.prints = null; this.last = false; this.nut && this.level.scene.remove(this.nut); this.nut = null; }
   away(mv) { return true; }
   doing(dt, p, input) {
     const L = this.prints; if (!L) return; p.pose = 'sit'; if (this.busy > 0) { this.busy -= dt; return; }
-    if (this.last) { this.last = false; this.fresh(); return; }
+    if (this.last) { this.last = false; if (this.full) { this.prints = null; this.farewell(); } else this.fresh(); return; }
     if (input.hit('act') && !(this.press > 0) && this.flat > 0.98) { p.swat(); this.press = 0.42; this.pressed = false; }
     if (this.press > 0) { this.press -= dt; if (!this.pressed && this.press < 0.27) { this.pressed = true; this.#print(p); } }
   }
@@ -131,11 +164,12 @@ export class Glass extends Stall {
     return { pos: near.clone(), label: s ? `Give ${this.known ? 'Ilinca' : 'the painter'} the brush` : 'Hop up to the glass balls', range: 1.75, weight: s ? -0.6 : 0, act: () => { this.given = s; if (s) E.give(); this.x = clamp(this.#local(p.pos), -0.95, 0.78); spot(this.m, this.x, 0.963, 1.3, this.seat); this.sit(p); } };
   }
   #local(q) { const M = this.m; return (q.x - M.x) * Math.cos(M.yaw) - (q.z - M.z) * Math.sin(M.yaw); }
-  markers() { return [{ pos: this.head, label: this.name }]; }
+  markers() { return [{ pos: this.head, label: this.sign }]; }
   greet() {
-    const G = this.game, L = [], hello = this.known ? [] : this.me.first, gift = this.given; this.given = false; if (gift) { this.glad = 6; G.note('strung'); this.level.errand.earn(5, 'Now she can finish the last ball', this.head); L.push(this.me.brush[0], ...hello, ...this.me.brush.slice(1)); this.begin(L, () => G.hud.hint('The last ball lies at the end of the counter', 5)); return; } L.push(...(hello.length ? hello : [this.pick('back')]));
-    if (!this.shown) { this.shown = true; L.push(...this.me.how); } this.begin(L, () => { this.game.hud.hint('A and D: along the balls. Click: tap the one in front of you', 5); this.sing(1); });
+    const G = this.game, L = [], hello = this.known ? [] : this.me.first, gift = this.given; this.given = false; if (gift) { this.glad = 6; G.note('strung'); this.level.errand.earn(5, 'Now she can finish the last ball', this.head); L.push(this.me.brush[0], ...hello, ...this.me.brush.slice(1)); this.begin(L, () => { this.idle_ = true; G.hud.hint('The last ball lies at the end of the counter', 5); }); return; } this.idle_ = false; if (this.full) { this.farewell(hello); return; } const q = this.wish; L.push(...(hello.length ? hello : [this.pick('back')]));
+    if (!this.shown) { this.shown = true; L.push(...this.me.how); } if (q) L.push(q); this.begin(L, () => this.after(() => { this.game.hud.hint('A and D: along the balls. Click: tap the one in front of you', 5); this.sing(1); }));
   }
+  start() { this.sing(1); }
   get stage() { return Math.min(4, this.activity.got >= 20 ? 3 + (this.free = (this.free || 0)) % 2 : this.activity.got >= 10 ? 2 : this.activity.got >= 4 ? 1 : 0); }
   sing(wait = 0) { this.tune = SONGS[this.stage]; this.step = 0; this.song = { t: -wait, i: 0 }; this.heard = false; }
   away(mv, input) { return input.move ? input.move.y < -0.5 && Math.abs(input.move.x) < 0.4 : false; }
@@ -148,7 +182,7 @@ export class Glass extends Stall {
   get near() { let b = -1, d = 0.15; this.balls.forEach((k, i) => { const e = Math.abs(k.x - this.x); if (e < d) { d = e; b = i; } }); return b; }
   #knock(i) {
     const k = this.balls[i]; k.va -= 1.9; k.vb += (Math.random() - 0.5) * 0.5; this.#ring(i, 1); this.game.particles.sparkle(k.g.getWorldPosition(tm2), 5, [1.6, 1.25, 0.7], 0.25); if (this.play || !this.tune || (this.song && this.song.i < this.tune.length)) return;
-    if (this.tune[this.step] === i) { if (++this.step < this.tune.length) return; const S = this.stage, pts = [4, 6, 10][S]; if (this.activity.got < 20) this.earn(pts, S ? 'You know it by heart' : 'The first notes', this.head); else this.free = (this.free || 0) + 1; this.glad = 5; this.speak(this.pick('bravo')); this.balls.forEach((b, j) => setTimeout(() => { b.glow = 1; b.va -= 0.35; this.#ring(j, 0.35); }, 250 + j * 85)); this.sing(5.5); }
+    if (this.tune[this.step] === i) { if (++this.step < this.tune.length) return; const S = this.stage, pts = [4, 6, 10][S]; if (this.activity.got < 20) this.earn(pts, S ? 'You know it by heart' : 'The first notes', this.head); else this.free = (this.free || 0) + 1; this.glad = 5; this.speak(this.pick('bravo')); this.balls.forEach((b, j) => setTimeout(() => { b.glow = 1; b.va -= 0.35; this.#ring(j, 0.35); }, 250 + j * 85)); if (this.full) { this.song = this.tune = null; this.wrap = 2.6; } else this.sing(5.5); }
     else { this.step = this.tune[0] === i ? 1 : 0; if ((this.miss = (this.miss || 0) + 1) % 2 === 0) { this.speak(this.pick('once')); this.sing(2.4); } }
   }
   #ring(i, g) { const f = NOTES[i] * 2, A = this.game.audio; A.tone({ f, f1: f * 0.999, t: 1.5, g: 0.075 * g, wet: 1, a: 0.002 }); A.tone({ f: f * 2.74, t: 0.5, g: 0.022 * g, wet: 1, a: 0.001 }); A.tone({ f: f * 5.2, t: 0.12, g: 0.012 * g, a: 0.001 }); this.balls[i].glow = Math.max(this.balls[i].glow, g); }
@@ -185,9 +219,9 @@ export class Chestnuts extends Toy {
       if (k.pos.y <= y) { if (v.y < -0.7) { v.y *= -(snow ? 0.12 : 0.42); if (k.on === 'air' || v.y > 0.4) this.game.audio[snow ? 'step' : 'tick'](snow ? 'snow' : 1); if (snow && k.heat > 0) this.#fizz(k, 5); } else v.y = 0; k.pos.y = y; k.on = 'ground'; const f = Math.max(0, 1 - ((snow ? 4.2 : 1.15) * dt) / Math.max(s, 0.01)); v.x *= f; v.z *= f; }
       if (s > 0.02) { const was = tmp.copy(k.pos); if (ph.resolve(k.pos, 0.02, 0.02, 0.03)) { tm2.copy(k.pos).sub(was).setY(0); if (tm2.lengthSq() > 1e-9) { tm2.normalize(); const q = v.x * tm2.x + v.z * tm2.z; if (q < 0) { v.x -= 1.5 * q * tm2.x; v.z -= 1.5 * q * tm2.z; } } } if (snow && k.heat > 0 && k.on === 'ground' && (k.run = (k.run || 0) + s * dt) > 0.022) { k.run = 0; L.prints.add(k.pos.x, k.pos.z, 0, 0.024, 1, 0.6); } k.o.rotateOnWorldAxis(tm3.set(v.z, 0, -v.x).normalize(), (s * dt) / 0.016); }
       // Her own feet push it along too
-      if (k.on === 'ground' && !p.host) { const dx = k.pos.x - p.pos.x, dz = k.pos.z - p.pos.z, e = Math.hypot(dx, dz); if (e < 0.13 && p.speed > 0.6 && Math.abs(k.pos.y - p.pos.y) < 0.2) { v.x = (dx / (e || 1)) * p.speed * 0.8; v.z = (dz / (e || 1)) * p.speed * 0.8; } }
-      // Snow takes the heat away while it moves; stones hardly do
-      if (k.on === 'ground' && k.heat > 0) { const w = k.heat; k.heat -= (snow ? 0.02 + Math.min(s, 1.5) * 0.34 : 0.004) * dt; if (snow && s > 0.3 && Math.random() < dt * 26) this.#fizz(k, 1); if (k.heat <= 0 && w > 0) { k.heat = 0; if (!k.paid) { k.paid = true; this.earn(4, 'Just right to carry', k.pos); } this.game.audio.tone({ f: 880, t: 0.3, g: 0.03, wet: 1 }); } }
+      if (k.on === 'ground' && !p.host) { const dx = k.pos.x - p.pos.x, dz = k.pos.z - p.pos.z, e = Math.hypot(dx, dz); if (e < 0.13 && p.speed > 0.6 && Math.abs(k.pos.y - p.pos.y) < 0.2) { v.x = (dx / (e || 1)) * p.speed * 0.8; v.z = (dz / (e || 1)) * p.speed * 0.8; k.touched = true; } }
+      // Snow takes the heat away while it moves; stones hardly do. Only what she has pushed through it herself counts: some land in the snow and cool down on their own
+      if (k.on === 'ground' && k.heat > 0) { const w = k.heat; k.heat -= (snow ? 0.02 + Math.min(s, 1.5) * 0.34 : 0.004) * dt; if (snow && s > 0.3 && Math.random() < dt * 26) this.#fizz(k, 1); if (k.touched && s > 0.05) k.mine = (k.mine || 0) + w - k.heat; if (k.heat <= 0 && w > 0) { k.heat = 0; if (!k.paid && k.mine > 0.3) { k.paid = true; const a = this.activity, n = a.got; this.earn(4, 'Just right to carry', k.pos); if (n < a.cap && a.got >= a.cap) { this.level.fire.glad = 8; this.level.fire.speak(FOLK.costel.nuts); } } this.game.audio.tone({ f: 880, t: 0.3, g: 0.03, wet: 1 }); } }
       if (k.heat > 0 && Math.random() < dt * 9 * k.heat) this.game.particles.emit({ x: k.pos.x, y: k.pos.y + 0.02, z: k.pos.z, vx: (Math.random() - 0.5) * 0.05, vy: 0.22 + Math.random() * 0.12, vz: (Math.random() - 0.5) * 0.05, drag: 0.4, life: 0.9 + Math.random() * 0.5, size: 0.03, grow: 0.07, r: 0.5, gr: 0.45, b: 0.4, a: 0.14 * k.heat }); k.o.position.copy(k.pos);
     }
     if (this.list.some((k) => k.age > 90 && k.pos.distanceTo(p.pos) > 5)) { this.list = this.list.filter((k) => { const go = k.age > 90 && k.pos.distanceTo(p.pos) > 5; if (go) L.scene.remove(k.o); return !go; }); }
@@ -241,7 +275,7 @@ export class Errand extends Toy {
   light() { const G = this.game, T = this.level.talks; G.note('lit'); G.audio.fanfare(); this.earn(5, 'All the lights at once', this.bough); this.level.happy = 1; for (const n in T) T[n].glad = 14; G.particles.sparkle(tmp.copy(this.tree).setY(1.8), 40, [2.2, 1.6, 0.7], 1.6); this.level.later(2.2, () => this.level.glass.speak(FOLK.ilinca.lit)); }
   released() { this.view = null; }
   update(dt) {
-    const S = this.things, L = this.level, p = this.cat; for (const k in S) S[k].o.visible = this.has === k || S[k].ready(); if (this.game.noted('lit') && !this.hung.visible) this.#hook(0.4); const g = this.goal; L.beacon = g && p.pos.distanceTo(g.pos) > 2.4 ? g : null; L.tree = damp(L.tree || 0, this.game.noted('lit') ? 1 : 0, 2.2, dt);
+    const S = this.things, L = this.level, p = this.cat; for (const k in S) S[k].o.visible = this.has === k || S[k].ready(); if (this.game.noted('lit') && !this.hung.visible) this.#hook(0.4); const g = this.goal; if (g) L.beacon = p.pos.distanceTo(g.pos) > 2.4 ? g : null; else if (L.beacon && !L.beacon.quest) L.beacon = null; /* the log marks the quest she follows */ L.tree = damp(L.tree || 0, this.game.noted('lit') ? 1 : 0, 2.2, dt);
     if (this.has === 'bell' && p.speed > 1.4 && (this.ringT = (this.ringT || 0) - dt * p.speed) < 0) { this.ringT = 1.5; L.clink(p.pos, 0.35); } if (S[this.has] && this.item) this.item.rotation.x = Math.sin(L.time * 6) * 0.12 * Math.min(1, p.speed);
   }
 }

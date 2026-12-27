@@ -16,6 +16,7 @@ const pattern = () => canvasTexture(256, 1024, (g) => {
 
 /** `hall`: { x, y, z0, z1 }: the middle line of the hall, its floor and its two ends. */
 export class HallRug extends Toy {
+  exit = 'Hop off';
   constructor(level, hall) {
     super(level, 'rug'); this.hall = hall; this.b = 0.75; this.fold = -1; this.v = 0; this.rest = 0; this.end = hall.arch + 5.2; // the end without folds, by the road
     const pos = new Float32Array((NU + 1) * (NW + 1) * 3), uv = [], ix = []; for (let i = 0; i <= NU; i++) for (let j = 0; j <= NW; j++) { uv.push(j / NW, i / NU); if (i < NU && j < NW) { const a = i * (NW + 1) + j, c = a + NW + 1; ix.push(a, a + 1, c, a + 1, c + 1, c); } }
