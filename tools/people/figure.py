@@ -27,7 +27,7 @@ class Figure:
         s.t, s.uv, s.sm, s.mat = s.t[m], s.uv[m], s.sm[m], s.mat[m]; u, i = np.unique(s.t, return_inverse=True); s.t = i.reshape(-1, 3); s.v = s.v[u]; s.w = s.w[u]; s.k = {n: a[u] for n, a in s.k.items()}; [setattr(s, a, getattr(s, a)[u]) for a in EXTRA if hasattr(s, a)]; _, i = np.unique(s.sm, return_inverse=True); s.sm = i.reshape(-1, 3); return s
     def join(s, o):
         n = len(s.v); s.t = np.r_[s.t, o.t + n]; s.uv = np.r_[s.uv, o.uv]; s.sm = np.r_[s.sm, o.sm + s.sm.max() + 1]; s.mat = np.r_[s.mat, o.mat]; s.v = np.r_[s.v, o.v]; s.w = np.r_[s.w, o.w]
-        for k in set(s.k) | set(o.k): s.k[k] = np.r_[s.k.get(k, np.zeros((n, 3))), o.k.get(k, np.zeros((len(o.v), 3)))]
+        for k in sorted(set(s.k) | set(o.k)): s.k[k] = np.r_[s.k.get(k, np.zeros((n, 3))), o.k.get(k, np.zeros((len(o.v), 3)))]
         return s
     def mat_i(s, name): return np.unique(s.t[s.mat == name])
     def normals(s, v=None):

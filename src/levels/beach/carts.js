@@ -4,14 +4,14 @@ import { clamp, damp, dampAngle, lerp, smooth, TAU, wrapAngle } from '../../core
 import { Islander } from '../../entities/islander.js';
 import { Toy } from '../toy.js';
 import { ROAD, roadZ } from './layout.js';
-import { FAR_WAYS } from './island.js';
+import { WAYS } from './island.js';
 import { TownKit, boxGeo, faces } from './town/parts.js';
 
 const V = THREE.Vector3, HALF = Math.PI / 2, tmp = new V(), tmp2 = new V(), toward = (dx, dz) => Math.atan2(dx, dz), rnd = (a, b) => a + Math.random() * (b - a);
 /** Half a cart: wide, long. Heights: floor, roof. Where a person's feet are (z), and where the wheels are. */
 const WIDE = 0.63, LONG = 1.6, FLOOR = 0.4, ROOF = 2.07, SIT = -0.5, WHEEL = 0.235, FRONT = 0.88, REAR = -1.1, SPOKE = [0, 1.31, 0.0], TILT = 0.95;
 /** Everybody drives on the left. The roads are not wide, so the middle of a cart stays within EDGE of the middle of the road, and closer on the narrow ones. */
-const LANE = 1.2, EDGE = 1.85, NARROW = 1.3, BEND = 1.62, CRUISE = 4.8, FAST = 12, AT_STOP = 8;
+const LANE = 1.2, EDGE = 1.85, NARROW = 1.3, BEND = 1.62, CRUISE = 6, FAST = 12, AT_STOP = 8;
 
 /** A road to drive on: a line of points one metre apart. Places on it are given by s, the metres from its beginning, and lat, the metres to the side (on the main street that is inland). */
 class Route {
@@ -30,18 +30,18 @@ class Route {
   way(s, D) { const q = this.at(s); return toward(D * q.tx, D * q.tz); }
 }
 const street = (a, b) => { const out = []; for (let x = a; x !== b; x += Math.sign(b - x) * Math.min(3, Math.abs(b - x))) out.push([x, roadZ(x)]); out.push([b, roadZ(b)]); return out; }, onStreet = (P) => Math.abs(P.z - roadZ(P.x)) < 4, by = (...xs) => xs.map((x) => [x, roadZ(x)]);
-/** The first pair goes along the main street, from the power station to the cottages. The second one goes between the town and the airport. They stop at the bay, the White House, the parked cart, the church, the Brown House and so on. */
+/** The first pair goes along the main street, from the power station to the houses in the north. The second one goes between the White House and the airport. They stop where somebody might want to get on. */
 const ROUTES = () => [
-  new Route(street(ROAD.x0 + 7, 65), by(-184, -147, -121, -84, -52, -23, 2, 40, 57), ['the cottages', 'the power station']),
-  new Route([...street(-49, 32), [35.2, 37.2], [37, 39.2], [37.2, 48], ...FAR_WAYS.airport.p.slice(1, -1), [110.6, 177.4]], [...by(-41, -23, 2), [40, 88], [60, 138], [109, 172.6]], ['the airport', 'the White House']),
+  new Route(street(ROAD.x0 + 8, ROAD.x1 - 8), by(-1846, -1660, -1466, -1290, -1080, -880, -828, -700, -560, -430, -250, -104, -3, 60, 131, 240, 330), ['the North District', 'the power station']),
+  new Route([...street(-884, 1), ...WAYS.airportRoad.p.slice(0, -1).reverse(), ...WAYS.airport.p.slice(0, -1).reverse(), ...WAYS.w3085.p], [...by(-880, -828, -560, -250, -104, -4), [8, 130], [91, 215], [224, 406], [306, 642], [417, 844], [493, 980]], ['the airport', 'the White House']),
 ];
 
 const CREW = [
-  [{ x: -0.27, look: { tone: 'brown', old: 0.45, stout: 0.8, hair: { tint: [0.03, 0.024, 0.02], cut: 0.06, side: 0.02 }, hat: 'cap', hatColor: 0x2f5f8a, top: { color: '#2f8a86', print: 'leaves' }, bottom: { color: '#c9b48c', print: '' }, cut: 0.42, size: 1.14 } }],
-  [{ x: -0.27, look: { tone: 'deep', old: 0.25, stout: 1, hair: { tint: [0.03, 0.024, 0.02], cut: 0.09, side: 0.03 }, glasses: true, top: { color: '#e9e3d3', print: '' }, bottom: { color: '#3f5170', print: '' }, cut: 0.42, size: 1.12 } },
-    { x: 0.27, look: { woman: true, tone: 'brown', old: 1, stout: 0.8, stoop: 0.1, hair: { tint: [0.5, 0.49, 0.47], cut: 0.1, bun: 0.034 }, brow: [0.36, 0.35, 0.34], hat: 'straw', hatColor: 0xefd6a2, band: 0xf4efe4, trim: '#fbf6ea', top: { color: '#d9962f', print: 'flowers' }, rings: true, size: 1.06 } }],
-  [{ x: -0.27, look: { woman: true, tone: 'deep', old: 0.3, stout: 0.95, hair: { tint: [0.035, 0.026, 0.022], cut: 0.09, bun: 0.04 }, glasses: true, trim: '#e8f1f2', top: { color: '#3b7f95', print: 'flowers' }, rings: true, size: 1.08 } }],
-  [{ x: -0.27, look: { tone: 'brown', old: 0.7, stout: 1.05, hair: { tint: [0.32, 0.31, 0.30], cut: 0.07, side: 0.025 }, beard: [0.42, 0.41, 0.40], hat: 'straw', hatColor: 0xe8cf9c, band: 0x7a2f2a, top: { color: '#b9543f', print: 'leaves' }, bottom: { color: '#6d6a5c', print: '' }, cut: 0.42, size: 1.13 } }],
+  [{ x: -0.27, look: { who: 'cart0', tone: 'brown', old: 0.45, stout: 0.8, hair: { tint: [0.03, 0.024, 0.02], cut: 0.06, side: 0.02 }, hat: 'cap', hatColor: 0x2f5f8a, top: { color: '#2f8a86', print: 'leaves' }, bottom: { color: '#c9b48c', print: '' }, cut: 0.42, size: 1.14 } }],
+  [{ x: -0.27, look: { who: 'cart1', tone: 'deep', old: 0.25, stout: 1, hair: { tint: [0.03, 0.024, 0.02], cut: 0.09, side: 0.03 }, glasses: true, top: { color: '#e9e3d3', print: '' }, bottom: { color: '#3f5170', print: '' }, cut: 0.42, size: 1.12 } },
+    { x: 0.27, look: { who: 'cart1b', woman: true, tone: 'brown', old: 1, stout: 0.8, stoop: 0.1, hair: { tint: [0.5, 0.49, 0.47], cut: 0.1, bun: 0.034 }, brow: [0.36, 0.35, 0.34], hat: 'straw', hatColor: 0xefd6a2, band: 0xf4efe4, trim: '#fbf6ea', top: { color: '#d9962f', print: 'flowers' }, rings: true, size: 1.06 } }],
+  [{ x: -0.27, look: { who: 'cart2', woman: true, tone: 'deep', old: 0.3, stout: 0.95, hair: { tint: [0.035, 0.026, 0.022], cut: 0.09, bun: 0.04 }, glasses: true, trim: '#e8f1f2', top: { color: '#3b7f95', print: 'flowers' }, rings: true, size: 1.08 } }],
+  [{ x: -0.27, look: { who: 'cart3', tone: 'brown', old: 0.7, stout: 1.05, hair: { tint: [0.32, 0.31, 0.30], cut: 0.07, side: 0.025 }, beard: [0.42, 0.41, 0.40], hat: 'straw', hatColor: 0xe8cf9c, band: 0x7a2f2a, top: { color: '#b9543f', print: 'leaves' }, bottom: { color: '#6d6a5c', print: '' }, cut: 0.42, size: 1.13 } }],
 ];
 
 /** One wheel, standing along z. */
@@ -96,7 +96,7 @@ class Cart {
 
 /** Golf carts on Victoria Street and on the road to the airport. They stop here and there, and for a cat that waits beside the road. She rides on the roof. */
 export class Carts extends Toy {
-  constructor(level) { super(level, 'cart'); const [A, B] = ROUTES(), on = (q, x, z) => q.find(x, z).s; this.list = [new Cart(level, 0, A, on(A, 14, 37), 1), new Cart(level, 1, A, on(A, -118, 36), -1), new Cart(level, 2, B, on(B, -30, 36), 1), new Cart(level, 3, B, on(B, 60, 138), -1)]; this.rider = null; this.things = []; this.still = 0; this.rest = 0; this.far = 0; this.from = new V(); this.seat = new V(); }
+  constructor(level) { super(level, 'cart'); const [A, B] = ROUTES(), on = (q, x, z) => q.find(x, z).s; this.list = [new Cart(level, 0, A, on(A, 14, 37), 1), new Cart(level, 1, A, on(A, -930, 36), -1), new Cart(level, 2, B, on(B, -90, 36), 1), new Cart(level, 3, B, on(B, 224, 406), -1)]; this.rider = null; this.things = []; this.still = 0; this.rest = 0; this.far = 0; this.from = new V(); this.seat = new V(); }
   /** The driver of the nearest cart, for somebody who wants to wave at it. */
   near(pos, r) { let best = null; for (const c of this.list) { const d = Math.hypot(c.pos.x - pos.x, c.pos.z - pos.z); if (d < r) { r = d; best = c; } } return best && best.crew[0].facing(this.face ||= new V()); }
   /** How far the cat is from the side of a cart. */
@@ -129,6 +129,15 @@ export class Carts extends Toy {
     const L = this.things, F = this.level.town?.folk, p = this.cat; L.length = 0; const add = (a, r, spots, who = a) => { const s = Math.sin(a.yaw || 0), c = Math.cos(a.yaw || 0), v = a.v || 0; for (const k of spots) L.push({ x: a.pos.x + s * k, z: a.pos.z + c * k, r, vx: s * v, vz: c * v, who }); };
     if (F) { for (const a of F.donkeys.list) add(a, 0.36, [-0.5, 0.1, 0.75]); for (const a of F.foals?.list || []) add(a, 0.28, [-0.3, 0.4]); for (const a of F.cattle.list) add(a, a.calf ? 0.32 : 0.5, a.calf ? [-0.3, 0.45] : [-0.8, 0, 0.9]); for (const a of F.chickens.hens) add(a, 0.2, [0]); for (const a of F.chickens.chicks) add(a, 0.12, [0]); for (const a of F.strays.list) add(a, 0.24, [0]); }
     this.free = !p.host; if (p.host !== this && p.pos.y < this.level.heightAt(p.pos.x, p.pos.z) + 1.7) L.push({ x: p.pos.x, z: p.pos.z, r: 0.3, vx: p.host ? 0 : p.vel.x, vz: p.host ? 0 : p.vel.z, who: p }); this.still = !p.host && p.grounded && p.speed < 0.4 ? this.still + dt : 0;
+  }
+  /** The island is large and there are four carts. When she has been near the road for a while and none is about, the one that is furthest away turns up some way down the road, on its way to her, where she is not looking. */
+  #sooner(dt) {
+    const p = this.cat; if ((this.soon = (this.soon ?? 8) - dt) > 0) return; this.soon = 2; if (this.rider || p.host?.id === 'flight' || this.list.some((c) => { const x = p.pos.x - c.pos.x, z = p.pos.z - c.pos.z, d = Math.hypot(x, z); return d < 45 || (d < 190 && x * Math.sin(c.yaw) + z * Math.cos(c.yaw) > 0); })) { this.alone = 0; return; }
+    const C = this.game.camera, look = C.getWorldDirection(tmp2), hidden = (x, z, far) => { const dx = x - C.position.x, dz = z - C.position.z, d = Math.hypot(dx, dz); return d > far || (dx * look.x + dz * look.z) / d < 0.25; };
+    let best = null, at = 0, far = 0; for (const c of this.list) { const d = Math.hypot(c.pos.x - p.pos.x, c.pos.z - p.pos.z); if (d < far || c.turn || c.back > 0 || !hidden(c.pos.x, c.pos.z, 420)) continue; const q = c.route.find(p.pos.x, p.pos.z); if (Math.abs(q.lat) > 28 || q.s < 0 || q.s > c.route.len) continue; far = d; best = c; at = q.s; }
+    if (!best || (this.alone = (this.alone || 0) + 2) < 10) return; const R = best.route, S = Math.random() < 0.5 ? 1 : -1;
+    for (const [side, l] of [[S, 125], [-S, 125], [S, 180], [-S, 180], [S, 250], [-S, 250]]) { const s = at + side * l; if (s < 16 || s > R.len - 16) continue; const q = R.at(s); if (!hidden(q.x, q.z, 230) || this.things.some((o) => Math.hypot(o.x - q.x, o.z - q.z) < 5) || this.list.some((o) => o !== best && Math.hypot(o.pos.x - q.x, o.pos.z - q.z) < 14)) continue;
+      const D = -side, c = best; c.pos.set(q.x + q.tz * D * LANE, c.pos.y, q.z - q.tx * D * LANE); c.dir = D; c.s = s; c.yaw = R.way(s, D); Object.assign(c, { v: 4, wait: 0, waited: 0, tired: 0, stuck: 0, steer: 0, hailed: 0, served: null, lane: -D * LANE, lat: -D * LANE }); c.place(1); this.alone = 0; return; }
   }
   /** One cart: where it wants to be on the road, how fast, and what is in the way. */
   #drive(c, dt) {
@@ -218,7 +227,7 @@ export class Carts extends Toy {
     c.crew.forEach((o, i) => { o.detail(d); const driver = !i; o.update(Math.min(c.late, 0.3), { mood: driver ? (wave && Math.abs(c.v) < 3 ? 'hail' : 'drive') : wave ? 'wave' : 'sit', cat: look && (Math.abs(c.v) < 3 || !driver) ? look : null, wheel: driver ? c.hold : null, ahead: driver ? clamp(c.steer * 0.8, -0.6, 0.6) || 0.001 : 0.001, sway: -c.sway }); }); c.late = 0;
   }
   update(dt) {
-    const p = this.cat, G = this.game; this.rest = Math.max(0, this.rest - dt); if (dt <= 0) return; this.#look(dt); for (const c of this.list) { this.#heed(c, dt); this.#drive(c, dt); this.#sound(c, dt); this.#people(c, dt); }
+    const p = this.cat, G = this.game; this.rest = Math.max(0, this.rest - dt); if (dt <= 0) return; this.#look(dt); this.#sooner(dt); for (const c of this.list) { this.#heed(c, dt); this.#drive(c, dt); this.#sound(c, dt); this.#people(c, dt); }
     // Landing on one is as good as asking
     if (G.state === 'play' && !p.host && !this.rest) { const c = this.list.find((k) => k.box.includes(p.lastLanding?.col) || (p.grounded && k.box.includes(p.surface))); if (c) this.board(c, p, p.pos.y > c.pos.y + 1.6); }
   }

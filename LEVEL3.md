@@ -2,7 +2,7 @@
 
 **Status: built.** Players get there through the portal in Level 2. `Play Level 3 (testing).bat` opens it directly on your own computer. While testing, press **N** to make the tide turn, so you don't have to wait for it.
 
-A cat steps out of the portal onto Salt Cay in the Turks and Caicos Islands: a flat, dry, very bright little island with one white road. On one side of the road is the turquoise sea, on the other are the old salt ponds. Nobody rakes salt here any more. The donkeys, the cattle, the chickens and the cats stayed.
+A cat steps out of the portal onto Salt Cay in the Turks and Caicos Islands: a flat, dry, very bright little island, here at its true size: six kilometers from end to end, with every pond, road and house where the satellite picture shows it. Along the main street is the turquoise sea on one side and the old salt ponds on the other. Nobody rakes salt here any more. The donkeys, the cattle, the chickens and the cats stayed.
 
 ## The twist: the tide
 
@@ -40,9 +40,25 @@ In front of the Brown House two people sit on the edge of the wall and look out 
 
 **The White House** has a living room, a bedroom and a dining room above the salt store, reached by the outside stair and the veranda. There is a window to sleep in, a piano nobody has tuned, a rocking chair that wants to be pushed at the right moment, and a sea chest with a heavy lid. The three rooms are built after a text and a few photographs; the bedroom and most of the furniture are made up.
 
+**Pirates Hideaway** in the South District has its upstairs apartment open, up the green stair and past the screen door: dark boards, a sloping white ceiling with beams, a shelf of spice jars over the stove, a ceiling fan with a chain, and a door that is good for looking out of. After two photographs.
+
 ## Further out
 
-Tracks lead all the way round the island. In the south is the **power station**, with a warm engine to lie on and a patch of light to chase. In the north-east is the **airport**, with an open suitcase, a check-in counter that is much too tidy, and a small plane whose pilot has a free seat for one round over the island.
+It is a big island. From the Brown House to the White House is almost a kilometer, to the airport one and a half, to either end three and a half. Golf carts and foals make it shorter, and nothing far away is needed to open the portal.
+
+- **The Salt Raker House**, a small ruin on the main street with its name painted by the door. She can climb the leaning timber, walk along what is left of the roof, sit on the gable, and find out that the tub of the old washing machine is exactly her size.
+- **The power station** in the south, with a warm engine to lie on and a patch of light to chase.
+- **The airport**, with an open suitcase, a check-in counter that is much too tidy, and a small plane whose pilot has a free seat for one round over the island.
+- **The flamingos** stand in the shallow bay at the far south end and walk in and out with the tide. Whoever runs sees them fly. Whoever creeps up and sits still on one of the flat rocks has them feeding all around her, and that is an achievement.
+- **The lookout** on Taylor's Hill, where the whalers kept watch. An old iron pot stands up there. From inside it she sees far out, and the whales come up more often.
+- **The lost foal** cries beside the track below the hill. Its mother is a long way off. It follows, it can be ridden, and the mother answers from the direction where she is.
+- **The kite** flies over Long Bay, and its tail comes down to the sand now and then.
+- **The blowhole** in the rocks at North East Point breathes in before it blows. A coconut goes up quite high. So does a cat.
+- **Every place on the map** counts once. All of them are an achievement.
+
+## The map
+
+A small round map lies in the corner of the screen, only on this level. It turns with the camera, and it can be switched off in the pause menu. Hold **B** for the big one, with the names of the places. A ring means that the cat has not been there yet.
 
 ## The Photo setting
 
@@ -53,13 +69,13 @@ The code is in `src/photo/`, the files are in `public/photo/`. After moving a bu
 ## Getting around
 
 - **Golf carts** drive along Victoria Street with people in them, and stop. The cat can hop on and be driven to the other end of the town.
-- **Baby donkeys** can be ridden, and they go where she wants, faster than she can run. They live beside their mothers. The grown ones do not carry anybody and shrug her off.
+- **Baby donkeys** can be ridden, and they go where she wants, faster than she can run. They live beside their mothers, along the roads and tracks. The grown ones do not carry anybody and shrug her off.
 
 ## Three bigger games
 
 **Sea glass.** Every wave leaves a few pieces in the wet sand. Running over one is enough, and it counts at once. The next wave may take back what she has not reached, but never what she has. Every sixth wave is a big one, and it can be heard coming. White, brown and green are common, aqua less so. Blue is rare and red very rare. The longer a color has not come, the more likely it gets. The first blue piece goes home with her. All six colors in one visit is an achievement.
 
-**The window.** What she finds does not just lie there. Beside the old man stands an empty window frame with the sun behind it, and the glass goes into it, piece by piece, until it is a picture of **a donkey by the sea**. It takes about forty finds, it is remembered from one visit to the next, and "Give everything back" in the pause menu empties it. Finishing it is an achievement.
+**The window.** What she finds does not just lie there. Beside the old man stands an old window with the sun behind it, and the glass goes onto its panes, piece by piece, the way people make them there: whole, frosted, rounded pieces laid close together. In the end it is a picture of **a donkey by the sea**. It takes about forty finds, it is remembered from one visit to the next, and "Give everything back" in the pause menu empties it. Finishing it is an achievement.
 
 **Hermit crabs.** Fourteen of them live round a split coconut in the shade behind the beach. The first one she bats starts a clock: ten in 25 seconds. A crab in its shell does not count, and they all go in when a cat comes running. Ten in time is an achievement.
 
@@ -76,6 +92,11 @@ The code is in `src/photo/`, the files are in `public/photo/`. After moving a bu
 | Ghost crabs | Always | They pinch whatever is in front of them. Creep up from behind |
 | Curly-tailed lizards | Always | On the walls along the road. Too quick to catch. If the cat sits still, they do their press-ups |
 | The pup goes hunting | Always, if the fox pup from Level 2 is with her | The pup is quick enough. It catches lizards, brings them to her, and lets them go again |
+| Whales | Always | Far out in the west. First they blow, then they jump. It counts when she is looking at the right moment |
+| Flamingos | Always | See above |
+| The lookout, the kite, the lost foal, the blowhole, every place on the map | Always | See above |
+| The Salt Raker House | Always | See above |
+| The spice shelf, the ceiling fan, the screen door | Always | Upstairs in Pirates Hideaway |
 | Conch fritters | Always | A laughing gull guards them on the dock, but it cannot look everywhere at once |
 | Ride a baby donkey | Always | See above. The sights on the way pay extra |
 | Catch a ride | Always | See above |
@@ -95,15 +116,15 @@ The code is in `src/photo/`, the files are in `public/photo/`. After moving a bu
 | Rock pools | Low tide | Small striped fish, a blenny that looks back, anemones that shut, chitons that will not come off |
 | Somebody small | Low tide | A secret in the list until the cat finds the sea cave. A young green turtle that the tide has left behind, and that wants company on its way back to the sea |
 
-Without points, just to be seen: two pairs of oystercatchers at the edge of the water, pelicans that plunge, an osprey with a nest on an old windmill, cattle with their egrets, and now and then, far out, a humpback whale that jumps.
+Without points, just to be seen: two pairs of oystercatchers at the edge of the water, pelicans that plunge, an osprey with a nest on an old windmill, and cattle with their egrets.
 
-The goal is 150 points. Everything together is worth 611, or 635 for a cat that comes with the fox pup. What can be done at any tide is worth 569, so nobody has to wait for the sea.
+The goal is 150 points. Everything together is worth 805, or 829 for a cat that comes with the fox pup. What can be done at any tide is worth 763, so nobody has to wait for the sea.
 
-When the cat first comes near the White House, St. John's Church, Little Bluff Lookout or the Town Salina, the name appears with one sentence about the place.
+When the cat first comes near the White House, St. John's Church, Pirates Hideaway, the Salt Raker House, Little Bluff Lookout, the Town Salina, the airport or the power station, the name appears with one sentence about the place.
 
 ## What is true to the place
 
-- **The map.** The sea is in the west, Victoria Street runs along it, and the ponds are on the other side of the road. From south to north: White House, the rock at Dunscombe Point, St. John's Church, Brown House and the old salt shed, the hut of the Benevolent Society, Deane's Dock with its hooked breakwater, Little Bluff with the cannon.
+- **The map.** One meter in the game is one meter on the island. The coast, the ponds and their walls, the roads, the tracks, the runway and the places of the 285 houses follow OpenStreetMap and satellite pictures. From south to north along the main street: the power station, the South District with Pirates Hideaway, the White House, the Salt Raker House, St. John's Church, the Brown House and the old salt shed, the hut of the Benevolent Society, Deane's Dock with its hooked breakwater, Balfour Town, Little Bluff with the cannon.
 - **The buildings** are full size and built from photographs. The White House has its green shutters, outside stair, wide chimney and two old dock slips. The church has its red roof, red shutters and separate wooden bell tower.
 - **The ponds**: brown, copper, pink, lilac and blue water with white salt at the edges, loose stone walls, the straight causeway, the channel beside it, and the restored red and white windmill.
 - **The plants and animals** all live there. That includes the Turk's head cactus, the plant the islands are named after.
@@ -112,17 +133,18 @@ When the cat first comes near the White House, St. John's Church, Little Bluff L
 
 ## What was squeezed, changed or left out
 
-- **Distances.** Along the coast about seven real metres became one, and the ponds are much smaller than the real ones. The next step is the whole island at its true size, after the satellite picture.
+- **The other houses.** They stand where real ones stand and are as big, but how each of them looks is made up from a handful of kinds.
+- **The hills.** Heights are estimated from pictures and texts, not measured.
 - **The tide.** The real one is under a metre. It uncovers far more here, because the game needs it to.
-- **The sea cave** in Little Bluff is invented.
+- **The sea cave** in Little Bluff and the blowhole at North East Point are invented. So are the back wall and the inside of the Salt Raker House.
 - **The seasons are mixed.** Humpback whales pass from January to April.
-- **Left out:** the large sluice inlet beside Deane's Dock, the Methodist church, and the smaller herons and stilts. The inside of the church is closed. There are no names or signs of real businesses, and no real people.
+- **Left out:** the Methodist church, and the smaller herons and stilts. The inside of the church is closed. The only real names on signs are those of the Salt Raker House and Pirates Hideaway, and there are no names of real people.
 
 ## Still to decide
 
-1. **Is the list too long?** There are 35 entries now, 36 with the fox pup. It fits on a small screen, but only just.
+1. **Is the list too long?** There are 46 entries now, 47 with the fox pup. It fits on a small screen, but only just.
 2. **How strict the water is.** It costs only time. Should a soaking also cost a few points, like the storm on the mountain?
-4. **Anything you know about the island that is wrong here.** That is worth more than any photograph.
+3. **Anything you know about the island that is wrong here.** That is worth more than any photograph.
 
 ## Sources
 

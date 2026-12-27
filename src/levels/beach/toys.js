@@ -5,7 +5,8 @@ import { patch, shared, GLSL_BUMP } from '../../world/materials.js';
 import { Anemone, chiton, conchGeo, makeFishlet, makeHermit, starfish } from '../../entities/shore.js';
 import { skin } from '../../entities/animals.js';
 import { Toy } from '../toy.js';
-import { PLACES, POOLS, RUN, SEA, clear, edgeAt, ironAt, outAt, profile, shoreZ, siteAt } from './layout.js';
+import { PLACES, POOLS, RUN, SEA, clear, edgeAt, outAt, profile, sandy } from './layout.js';
+import { coastAt, seaward } from './island.js';
 import { BIG, isBig } from './sea.js';
 import { sandMaterial } from './ground.js';
 import { paint } from './nature.js';
@@ -42,21 +43,21 @@ export class SeaGlass extends Toy {
     const { x, z } = PLACES.stone, y = level.terrain.heightAt(x, z), s = new THREE.BoxGeometry(1.34, 0.30, 0.86, 26, 5, 18), p = s.attributes.position; for (let i = 0; i < p.count; i++) { let X = p.getX(i) / 0.67, Z = p.getZ(i) / 0.43; const Y = p.getY(i) / 0.15, m = Math.max(Math.abs(X), Math.abs(Z)), l = Math.hypot(X, Z) || 1, k = lerp(1, m / l, 0.62) * (0.90 + 0.16 * noise2(X * 2 + 5, Z * 2 + 5)) * (1 + 0.08 * smooth(0.6, -1, Y)); X *= k; Z *= k; p.setXYZ(i, X * 0.67, Y * 0.15 + (Y > 0.9 ? (noise2(X * 5, Z * 5) - 0.5) * 0.016 - smooth(0.80, 1, m) * 0.035 : 0), Z * 0.43); } s.computeVertexNormals();
     const slab = new THREE.Mesh(s, level.stone); slab.position.set(x, y + 0.07, z); slab.rotation.y = this.yaw = 0.35; slab.castShadow = slab.receiveShadow = true; level.scene.add(slab); level.physics.addBox({ x, z, hx: 0.6, hz: 0.38, yaw: this.yaw, top: y + 0.21, bottom: y - 0.3, tag: 'nocam' }).foot = 'hard'; this.stone = new V(x, y + 0.217, z);
   }
-  /** Can the sea put something down here? Only on open sand: no rocks, no dock, no harbour, no walls. */
-  ok(x, z, h) { return x > -64 && x < 50 && !(x > 14 && x < 58) && Math.abs(this.level.terrain.heightAt(x, z) - SEA - h) < 0.2 && ironAt(x, z) < 0.02 && siteAt(x, z, true).d > 1.4 && POOLS.every(([a, b, r]) => Math.hypot(a - x, b - z) > r * 1.9) && !this.level.rocks?.some((r) => Math.hypot(r.x - x, r.z - z) < r.s * 1.5) && this.level.physics.ground(x, z, 1e4).col === null; }
+  /** Can the sea put something down here? Only on open sand: no rocks, no dock, no walls. */
+  ok(x, z, h) { return Math.abs(this.level.terrain.heightAt(x, z) - SEA - h) < 0.2 && sandy(x, z) && POOLS.every(([a, b, r]) => Math.hypot(a - x, b - z) > r * 1.9) && !this.level.rocks?.some((r) => Math.hypot(r.x - x, r.z - z) < r.s * 1.5) && this.level.physics.ground(x, z, 1e4).col === null; }
   /** What the sea has brought this time. `low`: 0 at the top of the run, 1 at the lowest edge. */
   draw(low, luck = Math.random) {
     if (low > 0.45) for (const g of [GLASS[5], GLASS[4]]) { if (this.list.some((q) => q.g === g)) continue; if (luck() < g.from + g.step * this.dry[g.id]) return g; }
     const W = low > 0.45 ? 'low' : 'up'; let r = luck() * GLASS.reduce((s, g) => s + (g[W] || 0), 0); for (const g of GLASS) if ((r -= g[W] || 0) < 0) return g; return GLASS[0];
   }
   #wave(b) {
-    const T = this.level.tide, p = this.cat, n = 3 + Math.floor(Math.random() * 2) + (isBig(b.k) ? 2 : 0); for (let i = 0; i < n && this.list.length < 16; i++) for (let k = 0; k < 8; k++) {
-      const x = p.pos.x + rnd(-12, 12), want = i ? Math.random() : 0.9, h = lerp(T.y + RUN * b.size * 0.8, T.y - 0.02, want), z = shoreZ(x) - edgeAt(h); if (!this.ok(x, z, h) || this.list.some((q) => flat(q.pos, { x, z }) < 1.3)) continue;
-      const g = this.draw(want), m = new THREE.Mesh(this.shapes[Math.floor(rnd(0, 5))], g.mat), y = this.level.terrain.heightAt(x, z), s = rnd(0.062, 0.080); m.scale.setScalar(s); m.position.set(x, y + s * 0.18, z); m.rotation.set(rnd(-0.3, 0.3), rnd(0, TAU), rnd(-0.3, 0.3)); m.castShadow = m.receiveShadow = true; this.level.scene.add(m); this.list.push({ g, m, s, low: want, h: y - SEA, pos: new V(x, y + 0.05, z), k: T.beat(x).k + (T.beat(x).g > 0.9 ? 1 : 0), t: 0, stay: Math.random() < 0.5 ? 2 : 1, glint: rnd(0, 0.5) }); break;
+    const T = this.level.tide, p = this.cat, n = 3 + Math.floor(Math.random() * 2) + (isBig(b.k) ? 2 : 0); for (let i = 0; i < n && this.list.length < 16; i++) for (let k = 0; k < 14; k++) {
+      const want = i ? Math.random() : 0.9, h = lerp(T.y + RUN * b.size * 0.8, T.y - 0.02, want), [x, z] = coastAt(p.pos.x + rnd(-12, 12), p.pos.z + rnd(-12, 12), edgeAt(h)); if (!this.ok(x, z, h) || this.list.some((q) => flat(q.pos, { x, z }) < 1.3)) continue;
+      const g = this.draw(want), m = new THREE.Mesh(this.shapes[Math.floor(rnd(0, 5))], g.mat), y = this.level.terrain.heightAt(x, z), s = rnd(0.062, 0.080); m.scale.setScalar(s); m.position.set(x, y + s * 0.18, z); m.rotation.set(rnd(-0.3, 0.3), rnd(0, TAU), rnd(-0.3, 0.3)); m.castShadow = m.receiveShadow = true; this.level.scene.add(m); this.list.push({ g, m, s, sea: seaward(x, z), low: want, h: y - SEA, pos: new V(x, y + 0.05, z), k: T.beat(x).k + (T.beat(x).g > 0.9 ? 1 : 0), t: 0, stay: Math.random() < 0.5 ? 2 : 1, glint: rnd(0, 0.5) }); break;
     }
   }
   #off(q) { this.level.scene.remove(q.m); this.list.splice(this.list.indexOf(q), 1); }
-  markers() { const T = this.level.tide, x = clamp(this.cat.pos.x, -60, 12), l = this.list.filter((q) => flat(q.pos, this.cat.pos) < 40).map((q) => ({ pos: q.pos, label: 'Something shiny' })); return l.length ? l : [{ pos: new V(x, SEA + T.y + 0.3, shoreZ(x) - T.edge), label: 'The edge of the waves' }]; }
+  markers() { const T = this.level.tide, l = this.list.filter((q) => flat(q.pos, this.cat.pos) < 40).map((q) => ({ pos: q.pos, label: 'Something shiny' })); if (l.length) return l; const [x, z] = coastAt(this.cat.pos.x, this.cat.pos.z, T.edge); return [{ pos: new V(x, SEA + T.y + 0.3, z), label: 'The edge of the waves' }]; }
   target(p) { let best = null, bd = 2.1; for (const q of this.list) { if (q.gone) continue; const d = flat(p.pos, q.pos); if (d < bd && Math.abs(p.pos.y - q.pos.y) < 0.7) { bd = d; best = q; } } return best && { pos: best.pos, label: `Pick up the ${best.g.name.toLowerCase()} glass`, range: 2.1, weight: -0.4, pounce: true }; }
   /** Where on the stone the n-th piece of a colour lies. */
   slot(k, n) { const lx = -0.43 + k * 0.172, lz = -0.25 + (n % 7) * 0.083, up = Math.floor(n / 7), c = Math.cos(this.yaw), s = Math.sin(this.yaw), j = (n * 0.37 + k * 0.21) % 1; const X = lx + (j - 0.5) * 0.03 + up * 0.03, Z = lz + up * 0.035; return new V(this.stone.x + X * c + Z * s, this.stone.y + 0.016 + up * 0.036, this.stone.z - X * s + Z * c); }
@@ -76,11 +77,11 @@ export class SeaGlass extends Toy {
   update(dt) {
     const L = this.level, p = this.cat, T = L.tide, b = T.beat(p.pos.x), off = T.edge - outAt(p.pos.x, p.pos.z); if (this.mouth && ((this.mouth.t -= dt) < 0 || p.model.held)) this.#lay();
     // At the top of its run a wave lets go of what it carries
-    if (this.k !== b.k) { this.k = b.k; this.laid = false; this.warned = false; } if (!this.laid && b.g > 0.28) { this.laid = true; if (b.g < 0.6 && this.game.state === 'play' && off > -8 && off < 42 && !L.sheltered(p.pos.x, p.pos.z) && p.pos.z < 14) this.#wave(b); }
+    if (this.k !== b.k) { this.k = b.k; this.laid = false; this.warned = false; } if (!this.laid && b.g > 0.28) { this.laid = true; if (b.g < 0.6 && this.game.state === 'play' && off > -8 && off < 42 && !L.sheltered(p.pos.x, p.pos.z)) this.#wave(b); }
     // A big one growls before it comes
     if (!this.warned && b.g > 0.55 && isBig(b.k + 1) && off < 30) { this.warned = true; this.game.audio.hiss({ f0: 130, f1: 240, t: 2.6, g: 0.16 * smooth(30, 5, off), q: 0.7, type: 'lowpass' }); }
     for (const q of [...this.list]) {
-      q.t += dt; const w = T.surf(q.pos.x, q.pos.z, q.h) - q.h, bq = T.beat(q.pos.x), d = flat(q.pos, p.pos); if (q.gone) { q.gone += dt; q.m.position.z -= dt * 1.5; q.m.scale.setScalar(q.s * Math.max(0.01, 1 - q.gone * 2.2)); if (q.gone > 0.42) this.#off(q); continue; }
+      q.t += dt; const w = T.surf(q.pos.x, q.pos.z, q.h) - q.h, bq = T.beat(q.pos.x), d = flat(q.pos, p.pos); if (q.gone) { q.gone += dt; q.m.position.x += q.sea[0] * dt * 1.5; q.m.position.z += q.sea[1] * dt * 1.5; q.m.scale.setScalar(q.s * Math.max(0.01, 1 - q.gone * 2.2)); if (q.gone > 0.42) this.#off(q); continue; }
       // One of the next two waves takes it, or, if the tide has left it behind, the dry sand hides it
       if (bq.k > q.k && w > 0.055) { q.k = bq.k; q.stay--; } if (!q.stay || (q.h > T.y + DRY && q.t > 9) || q.t > 40 || d > 60) { q.gone = 0.001; continue; }
       if ((q.glint -= dt) < 0) { q.glint = rnd(0.45, 1.0); if (d < 28 && w < 0.04) this.game.particles.emit({ x: q.pos.x, y: q.pos.y + 0.045, z: q.pos.z, life: 0.5, size: 0.13 + Math.min(d, 16) * 0.010, r: 2.0, gr: 2.1, b: 2.1, a: 1, shape: 2, spin: 1.5 }); }
@@ -108,7 +109,7 @@ const FINDS = [
 export class Dig extends Toy {
   constructor(level) {
     super(level, 'dig'); this.list = []; this.loose = []; this.bag = []; this.sand = sandMaterial(true); this.mat = skin({ roughness: 0.5 }); this.shell = skin({ roughness: 0.42, side: THREE.DoubleSide }); this.parts = FINDS.map((f) => { const l = f.make(); return l && (l.length > 1 ? mergeGeometries(l) : l[0]); }); this.t = 0; this.next = 25;
-    for (const [x, z] of [[-26.5, 6.4], [5.0, 5.6], [25.5, 5.2]]) if (clear(x, z, 0.5)) this.put(x, z); else this.#random(1.4, 2.45, () => true); level.tide.when('low', () => { for (let i = 0; i < 4; i++) this.#flats(); this.put(PLACES.bar.x + rnd(3, 6), PLACES.bar.z + rnd(-2, 2), true); this.put(PLACES.bar.x - rnd(3, 6), PLACES.bar.z + rnd(-2, 2), true); });
+    for (let i = 0; i < 3; i++) this.#random(1.4, 2.45, () => true, PLACES.spawn); level.tide.when('low', () => { for (let i = 0; i < 4; i++) this.#flats(); this.bar = 2; });
   }
   /** The next thing out of the bag: each one comes once before anything comes twice. */
   #draw() { if (!this.bag.length) { this.bag = FINDS.map((_, i) => i); for (let i = this.bag.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [this.bag[i], this.bag[j]] = [this.bag[j], this.bag[i]]; } } return this.bag.pop(); }
@@ -116,7 +117,8 @@ export class Dig extends Toy {
     const H = this.level.terrain.heightAt, k = this.#draw(), y = H(x, z), R = 0.36, pos = [], ix = [], seed = x * 3.1 + z; for (let j = 0; j <= 8; j++) for (let i = 0; i < 24; i++) { const a = (i / 24) * TAU, d = (j / 8) * R * (0.85 + 0.3 * noise2(Math.cos(a) + seed, Math.sin(a))), X = x + Math.cos(a) * d, Z = z + Math.sin(a) * d; pos.push(X, H(X, Z) - 0.012 + 0.125 * (1 - (j / 8) ** 2) ** 1.5 * (0.85 + 0.3 * noise2(X * 9, Z * 9)), Z); if (j < 8) { const p = j * 24 + i, q = j * 24 + ((i + 1) % 24); ix.push(p, q, p + 24, q, q + 24, p + 24); } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(ix); g.computeVertexNormals(); const m = new THREE.Mesh(g, this.sand); m.castShadow = m.receiveShadow = true; const crab = FINDS[k].crab ? makeHermit() : null, it = crab ? crab.group : new THREE.Mesh(this.parts[k], FINDS[k].mat ? this.shell : this.mat); crab?.pose(0.016, 0); it.castShadow = true; it.position.set(x, y + 0.095, z); it.rotation.set(-0.7, rnd(0, TAU), 0.5, 'YXZ'); this.level.scene.add(m, it); this.list.push({ x, z, y, low, k, m, it, crab, pos: new V(x, y + 0.1, z), t: 0 });
   }
-  #random(lo, hi, ok) { for (let i = 0; i < 60; i++) { const x = rnd(-62, 34), z = rnd(-46, 16), h = profile(outAt(x, z)); if (h < lo || h > hi || !clear(x, z, 0.8) || this.level.physics.ground(x, z, 1e4).col || this.list.some((q) => flat(q, { x, z }) < 5) || !ok({ x, z })) continue; return this.put(x, z, h < 1.1); } }
+  /** Somewhere on the beach near her, in sand between these two heights. */
+  #random(lo, hi, ok, c = this.cat.pos) { if (Math.abs(outAt(c.x, c.z)) > 90) return; for (let i = 0; i < 60; i++) { const x = c.x + rnd(-42, 42), z = c.z + rnd(-42, 42), u = outAt(x, z), h = profile(u); if (u < -14 || h < lo || h > hi || !clear(x, z, 0.8) || !sandy(x, z, 0.8) || this.level.physics.ground(x, z, 1e4).col || this.list.some((q) => flat(q, { x, z }) < 5) || !ok({ x, z })) continue; return this.put(x, z, h < 1.1); } }
   #flats() { this.#random(-0.85, 0.2, (q) => flat(q, this.cat.pos) > 5); }
   #drop(q) { this.level.scene.remove(q.m); q.m.geometry.dispose(); this.list.splice(this.list.indexOf(q), 1); }
   markers() { return this.list.map((q) => ({ pos: q.pos, label: 'Something in the sand' })); }
@@ -133,7 +135,7 @@ export class Dig extends Toy {
     if (this.loose.length > 7) this.level.scene.remove(this.loose.shift().m);
   }
   update(dt) {
-    const L = this.level, p = this.cat, T = L.tide; if ((this.next -= dt) < 0) { this.next = 20; if (this.list.filter((q) => !q.low).length < 3) this.#random(1.4, 2.45, (q) => flat(q, p.pos) > 9); }
+    const L = this.level, p = this.cat, T = L.tide; if ((this.next -= dt) < 0) { this.next = 8; for (const q of [...this.list]) if (flat(q, p.pos) > 120 && p.host !== this) { L.scene.remove(q.it); this.#drop(q); } if (this.bar && T.phase === 'low' && flat(PLACES.bar, p.pos) < 70) for (; this.bar; this.bar--) this.put(PLACES.bar.x + rnd(3, 6) * (this.bar * 2 - 3), PLACES.bar.z + rnd(-2, 2), true); if (T.phase === 'low' && this.list.filter((q) => q.low).length < 3) this.#flats(); if (this.list.filter((q) => !q.low).length < 3) this.#random(1.4, 2.45, (q) => flat(q, p.pos) > 9); }
     // The sea takes back what nobody has dug up
     for (const q of [...this.list]) if (q.low && T.y + RUN * 0.4 > q.y - SEA && !(p.host === this && this.q === q)) { L.scene.remove(q.it); this.#drop(q); }
     for (const o of this.loose) {
@@ -148,7 +150,7 @@ export class Dig extends Toy {
   /** The hermit crab lands on its feet, waits until all is quiet, and walks off. A paw close by, and it is only a shell again. */
   #stroll(o, dt) {
     const p = this.cat, L = this.level, g = L.physics.ground(o.pos.x, o.pos.z, o.pos.y + 0.3).y; if (o.pos.y > g + 0.002 || o.v.y > 0) { o.v.y -= 11 * dt; o.pos.addScaledVector(o.v, dt); if (o.pos.y <= g) { o.pos.y = g; o.v.set(0, 0, 0); } } else o.pos.y = g;
-    const d = flat(o.pos, p.pos), T = L.tide; if ((d < 0.8 && p.speed > 0.6) || (p.swatT > 0 && d < 1)) o.walk = 1.3; o.walk -= dt; o.t -= dt; const go = o.walk < 0 && o.v.y === 0, v = go ? 0.16 : 0; if (go) { const a = Math.atan2(o.pos.x - p.pos.x, 0.6 + (outAt(o.pos.x, o.pos.z) > -8 ? 1 : 0)) + Math.sin(o.t * 0.9) * 0.6; o.yaw = dampAngle(o.yaw, a, 2, dt); o.pos.x += Math.sin(o.yaw) * v * dt; o.pos.z += Math.cos(o.yaw) * v * dt; L.physics.resolve(o.pos, 0.06, 0.1, 0.05); }
+    const d = flat(o.pos, p.pos), T = L.tide; if ((d < 0.8 && p.speed > 0.6) || (p.swatT > 0 && d < 1)) o.walk = 1.3; o.walk -= dt; o.t -= dt; const go = o.walk < 0 && o.v.y === 0, v = go ? 0.16 : 0; if (go) { const [sx, sz] = seaward(o.pos.x, o.pos.z), k = outAt(o.pos.x, o.pos.z) > -8 ? 1.6 : 0.6, dx = o.pos.x - p.pos.x, dz = o.pos.z - p.pos.z, l = Math.hypot(dx, dz) || 1, a = Math.atan2(dx / l - sx * k, dz / l - sz * k) + Math.sin(o.t * 0.9) * 0.6; o.yaw = dampAngle(o.yaw, a, 2, dt); o.pos.x += Math.sin(o.yaw) * v * dt; o.pos.z += Math.cos(o.yaw) * v * dt; L.physics.resolve(o.pos, 0.06, 0.1, 0.05); }
     o.crab.pose(dt, v); o.m.position.copy(o.pos); if (o.t > 40) o.t = 40; if (SEA + T.y > o.pos.y) o.t = Math.min(o.t, 1); if (o.t < 1) o.m.scale.setScalar(Math.max(0.01, o.t)); o.m.rotation.set(0, o.yaw, 0); if (o.t < 0) L.scene.remove(o.m);
   }
 }

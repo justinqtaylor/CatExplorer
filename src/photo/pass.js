@@ -6,23 +6,23 @@ import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 const VS = 'varying vec2 vU; void main(){ vU = uv; gl_Position = vec4(position.xy, 0., 1.); }';
 const PLACE = /* glsl */`
 varying vec2 vU; uniform sampler2D tDepth; uniform mat4 uUnproject;
-vec3 viewAt(vec2 u){ vec4 p = uUnproject*vec4(u*2.-1., textureLod(tDepth, u, 0.).x*2.-1., 1.); return p.xyz/p.w; }
-float dither(vec2 p){ return fract(52.9829189*fract(dot(p, vec2(.06711056,.00583715)))); }`;
+/** Where the point behind a pixel lies, seen from the camera. Always the middle of the pixel: a little beside it, and a flat wall seen at a slant would get stripes. */
+vec3 viewAt(vec2 u){ vec2 s = vec2(textureSize(tDepth, 0)), t = clamp(floor(u*s), vec2(0.), s-1.); vec4 p = uUnproject*vec4((t+.5)/s*2.-1., texelFetch(tDepth, ivec2(t), 0).x*2.-1., 1.); return p.xyz/p.w; }`;
 
 export class PhotoPass extends Pass {
   constructor(camera) {
     super(); this.cam = camera; this.needsSwap = true; /** true: no contact shade */ this.light = false; const U = { tDepth: { value: null }, uUnproject: { value: new THREE.Matrix4() } };
     this.shade = new THREE.WebGLRenderTarget(2, 2, { format: THREE.RGFormat, type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
-    // Half size. Two circles round every point: a wide one for corners and one as wide as a hand for whatever stands on the ground
+    // Half size. Two circles round every point: a wide one for corners and one as wide as a hand for whatever stands on the ground. Nine neighbours each turn them another way, and below exactly nine are put together again, so that no pattern is left
     this.touch = new FullScreenQuad(new THREE.ShaderMaterial({ uniforms: { ...U, uPx: { value: new THREE.Vector2() }, uZoom: { value: 1 } }, depthTest: false, depthWrite: false, vertexShader: VS, fragmentShader: `${PLACE} uniform vec2 uPx; uniform float uZoom;
       float ring(vec3 p, vec3 n, float d, float R, float a, float lift){ float s = 0.; vec2 ext = min(R*uZoom/d, .5)*vec2(uPx.x/uPx.y, 1.)*.5; for (int i = 0; i < 9; i++) { float k = (float(i)+.5)/9.; a += 2.39996; vec3 q = viewAt(vU + vec2(cos(a), sin(a))*ext*k) - p; float m = length(q); s += max(0., dot(q, n)/m - lift)*smoothstep(R*1.6, R*.3, m); } return s/9.; }
       void main(){ vec3 p = viewAt(vU); float d = -p.z; if (d > 140.) { gl_FragColor = vec4(1., d, 0., 1.); return; }
         vec3 l = p - viewAt(vU-vec2(uPx.x,0.)), r = viewAt(vU+vec2(uPx.x,0.)) - p, b = p - viewAt(vU-vec2(0.,uPx.y)), t = viewAt(vU+vec2(0.,uPx.y)) - p; vec3 n = normalize(cross(abs(l.z) < abs(r.z) ? l : r, abs(b.z) < abs(t.z) ? b : t));
-        float a = dither(gl_FragCoord.xy)*6.2831853; float wide = ring(p, n, d, .85 + d*.02, a, .10), near = d < 18. ? ring(p, n, d, .16 + d*.012, a+1.3, .14)*smoothstep(18., 10., d) : 0.;
+        vec2 g = mod(floor(gl_FragCoord.xy), 3.); float a = (g.x + g.y*3.)*.6981317; float wide = ring(p, n, d, .85 + d*.02, a, .10), near = d < 18. ? ring(p, n, d, .16 + d*.012, a+1.3, .14)*smoothstep(18., 10., d) : 0.;
         gl_FragColor = vec4(clamp(1. - wide*1.75, 0., 1.)*clamp(1. - near*1.5, 0., 1.), d, 0., 1.); }` }));
     this.mix = new FullScreenQuad(new THREE.ShaderMaterial({ uniforms: { ...U, tDiffuse: { value: null }, tShade: { value: this.shade.texture }, uPx: { value: new THREE.Vector2() }, uAO: { value: 1 } }, depthTest: false, depthWrite: false, vertexShader: VS, fragmentShader: `${PLACE} uniform sampler2D tDiffuse; uniform sampler2D tShade; uniform vec2 uPx; uniform float uAO;
       void main(){ vec4 c = texture2D(tDiffuse, vU); float z = -viewAt(vU).z;
-        if (z < 140.) { float w = 0., o = 0.; for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 g = texture2D(tShade, vU + vec2(float(i), float(j))*uPx*2.4).rg; float k = 1./(1.+abs(g.g - z)*40./z); o += g.r*k; w += k; } o = mix(1., o/w, uAO*smoothstep(140., 80., z));
+        if (z < 140.) { float w = 0., o = 0.; for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 g = texture2D(tShade, vU + vec2(float(i), float(j))*uPx*2.).rg; float k = 1./(1.+abs(g.g - z)*40./z); o += g.r*k; w += k; } o = mix(1., o/w, uAO*smoothstep(140., 80., z));
           // Only the light of the sky is held back in a corner. What the sun shines on stays bright
           float lit = smoothstep(.8, 3., max(c.r, max(c.g, c.b))); vec3 dark = mix(vec3(o), pow(vec3(o), vec3(.80,.90,1.)), .8); c.rgb *= mix(dark, vec3(1.), lit*.72); }
         gl_FragColor = c; }` }));

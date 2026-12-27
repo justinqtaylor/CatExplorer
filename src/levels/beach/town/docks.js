@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 import { lerp, noise2, rng } from '../../../core/util.js';
 import { pillow } from '../../farm/cottage.js';
+import { AT } from '../at.js';
 import { TownKit, boxGeo, faces, rubble } from './parts.js';
 
-// Dunscombe's docks below the White House: a broad stone pier with a basin and the boathouse in it, a slip, and what is left of a second pier. Here y counts from middle water.
+// Dunscombe's docks below the White House: a broad stone pier with a basin and the boathouse in it, a slip, and what is left of a second pier. Here y counts from middle water, and x and z from a place in front of the White House.
 const TOP = 1.55, GND = -2.6;
 
 /** A small wooden boat along +z (the bow), built of strakes. m puts it in place. */
@@ -22,7 +23,7 @@ export function boat(k, { hull, inside, trim, wood }, m, { len = 3.9, beam = 0.7
 }
 
 export function buildDocks(level, mats, SEA) {
-  const k = new TownKit(level.physics, { y: SEA }), { c } = mats, R = rng(77), V = (...a) => new THREE.Vector3(...a);
+  const k = new TownKit(level.physics, { x: AT.white[0], y: SEA, z: AT.white[1] }), { c } = mats, R = rng(77), V = (...a) => new THREE.Vector3(...a);
   const mass = (x0, x1, z0, z1, y = TOP, mat = c.quay) => { const d = z1 - z0, slope = Array.isArray(y), [a, b] = slope ? y : [y, y]; if (!slope) k.box(mat, x1 - x0, y - GND, d, (x0 + x1) / 2, GND, (z0 + z1) / 2); else { const P = [[x0, a, z0], [x1, a, z0], [x1, b, z1], [x0, b, z1]].map((p) => V(...p)), Q = P.map((p) => p.clone().setY(GND)); k.add(mat, faces([[P[3], P[2], P[1], P[0]], [Q[1], Q[0], P[0], P[1]], [Q[2], Q[1], P[1], P[2]], [Q[3], Q[2], P[2], P[3]], [Q[0], Q[3], P[3], P[0]]])); k.solid(x1 - x0, d, (x0 + x1) / 2, (z0 + z1) / 2, [a, b], GND); } };
   // The north pier: x -47.6 to -38, with the basin cut into it and a solid head
   const X0 = -47.6, X1 = -38, B0 = -44.7, B1 = -39.4, BZ = -17.4, SH = 2.12; mass(X0, B0, -4, 1.4, [TOP, SH]); mass(X0, B0, BZ, -4); mass(B1, X1, -4, 1.4, [TOP, SH]); mass(B1, X1, BZ, -4); mass(X0, X1, -25, BZ); mass(X0 + 0.5, X0 + 4.3, -26.6, -25, 0.72, c.quayStone); mass(X0 + 1.1, X0 + 2.3, -29.2, -26.6, 0.3, c.quayStone);
@@ -38,7 +39,7 @@ export function buildDocks(level, mats, SEA) {
   const T = (a, b, w = 0.3) => k.beam(c.dark, a, b, w); T([-47.7, 0.5, -20.4], [-51.6, 0.45, -20.8]); T([-51.6, 0.45, -20.4], [-52.2, 0.25, -26.4]); T([-47.9, 0.55, -21.6], [-52.0, 0.3, -24.6], 0.24); for (const [x, z] of [[-51.6, -20.6], [-52.1, -25.8], [-49.9, -23.1]]) { k.add(c.dark, new THREE.CylinderGeometry(0.17, 0.2, 3.6, 9), x, -0.95, z); k.cylinder(x, z, 0.18, 0.85, GND); } k.solid(3.9, 0.3, -49.65, -20.6, 0.62, 0.3, 0.1); k.solid(0.3, 5.9, -51.9, -23.4, [0.4, 0.6], 0.1, 0.1); T([-57.2, 1.45, -5], [-60, 1.5, -2.2], 0.22); T([-56.6, 1.25, -10], [-59.4, 1.05, -13.4], 0.2);
   // Boats: one drawn up on the sand of the slip, one waiting under the loft
   boat(k, { hull: c.boatTeal, inside: c.boatWhite, trim: c.boatRed, wood: c.brown }, new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(0.18, 2.85, 0.13, 'YXZ')).setPosition(-51.2, 1.31, -4.6));
-  k.finish(level.scene); return { kit: k, loft: V(-42, SEA + TOP + 2.72, -5) };
+  k.finish(level.scene); return { kit: k, loft: k.world(-42, TOP + 2.72, -5) };
 }
 
 /** Half on land and half over the water. Upstairs the floor is only slats, so that wet sacks of salt could drip dry. */

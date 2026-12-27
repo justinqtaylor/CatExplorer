@@ -4,8 +4,8 @@ import { makeHermit } from '../../entities/shore.js';
 import { Toy } from '../toy.js';
 
 const V = THREE.Vector3, rnd = (a, b) => a + Math.random() * (b - a), tmp = new V(), flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-/** In the shade of the casuarina behind the beach. */
-const AT = { x: -29, z: 5 }, MANY = 14, SIZE = 1.75;
+/** In the shade of the casuarinas behind the beach by the church. */
+const AT = { x: -98, z: 6.8 }, MANY = 14, SIZE = 1.75;
 /** How many to bat, and how many seconds there are for it. */
 export const NEED = 10, SECS = 25;
 

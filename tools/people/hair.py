@@ -21,10 +21,11 @@ def fewer(f, every=6, fat=2.4):
         n = q[q[:, 0] == i, 2].max(); rows = sorted(set(range(0, n + 1, 2)) | {n}); G = {(c, r): at[(i, c, r)] for c in (-1, 0, 1) for r in rows if (i, c, r) in at}
         for r in rows:
             if (0, r) in G:
-                for c in (-1, 1): h.v[G[c, r]] = h.v[G[0, r]] + (h.v[G[c, r]] - h.v[G[0, r]]) * fat
+                for c in (-1, 1):
+                    if (c, r) in G: h.v[G[c, r]] = h.v[G[0, r]] + (h.v[G[c, r]] - h.v[G[0, r]]) * fat
         for a, b in zip(rows, rows[1:]):
             for c in (-1, 0):
-                if (c, b) in G and (c + 1, a) in G: T += [(G[c, a], G[c + 1, a], G[c, b]), (G[c + 1, a], G[c + 1, b], G[c, b])]
+                if all(k in G for k in ((c, a), (c, b), (c + 1, a), (c + 1, b))): T += [(G[c, a], G[c + 1, a], G[c, b]), (G[c + 1, a], G[c + 1, b], G[c, b])]
     h.t = np.array(T); h.uv = uv[h.t]; h.sm = h.t.copy(); h.mat = np.array(['hair'] * len(h.t), object); return h.keep(np.ones(len(h.t), bool))
 class Hair:
     def __init__(s, f, center, seed=1):

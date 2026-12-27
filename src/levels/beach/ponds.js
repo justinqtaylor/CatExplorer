@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { clamp, dampAngle, damp, distToPath, lerp, smooth, wrapAngle, TAU } from '../../core/util.js';
+import { clamp, dampAngle, damp, lerp, smooth, wrapAngle, TAU } from '../../core/util.js';
 import { makeFishlet } from '../../entities/shore.js';
 import { makeHeron } from '../../entities/waders.js';
 import { Toy } from '../toy.js';
-import { BANK, DITCH, EDGES, NODES, POND, SEA, WALL, salinaAt } from './layout.js';
+import { EDGES, NODES, POND, SEA, WALL, roadZ, salinaAt } from './layout.js';
 import { flat } from './toys.js';
 
 // What there is to do in the salt ponds: walk the network of walls without getting a paw wet, and creep up on the egrets and herons that fish there.
@@ -13,9 +13,9 @@ const V = THREE.Vector3, tmp = new V(), rnd = (a, b) => a + (b - a) * Math.rando
 /** The walls. Every junction reached on dry paws pays a little more than the one before it. One step into the brine, and the walk is over. */
 export class Ponds extends Toy {
   constructor(level) { super(level, 'ponds'); this.walk = null; this.land = 0; this.told = 0; }
-  markers() { const p = this.cat.pos, l = NODES.map((n) => ({ n, d: Math.hypot(n.x - p.x, n.z - p.z) })).filter((q) => q.d > 2 && Math.hypot(q.n.x, q.n.z) < 114).sort((a, b) => a.d - b.d).slice(0, 4); return l.map(({ n }) => ({ pos: new V(n.x, SEA + WALL + 0.2, n.z), label: 'Pond wall' })); }
+  markers() { const p = this.cat.pos, l = NODES.map((n) => ({ n, d: Math.hypot(n.x - p.x, n.z - p.z) })).filter((q) => q.d > 2 && q.d < 160).sort((a, b) => a.d - b.d).slice(0, 4); return l.map(({ n }) => ({ pos: new V(n.x, SEA + WALL + 0.2, n.z), label: 'Pond wall' })); }
   /** Where she stands: on a wall, in the water, on the bank at the far side, on the causeway, or on ordinary land. */
-  where(p) { if (salinaAt(p.pos.x, p.pos.z) < -0.6) return 'land'; if (p.surface?.tag === 'wall') return 'wall'; if (p.pos.y < SEA + POND - 0.02) return 'wet'; if (p.pos.z > 60 && distToPath(p.pos.x, p.pos.z, BANK) < 3) return 'bank'; return p.surface ? 'dry' : 'cause'; }
+  where(p) { if (salinaAt(p.pos.x, p.pos.z) < -0.6) return p.pos.z - roadZ(p.pos.x) > 120 ? 'bank' : 'land'; if (p.surface?.tag === 'wall') return 'wall'; if (p.pos.y < SEA + POND - 0.02) return 'wet'; return p.surface ? 'dry' : 'cause'; }
   #fresh(side) { return { side, seen: new Set(), n: 0, d: 0, last: this.cat.pos.clone(), paid: false }; }
   update(dt) {
     const p = this.cat, S = this.game.state === 'play' && !p.host; if (!S || p.pos.z < 34 || !p.grounded) return; const at = (this.at = this.where(p)), W = this.walk;
@@ -31,8 +31,8 @@ export class Ponds extends Toy {
 
 /** The birds: kind, the middle of the part of the ponds it likes, how far it goes from there, how close a walking cat may come, what one calls it. */
 const BIRDS = [
-  { kind: 'great', at: [-32, 60], r: 26, shy: 4.6, name: 'A great egret, up close' }, { kind: 'snowy', at: [-44.3, 66], r: 14, shy: 3.6, name: 'A snowy egret, up close' }, { kind: 'reddish', at: [-20, 70], r: 13, shy: 4.6, name: 'A reddish egret, up close' },
-  { kind: 'blue', at: [-72, 64], r: 22, shy: 7, name: 'A great blue heron, up close' }, { kind: 'great', at: [6, 64], r: 20, shy: 4.6, name: 'A great egret, up close' },
+  { kind: 'great', at: [-846, 86], r: 30, shy: 4.6, name: 'A great egret, up close' }, { kind: 'snowy', at: [-790, 110], r: 26, shy: 3.6, name: 'A snowy egret, up close' }, { kind: 'reddish', at: [-70, 90], r: 34, shy: 4.6, name: 'A reddish egret, up close' },
+  { kind: 'blue', at: [-560, 110], r: 34, shy: 7, name: 'A great blue heron, up close' }, { kind: 'great', at: [20, 86], r: 34, shy: 4.6, name: 'A great egret, up close' }, { kind: 'snowy', at: [-330, 90], r: 34, shy: 3.6, name: 'A snowy egret, up close' }, { kind: 'blue', at: [-700, 330], r: 40, shy: 7, name: 'A great blue heron, up close' },
 ];
 
 /**
@@ -43,12 +43,12 @@ export class Waders extends Toy {
   constructor(level) {
     super(level, 'waders'); const H = level.terrain.heightAt, ph = level.physics; this.fish = null; this.spots = [];
     // Places to stand: on a wall, or in the water a step away from one, so that somebody on the wall can come close
-    for (const e of EDGES) for (const [x0, z0, x1, z1] of e.parts) { const l = Math.hypot(x1 - x0, z1 - z0); if (l < 3) continue; for (let d = 1.6; d < l - 1.4; d += 3.4) { const t = d / l, x = lerp(x0, x1, t), z = lerp(z0, z1, t), nx = -(z1 - z0) / l, nz = (x1 - x0) / l; if (Math.hypot(x, z) > 111) continue; this.spots.push({ x, z, wall: true, a: Math.atan2(nx, nz) }); for (const s of [-1.25, 1.25]) { const X = x + nx * s, Z = z + nz * s; if (H(X, Z) < SEA + POND - 0.09 && salinaAt(X, Z) > 0.8 && !ph.ground(X, Z, SEA + 3).col) this.spots.push({ x: X, z: Z, wall: false, a: Math.atan2(nx * s, nz * s), ditch: X > DITCH.x0 && X < DITCH.x1 }); } } }
-    this.list = BIRDS.map((B, i) => { const h = makeHeron(B.kind); Object.assign(h, { B, i, pos: new V(), yaw: rnd(0, TAU), v: 0, state: 'fish', t: rnd(2, 5), act: 'wait', paid: false, close: 0 }); level.scene.add(h.group); return h; }); for (const h of this.list) { const s = this.#spot(h, true) || this.spots[0]; h.spot = s; h.pos.set(s.x, this.#floor(s.x, s.z), s.z); h.group.position.copy(h.pos); }
+    for (const e of EDGES) for (const [x0, z0, x1, z1] of e.parts) { if (!BIRDS.some(({ at: [a, b], r }) => Math.hypot(x0 - a, z0 - b) < r + 30 || Math.hypot(x1 - a, z1 - b) < r + 30)) continue; const l = Math.hypot(x1 - x0, z1 - z0); if (l < 3) continue; for (let d = 1.6; d < l - 1.4; d += 3.4) { const t = d / l, x = lerp(x0, x1, t), z = lerp(z0, z1, t), nx = -(z1 - z0) / l, nz = (x1 - x0) / l; this.spots.push({ x, z, wall: true, a: Math.atan2(nx, nz) }); for (const s of [-1.25, 1.25]) { const X = x + nx * s, Z = z + nz * s; if (H(X, Z) < SEA + POND - 0.09 && salinaAt(X, Z) > 0.8 && !ph.ground(X, Z, SEA + 3).col) this.spots.push({ x: X, z: Z, wall: false, a: Math.atan2(nx * s, nz * s) }); } } }
+    this.list = BIRDS.map((B, i) => { const h = makeHeron(B.kind); Object.assign(h, { B, i, pos: new V(), yaw: rnd(0, TAU), v: 0, state: 'fish', t: rnd(2, 5), act: 'wait', paid: false, close: 0 }); level.scene.add(h.group); return h; }); for (const h of this.list) { const s = this.#spot(h, true) || this.spots.reduce((a, b) => (Math.hypot(b.x - h.B.at[0], b.z - h.B.at[1]) < Math.hypot(a.x - h.B.at[0], a.z - h.B.at[1]) ? b : a)); h.spot = s; h.pos.set(s.x, this.#floor(s.x, s.z), s.z); h.group.position.copy(h.pos); }
     const f = (this.small = makeFishlet(1)); f.group.scale.setScalar(1.3); f.group.visible = false; level.scene.add(f.group);
   }
   #floor(x, z) { return this.level.physics.ground(x, z, SEA + 2.6).y; }
-  #spot(h, first) { const [cx, cz] = h.B.at, p = this.cat?.pos, ok = this.spots.filter((s) => Math.hypot(s.x - cx, s.z - cz) < h.B.r && (first ? !s.wall : true) && (h.B.kind !== 'reddish' || !s.wall) && (h.B.kind !== 'snowy' || s.ditch || Math.random() < 0.3) && (first || !p || Math.hypot(s.x - p.x, s.z - p.z) > 13) && (!h.spot || Math.hypot(s.x - h.pos.x, s.z - h.pos.z) > 8) && this.list?.every((o) => o === h || !o.spot || Math.hypot(o.spot.x - s.x, o.spot.z - s.z) > 7) !== false); return ok[Math.floor(Math.random() * ok.length)]; }
+  #spot(h, first) { const [cx, cz] = h.B.at, p = this.cat?.pos, ok = this.spots.filter((s) => Math.hypot(s.x - cx, s.z - cz) < h.B.r && (first ? !s.wall : true) && (h.B.kind !== 'reddish' || !s.wall) && (first || !p || Math.hypot(s.x - p.x, s.z - p.z) > 13) && (!h.spot || Math.hypot(s.x - h.pos.x, s.z - h.pos.z) > 8) && this.list?.every((o) => o === h || !o.spot || Math.hypot(o.spot.x - s.x, o.spot.z - s.z) > 7) !== false); return ok[Math.floor(Math.random() * ok.length)]; }
   markers() { return this.list.filter((h) => h.state !== 'fly').map((h) => ({ pos: tmp.copy(h.pos).setY(h.pos.y + 0.6 * h.size).clone(), label: 'A bird, fishing' })); }
   target(p) { return this.fish && this.fish.t > 0 && !this.fish.eaten && flat(p.pos, this.fish.pos) < 1.3 && Math.abs(p.pos.y - this.fish.pos.y) < 0.8 ? { pos: this.fish.pos, label: 'Eat the small fish', range: 1.4, weight: -0.5, act: () => this.eat(p) } : null; }
   eat(p) { const f = this.fish; f.eaten = 1.2; p.yaw = Math.atan2(f.pos.x - p.pos.x, f.pos.z - p.pos.z); p.model.startSwat(); this.earn(5, 'A small fish', f.pos); p.happy = 3; const A = this.game.audio; for (let i = 0; i < 4; i++) A.hiss({ f0: 2100 + i * 250, t: 0.05, g: 0.05, q: 2, delay: 0.15 + i * 0.14 }); A.trill(); }

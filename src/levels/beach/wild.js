@@ -3,7 +3,8 @@ import { clamp, damp, dampAngle, lerp, noise2, smooth, wrapAngle, TAU } from '..
 import { makeCrab, makeGull, makeLizard, makeTurtle } from '../../entities/shore.js';
 import { makeOyster } from '../../entities/waders.js';
 import { Toy } from '../toy.js';
-import { PLACES, SEA, TUNNEL, outAt, roadZ, shoreZ } from './layout.js';
+import { AT, PLACES, SEA, TUNNEL, outAt, sandy, shoreZ, strand } from './layout.js';
+import { coastAt } from './island.js';
 import { isBig } from './sea.js';
 import { flat, spray } from './toys.js';
 
@@ -13,21 +14,23 @@ const V = THREE.Vector3, tmp = new V(), tmp2 = new V(), rnd = (a, b) => a + (b -
 
 /** Two pairs of oystercatchers. They work along the edge of the water, and when a big wave is on its way they are the first to know. Nothing to win here: they have no time for cats, but they do like to look at one. */
 export class Oysters extends Toy {
-  constructor(level) { super(level, 'oysters'); this.pairs = [-9, -58].map((x, n) => ({ x, home: x, dir: -1, state: 'feed', t: rnd(3, 6), calm: 0, list: [0, 1].map((i) => { const b = makeOyster(); b.ox = i * 1.5 - 0.7; b.pos = new V(x + b.ox, SEA, shoreZ(x) - level.tide.edge + 1); b.yaw = rnd(0, TAU); b.v = 0; b.k = rnd(0, 9) + n; b.dig = 0; b.cry = 0; level.scene.add(b.group); return b; }) })); }
+  constructor(level) { super(level, 'oysters'); this.pairs = [-9, -84].map((x, n) => ({ x, home: x, reach: strand(x) || [x - 8, x + 8], dir: -1, state: 'feed', t: rnd(3, 6), calm: 0, list: [0, 1].map((i) => { const b = makeOyster(); b.ox = i * 1.5 - 0.7; b.pos = new V(x + b.ox, SEA, shoreZ(x) - level.tide.edge + 1); b.yaw = rnd(0, TAU); b.v = 0; b.k = rnd(0, 9) + n; b.dig = 0; b.cry = 0; level.scene.add(b.group); return b; }) })); }
   markers() { return this.pairs.map((q) => ({ pos: q.list[0].pos, label: 'Oystercatchers' })); }
+  /** The island is long. Whoever is far behind her is really another pair, further up the beach. */
+  #follow(q) { const p = this.cat.pos; if (p.z > 60 || Math.abs(outAt(p.x, p.z)) > 70) return; for (const s of Math.random() < 0.5 ? [1, -1] : [-1, 1]) { const x = p.x + s * rnd(75, 110), r = strand(x); if (!r || this.pairs.some((o) => o !== q && Math.abs(o.x - x) < 40)) continue; q.x = q.home = x; q.reach = r; q.state = 'feed'; q.t = rnd(4, 8); for (const b of q.list) { b.pos.set(x + b.ox, SEA, shoreZ(x + b.ox) - this.level.tide.edge + 1); b.pos.y = this.level.heightAt(b.pos.x, b.pos.z); b.v = 0; } return; } }
   /** Loud, and always both at once. */
   pipe(q, n = 7, g = 1) { const A = this.game.audio, d = flat(this.cat.pos, q.list[0].pos), k = g * smooth(60, 6, d); if (k > 0.02) for (let i = 0; i < n; i++) A.tone({ f: 2150 + (i % 2) * 180, f1: 2950, t: 0.085, g: 0.045 * k, a: 0.01, delay: i * 0.12 * (1 - i * 0.02), wet: 1, bus: A.air }); q.list.forEach((b) => { b.cry = 0.12 * n + 0.2; }); }
-  #fly(q) { const p = this.cat, d = Math.sign(q.x - p.pos.x) || 1; let to = q.x + d * rnd(20, 30); if (to > 12 || to < -84) to = q.x - d * rnd(22, 32); const o = this.pairs.find((k) => k !== q); if (Math.abs(to - o.x) < 9) to = o.x + (to > o.x ? 10 : -10); q.x = clamp(to, -84, 12); q.state = 'fly'; q.t = 0; for (const b of q.list) b.from = b.pos.clone(); this.pipe(q, 9); }
+  #fly(q) { const p = this.cat, d = Math.sign(q.x - p.pos.x) || 1; const [lo, hi] = q.reach; let to = q.x + d * rnd(20, 30); if (to > hi || to < lo) to = q.x - d * rnd(22, 32); const o = this.pairs.find((k) => k !== q); if (Math.abs(to - o.x) < 9) to = o.x + (to > o.x ? 10 : -10); q.x = clamp(to, lo, hi); q.state = 'fly'; q.t = 0; for (const b of q.list) b.from = b.pos.clone(); this.pipe(q, 9); }
   update(dt) {
     const L = this.level, T = L.tide, p = this.cat; for (const q of this.pairs) {
-      const near = Math.min(...q.list.map((b) => flat(b.pos, p.pos))), quiet = p.speed < 0.3 && !p.lunging; q.t += q.state === 'fly' ? dt : -dt; q.calm = quiet && near < 9 ? q.calm + dt : 0;
+      if (q.state !== 'fly' && Math.abs(q.x - p.pos.x) > 170 && Math.random() < dt) this.#follow(q); const [lo, hi] = q.reach, near = Math.min(...q.list.map((b) => flat(b.pos, p.pos))), quiet = p.speed < 0.3 && !p.lunging; q.t += q.state === 'fly' ? dt : -dt; q.calm = quiet && near < 9 ? q.calm + dt : 0;
       const b0 = T.beat(q.x), alarm = isBig(b0.k + 1) && b0.g > 0.62; if (alarm && q.k !== b0.k && q.state !== 'fly') { q.k = b0.k; this.pipe(q, 5, 0.8); }
       if (q.state !== 'fly') {
         if (near < (p.stalking ? 1.3 : 2.6) && !quiet && p.speed > (p.stalking ? 0 : 5)) this.#fly(q); else if (near < 1.1 && !quiet) this.#fly(q);
         else if (near < (p.stalking ? 1.8 : 5) && !quiet) { if (q.state !== 'go') q.dir = Math.sign(q.x - p.pos.x) || 1; q.state = 'go'; q.t = 1.2; }
-        else if (q.calm > 5 && near < 8 && !p.host) { if (q.state !== 'look') { q.state = 'look'; q.t = 14; } } else if (q.t < 0) { q.state = 'feed'; q.t = rnd(5, 10); q.dir = q.x > q.home + 14 || q.x > 10 ? -1 : q.x < q.home - 14 || q.x < -84 ? 1 : Math.random() < 0.5 ? -1 : 1; }
+        else if (q.calm > 5 && near < 8 && !p.host) { if (q.state !== 'look') { q.state = 'look'; q.t = 14; } } else if (q.t < 0) { q.state = 'feed'; q.t = rnd(5, 10); q.dir = q.x > q.home + 14 || q.x > hi - 1 ? -1 : q.x < q.home - 14 || q.x < lo + 1 ? 1 : Math.random() < 0.5 ? -1 : 1; }
         // Sit still for a while, and they come and see what sort of thing this is
-        if (q.state === 'look') { q.x = damp(q.x, clamp(p.pos.x + (q.x > p.pos.x ? 2.3 : -2.3), -84, 12), 0.35, dt); if (q.calm < 1) { q.state = 'go'; q.t = 1; } else if (!q.said && near < 3.4) { q.said = true; this.pipe(q, 8, 0.8); } } else { q.said = false; q.x = clamp(q.x + q.dir * (q.state === 'go' ? 1.9 : 0.18) * dt, -85, 13); }
+        if (q.state === 'look') { q.x = damp(q.x, clamp(p.pos.x + (q.x > p.pos.x ? 2.3 : -2.3), lo, hi), 0.35, dt); if (q.calm < 1) { q.state = 'go'; q.t = 1; } else if (!q.said && near < 3.4) { q.said = true; this.pipe(q, 8, 0.8); } } else { q.said = false; q.x = clamp(q.x + q.dir * (q.state === 'go' ? 1.9 : 0.18) * dt, lo, hi); }
       } else if (q.t > 4.6) { q.state = 'feed'; q.t = rnd(4, 8); }
       const far = near > 70; for (const [i, b] of q.list.entries()) {
         b.cry = Math.max(0, b.cry - dt); if (q.state === 'fly') { const u = clamp((q.t - i * 0.14) / 4.1); if (u < 1) { const k = smooth(0, 1, u), x = lerp(b.from.x, q.x + b.ox, k), z = lerp(b.from.z, shoreZ(q.x + b.ox) - T.front(q.x + b.ox) + 1, k) - Math.sin(k * Math.PI) * 9, dx = x - b.pos.x, dz = z - b.pos.z; if (dx * dx + dz * dz > 1e-6) b.yaw = dampAngle(b.yaw, Math.atan2(dx, dz), 8, dt); const g = Math.max(L.heightAt(x, z), SEA + T.y); b.pos.set(x, lerp(lerp(b.from.y, g, k), g + 1.1, Math.sin(Math.min(1, u * 1.04) * Math.PI) ** 0.6), z); b.group.position.copy(b.pos); b.group.rotation.set(0, b.yaw, Math.sin(q.t * 1.7) * 0.2, 'YXZ'); if (!far) b.pose(dt, { v: 0, fly: smooth(0, 0.05, u) * smooth(1, 0.95, u), cry: b.cry > 0 ? 0.6 : 0 }); continue; } }
@@ -43,10 +46,13 @@ export class Oysters extends Toy {
 /** Ghost crabs, as pale as the sand, each beside its own hole. They only go sideways, and they only pinch in front. */
 export class Crabs extends Toy {
   constructor(level) {
-    super(level, 'crabs'); this.told = 0; this.n = 0; const H = level.terrain.heightAt; this.list = [[-29.5, 5.6, 0], [-15.4, 6.2, 1], [-2.4, 5.0, 0], [6.6, 5.5, 1], [13.8, 5.6, 0], [-34.5, 5.0, 1], [39.3, 6.0, 0], [-78, 5.5, 1]].map(([x, u, k], i) => { const z = shoreZ(x) + u; const c = makeCrab(k); Object.assign(c, { home: new V(x, H(x, z), z), pos: new V(x, H(x, z), z), yaw: i * 1.7, state: 'rest', t: rnd(0.5, 3), v: 0, raise: 0, snip: 0, calm: 0, down: 0 }); level.scene.add(c.group); c.hole = this.#burrow(x + 0.34, z + 0.2); return c; });
+    super(level, 'crabs'); this.told = 0; this.n = 0; this.list = [[-88, 5.6, 0], [-26, 6.2, 1], [-9, 5.0, 0], [1.5, 5.5, 1], [13, 5.6, 0], [-34.5, 5.0, 1], [52, 6.0, 0], [-104, 5.5, 1]].map(([x, u, k], i) => { const c = Object.assign(makeCrab(k), { home: new V(), pos: new V(), yaw: i * 1.7, state: 'rest', t: rnd(0.5, 3), v: 0, raise: 0, snip: 0, calm: 0, down: 0 }); level.scene.add(c.group); this.#settle(c, x, shoreZ(x) + u); return c; });
   }
+  #settle(c, x, z) { c.home.set(x, this.level.terrain.heightAt(x, z), z); c.pos.copy(c.home); c.hole = this.#burrow(x + 0.34, z + 0.2, c); }
+  /** There are crabs like these on every beach here: the ones she has left far behind turn up again where she is going. */
+  #follow(c) { const p = this.cat.pos; if (Math.abs(outAt(p.x, p.z)) > 60) return; for (let i = 0; i < 6; i++) { const a = rnd(0, TAU), d = rnd(45, 75), [x, z] = coastAt(p.x + Math.sin(a) * d, p.z + Math.cos(a) * d, -rnd(5, 6.2)); if (flat({ x, z }, p) < 40 || !sandy(x, z, 2) || this.list.some((o) => o !== c && flat(o.home, { x, z }) < 9) || this.level.physics.ground(x, z, 1e4).col) continue; this.#settle(c, x, z); c.state = 'rest'; c.t = rnd(1, 3); c.down = 0; return; } }
   /** A round dark hole with the sand it was dug out of beside it. */
-  #burrow(x, z) { const H = this.level.terrain.heightAt, dark = (this.dark ||= new THREE.MeshBasicMaterial({ color: 0x1d1710 })), y = H(x, z), e = 0.1, n = tmp.set(H(x - e, z) - H(x + e, z), 2 * e, H(x, z - e) - H(x, z + e)).normalize(), m = new THREE.Mesh((this.disc ||= new THREE.CircleGeometry(0.075, 22).rotateX(-Math.PI / 2)), dark); m.position.set(x, y + 0.012, z); m.quaternion.setFromUnitVectors(new V(0, 1, 0), n); m.scale.set(1.15, 1, 0.9); this.level.scene.add(m); this.level.prints?.dent(x, z, 0.13, 0.05, 0, 0.9); return new V(x, y, z); }
+  #burrow(x, z, c) { const H = this.level.terrain.heightAt, dark = (this.dark ||= new THREE.MeshBasicMaterial({ color: 0x1d1710 })), y = H(x, z), e = 0.1, n = tmp.set(H(x - e, z) - H(x + e, z), 2 * e, H(x, z - e) - H(x, z + e)).normalize(), m = (c.mark ||= new THREE.Mesh((this.disc ||= new THREE.CircleGeometry(0.075, 22).rotateX(-Math.PI / 2)), dark)); m.position.set(x, y + 0.012, z); m.quaternion.setFromUnitVectors(new V(0, 1, 0), n); m.scale.set(1.15, 1, 0.9); this.level.scene.add(m); this.level.prints?.dent(x, z, 0.13, 0.05, 0, 0.9); return new V(x, y, z); }
   /** Angle between where the crab looks and where the cat is. */
   #off(c) { const p = this.cat.pos; return wrapAngle(Math.atan2(p.x - c.pos.x, p.z - c.pos.z) - c.yaw); }
   markers() { return this.list.filter((c) => c.state !== 'gone').map((c) => ({ pos: c.pos, label: 'Crab' })); }
@@ -59,7 +65,7 @@ export class Crabs extends Toy {
   update(dt) {
     const p = this.cat, L = this.level, ph = L.physics, T = L.tide;
     for (const c of this.list) {
-      const d = flat(c.pos, p.pos), g = ph.ground(c.pos.x, c.pos.z, c.pos.y + 0.4).y; c.t -= dt; c.calm = Math.max(0, c.calm - dt); c.snip = Math.max(0, c.snip - dt);
+      const d = flat(c.pos, p.pos), g = ph.ground(c.pos.x, c.pos.z, c.pos.y + 0.4).y; c.t -= dt; c.calm = Math.max(0, c.calm - dt); if (d > 100 && Math.random() < dt) { this.#follow(c); continue; } c.snip = Math.max(0, c.snip - dt);
       // Under water, or after a fright, it is in the sand up to its eyes and further
       const drowned = T.y + 0.05 > g - SEA; if (c.state === 'gone') { c.down = damp(c.down, 1, 5, dt); if (c.t < 0 && !drowned && d > 4) { c.state = 'rest'; c.t = rnd(1, 3); c.pos.copy(c.hole); c.yaw = rnd(0, TAU); } c.group.visible = c.down < 0.97; if (c.group.visible) { c.group.position.set(c.pos.x, g - c.down * 0.17, c.pos.z); c.pose(dt, { v: 0, tuck: 1 }); } continue; }
       if (drowned) { c.state = 'gone'; c.t = 1; continue; } c.group.visible = d < 60; if (!c.group.visible) { c.down = 0; continue; } c.down = damp(c.down, 0, 4, dt); const off = this.#off(c), dy = Math.abs(p.pos.y - c.pos.y); let want = 0, raise = 0;
@@ -112,7 +118,7 @@ export class Turtle extends Toy {
   constructor(level) {
     super(level, 'turtle'); const { x, z } = PLACES.turtle, H = level.terrain.heightAt; this.t = makeTurtle(); this.home = new V(x, H(x, z) - 0.01, z); this.pos = this.home.clone(); this.yaw = -2.4; this.t.group.rotation.order = 'YXZ'; level.scene.add(this.t.group); this.state = 'pool'; this.k = 0; this.step = 0; this.rest = 0; this.paid = 0; this.v = 0; this.up = 0;
     // From the pool to the mouth of the cave, and on to where the water stands at low tide
-    this.way = [[TUNNEL[2][0] - 0.2, TUNNEL[2][1]], [TUNNEL[1][0], TUNNEL[1][1]], [TUNNEL[0][0], TUNNEL[0][1]], [59.4, -42], [58.6, -50], [57.6, -60], [56, -74]].map(([a, b]) => ({ x: a, z: b })); level.tide.when('low', () => { if (this.state !== 'walk' && !this.done) { this.state = 'pool'; this.pos.copy(this.home); this.yaw = -2.4; this.k = 0; this.t.group.visible = true; } });
+    this.way = [[TUNNEL[2][0] - 0.2, TUNNEL[2][1]], [TUNNEL[1][0], TUNNEL[1][1]], [TUNNEL[0][0], TUNNEL[0][1]], ...[[59.4, -42], [58.6, -50], [57.6, -60], [56, -74]].map(([a, b]) => [a + AT.bluff[0], b + AT.bluff[1]])].map(([a, b]) => ({ x: a, z: b })); level.tide.when('low', () => { if (this.state !== 'walk' && !this.done) { this.state = 'pool'; this.pos.copy(this.home); this.yaw = -2.4; this.k = 0; this.t.group.visible = true; } });
   }
   markers() { return this.level.found.cave && this.state !== 'gone' ? [{ pos: this.pos, label: 'Somebody small' }] : []; }
   target(p) { return this.state === 'pool' && flat(p.pos, this.pos) < 1.8 && Math.abs(p.pos.y - this.pos.y) < 1 ? { pos: tmp2.copy(this.pos).setY(this.pos.y + 0.2).clone(), label: 'Say hello', range: 2, act: () => { this.hi = 0; this.from = p.pos.clone(); p.attach(this); } } : null; }
@@ -139,11 +145,13 @@ export class Turtle extends Toy {
 export class Lizards extends Toy {
   constructor(level) {
     super(level, 'lizards'); this.n = 0; const ph = level.physics, walls = [];
-    // Any low narrow wall near the road will do, as long as there is sky above it
-    for (const c of ph.colliders) { if (c.type !== 'box' || c.t0 !== c.t1) continue; const along = c.hx > c.hz, l = Math.max(c.hx, c.hz), w = Math.min(c.hx, c.hz), top = c.t0 - SEA; if (l < 1.1 || w > 0.36 || top < 2.55 || top > 3.75 || Math.abs(c.z - roadZ(c.x)) > 14 || Math.abs(c.x) > 72) continue; const a = along ? Math.atan2(c.cos, -c.sin) : Math.atan2(c.sin, c.cos), open = [-0.8, -0.4, 0, 0.4, 0.8].every((q) => Math.abs(ph.ground(c.x + Math.sin(a) * l * q, c.z + Math.cos(a) * l * q, c.t0 + 3).y - c.t0) < 0.16); if (open) walls.push({ x: c.x, z: c.z, a, l: l - 0.25, w, y: ph.ground(c.x, c.z, c.t0 + 3).y }); }
-    walls.sort((a, b) => b.l - a.l); const pick = []; for (const gap of [15, 9, 6]) for (const w of walls) if (pick.length < 6 && pick.every((q) => Math.hypot(q.x - w.x, q.z - w.z) > gap)) pick.push(w); this.walls = pick;
+    // Any low narrow wall on the island will do, as long as there is sky above it
+    for (const c of ph.colliders) { if (c.type !== 'box' || c.t0 !== c.t1) continue; const along = c.hx > c.hz, l = Math.max(c.hx, c.hz), w = Math.min(c.hx, c.hz), top = l < 1.1 || w > 0.36 ? 0 : c.t0 - level.heightAt(c.x, c.z); if (top < 0.32 || top > 1.45) continue; const a = along ? Math.atan2(c.cos, -c.sin) : Math.atan2(c.sin, c.cos), open = [-0.8, -0.4, 0, 0.4, 0.8].every((q) => Math.abs(ph.ground(c.x + Math.sin(a) * l * q, c.z + Math.cos(a) * l * q, c.t0 + 3).y - c.t0) < 0.16); if (open) walls.push({ x: c.x, z: c.z, a, l: l - 0.25, w, y: ph.ground(c.x, c.z, c.t0 + 3).y }); }
+    this.walls = walls; const pick = []; for (let i = 0; i < 6; i++) { const w = this.#wall(PLACES.spawn, 0, 95, pick); if (w) pick.push(w); }
     this.list = pick.map((w, i) => { const z = makeLizard(i % 2); Object.assign(z, { w, s: rnd(-0.6, 0.6) * w.l, to: 0, v: 0, yaw: w.a, state: 'sun', t: rnd(1, 4), curl: 1, still: 0, pos: new V(), look: 0 }); z.to = z.s; z.group.scale.setScalar(1.25); this.#place(z); level.scene.add(z.group); return z; });
   }
+  /** A long piece of wall between `lo` and `hi` metres from `c` that is not next to another lizard's. */
+  #wall(c, lo, hi, taken) { let best = null, bs = 0; for (const w of this.walls) { const d = flat(w, c); if (d < lo || d > hi || taken.some((q) => flat(q, w) < 9)) continue; const s = Math.min(w.l, 4) + rnd(0, 2) + 2 * (1 - d / hi); if (s > bs) { bs = s; best = w; } } return best; }
   #place(z) { const w = z.w; z.pos.set(w.x + Math.sin(w.a) * z.s, z.pos.y || w.y, w.z + Math.cos(w.a) * z.s); if (z.state !== 'off') z.pos.y = this.level.physics.ground(z.pos.x, z.pos.z, w.y + 0.25).y; z.group.position.copy(z.pos); }
   markers() { return this.list.filter((z) => z.state !== 'off').map((z) => ({ pos: z.pos, label: 'Lizard' })); }
   target(p) { let best = null, bd = 2.7; for (const z of this.list) { if (z.state !== 'sun') continue; const d = p.pos.distanceTo(z.pos); if (d < bd) { bd = d; best = z; } } return best && { pos: best.pos, label: 'Pounce on the lizard', range: 2.7, pounce: true, weight: 0.1 }; }
@@ -154,7 +162,7 @@ export class Lizards extends Toy {
   update(dt) {
     const p = this.cat; for (const z of this.list) {
       if (z.state === 'held' || z.state === 'loose') continue; // see Hunt
-      const d = p.pos.distanceTo(z.pos), w = z.w; z.group.visible = d < 45 && !(z.state === 'off' && z.drop >= 1); z.t -= dt; if (d > 45) { if (z.state === 'off' && z.t < 0) { z.state = 'sun'; z.s = rnd(-0.6, 0.6) * w.l; z.to = z.s; this.#place(z); } continue; } let push = 0, look = 0, want = 0;
+      const d = p.pos.distanceTo(z.pos), w = z.w; z.group.visible = d < 45 && !(z.state === 'off' && z.drop >= 1); z.t -= dt; if (d > 45) { if (d > 110 && Math.random() < dt * 2) { const w = this.#wall(p.pos, 26, 95, this.list.filter((o) => o !== z).map((o) => o.w)); if (w) { z.w = w; z.yaw = w.a; z.pos.y = w.y; z.state = 'off'; z.t = -1; } } if (z.state === 'off' && z.t < 0) { z.state = 'sun'; z.s = rnd(-0.6, 0.6) * w.l; z.to = z.s; this.#place(z); } continue; } let push = 0, look = 0, want = 0;
       if (z.state === 'off') { z.drop += dt * 5; if (z.t < 0 && d > 5) { z.state = 'sun'; z.s = z.to = rnd(-0.7, 0.7) * w.l; z.t = rnd(2, 5); this.#place(z); } else { z.group.position.y = z.pos.y - z.drop * 0.5; z.group.rotation.set(1.2 * Math.min(1, z.drop), z.yaw, 0, 'YXZ'); } continue; }
       const hit = p.lunging && !z.hit && p.front(tmp, 0.2).setY(z.pos.y).distanceTo(z.pos) < 0.62; if (hit) { z.hit = true; this.earn(p.sneak ? 5 : 3, [p.sneak ? 'So close' : 'Too slow', 'It was here a moment ago', 'Only warm stone'][this.n++ % 3], z.pos); this.game.particles.dust(z.pos, 4, [0.7, 0.66, 0.56]); this.#dash(z, d); } if (!p.lunging) z.hit = false;
       if (z.state === 'sun') {
@@ -174,7 +182,7 @@ export class Lizards extends Toy {
 export class Hunt extends Toy {
   constructor(level, lizards) { super(level, 'hunt'); this.lizards = lizards; this.wait = rnd(4, 7); this.n = 0; this.sure = true; }
   /** Can she be left alone for a moment? Not on somebody's back, in a lap, in the water, in a house or down in the cave. */
-  #calm(p) { return !p.host && p.grounded && p.pos.z > 18 && this.level.indoors(p) < 0.05; }
+  #calm(p) { return !p.host && p.grounded && outAt(p.pos.x, p.pos.z) < -14 && this.level.indoors(p) < 0.05; }
   #y(x, z, y) { return this.level.physics.ground(x, z, y + 0.4).y; }
   /** Free ground in a straight line? */
   #open(a, b) { const ph = this.level.physics, n = Math.ceil(flat(a, b) / 0.2); let y = a.y; for (let i = 1; i <= n; i++) { const x = a.x + (b.x - a.x) * i / n, z = a.z + (b.z - a.z) * i / n, g = this.#y(x, z, y); if (Math.abs(g - y) > 0.3 || ph.solid(x, g + 0.3, z, 0.13)) return false; y = g; } return true; }

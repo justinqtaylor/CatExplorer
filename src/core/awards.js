@@ -20,6 +20,8 @@ export const AWARDS = {
   window: { name: 'The glass window', about: 'Bring enough sea glass to finish the picture' },
   tales: { name: 'The old man by the road', about: 'Hear everything he has to tell' },
   wall: { name: 'A seat on the sea wall', about: 'Sit with the two of them until a big wave comes' },
+  flamingos: { name: 'One of the flock', about: 'Sit still among the flamingos until they feed all around you' },
+  places: { name: 'The whole island', about: 'Visit every place that is on the map' },
   hermits: { name: 'Ten hermit crabs', about: 'Bat all ten before the time is up' },
 };
 export const AWARD_COUNT = Object.keys(AWARDS).length;

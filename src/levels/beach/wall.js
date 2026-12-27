@@ -5,18 +5,34 @@ import { patch, shared } from '../../world/materials.js';
 import { Islander } from '../../entities/islander.js';
 import { Toy } from '../toy.js';
 import { GLSL_SURF, isBig, sea } from './sea.js';
-import { SEA } from './layout.js';
-import { SEAWALL as W } from './town/seawall.js';
+import { AT, SEA } from './layout.js';
+import { SEAWALL } from './town/seawall.js';
 
 // The sea wall in front of the Brown House, as something to do: two people sit on its edge and look out at the water, and there is room for a cat. Every wave ends at the wall. The big ones come over it.
 
 const V = THREE.Vector3, tmp = new V(), rnd = (a, b) => a + Math.random() * (b - a), G = 7.6, N = 3;
+/** The wall counts from the yard in front of the house, see there. */
+const Z0 = AT.yard[1], W = { ...SEAWALL, front: SEAWALL.front + Z0, back: SEAWALL.back + Z0 };
 /** Where the two of them sit, and the cat to the left of them. */
 const PAIR = [28.86, 29.5], SPOT = 28.30, BURST = 32.1, SEAT = 0.39;
 const LOOKS = [
-  { who: 'sitterA', tone: 'fair', woman: true, stout: 0.95, size: 1.02, cut: 0.1, hair: { tint: [0.36, 0.25, 0.15], cut: 0.09, bun: 0.034 }, top: { color: '#dfe6ea', print: 'stripes' }, bottom: { color: '#5b7592', print: '' } },
-  { who: 'sitterB', tone: 'tan', woman: true, stout: 0.85, size: 1.03, cut: 0.1, hair: { tint: [0.09, 0.055, 0.035], cut: 0.09, bun: 0.042 }, top: { color: '#3d5f9c', print: 'leaves' }, bottom: { color: '#3d5f9c', print: '' } },
+  { who: 'sitterA', tone: 'fair', woman: true, stout: 0.95, size: 1.02, cut: 0.42, hair: { tint: [0.36, 0.25, 0.15], cut: 1, fringe: 0.02, bun: 0.034 }, top: { color: '#a9cdf0', print: 'dye' }, bottom: { color: '#5b7592', print: '' } },
+  { who: 'sitterB', tone: 'tan', woman: true, stout: 0.85, size: 1.03, hair: { tint: [0.09, 0.055, 0.035], cut: 1, fringe: 0.02, bun: 0.042 }, top: { color: '#2f5fae', print: 'flowers' } },
 ];
+
+/** What a piece of spray looks like: vD.x says which kind, 0 torn water, 1 drops, 2 mist, 3 thin veils; then how much of its life is over, a number of its own, and how high up it is. */
+export const SPRAY = /* glsl */`
+  uniform sampler2D uNoise; varying vec2 vQ; varying vec4 vD; varying float vA;
+  void main(){
+    vec2 q = vQ*2. - 1.; float r = length(q), a, light = .9; vec4 n = texture2D(uNoise, vQ*.34 + vD.z), m = texture2D(uNoise, vQ*.95 + vD.z*1.7);
+    if (vD.x < .5) { float th = mix(.10, .50, vD.y); float s = (1. - r)*.85 + (n.g - .5)*1.3 + (m.g - .5)*1.3; a = smoothstep(th, th + .55, s)*smoothstep(1., .55, r); light = .84 + .24*n.g + .10*m.r; }
+    else if (vD.x < 1.5) { a = smoothstep(1., .35, r); light = 1.02; }
+    else if (vD.x > 2.5) { a = smoothstep(1., .15, r)*smoothstep(.16 + vD.y*.3, .80, n.g*.6 + m.g*.55); light = .84 + .22*m.g; }
+    else { a = smoothstep(1., .0, r)*smoothstep(.22, .75, n.g*.7 + m.g*.4); light = .98; }
+    a *= vA; if (a < .01) discard; vec3 col = mix(vec3(.74, .90, .95), vec3(1., 1., .985), smoothstep(.0, .35, vD.w) )*light; gl_FragColor = vec4(col, a);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }`;
 
 /** Spray: every piece of it is a small picture that flies by itself. Three bursts at most at one time. uB: x, age, height, width. uW: water level, strength, seed. */
 class Spray {
@@ -43,18 +59,7 @@ class Spray {
           e.xy += (along*c.y*pull + vec2(along.y, -along.x)*c.x)*size; gl_Position = projectionMatrix*e; if (t <= 0. || f >= 1. || gone > .5) gl_Position = vec4(2., 2., 2., 1.);
           vQ = uv; vD = vec4(kind, clamp(f, 0., 1.), aS.y*7. + aS.x*3., clamp((p.y - K.x)/max(B.z, .1), 0., 1.));
           vA = (kind < .5 ? .85*(1. - smoothstep(.45, 1., f)) : kind < 1.5 ? .85*(1. - smoothstep(.85, 1., f)) : kind > 2.5 ? .62*(1. - smoothstep(.25, .85, f)) : .20*smoothstep(0., .18, f)*(1. - smoothstep(.30, 1., f)))*smoothstep(0., .05, t)*(kind > 1.5 ? smoothstep(0., size*.6, room) : 1.); }`,
-      fragmentShader: /* glsl */`
-        uniform sampler2D uNoise; varying vec2 vQ; varying vec4 vD; varying float vA;
-        void main(){
-          vec2 q = vQ*2. - 1.; float r = length(q), a, light = .9; vec4 n = texture2D(uNoise, vQ*.34 + vD.z), m = texture2D(uNoise, vQ*.95 + vD.z*1.7);
-          if (vD.x < .5) { float th = mix(.10, .50, vD.y); float s = (1. - r)*.85 + (n.g - .5)*1.3 + (m.g - .5)*1.3; a = smoothstep(th, th + .55, s)*smoothstep(1., .55, r); light = .84 + .24*n.g + .10*m.r; }
-          else if (vD.x < 1.5) { a = smoothstep(1., .35, r); light = 1.02; }
-          else if (vD.x > 2.5) { a = smoothstep(1., .15, r)*smoothstep(.16 + vD.y*.3, .80, n.g*.6 + m.g*.55); light = .84 + .22*m.g; }
-          else { a = smoothstep(1., .0, r)*smoothstep(.22, .75, n.g*.7 + m.g*.4); light = .98; }
-          a *= vA; if (a < .01) discard; vec3 col = mix(vec3(.74, .90, .95), vec3(1., 1., .985), smoothstep(.0, .35, vD.w) )*light; gl_FragColor = vec4(col, a);
-          #include <tonemapping_fragment>
-          #include <colorspace_fragment>
-        }`,
+      fragmentShader: SPRAY,
     });
     this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 4; this.mesh.visible = false; scene.add(this.mesh); this.i = 0;
   }
@@ -83,10 +88,10 @@ function foamStrip(spray) {
 /** A thin dark film over concrete and plaster wherever it is wet: puddles that never dry, what the last waves threw over the wall, and the face of the wall up to where the sea reaches. uS: x, z, size, how wet. */
 function wetFilm(S) {
   const flat = (x0, x1, z0, z1, y) => new THREE.PlaneGeometry(x1 - x0, z1 - z0).rotateX(-Math.PI / 2).translate((x0 + x1) / 2, SEA + y, (z0 + z1) / 2), H = W.high + 2.5;
-  const g = mergeGeometries([flat(W.x0 + 0.32, W.x1 + 0.02, W.back + 0.02, 4.58, W.yard + 0.016), flat(W.x0 + 0.62, W.a, W.front, W.back, W.low + 0.036), flat(W.b, W.x1 - 0.72, W.front, W.back, W.low + 0.036), flat(W.a + 0.03, W.b - 0.03, W.front + 0.02, W.back - 0.18, W.high + 0.018), new THREE.PlaneGeometry(W.x1 - W.x0 - 0.05, H).rotateY(Math.PI).translate((W.x0 + W.x1) / 2, SEA + W.high - H / 2 - 0.02, W.front - 0.062)]);
+  const g = mergeGeometries([flat(W.x0 + 0.32, W.x1 + 0.02, W.back + 0.02, 4.58 + Z0, W.yard + 0.016), flat(W.x0 + 0.62, W.a, W.front, W.back, W.low + 0.036), flat(W.b, W.x1 - 0.72, W.front, W.back, W.low + 0.036), flat(W.a + 0.03, W.b - 0.03, W.front + 0.02, W.back - 0.18, W.high + 0.018), new THREE.PlaneGeometry(W.x1 - W.x0 - 0.05, H).rotateY(Math.PI).translate((W.x0 + W.x1) / 2, SEA + W.high - H / 2 - 0.02, W.front - 0.062)]);
   const mat = patch(new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, depthWrite: false, roughness: 0.1, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }), {
     key: 'wetfilm', uniforms: { uNoise: shared.uNoise, uS: { value: S }, uTide: sea.uTide }, vertHead: 'varying vec3 vP; varying vec3 vO;', vert: { begin_vertex: 'vP = position; vO = normal;' }, fragHead: `varying vec3 vP; varying vec3 vO; uniform sampler2D uNoise; uniform vec4 uS[${N}]; uniform vec4 uTide; float shiny;`,
-    frag: { color_fragment: /* glsl */`{ bool face = vO.y < .5; vec2 q = face ? vP.xy : vP.xz; float n = texture2D(uNoise, q*.09).g*.45 + texture2D(uNoise, q*.31 + .3).g*.35 + texture2D(uNoise, q*1.3).r*.20, wet = 0., pool = face || vP.y > ${(SEA + W.high - 0.1).toFixed(2)} ? 0. : smoothstep(.565, .61, n)*smoothstep(4.5, 3.2, vP.z);
+    frag: { color_fragment: /* glsl */`{ bool face = vO.y < .5; vec2 q = face ? vP.xy : vP.xz; float n = texture2D(uNoise, q*.09).g*.45 + texture2D(uNoise, q*.31 + .3).g*.35 + texture2D(uNoise, q*1.3).r*.20, wet = 0., pool = face || vP.y > ${(SEA + W.high - 0.1).toFixed(2)} ? 0. : smoothstep(.565, .61, n)*smoothstep(${(4.5 + Z0).toFixed(1)}, ${(3.2 + Z0).toFixed(1)}, vP.z);
       for (int i = 0; i < ${N}; i++) { vec4 s = uS[i]; float d = length(face ? vec2(vP.x - s.x, max(0., ${(SEA + W.high).toFixed(2)} - vP.y)*.35 + texture2D(uNoise, vec2(vP.x*.9, .3)).g*1.2) : vec2(vP.x - s.x, (vP.z - s.y)*1.1))/max(s.z, .1); wet = max(wet, smoothstep(.0, .22, s.w*1.25 - d*.85 + (n - .5)*1.5)*smoothstep(0., .12, s.w)); }
       float weed = 0.; if (face) { float lip = vP.y - ${SEA}. - uTide.x + (n - .5)*1.1; wet = max(wet, smoothstep(.95, .45, lip)); weed = smoothstep(.75, .15, vP.y - ${SEA}. + (n - .5)*1.3); }
       float a = max(max(pool*.50, wet*.40), weed*.62); vec3 c = mix(vec3(.030, .031, .030), vec3(.050, .055, .026), weed); if (a < .01) discard; diffuseColor = vec4(c, a); shiny = mix(.42, .05, max(pool, wet*.55*(face ? .4 : 1.))); }`, roughnessmap_fragment: 'roughnessFactor = shiny;' },
@@ -127,10 +132,10 @@ export class SeaWall extends Toy {
     if (g > 0.02) { if (b.power > 0.7) A.whump(0.55 * g); A.hiss({ f0: 420, f1: 1500, t: 0.32, g: 0.20 * g, q: 0.5 }); A.hiss({ f0: 2600, f1: 900, t: 0.7 + b.power, g: 0.15 * g, q: 0.4, delay: 0.12, wet: 0.4 }); if (over) for (let i = 0; i < 5; i++) A.hiss({ f0: rnd(1800, 4200), f1: 900, t: 0.12, g: 0.07 * g, q: 0.7, delay: 1.05 + i * 0.07 + Math.random() * 0.08 }); }
     if (!over) return; this.level.later(0.95, () => { const w = this.wet.reduce((a, q) => (q.w < a.w ? q : a)); w.set(b.x, 0.35, 1.6 + b.power * 1.5, 1); });
     if (b.power < 1) return; this.splash = 1; const here = p.host === this;
-    this.level.later(0.7, () => { if (p.host === this && here) { this.seen++; for (let i = 0; i < 22; i++) this.game.particles.emit({ x: p.pos.x + rnd(-0.5, 0.9), y: p.pos.y + rnd(0.5, 1.4), z: p.pos.z + rnd(-0.3, 0.5), vx: rnd(-0.9, 0), vy: rnd(-1.5, 0.3), vz: rnd(0, 0.6), g: -7, life: rnd(0.35, 0.6), size: rnd(0.012, 0.022), a: 0.8 }); this.earn(this.seen > 1 ? 2 : 6, this.seen > 1 ? 'Another one' : 'That was a big one', p.pos); if (this.seen === 1) this.game.award('wall'); } else if (!p.host && Math.abs(p.pos.x - b.x) < 2.4 && p.pos.z > W.front - 0.2 && p.pos.z < 1.6 && p.pos.y > SEA + 2) { this.level.soak.shiver = 0.75; this.game.particles.splash(tmp.copy(p.pos).setY(p.pos.y + 0.3), 12); this.game.audio.meow?.(1.1); } });
+    this.level.later(0.7, () => { if (p.host === this && here) { this.seen++; for (let i = 0; i < 22; i++) this.game.particles.emit({ x: p.pos.x + rnd(-0.5, 0.9), y: p.pos.y + rnd(0.5, 1.4), z: p.pos.z + rnd(-0.3, 0.5), vx: rnd(-0.9, 0), vy: rnd(-1.5, 0.3), vz: rnd(0, 0.6), g: -7, life: rnd(0.35, 0.6), size: rnd(0.012, 0.022), a: 0.8 }); this.earn(this.seen > 1 ? 2 : 6, this.seen > 1 ? 'Another one' : 'That was a big one', p.pos); if (this.seen === 1) this.game.award('wall'); } else if (!p.host && Math.abs(p.pos.x - b.x) < 2.4 && p.pos.z > W.front - 0.2 && p.pos.z < 1.6 + Z0 && p.pos.y > SEA + 2) { this.level.soak.shiver = 0.75; this.game.particles.splash(tmp.copy(p.pos).setY(p.pos.y + 0.3), 12); this.game.audio.meow?.(1.1); } });
   }
   update(dt) {
-    const p = this.cat, L = this.level, d = Math.hypot(p.pos.x - 29, p.pos.z), live = this.game.state === 'play'; this.rest = Math.max(0, this.rest - dt); this.splash = Math.max(0, this.splash - dt * 0.42); for (const w of this.wet) w.w = Math.max(0, w.w - dt / 80);
+    const p = this.cat, L = this.level, d = Math.hypot(p.pos.x - 29, p.pos.z - Z0), live = this.game.state === 'play'; this.rest = Math.max(0, this.rest - dt); this.splash = Math.max(0, this.splash - dt * 0.42); for (const w of this.wet) w.w = Math.max(0, w.w - dt / 80);
     const near = d < 95; this.foam.visible = this.film.visible = near; for (const g of this.pair) g.group.visible = near; this.spray.update(dt); if (!near) { this.queue.length = 0; this.k = null; return; }
     const k = Math.floor(L.tide.crest(BURST, W.front - 0.4)); if (this.k != null && k !== this.k) this.#hit(k); this.k = k; for (const b of this.queue) if ((b.wait -= dt) <= 0) { b.gone = true; this.#burst(b); } if (this.queue.length) this.queue = this.queue.filter((b) => !b.gone);
     if (d > 60) return; const see = d < 7 && !this.on ? tmp.copy(p.pos).setY(p.pos.y + 0.3) : null, step = d < 22 ? dt : (this.lag = (this.lag || 0) + dt) > 0.1 ? this.lag : 0; if (!step) return; this.lag = 0;

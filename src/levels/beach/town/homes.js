@@ -2,18 +2,15 @@ import * as THREE from 'three';
 import { clamp, lerp, rng, smooth, TAU } from '../../../core/util.js';
 import { GLSL_BUMP, GLSL_WIND, patch, shared } from '../../../world/materials.js';
 import { Toy } from '../../toy.js';
-import { HOMES } from '../homes.js';
-import { skiff } from '../build.js';
+import { PLANS } from '../homes.js';
+import { HOMES } from '../sites.js';
 import { SEA } from '../layout.js';
 import { TownKit, boxGeo, railing, rubble, ruinWall } from './parts.js';
 import { box, gardenWall } from './street.js';
 
-// The houses of the South District and of North Side, with what stands in their yards. Where they are and what they look like is in ../homes.js.
+// The houses all over the island, with what stands in their yards. Where they are and what they look like is in ../homes.js.
 
 const V = THREE.Vector3, HALF = Math.PI / 2, tmp = new V();
-
-/** Moves the parts of a kit into another one, so that a whole neighbourhood is one mesh for each kind of surface. */
-function into(all, k) { const m = new THREE.Matrix4().makeRotationY(k.yaw).setPosition(k.o.x - all.o.x, k.o.y - all.o.y, k.o.z - all.o.z); k.parts.forEach((list, mat) => { if (!all.parts.has(mat)) all.parts.set(mat, []); all.parts.get(mat).push(...list.map((g) => g.applyMatrix4(m))); }); }
 
 /** A roof over the front door on four posts, with a bench under it. */
 function porch(k, c, h, R) {
@@ -40,24 +37,61 @@ function ruin(k, c, h, R, seed) {
   rubble(k, m, R, 34, 0, 0, L - 0.6, D - 0.6, 0.02, { max: 0.36 }); rubble(k, m, R, 26, -w + 2.2, -d - 0.7, 3.4, 1.6, 0.0, { max: 0.42 }); rubble(k, m, R, 12, w + 0.7, 0.5, 1.2, 4, 0.0, { max: 0.3 }); for (const [a, b] of [[[-w + 0.4, 2.0, 0.6], [1.0, 0.1, -0.9]], [[0.5, 0.12, 1.4], [w - 0.7, 0.28, -1.2]], [[-w + 0.7, 0.1, -1.4], [-0.4, 0.16, 0.2]]]) k.beam(c.weathered, a, b, 0.12, 0.09); k.box(c.weathered, 1.35, 0.14, 0.4, -0.02, 2.06, d, { solid: false }); for (let i = 0; i < 2; i++) k.add(c.tinRust, boxGeo(0.8, 0.012, 1.7), -1.6 + i * 1.1, 0.12 + i * 0.05, -0.5 + i * 0.4, 0.08, 0.5 + i, 0.06);
 }
 
+/** Takes down the solid things of a plan, so that every house of that plan can have them. */
+class Notes { constructor() { this.list = []; } addBox(o) { this.list.push(o); return o; } addCylinder(o) { this.list.push(o); return o; } }
+/** One plan: its shape as meshes, its solid things, and where its washing lines hang. The yard in front is a shape of its own, because not everybody has room for one. */
+function plan(mats, c, h, n) {
+  const P = [new Notes(), new Notes()], k = new TownKit(P[0], {}), y = new TownKit(P[1], {}), R = rng(300 + n * 17), { w, d } = h, lines = []; let gate = 0;
+  if (h.ruin) ruin(k, c, h, R, n);
+  else if (h.shed) {
+    const H = 2.15 + 0.1 * (n % 3), mat = h.plank ? c.weathered : c[h.paint]; box(k, mats, { w, d, h: H + 0.25, wall: mat, roof: c[h.roof], rise: 0.55, gable: false, ridge: w - d > 0.4 ? w - d : 0, over: 0.2, shut: c[h.shut], front: [[w > 2.6 ? -0.8 : 0, 'door', 0.95], ...(w > 2.6 ? [[1.3, 'win', 0.8, 0.8]] : [])], back: [], ends: [] });
+  } else {
+    const door = h.porch || R() < 0.4 ? 0 : (R() < 0.5 ? -1 : 1) * 0.7, rise = R.range(1.15, 1.6) * (d > 4 ? 1.25 : 1), far = w - 1.25, wide = R() < 0.35 ? 1.25 : 0.95, front = [[-far, 'win', wide], [door, 'door', 0.95], [far, 'win', wide]], back = [[-w * 0.45, 'win'], [w * 0.5, 'win', 0.8, 1.0]], ends = d > 3.7 ? [[-d * 0.42, 'win', 0.85, 1.05], [d * 0.42, 'win', 0.85, 1.05]] : [[R.range(-0.5, 0.5), 'win', 0.85, 1.05]]; gate = door;
+    if (w > 5.6) front.push([(door - far) / 2, 'win', 0.95], [(door + far) / 2, 'win', 0.95]); if (w > 6.5) back.push([0, 'door', 0.9]);
+    box(k, mats, { w, d, h: 2.75, wall: c[h.paint], roof: c[h.roof], rise, ridge: h.gable ? 0 : Math.max(0.6, w - d * 0.9), gable: h.gable, shut: c[h.shut], front, back, ends });
+    if (h.porch) porch(k, c, h, R); if (h.tank) tank(k, c, h); if (h.gas) gas(k, c, h); if (n % 9 === 6) pots(k, c, h, R); const z = d + 2.65, m = -d - 1.9;
+    if (h.wall === 'plaster') gardenWall(y, c, -w - 1.7, w + 1.7, z, gate, 0.78, { gateMat: c[h.shut], stone: R() < 0.6, R }); else if (h.wall === 'picket') pickets(y, c, h, z, gate, R); else if (h.wall === 'stone') for (const [a, b] of [[-w - 1.7, gate - 0.75], [gate + 0.75, w + 1.7]]) ruinWall(y, c.coral, [a, z], [b, z], { lo: 0.45, hi: 0.72, t: 0.42, seed: n * 3 + (a > 0 ? 1 : 0), piece: 0.6 });
+    // A row of shells or stones along the path to the door
+    for (const s of [-1, 1]) for (let q = d + (h.porch ? 2.25 : 0.95); q < z - 0.3; q += 0.3) { const g = new THREE.IcosahedronGeometry(0.09, 1); g.scale(1, 0.6, 1.1); y.add(c.white, g, gate + s * 0.72, 0.03, q, 0, q * 9); }
+    if (h.line) { const a = [-w + 0.4, m], b = [Math.min(w - 0.6, -w + 9), m]; for (const [x, q] of [a, b]) { k.box(c.weathered, 0.1, 2.35, 0.1, x, -0.5, q, { tag: 'nocam' }); k.beam(c.weathered, [x, 1.78, q - 0.34], [x, 1.78, q + 0.34], 0.07); } for (const s of [-0.28, 0.28]) lines.push([[a[0], a[1] + s], [b[0], b[1] + s]]); }
+  }
+  k.finish(); y.finish(); const parts = (q) => q.group.children.map((m) => { m.geometry.computeBoundingSphere(); return { geometry: m.geometry, material: m.material, cast: m.castShadow }; }); return { h, house: parts(k), yard: parts(y), solid: P[0].list, fence: P[1].list, lines, r: Math.hypot(w + 2.6, d + 3.2, 2.5) };
+}
+/** For far away: four walls with dark windows, and a roof. White, so that every house can have its own colours. */
+function distant() {
+  const walls = new THREE.BoxGeometry(2, 1, 2).translate(0, 0.5, 0).toNonIndexed(), P = [], tri = (...p) => P.push(...p.flat()), e = 1.06, a = [-e, 1, e], b = [e, 1, e], c = [e, 1, -e], d = [-e, 1, -e], l = [-0.42, 1.52, 0], r = [0.42, 1.52, 0]; tri(a, b, r); tri(a, r, l); tri(c, d, l); tri(c, l, r); tri(b, c, r); tri(d, a, l); const roof = new THREE.BufferGeometry(); roof.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); roof.computeVertexNormals(); walls.deleteAttribute('uv');
+  const win = [], quad = (x, y, z, w, h, s) => { const q = [[x - w, y, z], [x + w, y, z], [x + w, y + h, z], [x - w, y + h, z]]; if (s < 0) q.reverse(); for (const i of [0, 1, 2, 0, 2, 3]) win.push(...q[i]); }; for (const s of [-1, 1]) for (const x of [-0.62, 0, 0.62]) quad(x, x ? 0.38 : 0.08, s * 1.004, 0.10, x ? 0.4 : 0.7, s); const glass = new THREE.BufferGeometry(); glass.setAttribute('position', new THREE.Float32BufferAttribute(win, 3)); glass.computeVertexNormals(); return { walls, roof, glass };
+}
+const TONE = { kerb: 0xf4f3ee, white: 0xf6f4ec, lilacWall: 0xd9cfe0, roof: 0xe9e8e3, tinWhite: 0xe6e6e2, tinOld: 0xb0705c, tinRust: 0x8a4a30 }, NEAR = 190;
+
+/** All of them. Those near the camera and in view are drawn with every slat, the rest as plain boxes. */
+class Village {
+  constructor(level, plans) {
+    this.level = level; this.list = HOMES.map((h) => { const y = SEA + h.y, m = new THREE.Matrix4().makeRotationY(h.yaw).setPosition(h.x, y, h.z), p = PLANS[h.plan]; return { h, m, p: plans[h.plan], c: new V(h.x, y + 1.6, h.z), r: plans[h.plan].r, wall: new THREE.Color(TONE[p.paint] || 0xf0eee6), roof: new THREE.Color(TONE[p.roof] || 0xe0e0dc), far: m.clone().multiply(new THREE.Matrix4().makeScale(h.w, 2.75, h.d)) }; });
+    this.group = new THREE.Group(); level.scene.add(this.group); const cap = plans.map((_, i) => HOMES.filter((h) => h.plan === i).length), inst = (g, mat, n, cast) => { const m = new THREE.InstancedMesh(g, mat, Math.max(1, n)); m.count = 0; m.castShadow = cast; m.receiveShadow = true; m.frustumCulled = false; this.group.add(m); return m; };
+    this.sets = plans.map((p, i) => ({ p, house: p.house.map((q) => inst(q.geometry, q.material, cap[i], q.cast)), yard: p.yard.map((q) => inst(q.geometry, q.material, cap[i], q.cast)) })); const D = distant(), n = HOMES.length, flat = (o) => new THREE.MeshStandardMaterial({ roughness: 0.92, ...o }); this.away = [inst(D.walls, flat({}), n, true), inst(D.roof, flat({ side: THREE.DoubleSide }), n, true), inst(D.glass, flat({ color: 0x3c4347, roughness: 0.5 }), n, false)]; for (const m of this.away.slice(0, 2)) m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3);
+    this.F = new THREE.Frustum(); this.M = new THREE.Matrix4(); this.S = new THREE.Sphere(); this.key = '';
+  }
+  /** For the camera, see core/walls.js: where each one stands and what it looks like. */
+  copies() { const G = new Map(); for (const { p } of this.sets) { const g = new THREE.Group(); for (const q of p.house) g.add(new THREE.Mesh(q.geometry, q.material)); G.set(p, g); } return this.list.map(({ h, p, c }) => ({ x: h.x, y: c.y - 1.6, z: h.z, yaw: h.yaw, r: p.r, group: G.get(p) })); }
+  /** Which ones are near enough and in view. Their shadows reach further than they do themselves. */
+  update(cam) {
+    const near = [], far = []; let key = ''; this.F.setFromProjectionMatrix(this.M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); for (let i = 0; i < this.list.length; i++) { const o = this.list[i], d = Math.hypot(o.c.x - cam.position.x, o.c.z - cam.position.z) - o.r; if (o.p.h.ruin && d > NEAR) continue; if (d > NEAR) { far.push(o); continue; } this.S.center.copy(o.c); this.S.radius = o.r + 2.5; if (d < 42 || this.F.intersectsSphere(this.S)) { near.push(o); key += i + ','; } }
+    key += far.length; if (key === this.key) return; this.key = key;
+    for (const s of this.sets) { let a = 0, b = 0; for (const o of near) { if (o.p !== s.p) continue; for (const m of s.house) m.setMatrixAt(a, o.m); a++; if (o.h.yard) { for (const m of s.yard) m.setMatrixAt(b, o.m); b++; } } for (const m of s.house) { m.count = a; m.visible = a > 0; m.instanceMatrix.needsUpdate = true; } for (const m of s.yard) { m.count = b; m.visible = b > 0; m.instanceMatrix.needsUpdate = true; } }
+    const [w, r, g] = this.away; far.forEach((o, i) => { for (const m of this.away) m.setMatrixAt(i, o.far); w.setColorAt(i, o.wall); r.setColorAt(i, o.roof); }); for (const m of this.away) { m.count = far.length; m.instanceMatrix.needsUpdate = true; } w.instanceColor.needsUpdate = r.instanceColor.needsUpdate = true;
+  }
+}
+
 /** Builds them all. What hangs on the washing lines is in `wash`. */
 export function buildHomes(level, mats) {
-  const c = { ...mats.c, plastic: mats.paint(0x141517, 0.55) }, blocks = new Map(), lines = [], boats = [], roofs = {};
+  const c = { ...mats.c, plastic: mats.paint(0x141517, 0.55) }, plans = PLANS.map((h, n) => plan(mats, c, h, n)), lines = [], roofs = {}, ph = level.physics, p = new V();
   HOMES.forEach((h, n) => {
-    const key = Math.round(h.x / 50) + ',' + Math.round(h.z / 50); if (!blocks.has(key)) blocks.set(key, new TownKit(null, { x: h.x, y: SEA + h.y, z: h.z })); const k = new TownKit(level.physics, { x: h.x, y: SEA + h.y, z: h.z, yaw: h.yaw }), R = rng(300 + n * 17), { w, d } = h, back = -d - 1.9;
-    if (h.ruin) { ruin(k, c, h, R, n + 1); into(blocks.get(key), k); return; }
-    const door = R() < 0.4 ? 0 : (R() < 0.5 ? -1 : 1) * 0.7, rise = R.range(1.15, 1.6), far = w - 1.25, wide = R() < 0.35 ? 1.25 : 0.95; box(k, mats, { w, d, h: 2.75, wall: c[h.paint], roof: c[h.roof], rise, ridge: h.gable ? 0 : R.range(0.9, w - 1.4), gable: h.gable, shut: c[h.shut], front: [[-far, 'win', wide], [h.porch ? 0 : door, 'door', 0.95], [far, 'win', wide]], back: [[-w * 0.45, 'win'], [w * 0.5, 'win', 0.8, 1.0]], ends: [[R.range(-0.5, 0.5), 'win', 0.85, 1.05]] });
-    roofs[h.id] = k.world(0, 2.7, d); if (h.porch) porch(k, c, h, R); if (h.tank) tank(k, c, h); if (h.gas) gas(k, c, h); if (h.traps) pots(k, c, h, R); const z = d + 2.65, gate = h.porch ? 0 : door;
-    if (h.wall === 'plaster') gardenWall(k, c, -w - 1.7, w + 1.7, z, gate, 0.78, { gateMat: c[h.shut], stone: R() < 0.6, shells: n % 3 === 0, R }); else if (h.wall === 'picket') pickets(k, c, h, z, gate, R); else if (h.wall === 'stone') for (const [a, b] of [[-w - 1.7, gate - 0.75], [gate + 0.75, w + 1.7]]) ruinWall(k, c.coral, [a, z], [b, z], { lo: 0.45, hi: 0.72, t: 0.42, seed: n * 3 + (a > 0 ? 1 : 0), piece: 0.6 });
-    // A row of shells or stones along the path to the door
-    if (R() < 0.5) for (const s of [-1, 1]) for (let q = d + (h.porch ? 2.25 : 0.95); q < z - 0.3; q += 0.3) { const g = new THREE.IcosahedronGeometry(0.09, 1); g.scale(1, 0.6, 1.1); k.add(c.white, g, gate + s * 0.72, 0.03, q, 0, q * 9); }
-    if (h.line) { const a = [-w + 0.4, back], b = [w - 0.6, back]; for (const [x, q] of [a, b]) { k.box(c.weathered, 0.1, 2.35, 0.1, x, -0.5, q, { tag: 'nocam' }); k.beam(c.weathered, [x, 1.78, q - 0.34], [x, 1.78, q + 0.34], 0.07); } for (const s of [-0.28, 0.28]) lines.push({ a: k.world(a[0], 1.80, a[1] + s), b: k.world(b[0], 1.80, b[1] + s), yaw: h.yaw, seed: n * 2 + (s > 0 ? 1 : 0) }); }
-    if (h.skiff) { const p = k.world(-w - 1.1, 0, -0.3); boats.push({ p, yaw: h.yaw + 0.06 }); for (const q of [-1.6, 1.0]) k.box(c.brown, 1.3, 0.34, 0.16, -w - 1.1, -0.05, q, { solid: false }); const y = 0.98, m = k.solid(1.1, 3.9, -w - 1.1, -0.3, y - 0.12, -0.2, 0.06); m.foot = 'hard'; }
-    into(blocks.get(key), k);
+    const P = plans[h.plan], y0 = SEA + h.y, cs = Math.cos(h.yaw), sn = Math.sin(h.yaw), at = (x, z) => [h.x + x * cs + z * sn, h.z - x * sn + z * cs], up = (t) => (Array.isArray(t) ? [t[0] + y0, t[1] + y0] : t + y0);
+    for (const o of h.yard ? [...P.solid, ...P.fence] : P.solid) { const [x, z] = at(o.x, o.z), q = o.r ? ph.addCylinder({ x, z, r: o.r, top: up(o.top), bottom: up(o.bottom), tag: o.tag }) : ph.addBox({ x, z, hx: o.hx, hz: o.hz, yaw: (o.yaw || 0) + h.yaw, top: up(o.top), bottom: up(o.bottom), tag: o.tag }); q.foot = o.foot; }
+    if (!P.h.shed && !P.h.ruin) { const [x, z] = at(0, P.h.d); roofs[h.id] = p.clone().set(x, y0 + 2.7, z); } P.lines.forEach(([a, b], i) => { const [ax, az] = at(...a), [bx, bz] = at(...b); lines.push({ a: new V(ax, y0 + 1.8, az), b: new V(bx, y0 + 1.8, bz), yaw: h.yaw, seed: n * 2 + i }); });
   });
-  const parts = [...blocks.values()].map((k) => k.finish(level.scene).group);
-  if (boats.length) { const k = skiff(level.M, level.M.ivory, level.M.blue, 4.3, 1.6); k.finish(); for (const b of boats) { const g = k.group.clone(); g.rotation.set(0, b.yaw, Math.PI, 'YXZ'); g.position.copy(b.p).setY(b.p.y + 0.92); level.scene.add(g); level.fade(g, 0, 190); parts.push(g); } }
-  return { parts, roofs, wash: new Wash(level, lines, c) };
+  const village = new Village(level, plans); return { village, roofs, wash: new Wash(level, lines, c) };
 }
 
 /** One piece of washing as a grid that hangs down from y = 0, about 1 wide and 1 long. `bend(u, v)` moves the corners, so that a sheet becomes a shirt. */

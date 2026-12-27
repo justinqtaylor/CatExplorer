@@ -48,6 +48,9 @@ export class Physics {
     c.x = x; c.z = z; const n = this.#cells(c); if (n.every((v, i) => v === c.cells[i])) return;
     this.#bin(c, c.cells, false); this.#bin(c, (c.cells = n));
   }
+  /** Whatever `f` adds is only there for a while: it comes back as a list, and `drop` takes it away again. */
+  loose(f) { const n = this.colliders.length; f(); return this.colliders.splice(n); }
+  drop(list) { for (const c of list) this.#bin(c, c.cells, false); }
   #near(x, z) { return this.grid.get(Math.floor(x / CELL) * 4096 + Math.floor(z / CELL)) || EMPTY; }
 
   /** Highest surface under x,z that is no higher than `maxY`. */

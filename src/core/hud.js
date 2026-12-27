@@ -62,10 +62,10 @@ export class Hud {
   banner(top, big, sub, secs = 4) { const b = $('banner'); b.innerHTML = '<p></p><h2></h2><p></p>'; b.children[0].textContent = top; b.children[1].textContent = big; b.children[2].textContent = sub; b.classList.add('on'); clearTimeout(this.bt); this.bt = setTimeout(() => b.classList.remove('on'), secs * 1000); }
   /** What the cat has with it, as a row of pictures beside the meter. `fresh` has just been found: it says what it is for a while. */
   pockets(list, fresh) {
-    const e = $('item'); e.classList.toggle('on', list.length > 0); e.innerHTML = list.map((k) => `<span class="${k === fresh ? 'fresh' : ''}" data-k="${k}"><svg aria-hidden="true"><use href="#i-${k}"/></svg><b>${KEEPSAKES[k].name}</b></span>`).join(''); clearTimeout(this.kt); if (fresh) this.kt = setTimeout(() => e.querySelector('.fresh')?.classList.remove('fresh'), 7000);
+    const e = $('item'); list = list.filter((k) => !this.game.buddies.home(k)); e.classList.toggle('on', list.length > 0); e.innerHTML = list.map((k) => `<span class="${k === fresh ? 'fresh' : ''}" data-k="${k}"><svg aria-hidden="true"><use href="#i-${k}"/></svg><b>${KEEPSAKES[k].name}</b></span>`).join(''); clearTimeout(this.kt); if (fresh) this.kt = setTimeout(() => e.querySelector('.fresh')?.classList.remove('fresh'), 7000);
   }
   /** The same things with their names, for the list and the pause screen. */
-  kept(list) { return list.map((k) => `<li><svg aria-hidden="true"><use href="#i-${k}"/></svg><span><b>${KEEPSAKES[k].name}</b><small>${KEEPSAKES[k].about}</small></span></li>`).join(''); }
+  kept(list) { return list.map((k) => `<li><svg aria-hidden="true"><use href="#i-${k}"/></svg><span><b>${KEEPSAKES[k].name}</b><small>${this.game.buddies.home(k) ? 'Stays home for now' : KEEPSAKES[k].about}</small></span></li>`).join(''); }
   /** All achievements for the pause screen, the ones still to come in grey. */
   medals(have) { return Object.entries(AWARDS).map(([k, a]) => { const got = have.has(k), veil = !got && a.secret; return `<li class="${got ? '' : 'not'}"><svg aria-hidden="true"><use href="#i-medal"/></svg><span><b>${veil ? 'Not found yet' : a.name}</b><small>${veil || a.about}</small></span></li>`; }).join(''); }
   /** An achievement has been earned. The notice waits until nothing else is going on. */
@@ -97,7 +97,7 @@ export class Hud {
   journal(on) {
     const j = $('journal'), opens = on && j.classList.contains('hidden'); j.classList.toggle('hidden', !on); if (!on) return;
     j.classList.toggle('many', this.game.level.activities.length > 27);
-    j.innerHTML = `<h2>Things to play with<small>Achievements: ${this.game.awards.list.length} of ${AWARD_COUNT}, see the pause menu</small></h2><ul>` + this.game.level.activities.map((a) => { const hid = this.game.hides(a); return `<li class="${a.got >= a.cap ? 'full' : hid ? 'hid' : ''}"><b>${hid ? 'Not found yet' : a.name}</b><div class="bar"><i style="width:${(a.got / a.cap) * 100}%"></i></div><small>${a.got >= a.cap ? 'Thoroughly enjoyed' : hid ? a.secret || 'Behind a closed door' : a.hint}</small></li>`; }).join('') + '</ul>' + (this.game.pockets.list.length ? `<h2>What you have found</h2><ul class="kept">${this.kept(this.game.pockets.list)}</ul>` : '');
+    j.innerHTML = `<h2>Things to play with<small>Achievements: ${this.game.awards.list.length} of ${AWARD_COUNT}, see the pause menu</small></h2><ul>` + this.game.level.activities.map((a) => { const hid = this.game.hides(a); return `<li class="${a.got >= a.cap ? 'full' : hid ? 'hid' : ''}"><b>${hid ? 'Not found yet' : a.name}</b><div class="bar"><i style="width:${(a.got / a.cap) * 100}%"></i></div><small>${a.got >= a.cap ? 'Thoroughly enjoyed' : hid ? a.secret || 'Behind a closed door' : this.game.buddies.hint(a.id) || a.hint}</small></li>`; }).join('') + '</ul>' + (this.game.pockets.list.length ? `<h2>What you have found</h2><ul class="kept">${this.kept(this.game.pockets.list)}</ul>` : '');
     // A long list on a small screen: a little smaller, until all of it can be seen
     if (opens) { j.style.removeProperty('--ui'); for (let u = parseFloat(getComputedStyle(j).getPropertyValue('--ui')) || 1; u > 0.74 && j.scrollHeight > j.clientHeight + 1;) j.style.setProperty('--ui', (u -= 0.03).toFixed(2)); }
   }

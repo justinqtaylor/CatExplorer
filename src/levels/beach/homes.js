@@ -1,15 +1,32 @@
-// The houses of the South District and of North Side: where they stand and what they look like. The land reads this to make level ground, town/homes.js builds them.
-// x, z the middle, yaw the turn (the front door is on local +z), w and d half the size, wall (`paint`), roof and shutters by their names in town/parts.js.
-// The rest says what is in the yard. `ruin`: nobody has lived there for a long time, only the walls are left.
-const home = (id, x, z, yaw, w, d, o) => ({ id, x, z, yaw, w, d, hw: w + 2.2, hd: d + 3, y: 2.15, ...o });
-const S = 0, N = Math.PI, E = Math.PI / 2, W = -Math.PI / 2; // which way the door looks: S to +z, N to -z, E to +x, W to -x
+import { basinAt, farWay, hillAt, outAt, roadZ } from './island.js';
+import { HOUSES } from './truth.js';
 
-export const HOMES = [
-  // South District, on the sea side of the main street, then in the blocks behind it
-  home('s1', -131, 25.5, S, 4.4, 3.0, { paint: 'kerb', roof: 'tinWhite', shut: 'aqua', porch: 1, wall: 'plaster', tank: 1, line: 1 }), home('s2', -148, 25, S, 3.9, 2.9, { paint: 'lilacWall', roof: 'tinOld', shut: 'greenDoor', gable: true, wall: 'stone', gas: 1, palm: 1 }), home('s3', -162, 24, S, 4.6, 3.1, { paint: 'white', roof: 'roof', shut: 'teal', porch: 1, wall: 'picket', tank: 1, skiff: 1 }),
-  home('s4', -129.6, 47.5, E, 4.2, 2.9, { paint: 'white', roof: 'tinWhite', shut: 'lilac', porch: 1, wall: 'plaster', line: 1, gas: 1 }), home('s5', -138.8, 48, W, 4.0, 2.8, { paint: 'kerb', roof: 'tinOld', shut: 'teal', wall: 'stone', traps: 1 }), home('s6', -129.4, 69, E, 4.8, 2.9, { paint: 'kerb', roof: 'roof', shut: 'greenDoor', gable: true, porch: 1, wall: 'picket', tank: 1, palm: 1 }), home('s7', -138.2, 69, W, 4.1, 2.8, { paint: 'lilacWall', roof: 'tinWhite', shut: 'aqua', tank: 1, line: 1, gas: 1 }),
-  home('s8', -131.4, 91.5, E, 4.3, 3.0, { paint: 'kerb', roof: 'tinWhite', shut: 'greenDoor', porch: 1, wall: 'plaster', skiff: 1 }), home('s9', -155.4, 47.2, S, 4.3, 3.0, { paint: 'kerb', roof: 'tinWhite', shut: 'lilac', porch: 1, wall: 'plaster', gas: 1, traps: 1, line: 1 }), home('s10', -154.8, 67.5, E, 4.2, 2.9, { paint: 'white', roof: 'tinOld', shut: 'aqua', ruin: 1 }), home('s11', -153.5, 84, E, 4.5, 3.0, { paint: 'kerb', roof: 'roof', shut: 'teal', gable: true, wall: 'stone', tank: 1, palm: 1 }),
-  // North Side, between the ponds and North Bay
-  home('n1', 50.5, 80, W, 4.6, 3.0, { paint: 'white', roof: 'tinWhite', shut: 'teal', porch: 1, wall: 'plaster', tank: 1, line: 1 }), home('n2', 53, 97, W, 4.2, 2.9, { paint: 'kerb', roof: 'tinOld', shut: 'aqua', gable: true, wall: 'stone', gas: 1 }), home('n3', 73.4, 79.5, W, 4.3, 3.0, { paint: 'lilacWall', roof: 'tinWhite', shut: 'greenDoor', porch: 1, wall: 'picket', line: 1, palm: 1 }), home('n4', 76, 96, W, 4.4, 2.9, { paint: 'kerb', roof: 'roof', shut: 'lilac', ruin: 1 }), home('n5', 56.5, 117.5, N, 4.5, 3.0, { paint: 'kerb', roof: 'tinWhite', shut: 'greenDoor', porch: 1, wall: 'plaster', tank: 1, traps: 1 }),
-  home('n6', 81.5, 115.5, N, 4.2, 2.9, { paint: 'white', roof: 'tinOld', shut: 'teal', gable: true, porch: 1, wall: 'picket', gas: 1, skiff: 1 }), home('n7', 76.5, 57.8, S, 4.4, 3.0, { paint: 'kerb', roof: 'tinWhite', shut: 'aqua', wall: 'stone', tank: 1, line: 1 }), home('n8', 98.5, 80, W, 4.5, 3.0, { paint: 'white', roof: 'roof', shut: 'lilac', porch: 1, wall: 'plaster', gas: 1, palm: 1 }), home('n9', 101.4, 97.5, W, 4.0, 2.8, { paint: 'lilacWall', roof: 'tinWhite', shut: 'teal', ruin: 1 }), home('n10', 101, 118, W, 4.4, 3.0, { paint: 'kerb', roof: 'tinOld', shut: 'greenDoor', porch: 1, wall: 'picket', tank: 1, line: 1 }), home('n11', 73, 130, S, 4.2, 2.9, { paint: 'kerb', roof: 'tinWhite', shut: 'lilac', gable: true, wall: 'stone', gas: 1 }),
+// Where people live: every house on the map, where it really stands, about as large as it really is. There are a few plans, and each house takes the one that fits it best. The land reads this to make level ground, town/homes.js builds them.
+
+const N = Math.PI, E = Math.PI / 2;
+/** The plans. w and d: half the size, the front door is on the long side toward +z. wall (`paint`), roof and shutters by their names in town/parts.js. The rest says what is in the yard. `shed`: nobody lives in it. `ruin`: nobody has lived there for a long time, only the walls are left. */
+export const PLANS = [
+  { w: 1.7, d: 1.4, shed: 1, paint: 'kerb', roof: 'tinOld', shut: 'greenDoor' }, { w: 2.2, d: 1.8, shed: 1, paint: 'white', roof: 'tinWhite', shut: 'teal' }, { w: 2.5, d: 2.2, shed: 1, paint: 'kerb', roof: 'tinRust', shut: 'lilac', plank: 1 }, { w: 3.1, d: 2.0, shed: 1, paint: 'lilacWall', roof: 'tinWhite', shut: 'aqua' }, { w: 3.2, d: 2.7, shed: 1, paint: 'white', roof: 'tinOld', shut: 'greenDoor', plank: 1 },
+  { w: 3.9, d: 2.9, paint: 'lilacWall', roof: 'tinOld', shut: 'greenDoor', gable: true, wall: 'stone', gas: 1 }, { w: 4.2, d: 2.9, paint: 'white', roof: 'tinWhite', shut: 'lilac', porch: 1, wall: 'plaster', line: 1, gas: 1 }, { w: 4.3, d: 3.4, paint: 'kerb', roof: 'roof', shut: 'teal', wall: 'picket', tank: 1 }, { w: 4.4, d: 3.0, paint: 'kerb', roof: 'tinWhite', shut: 'aqua', porch: 1, tank: 1 },
+  { w: 5.0, d: 3.1, paint: 'white', roof: 'tinWhite', shut: 'teal', porch: 1, wall: 'plaster', tank: 1, line: 1 }, { w: 4.8, d: 3.9, paint: 'kerb', roof: 'tinOld', shut: 'aqua', gable: true, wall: 'stone', gas: 1 }, { w: 5.2, d: 4.3, paint: 'white', roof: 'roof', shut: 'lilac', porch: 1, tank: 1, gas: 1 }, { w: 6.0, d: 3.2, paint: 'kerb', roof: 'tinWhite', shut: 'greenDoor', porch: 1, wall: 'picket', line: 1 },
+  { w: 6.1, d: 5.0, paint: 'white', roof: 'tinWhite', shut: 'aqua', porch: 1, wall: 'plaster', tank: 1 }, { w: 7.0, d: 3.9, paint: 'lilacWall', roof: 'roof', shut: 'teal', gable: true, wall: 'plaster', gas: 1 }, { w: 7.2, d: 4.9, paint: 'kerb', roof: 'tinWhite', shut: 'lilac', porch: 1, tank: 1, line: 1 }, { w: 7.3, d: 6.2, paint: 'white', roof: 'roof', shut: 'greenDoor', porch: 1, wall: 'plaster' },
+  { w: 8.2, d: 5.0, paint: 'kerb', roof: 'tinWhite', shut: 'teal', porch: 1, tank: 1, gas: 1 }, { w: 8.4, d: 6.8, paint: 'white', roof: 'tinWhite', shut: 'lilac', porch: 1, wall: 'plaster', tank: 1 }, { w: 10.6, d: 6.0, paint: 'kerb', roof: 'roof', shut: 'aqua', gable: true, porch: 1 }, { w: 11.2, d: 8.6, paint: 'white', roof: 'tinWhite', shut: 'greenDoor', porch: 1, tank: 1 },
+  { w: 4.0, d: 2.8, paint: 'white', roof: 'tinOld', shut: 'aqua', ruin: 1 }, { w: 5.0, d: 3.4, paint: 'kerb', roof: 'tinWhite', shut: 'teal', ruin: 2 },
 ];
+const street = (x, z) => (x > -1866 && x < 351 ? Math.abs(z - roadZ(x)) - 3 : 99), way = (x, z) => Math.min(farWay(x, z).d, street(x, z));
+
+/** The houses of the island, apart from those that stand in `made` and were built by hand. */
+export function homesOf(made) {
+  const list = [], spot = new Map(), taken = (x, z, r) => made.some((s) => Math.hypot(Math.max(0, Math.abs(x - s.x) - s.hw), Math.max(0, Math.abs(z - s.z) - s.hd)) < r); let n = 0;
+  for (const [x, z, turn, a, b] of HOUSES) {
+    n++; const long = a >= b, A = long ? a : b, B = long ? b : a, t = long ? turn : turn + E; if (A < 1.3 || B < 0.9 || taken(x, z, A + 1.5) || outAt(x, z) > -6 || basinAt(x, z) > -2) continue;
+    // The front looks to the nearest road
+    const off = B + 6, f = (yaw) => way(x + Math.sin(yaw) * off, z + Math.cos(yaw) * off), yaw = f(t) <= f(t + N) ? t : t + N, old = n % 11 === 4 && A > 3 && A < 6; let best = 0, bd = 1e9; PLANS.forEach((p, k) => { if (!!p.ruin !== old) return; const e = Math.hypot(p.w - A, (p.d - B) * 1.2) + ((n * 7 + k * 5) % 10) * 0.045; if (e < bd) { bd = e; best = k; } }); const p = PLANS[best]; if (way(x, z) < p.d - 1) continue;
+    const cs = Math.cos(yaw), sn = Math.sin(yaw), at = (u, v) => [x + u * cs + v * sn, z - u * sn + v * cs], front = [-p.w - 1.4, 0, p.w + 1.4].every((u) => way(...at(u, p.d + 2.9)) > 1.3), h = { id: 'h' + n, plan: best, x, z, yaw, w: p.w, d: p.d, hw: p.w + (p.shed ? 0.6 : 2), hd: p.d + (p.shed ? 0.7 : 2.4), yard: front && !p.shed, free: true, ruin: p.ruin };
+    // On a hill it stands as high as the hill
+    Object.defineProperty(h, 'y', { configurable: true, get() { const y = 2.15 + hillAt(x, z, outAt(x, z), basinAt(x, z), farWay(x, z).road); Object.defineProperty(h, 'y', { value: y }); return y; } }); list.push(h); const k = Math.floor(x / 24) + ',' + Math.floor(z / 24); if (!spot.has(k)) spot.set(k, []); spot.get(k).push(h);
+  }
+  // No garden wall where the neighbour already stands
+  for (const h of list) if (h.yard) { const x = h.x + Math.sin(h.yaw) * (h.d + 2), z = h.z + Math.cos(h.yaw) * (h.d + 2), i = Math.floor(x / 24), j = Math.floor(z / 24); for (let b = j - 1; b <= j + 1 && h.yard; b++) for (let a = i - 1; a <= i + 1; a++) if (spot.get(a + ',' + b)?.some((o) => o !== h && Math.hypot(o.x - x, o.z - z) < h.w * 0.7 + o.w + 0.5)) { h.yard = false; break; } }
+  return list;
+}

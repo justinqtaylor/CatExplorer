@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 import { TownKit, boxGeo, rubble } from './parts.js';
 import { lerp, noise2, rng, smooth } from '../../../core/util.js';
+import { AT } from '../at.js';
 
 // The sea wall in front of the Brown House: a white wall that stands in the water, a wet concrete terrace behind it, and at its north end an old stone wall that runs from the house out into the sea.
-// Heights count from the middle water level. The sea is toward -z.
+// Heights count from the middle water level, z from the wall itself (AT.yard). The sea is toward -z.
 
 /** x0..x1: the whole wall, a..b: its high part, where people sit. front, back: its two faces. low, high: its tops. */
 export const SEAWALL = { x0: 20.5, x1: 37.2, a: 26.2, b: 33.4, front: -1.0, back: -0.1, low: 2.70, high: 3.12, yard: 2.24, foot: -2.5 };
@@ -29,7 +30,7 @@ export function plastered(k, mat, { x = 0, z = 0, len, foot, at, turn = false, l
 }
 
 export function buildSeaWall(level, mats, SEA) {
-  const k = new TownKit(level.physics, { y: SEA }), c = mats.c, T = mats, W = SEAWALL, R = rng(91), white = T.lime(0xf8f6f0, 0.028), worn = T.lime(0xe9e6dc, 0.13), top = T.quay(0xa9a294, 0.05), slab = T.quay(0x8f897d, 0.06), old = c.quayStone;
+  const k = new TownKit(level.physics, { x: AT.yard[0], y: SEA, z: AT.yard[1] }), ground = (x, z) => level.heightAt(x + AT.yard[0], z + AT.yard[1]) - SEA, c = mats.c, T = mats, W = SEAWALL, R = rng(91), white = T.lime(0xf8f6f0, 0.028), worn = T.lime(0xe9e6dc, 0.13), top = T.quay(0xa9a294, 0.05), slab = T.quay(0x8f897d, 0.06), old = c.quayStone;
   const run = (x0, x1, o0, o1, y, mat = white, foot = W.foot, seed = 1) => { plastered(k, mat, { x: x0, len: x1 - x0, foot, seed, at: () => ({ lo: o0, hi: o1, top: y }) }); k.solid(x1 - x0, o1 - o0, (x0 + x1) / 2, (o0 + o1) / 2, y, foot); };
   // Low and wide on both sides, with a flat concrete top that never quite dries. High and white in the middle
   run(W.x0, W.a + 0.1, W.front, W.back, W.low, white, W.foot, 2); run(W.b - 0.1, W.x1, W.front, W.back, W.low, white, W.foot, 3); run(W.a, W.b, W.front - 0.03, W.back - 0.14, W.high, white, W.foot, 4);
@@ -41,7 +42,7 @@ export function buildSeaWall(level, mats, SEA) {
   for (let i = 0; i < 23; i++) { const l = (Z1 - Z0) / 23, s = l * (i + 0.5); k.solid(0.56, l, X, Z0 + s, [rim(s - l / 2), rim(s + l / 2)], W.foot); }
   plastered(k, old, { x: X - 0.46, z: Z0 - 0.42, len: 0.92, foot: W.foot, turn: true, seed: 15, lump: 0.045, r: 0.1, step: 0.15, at: () => ({ lo: 0, hi: 0.92, top: 3.46 }) }); k.solid(0.92, 0.92, X, Z0 + 0.04, 3.46, W.foot);
   // What the sea has knocked off it
-  rubble(k, old, R, 16, X + 0.2, Z0 - 0.8, 3.4, 2.6, (x, z) => level.heightAt(x, z) - SEA, { min: 0.22, max: 0.75 }); rubble(k, old, R, 12, X + 0.75, 1.5, 0.9, 8, (x, z) => level.heightAt(x, z) - SEA, { min: 0.1, max: 0.3 });
+  rubble(k, old, R, 16, X + 0.2, Z0 - 0.8, 3.4, 2.6, ground, { min: 0.22, max: 0.75 }); rubble(k, old, R, 12, X + 0.75, 1.5, 0.9, 8, ground, { min: 0.1, max: 0.3 });
 
   // The terrace: slabs of dark concrete, not quite level any more
   const x0 = W.x0 + 0.3, x1 = W.x1 + 0.06, z0 = W.back - 0.2, z1 = 4.62, nx = 5, nz = 2; for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const w = (x1 - x0) / nx, d = (z1 - z0) / nz; k.add(slab, boxGeo(w - 0.014, 0.4, d - 0.014), x0 + w * (i + 0.5), W.yard - 0.2 + (R() - 0.5) * 0.008, z0 + d * (j + 0.5), (R() - 0.5) * 0.003, 0, (R() - 0.5) * 0.002); } k.box(c.dark, x1 - x0 - 0.1, 0.1, z1 - z0 - 0.1, (x0 + x1) / 2, W.yard - 0.13, (z0 + z1) / 2, { solid: false }); k.solid(x1 - x0, z1 - z0, (x0 + x1) / 2, (z0 + z1) / 2, W.yard, W.yard - 0.4);

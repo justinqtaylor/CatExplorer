@@ -8,7 +8,7 @@ if sys.argv[4]=='room':
     RM=json.load(open('rooms.json'))[sys.argv[5]];sys.argv=sys.argv[:4];X0,X1,Z0,Z1=RM['x']-RM['hx']-1,RM['x']+RM['hx']+1,RM['z']-RM['hz']-1,RM['z']+RM['hz']+1;ST=SY=RM.get('step',.45);sys.argv+=['']*6+['50']
 else:RM=None;X0,X1,Z0,Z1,ST,SY=[float(v) for v in sys.argv[4:10]]
 SEA=20.0;t0=time.time();T=np.fromfile(ind+'/tri.f32',np.float32).reshape(-1,9);C=np.fromfile(ind+'/col.u8',np.uint8).reshape(-1,4)
-MG=float(sys.argv[10]) if len(sys.argv)>10 else 1e9;mx=np.maximum(np.maximum(T[:,0:3],T[:,3:6]),T[:,6:9]);mn=np.minimum(np.minimum(T[:,0:3],T[:,3:6]),T[:,6:9]);ok=np.isfinite(T).all(1)&(np.abs(T).max(1)<2000)&(mx[:,0]>X0-MG)&(mn[:,0]<X1+MG)&(mx[:,2]>Z0-MG)&(mn[:,2]<Z1+MG);del mx,mn;T=T[ok];C=C[ok];N=len(T);print('triangles',N,flush=True)
+MG=float(sys.argv[10]) if len(sys.argv)>10 else 1e9;mx=np.maximum(np.maximum(T[:,0:3],T[:,3:6]),T[:,6:9]);mn=np.minimum(np.minimum(T[:,0:3],T[:,3:6]),T[:,6:9]);ok=np.isfinite(T).all(1)&(np.abs(T).max(1)<5000)&(mx[:,0]>X0-MG)&(mn[:,0]<X1+MG)&(mx[:,2]>Z0-MG)&(mn[:,2]<Z1+MG);del mx,mn;T=T[ok];C=C[ok];N=len(T);print('triangles',N,flush=True)
 lo=np.minimum(np.minimum(T[:,0:3],T[:,3:6]),T[:,6:9]);hi=np.maximum(np.maximum(T[:,0:3],T[:,3:6]),T[:,6:9]);cen=(lo+hi)/2
 @njit(cache=True)
 def build(lo,hi,cen,leaf=4):
@@ -169,5 +169,5 @@ else:
 SK=0.72;t1=time.time();A,B,S,bad=bake(PX,PY,PZ,int(RAYS*RM.get('rays',1)) if RM else RAYS,V0,E1,E2,C,nlo,nhi,na,nb,SUN,SC,SK,RT,LP,RM.get('bounces',4) if RM else 4,np.array(RM.get('tint',[1,1,1]) if RM else [1,1,1],np.float64));print('points',A.shape[:3],'light',round(time.time()-t1,1),'s; inside solids',round(float((bad>.3).mean()),3),'mean',np.round(A.mean((0,1,2)),2),flush=True)
 for j in range(RM.get('lid',0) if RM else 0,0,-1): A[-j]=A[-j-1]*.8;B[-j]=B[-j-1]*.8 # layers up between the joists, where no light was found
 if RM and RM.get('gain'): A*=RM['gain'];B*=RM['gain'] # how far the eye opens in a dim room
-if RM and RM.get('used'): c=A[bad<.3].mean(0);c=(c@np.array([.3,.6,.1])/c)**RM['used'];A*=c;B*=c[:,None] # how far the eye gets used to the color of the light in there
+if RM and RM.get('used'): c=A[(bad<.3)&(PY[:,None,None]<=RM['y1']-RM.get('pitch',0)*np.abs(PZ)[None,:,None]-.04)].mean(0);c=(c@np.array([.3,.6,.1])/c)**RM['used'];A*=c;B*=c[:,None] # how far the eye gets used to the color of the light in there
 np.savez(out.replace('.bin','.npz'),A=A,B=B,S=S,bad=bad,PX=PX,PY=PY,PZ=PZ,room=json.dumps(RM))

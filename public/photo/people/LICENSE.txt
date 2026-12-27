@@ -1,6 +1,6 @@
 The people in this folder (*.bin and *.avif) are made from avatars of the Microsoft Rocketbox Avatar Library,
 https://github.com/microsoft/Microsoft-Rocketbox. They were changed a great deal: shapes, faces, skin, hair and
-clothes. The straw of the hat (straw_*.avif) and the strands of hair (hair.avif) are our own.
+clothes. The straw of the hats (straw_*.avif, *_hat_c.avif) and the strands of hair (hair.avif) are our own.
 
 The avatars come with this license:
 

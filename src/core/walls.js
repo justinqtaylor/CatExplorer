@@ -11,12 +11,12 @@ const AROUND = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0]];
 const counts = (o) => { const m = Array.isArray(o.material) ? o.material[0] : o.material; return o.isMesh && !o.isSkinnedMesh && m && !m.transparent && !m.alphaTest && m.visible && m.colorWrite && !m.isShaderMaterial && !m.isMeshBasicMaterial; };
 
 export class Walls {
-  constructor(level) {
-    // How much of the level is looked at: 150 m to each side of the middle, or what the level says itself
-    const { x0: X0, z0: Z0, w: NX, d: NZ } = Object.assign(this, level.walled || { x0: -150, z0: -150, w: 300, d: 300 }), list = [], A = new THREE.Matrix4(), B = new THREE.Matrix4(), v = new THREE.Vector3(), c = new THREE.Vector3(); let cap = 0;
+  /** `area`: how much of the level is looked at. */
+  constructor(level, area) {
+    const { x0: X0, z0: Z0, w: NX, d: NZ } = Object.assign(this, area), list = [], A = new THREE.Matrix4(), B = new THREE.Matrix4(), v = new THREE.Vector3(), c = new THREE.Vector3(); let cap = 0;
     level.scene.updateMatrixWorld(true); const visit = (o) => {
       if (!o.visible || o === level.terrain.group) return; for (const k of o.children) visit(k); if (!counts(o)) return;
-      const g = o.geometry, n = Math.floor((g.index ? g.index.count : g.attributes.position.count) / 3); g.boundingSphere || g.computeBoundingSphere(); const many = o.isInstancedMesh; if (many && !o.userData.wall && (g.boundingSphere.radius > 2.5 || (n > 400 && n * o.count > 8000))) return;
+      const g = o.geometry, n = Math.floor((g.index ? g.index.count : g.attributes.position.count) / 3); g.boundingSphere || g.computeBoundingSphere(); const many = o.isInstancedMesh; if (many && !o.userData.wall && (g.boundingSphere.radius > 2.5 || (n > 400 && n * o.count > 8000))) return; if (!many) { c.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld); const r = g.boundingSphere.radius * o.matrixWorld.getMaxScaleOnAxis(); if (c.x < X0 - r || c.z < Z0 - r || c.x > X0 + NX + r || c.z > Z0 + NZ + r) return; }
       cap += n * (many ? o.count : 1); list.push({ o, g, n, many, at: o.matrixWorld.clone() });
     }; visit(level.scene);
     const T = (this.T = new Float32Array(cap * 9)), who = (this.who = new Uint16Array(cap)), lo = new Float32Array(NX * NZ).fill(1e9), hi = new Float32Array(NX * NZ).fill(-1e9); this.list = list; let n = 0; const cx = (q) => Math.max(0, Math.min(NX - 1, Math.floor(q - X0))), cz = (q) => Math.max(0, Math.min(NZ - 1, Math.floor(q - Z0)));
@@ -57,4 +57,19 @@ export class Walls {
   inside(x, y, z) { let n = 0; for (const [a, b, c] of AROUND) if (this.ray(x, y, z, a, b, c, 1.5) < 1.5 && this.back) n++; return n > 3; }
   /** Is there something between two points? */
   between(a, b) { const x = b.x - a.x, y = b.y - a.y, z = b.z - a.z, l = Math.hypot(x, y, z) || 1e-6; return this.ray(a.x, a.y, a.z, x / l, y / l, z / l, l) < l; }
+}
+
+/** What stands there many times over, such as the houses of a village: one set of walls for each kind, and a list of places. Each is { x, y, z, yaw, r: how far it reaches, group: what it looks like, counted from its own middle }. */
+class Copies {
+  constructor(places) { const kinds = new Map(); this.x = 1e9; this.z = 0; this.near = []; this.back = false; this.list = places.map((q) => { let w = kinds.get(q.group); if (!w) { const R = Math.ceil(q.r) + 1; kinds.set(q.group, (w = new Walls({ scene: q.group, terrain: {} }, { x0: -R, z0: -R, w: 2 * R, d: 2 * R }))); } return { x: q.x, y: q.y, z: q.z, r: q.r, c: Math.cos(q.yaw), s: Math.sin(q.yaw), w }; }); }
+  ray(ax, ay, az, dx, dy, dz, max) {
+    if (Math.abs(ax - this.x) + Math.abs(az - this.z) > 4) { this.x = ax; this.z = az; this.near = this.list.filter((q) => Math.hypot(q.x - ax, q.z - az) < q.r + 40); } let best = max; this.back = false;
+    for (const q of this.near) { const x = ax - q.x, z = az - q.z, t = Math.max(0, Math.min(best, -(x * dx + z * dz))); if (Math.hypot(x + dx * t, z + dz * t) > q.r + 1) continue; const d = q.w.ray(x * q.c - z * q.s, ay - q.y, x * q.s + z * q.c, dx * q.c - dz * q.s, dy, dx * q.s + dz * q.c, best); if (d < best) { best = d; this.back = q.w.back; } } return best;
+  }
+}
+
+/** The walls of a level: 150 m to each side of the middle, or one or more places that the level names itself. */
+export function wallsOf(level) {
+  const list = [level.walled || { x0: -150, z0: -150, w: 300, d: 300 }].flat().map((a) => new Walls(level, a)); if (list.length < 2) return list[0];
+  const at = (x, z) => list.find((w) => x >= w.x0 && z >= w.z0 && x < w.x0 + w.w && z < w.z0 + w.d) || list[0], more = level.copies && new Copies(level.copies()), all = { list, back: false, ray: (x, y, z, dx, dy, dz, max) => { const w = at(x, z); let d = w.ray(x, y, z, dx, dy, dz, max); all.back = w.back; if (more) { const e = more.ray(x, y, z, dx, dy, dz, d); if (e < d) { d = e; all.back = more.back; } } return d; }, inside: Walls.prototype.inside, between: Walls.prototype.between }; return all;
 }

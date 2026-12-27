@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { clamp, damp, lerp, smooth, TAU, wrapAngle } from '../../core/util.js';
 import { makeFoal } from '../../entities/island.js';
 import { Toy } from '../toy.js';
-import { POND, SEA, brineAt, inLand, outAt, roadZ, salinaAt, shoreZ, siteAt, whole } from './layout.js';
+import { AT, POND, ROAD, SEA, brineAt, inLand, outAt, roadZ, siteAt, whole } from './layout.js';
+import { coastAt } from './island.js';
 import { site } from './sites.js';
 
 // The baby donkeys. They live beside their mothers, and they are the ones that carry a cat: she says where, they do the running.
@@ -18,13 +19,13 @@ const HIGH = { cart: 0.2, mill: 0.2, cannon: 0.45, light: 0.6 };
 const BULK = { donkey: [0.36, [0.36, -0.06, -0.46]], cow: [0.50, [0.45, -0.1, -0.65]], calf: [0.32, [0.22, -0.26]], foal: [0.24, [0.22, -0.2]] };
 /** Worth a look from up here: which place, how near, and what to say. */
 const SIGHTS = [['whitehouse', 7, 'Past the White House'], ['church', 6, 'Past St. John\u2019s Church'], ['shed', 7, 'Past the old salt shed'], ['brown', 6, 'Past the Brown House'], ['society', 5, 'Past the little grey hut'], ['mill', 7, 'Past the windmill'], ['cannon', 7, 'Up on Little Bluff']];
-/** Ways between the beach and the road, the gaps in the wall along the ponds, and the path down from Little Bluff. */
-const LANES = [-70, -32.3, -17.5, 41.8], GAPS = [-91, -74.5, -52, -32, -13.5, 4.5], BLUFF = [[78, -11], [78, 4], [79, 18], [74, 28], [68, 36.5]];
-
+/** One of them has lost its mother: where it stands and cries, and where she looks for it. */
+export const MISSING = { foal: [523, 2021], mom: [1112, 1794] };
 export class Foals extends Toy {
   constructor(level, folk, donkeys) {
     super(level, 'donkey'); this.folk = folk; this.donkeys = donkeys; this.free = true; this.rest = 0; this.rides = 0; this.told = 0; this.seen = new Set(); this.feet = new V(); this.others = [];
-    this.list = [0, 1, 4].map((kind, i) => { const mom = donkeys.list[kind], a = makeFoal(kind); Object.assign(a, { mom, pos: new V(), back: new V(), yaw: mom.yaw + rnd(-0.5, 0.5), v: 0, vy: 0, bend: 0, lean: 0, roll: 0, state: 'near', t: rnd(3, 9), up: false, bray: 0, look: 0, ears: 0, wait: 0, skip: i, block: 0, zone: mom.zone, trail: [], held: 0, tried: 0, hops: 0 }); mom.child = a; this.#place(a); level.scene.add(a.group); return a; });
+    this.list = [[0, 0], [1, 1], [4, 4], [5, 2]].map(([n, kind], i) => { const mom = donkeys.list[n], a = makeFoal(kind); Object.assign(a, { mom, pos: new V(), back: new V(), yaw: mom.yaw + rnd(-0.5, 0.5), v: 0, vy: 0, bend: 0, lean: 0, roll: 0, state: 'near', t: rnd(3, 9), up: false, bray: 0, look: 0, ears: 0, wait: 0, skip: i, block: 0, zone: mom.zone, trail: [], held: 0, tried: 0, hops: 0 }); mom.child = a; this.#place(a); level.scene.add(a.group); return a; });
+    if (!this.game.noted('foal')) { const a = (this.lost = this.list[3]); a.mom.stays = true; this.#stray(a); }
   }
   /** For the camera and the fox pup: this one runs where the cat steers it. */
   get chase() { return !!this.rider && this.t > UP; }
@@ -69,8 +70,8 @@ export class Foals extends Toy {
     const L = this.level, ph = L.physics, H = L.heightAt, y = a.pos.y, r = !inLand(x, z, 6); if (r) { this.edge = 0.3; return false; }
     const g = ph.ground(x, z, y + STEP).y, deep = this.#water(x, z) - g, ground = H(x, z); if (deep > WADE && !swim && deep > this.deep + 0.004) return false;
     if (!a.up && g <= ground + 0.02) { const dx = x - a.pos.x, dz = z - a.pos.z, l = Math.hypot(dx, dz) || 1; if (H(x + (dx / l) * 0.4, z + (dz / l) * 0.4) - ground > 0.5) return false; }
-    if (x > 50 && x < 78 && z < 0 && whole(x, z) + SEA - ground > 0.7) return false; if (L.town?.indoors?.({ x, y: g, z }) > 0.02) return false;
-    const s = siteAt(x, z), id = s.s.id; if (s.d > 0.2) return true; if (id !== 'basin' && id !== 'slip' && g - ground > (HIGH[id] || 1.3) && g > (a.up ? a.leap : y) - 0.05) return false; return id === 'brown' || ph.ceiling(x, z, y + 1.05) > y + 7.5; // no stairs either
+    if (x > 50 + AT.bluff[0] && x < 78 + AT.bluff[0] && z < AT.bluff[1] && whole(x, z) + SEA - ground > 0.7) return false; if (L.town?.indoors?.({ x, y: g, z }) > 0.02) return false;
+    const s = siteAt(x, z); if (!s.s || s.d > 0.2) return true; const id = s.s.id; if (id !== 'basin' && id !== 'slip' && g - ground > (HIGH[id] || 1.3) && g > (a.up ? a.leap : y) - 0.05) return false; return id === 'brown' || ph.ceiling(x, z, y + 1.05) > y + 7.5; // no stairs either
   }
   /** Makes way for the big animals, softly: nobody is stuck in anybody. */
   #crowd(a) {
@@ -110,19 +111,28 @@ export class Foals extends Toy {
   }
 
   // ---- On its own ----
+  bring(a) { this.#place(a); }
   /** Beside its mother, where there is room. */
   #place(a) { const m = a.mom, F = this.folk; for (let i = 0; i < 40; i++) { const w = rnd(0, TAU), d = rnd(1.1, 1.7 + i * 0.05), x = m.pos.x + Math.sin(w) * d, z = m.pos.z + Math.cos(w) * d; if (!F.open(x, z, 0.32) && i < 39) continue; a.pos.set(x, this.level.heightAt(x, z), z); break; } a.h = a.pos.y; a.v = a.vy = 0; a.up = false; a.shore = a.path = a.here = null; a.trail.length = 0; a.state = 'near'; a.t = rnd(4, 9); a.yaw = m.yaw + rnd(-0.8, 0.8); }
+  /** Back to where it got lost. */
+  #stray(a) { const [x, z] = MISSING.foal; let X = x, Z = z; for (let i = 0; i < 60 && !this.folk.open(X, Z, 0.4); i++) { X = x + rnd(-1, 1) * (2 + i * 0.15); Z = z + rnd(-1, 1) * (2 + i * 0.15); } a.pos.set(X, this.level.heightAt(X, Z), Z); a.h = a.pos.y; a.v = a.vy = 0; a.up = a.knows = false; a.shore = a.path = a.here = null; a.trail.length = 0; a.state = 'lost'; a.t = rnd(2, 5); }
+  /** Alone. It stands and looks about and calls, and goes with whoever has been kind to it. */
+  #alone(a, dt) {
+    const c = this.cat, d = flat(a.pos, c.pos), near = d < 6 && Math.abs(c.pos.y - a.pos.y) < 2.5; a.state = 'lost'; a.t -= dt; a.eat = a.bed = false; a.sniff = 0; a.ears = near ? 1 : 0.5; if (d < 2.6) a.knows = true; if (a.shore || this.#deep(a) > 0.25) if (this.#shore(a, dt)) return; let want = 0, goal = null;
+    a.look = d < 16 ? clamp(wrapAngle(toward(a.pos, c.pos) - a.yaw), -1.2, 1.2) : Math.sin(a.clock * 0.7) * 0.9; if (a.t < 0) { a.t = rnd(7, 13); if (d < 240) this.donkeys.bray(a, 1.62, 4, 30); else if (d > 420 && this.#unseen(a.pos) && flat(a.pos, { x: MISSING.foal[0], z: MISSING.foal[1] }) > 9) { this.#stray(a); return; } }
+    if (a.knows && d > 2.6 && d < 26 && !c.host) { goal = toward(a.pos, c.pos); want = Math.min(6.4, 0.9 + (d - 2.6) * 0.9); if (a.block > 0.6) { a.veer = (a.veer > 0 ? -1 : 1) * rnd(0.9, 1.5); a.veerT = rnd(0.6, 1.4); a.block = 0; } if ((a.veerT = (a.veerT || 0) - dt) > 0) goal += a.veer; } else if (near && c.speed < 0.4 && c.grounded && d < 1.3) a.sniff = c.pos.y < a.pos.y + 0.5 ? 1 : 0;
+    this.#go(a, dt, want, goal, false);
+  }
+  /** Its mother has it back. */
+  found() { const a = this.lost; this.lost = null; a.mom.stays = false; a.mom.miss = 0; a.zone = a.mom.zone; if (a !== this.rider) { a.state = 'near'; a.t = rnd(4, 8); } }
   #unseen(o) { const C = this.game.camera, look = C.getWorldDirection(tmp), x = o.x - C.position.x, z = o.z - C.position.z, d = Math.hypot(x, z); return d > 16 && (d > 80 || (x * look.x + z * look.z) / d < 0.3); }
-  /** Roughly the way back: to the road by the nearest lane or gap, and along it. */
+  /** Roughly the way back: off the beach, to the road, and along it. Where there is no road it goes straight on, and round what is in the way. */
   #way(a) {
-    const P = a.pos, m = a.mom.pos, out = [], near = (L, x) => L.reduce((b, v) => (Math.abs(v - x) < Math.abs(b - x) ? v : b)), F = this.folk, on = (x) => [x, roadZ(x) + 0.4];
-    if (Math.abs(P.z - roadZ(P.x)) > 4) {
-      if (F.line(P, ...on(clamp(P.x, -95, 66)), 0.34)) out.push(on(clamp(P.x, -95, 66)));
-      else if (P.x > 62 && P.z < 34) { let k = 0; BLUFF.forEach(([x, z], i) => { if (Math.hypot(x - P.x, z - P.z) < Math.hypot(BLUFF[k][0] - P.x, BLUFF[k][1] - P.z)) k = i; }); out.push(...BLUFF.slice(k)); }
-      else if (P.z < 34) { const x = near(LANES, P.x); if (Math.abs(x - P.x) > 3 && P.z > 8) out.push([P.x, 7]); out.push([x, Math.max(6, shoreZ(x) + 9)], [x, 22], on(x)); } else if (salinaAt(P.x, P.z) > -3) { const x = near(GAPS, P.x); out.push([x, 43], on(x)); } else out.push([37.4, clamp(P.z, 42, 90)], on(37));
-    } let x = clamp(out.length ? out[out.length - 1][0] : P.x, -95, 66); const e = clamp(m.x, -95, 66); while (Math.abs(e - x) > 14) out.push(on((x += Math.sign(e - x) * 12))); out.push(on(e)); return out;
+    const m = a.mom.pos, out = [], F = this.folk, on = (x) => [x, roadZ(x) + 0.4], by = (q) => q.x > ROAD.x0 && q.x < ROAD.x1 && Math.abs(q.z - roadZ(q.x)) < 70; let P = a.pos; if (flat(P, m) < 18) return out; if (outAt(P.x, P.z) > -12) { const [x, z] = coastAt(P.x, P.z, -14); out.push([x, z]); P = new V(x, this.level.heightAt(x, z), z); }
+    if (!by(P) || !by(m)) return out; let x = P.x; if (Math.abs(P.z - roadZ(x)) > 4) { const d = [0, 5, -5, 11, -11, 18, -18, 27, -27].find((k) => F.line(P, ...on(P.x + k), 0.34)); if (d === undefined) return out; x += d; } out.push(on(x)); while (Math.abs(m.x - x) > 14) out.push(on((x += Math.sign(m.x - x) * 12))); out.push(on(m.x)); return out;
   }
   #live(a, dt) {
+    if (a === this.lost) { this.#alone(a, dt); return; }
     const c = this.cat, F = this.folk, m = a.mom, far = flat(a.pos, m.pos), d = flat(a.pos, c.pos), near = d < 6 && Math.abs(c.pos.y - a.pos.y) < 2.5; let want = 0, goal = null, jump = false; a.t -= dt; a.eat = a.bed = false; a.sniff = 0; a.ears = near ? 1 : 0.25; a.look = near ? wrapAngle(toward(a.pos, c.pos) - a.yaw) : 0; a.cool = (a.cool || 0) - dt;
     if (a.shore || this.#deep(a) > 0.25) { if (this.#shore(a, dt)) return; if (a.state !== 'home') { a.state = 'home'; a.home = 0; a.path = null; } }
     const calm = near && c.speed < 0.4 && !c.host && c.grounded;

@@ -3,9 +3,9 @@ import { photo } from './state.js';
 
 // Light that was traced through the island beforehand (tools/light). For a grid of points it says how much light arrives from the sky, the sand and the walls, and from where.
 // Every lit material reads it in place of the even light it had before. Cats and carts read the same grid, so they stand in the same light as the walls beside them.
-// There are a few grids in one texture: fine ones where the buildings are, and a coarse one for the whole island. The first in the list that holds a place is the one that counts.
+// There are many grids in one texture: one for every room, fine ones where the buildings are, coarse ones for the villages. The shader knows the nearest few; the first of them that holds a place is the one that counts.
 
-const BOXES = 10, four = () => Array.from({ length: BOXES }, () => new THREE.Vector4());
+const BOXES = 8, four = () => Array.from({ length: BOXES }, () => new THREE.Vector4());
 /** uGIa: corner in the world, points per metre across. uGIb: how many points each way, points per metre upward. uGIg: where the grid begins in the texture. uGIr: for a room its turn, and how fast its ceiling falls to both sides; below zero for a piece of the open island. uGIopen: light in the open, where no grid reaches. */
 const U = { uGI: { value: null }, uGIc: { value: 0 }, uGIa: { value: four() }, uGIb: { value: four() }, uGIg: { value: four() }, uGIr: { value: four() }, uGIt: { value: new THREE.Vector3(1, 1, 1) }, uGIopen: { value: new THREE.Vector3(1, 1, 1) }, uGIsun: { value: new THREE.Matrix4() }, uGIk: { value: new THREE.Vector4(1.35, 1, 1, 0) } };
 
@@ -70,7 +70,13 @@ export function lightEverything() {
 export async function loadLight(url) {
   const res = await fetch(url), raw = new Uint8Array(await new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()), n = new DataView(raw.buffer).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(raw.subarray(4, 4 + n))), at = 4 + n + ((4 - (n % 4)) % 4);
   const boxes = h.boxes || [{ n: h.n, o: h.o, s: h.s, at: [0, 0, 0] }], size = h.size || [h.n[0], h.n[1] * 4, h.n[2]], t = new THREE.Data3DTexture(raw.subarray(at), ...size); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = t.wrapR = THREE.ClampToEdgeWrapping; t.generateMipmaps = false; t.needsUpdate = true;
-  U.uGI.value = t; U.uGIc.value = Math.min(BOXES, boxes.length); U.uGIt.value.fromArray(size); boxes.sort((a, b) => (b.room || 0) - (a.room || 0)).slice(0, BOXES).forEach((q, i) => { U.uGIa.value[i].set(...q.o, 1 / q.s[0]); U.uGIb.value[i].set(...q.n, 1 / q.s[1]); U.uGIg.value[i].set(...q.at, 1 / q.s[2]); U.uGIr.value[i].set(...(q.turn || [1, 0]), 0, q.room ? q.pitch : -1); }); U.uGIopen.value.fromArray(h.open || [0.88, 1.02, 1.07]); photo.light = { U, texture: t, data: raw.subarray(at), size, boxes }; return t;
+  U.uGI.value = t; U.uGIt.value.fromArray(size); boxes.sort((a, b) => (b.room || 0) - (a.room || 0)); for (const q of boxes) { const [c, s] = q.turn || [1, 0], w = (q.n[0] - 1) * q.s[0] / 2, d = (q.n[2] - 1) * q.s[2] / 2; q.x = q.o[0] + w * c + d * s; q.z = q.o[2] - w * s + d * c; q.r = Math.hypot(w, d); q.far = q.room ? 80 : q.s[0] < 2 ? 320 : 1500; } seen = null; U.uGIopen.value.fromArray(h.open || [0.88, 1.02, 1.07]); photo.light = { U, texture: t, data: raw.subarray(at), size, boxes }; return t;
+}
+let seen = null;
+/** The grids that matter round a place, as many as the shader has room for. */
+function choose(x, z) {
+  const g = photo.light; if (!g || (seen && Math.hypot(x - seen[0], z - seen[1]) < 4)) return; seen = [x, z]; const l = g.boxes.map((q, i) => [Math.max(0, Math.hypot(q.x - x, q.z - z) - q.r), i, q]).filter((e) => e[0] < e[2].far).sort((a, b) => a[0] / a[2].far - b[0] / b[2].far).slice(0, BOXES).sort((a, b) => a[1] - b[1]);
+  U.uGIc.value = l.length; l.forEach(([, , q], i) => { U.uGIa.value[i].set(...q.o, 1 / q.s[0]); U.uGIb.value[i].set(...q.n, 1 / q.s[1]); U.uGIg.value[i].set(...q.at, 1 / q.s[2]); U.uGIr.value[i].set(...(q.turn || [1, 0]), 0, q.room ? q.pitch : -1); });
 }
 /** A place counted from the corner of a grid, or nothing if it lies outside of it. */
 function within(b, p) {
@@ -85,5 +91,5 @@ export function brightAt(p) {
     const q0 = within(b, p); if (!q0) continue; const [x, y, z] = q0, c = [Math.round(x / b.s[0]), Math.round(z / b.s[2])], h = Math.max(0, Math.min(b.n[1] - 1, Math.round(y / b.s[1]))), i = (((c[1] + b.at[2]) * g.size[1] + h + b.at[1]) * g.size[0] + c[0] + b.at[0]) * 4, d = g.data, q = (v) => (v / 255) ** 2 * 6;
     return (q(d[i]) * 0.25 + q(d[i + 1]) * 0.65 + q(d[i + 2]) * 0.1) * U.uGIk.value.x + (d[i + 3] / 255) * 2.8; } return 3.4;
 }
-/** Where the live shadow of the sun reaches. */
-export const followSun = (light) => { const m = light.shadow.matrix; U.uGIsun.value.copy(m); };
+/** Where the live shadow of the sun reaches, and with it what lies near. */
+export const followSun = (light) => { U.uGIsun.value.copy(light.shadow.matrix); const p = light.target.position; choose(p.x, p.z); };

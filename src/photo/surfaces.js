@@ -38,7 +38,7 @@ export const groundGlsl = (M) => /* glsl */`
   if (waste > .01) { Scan g3 = scanX(pr/2.7, 3., n1.b); vec3 rub = pow(g3.c/${v3(M[3])}, vec3(.80,.85,.92))*mix(vec3(.500,.440,.355), vec3(.640,.580,.490), broad); rub = mix(rub, mix(vec3(.500,.440,.355), vec3(.640,.580,.490), broad), smoothstep(22.,85.,dist)*.8); // from far away the scan would show as a pattern
     float rk3 = smoothstep(.30,.70, waste + (g3.h-.5)*.7 + (n2.g-.5)*.7); vec3 dust = dry*vec3(.90,.87,.82); dry = mix(dry, mix(dust, rub, smoothstep(.36,.62,n2.b*.5+n1.g*.5 + (g3.h-.5)*.4)), rk3); slope = mix(slope, slope*.35 - g3.n*.95*smoothstep(40.,14.,dist), rk3); }
   // Roads and lanes: white sand pressed hard, two paler tracks where the wheels go
-  float rd = p.y - roadAt(p.x), wheel = smoothstep(.40,.10, abs(abs(rd + (n1.r-.5)*.8) - .72)), road = smoothstep(.15,.6,bare + (n2.g-.5)*.4 + (n3.g-.5)*.2);
+  float rd = roadOff(p), wheel = smoothstep(.40,.10, abs(abs(rd + (n1.r-.5)*.8) - .72)), road = smoothstep(.15,.6,bare + (n2.g-.5)*.4 + (n3.g-.5)*.2);
   if (road > .01) { vec3 lane = mix(vec3(.640,.590,.510), vec3(.750,.708,.635), n2.g*.45 + n1.g*.25 + wheel*.35)*mix(vec3(1.), r0, .95)*mix(1., lum(r1), .40); Scan g4 = scan(p/2.3, 4.); float st = smoothstep(.62,.80,g4.h)*(1.-wheel*.7); lane = mix(lane, g4.c*2.1, st*.55); dry = mix(dry, lane, road); slope = mix(slope, -g0.n*.50 - g1.n*.45 - g4.n*.35*(1.-wheel*.6), road); }`;
 
 /** Old coral rock: the scan of a pitted stone over the shapes the painted rock already has. */

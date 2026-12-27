@@ -50,7 +50,7 @@ export class Urs extends LapSeat {
   get hint() {
     const D = this.done, has = (k) => this.game.pockets.has(k), n = Math.min(this.steps, STEPS); if (!D) return ['', 'Keep him company for a while', 'He has made room on his knees', 'He wants to tell you something', 'He needs a cat to look at', 'He has something for you'][this.part];
     if (this.#due() || this.#show()) return this.ready ? (this.#show() && this.#due() !== DECIDED ? 'You have something to show him. Go and see him' : 'He keeps looking at the door. Go and see him') : 'He needs time. Go out and play, then come back';
-    return this.sends ? 'He will tell you why he is here. First sit on his bench, on the way to the Tooth' : this.part === 4 ? `Bring him things you find. They make him think. ${n} of ${STEPS} so far` : has('fox') ? 'Old friends now. The door is open' : 'Old friends now. He is carving again';
+    return this.sends ? 'He will tell you why he is here. First sit on his bench, on the way to the Tooth' : this.part === 4 ? this.game.buddies.home('pup') && !this.game.past.has('pup') ? 'He has not met the pup yet. Bring it along' : `Bring him things you find. They make him think. ${n} of ${STEPS} so far` : has('fox') ? 'Old friends now. The door is open' : 'Old friends now. He is carving again';
   }
 
   // ---- Talking ----
@@ -107,7 +107,7 @@ export class Urs extends LapSeat {
   /** His second carving. Nobody asks for it, it only gets on when the cat keeps coming: three visits to see it grow, and one to take it away. */
   #second() {
     const G = this.game, L = LINES, k = SECOND.findIndex((s) => !G.past.has(s)); if (G.pockets.has('fox')) return false;
-    if (k >= 0) { G.past.add(SECOND[k]); this.#carved(this.#fox()); return this.#say(L.second[k], k === 2 && G.pockets.has('pup') && L.secondPup); }
+    if (k >= 0) { G.past.add(SECOND[k]); this.#carved(this.#fox()); return this.#say(L.second[k], k === 2 && G.buddies.along('pup') && L.secondPup); }
     this.#carved(5); this.tell([...L.fox.slice(0, 2), () => { this.giving = true; }, L.fox[2], () => this.#give('fox', 'He has carved a fox!', 'It is made from the same block as the cat, and it holds one paw up, as if it were stepping onto a train.'), ...L.foxed]); return true;
   }
   /** The portal is open, his story is told, and he has not said goodbye yet. */
@@ -123,7 +123,7 @@ export class Urs extends LapSeat {
    * What the cat has found and he has not talked about yet, in the order it was found. It is a queue that lasts: what does not fit into this visit is still there on the next one, and on another day.
    * After two of them he keeps the rest until he has told why he is here, or the steps would come too early.
    */
-  #waiting() { const G = this.game; return this.part < 2 || !this.done || (this.part === 2 && this.steps > 1) ? [] : G.pockets.list.filter((k) => LINES.things[k] && (k === 'sock' || !G.past.has(k))); }
+  #waiting() { const G = this.game; return this.part < 2 || !this.done || (this.part === 2 && this.steps > 1) ? [] : G.pockets.list.filter((k) => LINES.things[k] && (k === 'sock' || !G.past.has(k)) && !G.buddies.home(k)); }
   /** The step that follows a find. Once he has decided to go there are no more. */
   #step() { const n = this.steps; return this.game.past.has('promise') || n >= STEPS || (n > 1 && this.part < 3) ? [] : LINES.steps[n]; }
   /** Is there a find to talk about, or a step that is still missing for one he has talked about? */

@@ -6,18 +6,19 @@ import { Islander } from '../../entities/islander.js';
 import { makeGull } from '../../entities/shore.js';
 import { Toy } from '../toy.js';
 import { SEA } from './layout.js';
-import { RUNWAY, RUNWAY_YAW } from './island.js';
+import { RUNWAY, RUNWAY_YAW, onRunway } from './island.js';
 
 // The plane of Salt Cay: six seats, one engine that pulls, one that pushes, and two booms that hold the tail.
 // Units are metres. The plane looks along +z, +x is its left, and the origin is on the ground between the main wheels.
 
 const V = THREE.Vector3, Q = THREE.Quaternion, HALF = Math.PI / 2, tmp = new V(), tmp2 = new V(), rnd = (a, b) => a + Math.random() * (b - a);
-/** The airfield's own frame: x is metres along the runway from its western end, z is metres across it, y is up from the asphalt. The terminal is on the -z side. */
-export const FIELD = { x: RUNWAY.a[0], y: SEA + RUNWAY.y, z: RUNWAY.a[1], yaw: RUNWAY_YAW }, FC = Math.cos(RUNWAY_YAW), FS = Math.sin(RUNWAY_YAW);
+const [OX, OZ] = onRunway(18.6, 43.4);
+/** The airfield's own frame: x is metres along the runway, z is metres across it, y is up from the asphalt. The terminal is on the -z side, the apron round the middle of it all, and the runway lies on the +z side: where, says RUN. */
+export const FIELD = { x: OX, y: SEA + RUNWAY.y, z: OZ, yaw: RUNWAY_YAW }, RUN = { x0: -18.6, x1: RUNWAY.len - 18.6, z: 43.4, half: 10.5 }, FC = Math.cos(RUNWAY_YAW), FS = Math.sin(RUNWAY_YAW);
 export const toWorld = (x, y, z, out) => out.set(FIELD.x + x * FC + z * FS, FIELD.y + y, FIELD.z - x * FS + z * FC);
 export const toField = (p, out) => { const dx = p.x - FIELD.x, dz = p.z - FIELD.z; return out.set(dx * FC - dz * FS, p.y - FIELD.y, dx * FS + dz * FC); };
-/** The yellow line that a plane follows on the ground: a loop with round corners, from the runway up one side, past the stand, and down the other. */
-export const LOOP = { x0: 27, x1: 51, z: -21, r: 5 };
+/** The yellow lines that a plane follows on the ground: from the runway to the stand in front of the terminal, and from there back again. */
+export const TAXI = [[[62, 43.4], [57, 42.6], [52.4, 39.6], [49.2, 34.6], [48.1, 28], [48, 20], [48.3, 12], [50.2, 5], [54, -1], [57.8, -6], [59.4, -11], [58.4, -16], [55, -19.8], [50.6, -21]], [[43, -21], [39.4, -20.2], [36.4, -17.6], [35, -13.6], [35.2, -8.6], [37.4, -3.4], [41.4, 1.6], [45, 6.4], [47.3, 12], [48, 18.6], [47.8, 26], [46.6, 32.4], [43.4, 38], [38.6, 41.8], [32.6, 43.2], [26, 43.4]]];
 /** Half the span; where the booms are; heights of the cabin floor and of what the cat sits on; the two seats in front. */
 export const SPAN = 6.05, BOOM = 1.62, CABIN = 0.8, SEAT = 1.32, SEATS = { pilot: [0.27, 0.48], cat: [-0.27, 0.34] };
 const HINGE = [-0.628, 1.1, 1.36], PROP = { f: [0, 1.32, 3.3], r: [0, 1.74, -2.62] }, BLADE = 0.97;
@@ -157,7 +158,7 @@ export class Skymaster {
     for (const p of [PROP.f, PROP.r]) put(new THREE.CircleGeometry(BLADE, 48).translate(...p), white, KIND.disc, 'body', 1);
     this.mesh = this.#merge(L[0], list, paintMat(env, u)); this.mesh.customDepthMaterial = depthMat(u); this.mesh.castShadow = true; this.glass = this.#merge(L[1], list, glassMat(env, u)); this.glass.renderOrder = 4; for (const b of list) this.mesh.add(b); this.mesh.updateMatrixWorld(true); const sk = new THREE.Skeleton(list); this.mesh.bind(sk); this.glass.bind(sk, this.mesh.bindMatrix); G.add(this.mesh, this.glass);
     // The pilot
-    const P = (this.pilot = new Islander(env, { tone: 'honey', size: 1, stout: 0.88, cut: 0.1, hair: { tint: [0.05, 0.035, 0.025], cut: 0.08 }, glasses: true, top: { color: '#f3f3ee' }, bottom: { color: '#26304a' }, shoes: 0x1c1a1a }, 'drive')); P.group.position.set(SEATS.pilot[0], CABIN + 0.012, SEATS.pilot[1]); G.add(P.group); this.hold = { at: [0, 1.43 - CABIN - 0.012, 1.0 - SEATS.pilot[1]], r: 0.135, tilt: 0.05, turn: 0 };
+    const P = (this.pilot = new Islander(env, { who: 'pilot', tone: 'honey', size: 1, stout: 0.88, cut: 0.1, hair: { tint: [0.05, 0.035, 0.025], cut: 0.08 }, glasses: true, top: { color: '#f3f3ee' }, bottom: { color: '#26304a' }, shoes: 0x1c1a1a }, 'drive')); P.group.position.set(SEATS.pilot[0], CABIN + 0.012, SEATS.pilot[1]); G.add(P.group); this.hold = { at: [0, 1.43 - CABIN - 0.012, 1.0 - SEATS.pilot[1]], r: 0.135, tilt: 0.05, turn: 0 };
     const cup = new THREE.MeshStandardMaterial({ color: 0x17181a, roughness: 0.5, envMap: env, envMapIntensity: 0.4 }), hs = new THREE.Mesh(this.#headset(), cup); P.head.add(hs); hs.castShadow = true;
     this.state = { door: 0, gear: 1, ail: 0, ele: 0, rud: 0, flap: 0, front: 0.35, rear: 1.2 }; this.fold = { L: [new Q(), new Q().setFromEuler(new THREE.Euler(1.25, -0.72, -0.35, 'YXZ'))], R: [new Q(), new Q().setFromEuler(new THREE.Euler(1.25, 0.72, 0.35, 'YXZ'))], nose: [new Q(), new Q().setFromEuler(new THREE.Euler(1.5, 0, 0))] }; this.turn = 0; this.pose();
   }
@@ -194,19 +195,20 @@ class Way {
   near(x, z, from = 0, to = this.len) { let best = from, bd = 1e9; for (let i = Math.floor(from / STEP); i * STEP <= to && i < this.n; i++) { const d = (this.x[i] - x) ** 2 + (this.z[i] - z) ** 2; if (d < bd) { bd = d; best = i * STEP; } } return best; }
 }
 
-/** From the world into the airfield's frame. Heights stay as they are, above the asphalt. */
-const w = (x, h, z, v) => { toField(tmp.set(x, 0, z), tmp2); return [tmp2.x, h, tmp2.z, v]; };
-// The last part before the runway, the landing into the wind, round at the far end, and back to the stand in front of the terminal
-const FINAL = [[-560, 74, 0, 33], [-420, 57, 0, 31], [-300, 41.5, 0, 30], [-200, 28.6, 0, 29], [-140, 20.6, 0, 28.5]], SHORT = [[-95, 14.2, 0, 28], [-62, 9.6, 0, 27.4], [-36, 6.0, 0, 26.8], [-15, 3.1, 0, 26.2], [1, 1.2, 0, 25.6], [12, 0, 0, 25], [22, 0, 0, 23.6], [32, 0, 0, 21.8], [44, 0, 0, 19.2], [57, 0, 0, 15.8], [70, 0, 0, 12], [82, 0, 0.4, 8.8], [91, 0, 2.0, 6.4], [97.6, 0, 3.8, 4.8], [102.8, 0, 4.7, 4], [107.2, 0, 3.7, 3.5], [109.2, 0, 0, 3.4], [107.2, 0, -3.7, 3.5], [102.8, 0, -4.7, 4.2], [97.4, 0, -3.8, 5.6], [89, 0, -1.6, 7.8], [78, 0, -0.2, 8.8], [67, 0, 0, 8], [58.4, 0, 0, 5.8], [53.4, 0, -0.3, 4.6], [51.1, 0, -2.6, 4.4], [51, 0, -7, 4.6], [51, 0, -12, 4.6], [50.8, 0, -16.6, 4.2], [49.0, 0, -20.2, 3.8], [45.4, 0, -21, 3.6], [42.6, 0, -21, 3], [40, 0, -21, 2.4]];
-const OUT = [[40, 0, -21, 2.6], [37, 0, -21, 3.4], [33, 0, -21, 4.2], [29.4, 0, -20.4, 4.2], [27.2, 0, -17.2, 4.2], [27, 0, -12, 4.6], [27, 0, -7, 4.4], [27.1, 0, -2.6, 4.2], [29.2, 0, -0.3, 4.6], [33.5, 0, 0, 8], [40, 0, 0, 26], [52, 0, 0, 27], [66, 0, 0, 27], [80, 0, 0, 27], [94, 0, 0, 27], [106, 0, 0, 27.5], [118, 1.2, 0, 28], [134, 4.0, 0, 29], [152, 7.8, 0, 30.5]];
+/** From the world into the airfield's frame. Heights stay as they are, above the asphalt. And: a place over the runway, counted from its middle line. */
+const w = (x, h, z, v) => { toField(tmp.set(x, 0, z), tmp2); return [tmp2.x, h, tmp2.z, v]; }, r = (l) => l.map(([x, h, z, v]) => [x, h, z + RUN.z, v]), on = (l, v) => l.map(([x, z]) => [x, 0, z, v]);
+// The last part before the runway, the landing into the wind, round, back to the taxiway and to the stand in front of the terminal
+const FINAL = r([[-560, 74, 0, 33], [-420, 57, 0, 31], [-300, 41.5, 0, 30], [-200, 28.6, 0, 29], [-140, 20.6, 0, 28.5]]);
+const SHORT = [...r([[-95, 14.2, 0, 28], [-62, 9.6, 0, 27.4], [-36, 6.0, 0, 26.8], [-15, 3.1, 0, 26.2], [1, 1.2, 0, 25.6], [12, 0, 0, 25], [22, 0, 0, 24.4], [34, 0, 0, 23], [48, 0, 0, 21], [64, 0, 0, 18.4], [80, 0, 0, 15.8], [96, 0, 0, 13], [110, 0, 0, 10.6], [122, 0, 0.4, 8.6], [131, 0, 2.0, 6.4], [137.6, 0, 3.8, 4.8], [142.8, 0, 4.7, 4], [147.2, 0, 3.7, 3.5], [149.2, 0, 0, 3.4], [147.2, 0, -3.7, 3.5], [142.8, 0, -4.7, 4.2], [137.4, 0, -3.8, 5.6], [129, 0, -1.6, 8.4], [118, 0, -0.2, 10.5], [104, 0, 0, 11], [88, 0, 0, 10.4], [74, 0, 0, 7.6]]), ...on(TAXI[0], 4.8), [48.6, 0, -21, 3], [46, 0, -21, 2.4]];
+const OUT = [[46, 0, -21, 2.6], ...on(TAXI[1], 4.8), ...r([[18, 0, 0, 7.4], [8, 0, 0.3, 6.6], [0.6, 0, 1.9, 5.4], [-5.6, 0, 3.9, 4.6], [-10.8, 0, 4.7, 4], [-15, 0, 3.6, 3.6], [-16.8, 0, 0, 3.5], [-14.8, 0, -3.7, 3.7], [-10.4, 0, -4.6, 4.4], [-5, 0, -3.4, 5], [1, 0, -1.2, 6], [8, 0, -0.1, 12], [16, 0, 0, 27], [30, 0, 0, 27], [50, 0, 0, 27], [70, 0, 0, 27], [90, 0, 0, 27], [110, 0, 0, 27], [130, 0, 0, 27], [146, 0, 0, 27.5], [160, 1.2, 0, 28], [176, 4.0, 0, 29], [194, 7.8, 0, 30.5]])];
 const WAYS = () => ({
-  // In from the sea in the west, over the town
-  come: new Way([[-1250, 150, -420, 38], [-1080, 136, -300, 38], [-920, 118, -170, 37], [-770, 100, -60, 35], [-660, 86, -10, 34], ...FINAL, ...SHORT]),
-  go: new Way([...OUT, [185, 15, 0, 33], [240, 27, -4, 36], [320, 44, -24, 39], [440, 64, -90, 42], [600, 86, -210, 44], [800, 108, -380, 45], [1050, 130, -620, 46], [1300, 150, -880, 46]]),
+  // In from the sea in the west, over the town and the salt ponds
+  come: new Way([...r([[-1250, 150, -420, 38], [-1080, 136, -300, 38], [-920, 118, -170, 37], [-770, 100, -60, 35], [-660, 86, -10, 34]]), ...FINAL, ...SHORT]),
+  go: new Way([...OUT, ...r([[228, 15, 0, 33], [285, 27, -4, 36], [365, 44, -24, 39], [485, 64, -90, 42], [645, 86, -210, 44], [845, 108, -380, 45], [1095, 130, -620, 46], [1345, 150, -880, 46]])]),
   // Not now: along the runway, high enough for everybody, and once more round
-  again: new Way([[-220, 31.2, 0, 29], [-150, 22, 0, 28.6], [-100, 16, 0, 28.6], [-60, 12.6, 0, 29], [-20, 11, 0, 30], [20, 11, 0, 31], [65, 12.4, 0, 32], [115, 16, 0, 33], [170, 22, 0, 35], [235, 30, -10, 37], [300, 38, -60, 38], [320, 44, -140, 38], [285, 49, -225, 39], [200, 53, -280, 40], [80, 55, -300, 40], [-60, 57, -300, 40], [-200, 59, -298, 40], [-340, 61, -290, 40], [-460, 63, -262, 39], [-545, 65, -200, 38], [-585, 67, -118, 37], [-560, 66, -40, 35], [-490, 62, -4, 33], [-420, 57, 0, 31], ...FINAL.slice(2), ...SHORT]),
-  // Once round the island with a passenger
-  round: new Way([...OUT, w(140, 13, 356, 33), w(153, 19.5, 386, 34.5), w(172, 26.5, 425, 36), w(203, 33, 461, 37.5), w(251, 39, 472, 39), w(297, 44, 451, 40), w(321, 47.5, 408, 41), w(316, 49.5, 359, 42), w(297, 50.5, 312, 42), w(277, 51, 264, 42), w(258, 50.5, 214, 42), w(241, 49.5, 162, 42), w(225, 48.5, 109, 42), w(206, 48, 58, 42), w(180, 47.5, 12, 42), w(145, 47.5, -30, 42), w(102, 47.5, -66, 42), w(52, 47, -86, 42), w(0, 46, -90, 42), w(-55, 45, -86, 42), w(-110, 45, -82, 42), w(-165, 46, -86, 42), w(-222, 48.5, -98, 43), w(-280, 52, -112, 43), w(-338, 55.5, -124, 43), w(-395, 58, -130, 43), w(-448, 59, -118, 42), w(-486, 58.5, -82, 42), w(-496, 57, -32, 42), w(-474, 55, 18, 42), w(-428, 53, 56, 42), w(-372, 51.5, 80, 42), w(-314, 50, 92, 42), w(-256, 48.5, 96, 42), w(-200, 46.5, 90, 41), w(-150, 43.5, 70, 39.5), w(-108, 39.8, 42, 37.5), w(-72, 36, 22, 35), w(-40, 32.2, 20, 32.5), w(-12, 27.8, 38, 30.5), w(8, 22.8, 66, 29.2), w(24, 17.8, 96, 28.4), ...SHORT]),
+  again: new Way([...r([[-220, 31.2, 0, 29], [-150, 22, 0, 28.6], [-100, 16, 0, 28.6], [-60, 12.6, 0, 29], [-20, 11, 0, 30], [20, 11, 0, 31], [65, 12.4, 0, 32], [115, 16, 0, 33], [170, 22, 0, 35], [235, 30, -10, 37], [300, 38, -60, 38], [320, 44, -140, 38], [285, 49, -225, 39], [200, 53, -280, 40], [80, 55, -300, 40], [-60, 57, -300, 40], [-200, 59, -298, 40], [-340, 61, -290, 40], [-460, 63, -262, 39], [-545, 65, -200, 38], [-585, 67, -118, 37], [-560, 66, -40, 35], [-490, 62, -4, 33], [-420, 57, 0, 31]]), ...FINAL.slice(2), ...SHORT]),
+  // Once round the island with a passenger: over the old whale house, down the long beach of the windward side, round the lagoon at the far end, back along the west coast and over the town
+  round: new Way([...OUT, ...r([[250, 18, 0, 35], [340, 30, 0, 39], [450, 41, 0, 42], [580, 50, 0, 44], [700, 56, 0, 46]]), ...[[862, 60, 1660, 47], [945, 62, 1810, 47], [985, 63, 1960, 47], [960, 63, 2110, 47], [860, 62, 2220, 48], [710, 60, 2270, 49], [540, 58, 2240, 51], [300, 56, 2125, 54], [50, 55, 2010, 56], [-200, 55, 1905, 57], [-460, 55, 1795, 57], [-720, 55, 1680, 57], [-980, 56, 1540, 56], [-1220, 57, 1360, 55], [-1440, 58, 1150, 54], [-1650, 58, 930, 53], [-1860, 58, 700, 52], [-2060, 58, 480, 51], [-2225, 59, 260, 50], [-2300, 60, 50, 49], [-2250, 60, -120, 48], [-2110, 60, -235, 48], [-1920, 60, -285, 50], [-1680, 60, -290, 53], [-1430, 60, -270, 54], [-1180, 60, -250, 54], [-960, 60, -230, 53], [-760, 61, -190, 51], [-580, 63, -110, 48], [-420, 66, 10, 45], [-270, 69, 165, 42], [-120, 72, 345, 38]].map((q) => w(...q)), ...FINAL, ...SHORT]),
 });
 
 // ---------------------------------------------------------------- engines, as they sound
@@ -229,15 +231,15 @@ export class Motor {
 
 /** What is solid on it: half width, half length, x, z, top at the back and at the front, bottom, turned by. */
 const SOLID = [[0.52, 0.86, 0, 2.32, 1.9, 1.7, 0.86], [0.55, 0.38, 0, 1.14, 2.36, 1.93, 0.8], [0.62, 0.88, 0, -0.1, 2.46, 2.46, 0.76], [0.5, 0.78, 0, -1.72, 2.25, 2.42, 1.0], [0.17, 0.24, 0, -2.74, 1.95, 1.97, 1.52], [0.17, 0.2, 0, 3.36, 1.48, 1.5, 1.16], ...[1, -1].flatMap((s) => [[0.7, 2.64, s * 3.28, 0.08, s > 0 ? 2.45 : 2.7, s > 0 ? 2.7 : 2.45, s > 0 ? 2.27 : 2.5, HALF, s > 0 ? 2.5 : 2.27], [0.09, 2.4, s * BOOM, -3.2, 2.2, 2.36, 2.0], [0.06, 0.5, s * BOOM, -5.3, 3.1, 3.02, 1.88], [0.09, 0.22, s * 1.31, 0, 0.46, 0.46, 0]]), [1.56, 0.44, 0, -5.28, 2.4, 2.42, 2.3], [0.07, 0.19, 0, 2.45, 0.4, 0.4, 0]];
-const PILOT = 'The pilot', AT_STAND = 75, BRAKE = 5;
+const PILOT = 'The pilot', AT_STAND = 75, BRAKE = 5, ROLL = 152;
 
 /** The plane that comes and goes, and the empty seat in it. Everything about it happens in the airfield's frame; `at` is where it is in the world. */
 export class Flight extends Toy {
   constructor(level) {
     super(level, 'flight'); const M = (this.model = new Skymaster(level)); level.scene.add(M.group); this.ways = WAYS(); Object.assign(this, { pos: new V(), at: new V(), vel: new V(), yaw: 0, pitch: 0, roll: 0, st: 'away', t: 34, s: 0, v: 0, way: null, power: 0, front: 0, rear: 0, onF: false, onR: false, dip: 0, dipV: 0, hush: 0, tries: 0, calm: 0, held: 0, things: [], look: 0, talk: 0, off: { p: new V(), v: new V(), a: new V(), w: new V(), k: 0 }, tail: new V(), cam: new V(), ear: new V(), rate: 1 });
     this.solid = SOLID.map(([hx, hz, x, z, t0, t1, b, ry = 0, b1 = b]) => Object.assign(level.physics.addBox({ x: 0, z: 0, hx, hz, top: 1, bottom: 0, tag: 'nocam' }), { on: false, foot: 'hard', px: x, pz: z, up0: t0, up1: t1, lo0: b, lo1: b1, ry })); this.leaf = Object.assign(level.physics.addBox({ x: 0, z: 0, hx: 0.03, hz: 0.62, top: 1, bottom: 0, tag: 'nocam' }), { on: false, foot: 'hard' });
-    this.motors = [new Motor(this.game, { fire: 120, cyl: 6, body: 92, knock: 0.32, prop: 80 }), new Motor(this.game, { fire: 120, cyl: 6, body: 104, knock: 0.36, prop: 80 })]; this.birds = [[46, 9.4], [53, 10.8]].map(([x, z], i) => { const b = makeGull(), at = toWorld(x, 0, z, new V()); at.y = level.heightAt(at.x, at.z); Object.assign(b, { home: at, pos: at.clone(), yaw: rnd(0, TAU), up: 0, i }); b.group.traverse((o) => { o.castShadow = false; }); level.scene.add(b.group); return b; });
-    this.view = { yaw: 0, pitch: 0.18, dist: 9.5, look: new V(), dip: 0 }; M.group.visible = false; const R = this.ways.round, near = (x, z) => { toField(tmp.set(x, 0, z), tmp2); return R.near(tmp2.x, tmp2.z, R.lift, R.touch); }; this.sights = [[near(-10, -90), 'The town from the air'], [near(-470, -100), 'The far end of the island']];
+    this.motors = [new Motor(this.game, { fire: 120, cyl: 6, body: 92, knock: 0.32, prop: 80 }), new Motor(this.game, { fire: 120, cyl: 6, body: 104, knock: 0.36, prop: 80 })]; this.birds = [[72, 14], [79, 16.4]].map(([x, z], i) => { const b = makeGull(), at = toWorld(x, 0, z, new V()); at.y = level.heightAt(at.x, at.z); Object.assign(b, { home: at, pos: at.clone(), yaw: rnd(0, TAU), up: 0, i }); b.group.traverse((o) => { o.castShadow = false; }); level.scene.add(b.group); return b; });
+    this.view = { yaw: 0, pitch: 0.18, dist: 9.5, look: new V(), dip: 0 }; M.group.visible = false; const R = this.ways.round, near = (x, z) => { toField(tmp.set(x, 0, z), tmp2); return R.near(tmp2.x, tmp2.z, R.lift, R.touch); }; this.sights = [[near(-200, 1900), 'All of Long Bay'], [near(-2100, 420), 'The far end of the island'], [near(-850, -210), 'The town from the air']];
   }
   get aboard() { return this.cat.host === this; }
   /** Metres to the runway, for whoever has to be ready when it lands. Nothing while it is not coming. */
@@ -253,10 +255,10 @@ export class Flight extends Toy {
   }
   /** Everybody small who could be in the way on the airfield: the cat, and whatever else walks about on the island. */
   #folk(dt) {
-    if ((this.look -= dt) > 0) return; this.look = 0.25; const L = this.things, F = this.level.town?.folk; let n = 0; const add = (p, r, who) => { toField(p, tmp); if (tmp.x < -40 || tmp.x > 150 || Math.abs(tmp.z + 8) > 34) return; const o = (L[n] ||= { p: new V() }); o.p.copy(tmp); o.r = r; o.who = who; n++; }; if (F) for (const l of [F.donkeys?.list, F.foals?.list, F.cattle?.list, F.chickens?.hens, F.strays?.list]) if (l) for (const a of l) if (a.pos) add(a.pos, 0.7, a); this.count = n;
+    if ((this.look -= dt) > 0) return; this.look = 0.25; const L = this.things, F = this.level.town?.folk; let n = 0; const add = (p, r, who) => { toField(p, tmp); if (tmp.x < -60 || tmp.x > 340 || tmp.z < -36 || tmp.z > RUN.z + 18) return; const o = (L[n] ||= { p: new V() }); o.p.copy(tmp); o.r = r; o.who = who; n++; }; if (F) for (const l of [F.donkeys?.list, F.foals?.list, F.cattle?.list, F.chickens?.hens, F.strays?.list]) if (l) for (const a of l) if (a.pos) add(a.pos, 0.7, a); this.count = n;
   }
   /** Is somebody on the runway from here on? */
-  #busy(from) { const inWay = (q) => q.x > from && q.x < 116 && Math.abs(q.z) < 7.4 && q.y < 3; if (!this.aboard && inWay(toField(this.cat.pos, tmp))) return true; for (let i = 0; i < this.count; i++) if (inWay(this.things[i].p)) return true; return false; }
+  #busy(from) { const inWay = (q) => q.x > from && q.x < 190 && Math.abs(q.z - RUN.z) < 9 && q.y < 3; if (!this.aboard && inWay(toField(this.cat.pos, tmp))) return true; for (let i = 0; i < this.count; i++) if (inWay(this.things[i].p)) return true; return false; }
   /** How fast it may roll, seeing who is in front of it. */
   #free() {
     const W = this.way; let best = 99; const p = toField(this.cat.pos, tmp2), test = (q, r) => { const dx = q.x - this.pos.x, dz = q.z - this.pos.z; if (dx * dx + dz * dz > 3600 || q.y > 1.9) return; const s = Math.sin(this.yaw), c = Math.cos(this.yaw), lx = dx * c - dz * s, lz = dx * s + dz * c; if (Math.abs(lx) < 1.75 + r && lz > -3.4 && lz < 4.4) { best = 0; return; } for (let k = 3; k < 52; k += 1.5) { if (this.s + k > W.len + 3) break; if (Math.hypot(W.at('x', this.s + k) - q.x, W.at('z', this.s + k) - q.z) < 2.0 + r) { best = Math.min(best, Math.max(0, k - 5.4)); return; } } };
@@ -264,14 +266,14 @@ export class Flight extends Toy {
   }
   /** One step along its way. */
   #drive(dt) {
-    const W = this.way, air = W.at('y', this.s) > 0.04, up = W.lift !== null && this.s < W.lift, down = !air && !up && W.touch !== null && this.s >= W.touch - 1; let want = W.at('v', this.s), acc = air ? 6 : up && this.s > W.lift - 85 ? 4.4 : 1.5, brk = air ? 6 : 4.4;
+    const W = this.way, air = W.at('y', this.s) > 0.04, up = W.lift !== null && this.s < W.lift, down = !air && !up && W.touch !== null && this.s >= W.touch - 1; let want = W.at('v', this.s), acc = air ? 6 : up && this.s > W.lift - ROLL ? 2.7 : 1.5, brk = air ? 6 : 4.4;
     if (!air) { want = Math.min(want, Math.sqrt(2 * 1.1 * Math.max(0, W.len - this.s)) + 0.04); this.#folk(dt); const g = this.#free(); if (g < 90) { const stop = Math.sqrt(2 * BRAKE * 0.8 * g); if (stop < want) { want = stop; brk = this.v > 8 ? 7.5 : BRAKE; if (g < 1 && this.v < 0.3) this.held += dt; } else this.held = 0; } else this.held = 0;
       // Nobody has to stand next to a propeller: the engines stop, and start again when the way has been free for a while
       if (this.held > 1.2 && this.onF && this.v < 0.3) { this.onF = this.onR = false; this.waiting = 2.2; } if (this.waiting > 0) { want = 0; brk = 9; const p = toField(this.cat.pos, tmp2); if (g > 6 && (this.aboard || Math.hypot(p.x - this.pos.x, p.z - this.pos.z) > 7 || p.y > 5)) { this.waiting -= dt; if (this.waiting < 1.6) this.onF = true; if (this.waiting < 0.7) this.onR = true; } else this.waiting = 2.6; } }
     else {
       this.held = 0; const X = this.pos.x; if (this.eta < 420) this.#folk(dt);
       // Somebody on the runway: not now. Seen in good time it goes round, and at the very last moment, too
-      if (W.touch !== null && this.eta < 190 && X < 6 && Math.abs(this.pos.z) < 3 && this.pos.y > 0.7 && this.#busy(Math.max(-22, X - 4))) { this.tries++; this.#change('again', this.ways.again.near(X, 0, 0, 300)); if (this.aboard) this.#say('Somebody is on the runway. We will go round once more.'); return this.#drive(dt); }
+      if (W.touch !== null && this.eta < 190 && X < 2 && Math.abs(this.pos.z - RUN.z) < 3 && this.pos.y > 0.7 && this.#busy(Math.max(-40, X - 4))) { this.tries++; this.#change('again', this.ways.again.near(X, RUN.z, 0, 300)); if (this.aboard) this.#say('Somebody is on the runway. We will go round once more.'); return this.#drive(dt); }
     }
     this.v += clamp(want - this.v, -brk * dt, acc * dt); this.v = Math.max(0, this.v); this.s = Math.min(W.len, this.s + this.v * dt); this.slow = want < this.v - 0.4 ? 1 : 0;
     const o = this.off; if (o.k) { const wn = 1.5; for (const [a, b] of [[o.p, o.v]]) { const e = Math.exp(-wn * dt); for (const k of ['x', 'y', 'z']) { const j = (b[k] + wn * a[k]) * dt; b[k] = (b[k] - wn * j) * e; a[k] = (a[k] + j) * e; } } o.a.multiplyScalar(Math.exp(-1.6 * dt)); if (o.p.lengthSq() + o.v.lengthSq() + o.a.lengthSq() < 1e-6) { o.p.set(0, 0, 0); o.v.set(0, 0, 0); o.a.set(0, 0, 0); o.k = 0; } }
@@ -280,7 +282,7 @@ export class Flight extends Toy {
     const lean = up ? 0.085 * smooth(W.lift - 26, W.lift + 2, this.s) * (1 - smooth(27, 40, V1) * 0.9) : on ? 0.075 * smooth(16, 24.5, V1) : 0.082 * (1 - smooth(27, 40, V1)); this.lean = damp(this.lean ?? lean, lean, 3.2, dt); const pitch = W.at('climb', this.s) * (on ? 0 : 1) + o.a.x + this.lean;
     this.dipV += (-this.dip * 90 - this.dipV * 9 - (this.slow && on ? 1.4 : 0)) * dt; this.dip += this.dipV * dt; const turn = wrapAngle(yaw - this.yaw) / Math.max(dt, 1e-3), rolled = (bank - this.roll) / Math.max(dt, 1e-3), nod = (pitch - this.pitch) / Math.max(dt, 1e-3); this.yaw = yaw; this.pitch = pitch; this.roll = bank;
     S.ail = damp(S.ail, on ? 0 : clamp(-rolled * 1.6, -1, 1), 5, dt); S.ele = damp(S.ele, clamp(nod * 2.2 + (on && up && V1 > 12 ? 0.5 : 0) + (this.eta < 60 && this.eta > 0 ? 0.5 : 0), -1, 1), 4, dt); S.rud = damp(S.rud, clamp(turn * (on ? 1.5 / Math.max(0.6, V1 * 0.28) : 0.8), -1, 1), 5, dt); S.flap = damp(S.flap, this.eta < 520 || (down && V1 > 6) ? 1 : up || (W.lift !== null && this.s < W.lift + 160) ? 0.4 : 0, 0.7, dt); const legs = up || on || this.eta < 460 || (W.lift !== null && this.s < W.lift + 90) || this.name === 'again' && this.s < 200; S.gear = clamp(S.gear + (legs ? dt : -dt) / 4.2);
-    this.power = up ? (this.s > W.lift - 84 && V1 > 3 ? 1 : V1 < want - 0.5 ? 0.5 : 0.4) : on ? 0.36 : W.lift !== null && this.s < W.lift + 260 ? 0.98 : this.eta < 60 ? 0.34 : this.eta < 620 ? 0.55 : this.name === 'again' && this.s < 420 ? 1 : 0.8;
+    this.power = up ? (this.s > W.lift - ROLL + 1 && V1 > 3 ? 1 : V1 < want - 0.5 ? 0.5 : 0.4) : on ? 0.36 : W.lift !== null && this.s < W.lift + 260 ? 0.98 : this.eta < 60 ? 0.34 : this.eta < 620 ? 0.55 : this.name === 'again' && this.s < 420 ? 1 : 0.8;
     // The wheels touch
     if (!this.landed && W.touch !== null && this.s >= W.touch - 0.5 && on) { this.landed = true; this.dipV = -0.55; const d = this.ear.distanceTo(this.at); for (const [x, z] of [[1.31, 0], [-1.31, 0]]) { this.on(x, 0.12, z, tmp); this.game.particles.burst(16, tmp, () => ({ x: tmp.x + rnd(-0.2, 0.2), z: tmp.z + rnd(-0.2, 0.2), vx: this.vel.x * 0.16 + rnd(-0.9, 0.9), vy: rnd(0.3, 1.3), vz: this.vel.z * 0.16 + rnd(-0.9, 0.9), drag: 1.4, life: rnd(0.9, 1.8), size: 0.32, grow: 1.25, r: 0.78, gr: 0.74, b: 0.68, a: 0.34 })); } if (d < 160) for (const k of [0, 0.09]) this.game.audio.hiss({ f0: 1500, f1: 700, t: 0.22, g: 0.13 * smooth(170, 6, d), q: 3, delay: k }); this.tries = 0; }
   }
@@ -325,7 +327,7 @@ export class Flight extends Toy {
     if (this.st !== 'come' && this.s < 0.01) { if (this.st === 'go' && (on || d < 4.6) && this.t < 1.2) { this.st = 'parked'; this.t = AT_STAND - 15; return; } if (!this.#ready(dt)) return; }
     if (on && this.v < 2 && this.pos.y < 0.05) { this.v = Math.max(0, this.v - 6 * dt); this.held += dt; if (this.held > 1) this.onF = this.onR = false; this.waiting = 2.6; if (this.v > 0) this.#drive(dt); return; }
     this.#drive(dt); if (this.s < this.way.len - 0.06 || (this.v > 0.12 && this.pos.y < 1)) return;
-    if (this.st === 'go') { this.st = 'away'; this.t = Math.hypot(cat.pos.x - FIELD.x - 40, cat.pos.z - FIELD.z - 60) < 130 ? rnd(80, 120) : rnd(140, 220); this.onF = this.onR = false; this.front = this.rear = 0; this.placed = false; } else { this.st = 'parked'; this.t = 0; this.v = 0; this.calm = 0; }
+    if (this.st === 'go') { this.st = 'away'; this.t = Math.hypot(cat.pos.x - FIELD.x, cat.pos.z - FIELD.z) < 160 ? rnd(80, 120) : rnd(140, 220); this.onF = this.onR = false; this.front = this.rear = 0; this.placed = false; } else { this.st = 'parked'; this.t = 0; this.v = 0; this.calm = 0; }
   }
   /** Is she on it? */
   #upon(p) { if (this.pos.y > 0.1 || p.y < this.at.y + 0.9 || p.y > this.at.y + 3.6) return false; const dx = p.x - this.at.x, dz = p.z - this.at.z, s = Math.sin(FIELD.yaw + this.yaw), c = Math.cos(FIELD.yaw + this.yaw), x = Math.abs(dx * c - dz * s), z = dx * s + dz * c; return (x < SPAN + 0.3 && z > -1 && z < 1.3) || (x < 1.9 && z > -6.2 && z < 3.8); }

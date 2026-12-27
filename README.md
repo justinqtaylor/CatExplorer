@@ -49,6 +49,7 @@ Don't edit `public/cat` in the site repo; the next push replaces it. The work ha
 | Q | Sense nearby fun |
 | Tab | List of things to play with |
 | M | Meow |
+| B | Big map, on Salt Cay |
 | Esc | Pause, change cats, pick a level, settings |
 
 Gamepads work too.
@@ -58,6 +59,7 @@ Gamepads work too.
 - **Levels:** any level you have reached can be picked from the title screen or the pause menu. The game opens with the one you played last. The link under the list unlocks all levels with a code (`CODE` in `src/core/game.js`).
 - **Points:** the fulfillment of each level and how far every thing in the Tab list has got, so she can stop and go on another day. A level that was finished opens its portal again. "Restart level" in the pause menu starts that level at 0. (`src/core/progress.js`)
 - **Things you found:** the gold collar, the penguin card, the Santa hat, the fox pup, the wooden cat and the rest stay with you in every level. The list is in `src/core/pockets.js`.
+- **Buddies:** the pause menu shows who has joined you, so far the fox pup, and lets you choose who comes along. The list is in `src/core/buddies.js`; a new friend needs one entry there.
 - **Achievements:** listed in the pause menu, and announced in the top right corner when one is earned. Each is given once. The list is in `src/core/awards.js`; `game.award('name')` gives one.
 
 All of it is kept in cookies for the game's own folder, with a copy in the browser's storage, because Safari deletes cookies after seven days. "Give everything back" in the pause menu clears finds, achievements, points and the story of the man in the hut, but does not lock any levels.
@@ -84,7 +86,7 @@ Closing the page once a level has begun asks first, because Cmd+W is so close to
 | `src/world/` | Reusable terrain, sky, water, plants, building kit and portal |
 | `src/levels/farm/` | Level 1. `layout.js` is the map, `toys.js` holds the outdoor toys, `housetoys.js` the door, shelves, lap, high places, dog and tower. `babies.js` the chicks, lambs and calf. `cottage.js` and `tower.js` build the two interiors |
 | `src/levels/alps/` | Level 2. `layout.js` is the map, `weather.js` the storms, `urs.js` the man, `lines.js` everything he says, `wood.js` the wood and the fox, `tooth.js` the rock tower, `secrets.js` the seven secrets, `huttoys.js` the cuckoo clock, the rolling cheese and the crockery, `horn.js`, `sledge.js`, `washing.js` and `ermine.js` the toys around the hut, `rocks.js` the rocks and the shelter they give, `cave.js` and `colony.js` the penguins |
-| `src/levels/beach/` | Level 3. `layout.js` is the map, `island.js` and `sites.js` the land and what stands where, `sea.js` the tide and the waves, `salina.js` and `ponds.js` the salt ponds, `town.js` and `town/` the buildings, `roamers.js` the donkeys and the island cats, `foals.js` the young donkeys to ride, `carts.js` the golf carts, `elder.js` the old man by the road and `tales.js` everything he says, `letter.js` the letter from Urs, `mosaic.js` the sea glass window, `hermits.js` the hermit crabs, `wall.js` the two on the sea wall, `rug.js`, `quilt.js` and `nest.js` the Brown House, `indoors.js` the White House, `airport.js` and `power.js` the far ends of the island, `toys.js` and `wild.js` the rest of the play, `music.js` the music |
+| `src/levels/beach/` | Level 3. `layout.js` is the map, `island.js` and `sites.js` the island and what stands where, `truth.js` the traced map (made by `tools/map`), `land.js`, `tile.js` and `grown.js` the ground and the plants round the cat, which are made while she walks, `homes.js` the kinds of houses in the villages, `minimap.js` both maps, `sea.js` the tide and the waves, `salina.js` and `ponds.js` the salt ponds, `town.js` and `town/` the buildings, `roamers.js` the donkeys and the island cats, `foals.js` the young donkeys to ride, `carts.js` the golf carts, `elder.js` the old man by the road and `tales.js` everything he says, `letter.js` the letter from Urs, `mosaic.js` the sea glass window, `hermits.js` the hermit crabs, `wall.js` the two on the sea wall, `rug.js`, `quilt.js` and `nest.js` the Brown House, `indoors.js` the White House, `hidetoys.js` Pirates Hideaway, `airport.js` and `power.js` those two, `far.js` the kite, the lookout, the lost foal and the places on the map, `blowhole.js`, `flamingos.js`, `toys.js` and `wild.js` the rest of the play, `music.js` the music |
 | `src/levels/toy.js` | What every toy and every lap has in common |
 | `src/levels/knock.js`, `crockery.js` | Things that can be pushed off a shelf, and the pots, cups and books themselves. Used by the cottage and the hut |
 | `src/photo/` | The Photo setting of Level 3: textures, calculated light, realistic people. Its files are in `public/photo/` |

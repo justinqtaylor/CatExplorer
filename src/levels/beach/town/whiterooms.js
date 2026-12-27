@@ -40,13 +40,13 @@ function paints(m) {
 // ---------------------------------------------------------------- shapes
 
 /** Texture measured in meters, face by face. For wood the grain runs along the longest side. */
-function metric(g, wood) {
+export function metric(g, wood) {
   if (g.index) g = g.toNonIndexed(); const p = g.attributes.position, uv = new Float32Array(p.count * 2), a = new V(), b = new V(), c = new V(); g.computeBoundingBox(); const s = g.boundingBox.getSize(new V()), L = s.x > s.y && s.x > s.z ? 0 : s.y >= s.z ? 1 : 2, at = (i) => [p.getX(i), p.getY(i), p.getZ(i)], k = wood ? 1 : 0.5;
   for (let i = 0; i < p.count; i += 3) { a.fromBufferAttribute(p, i); b.fromBufferAttribute(p, i + 1).sub(a); c.fromBufferAttribute(p, i + 2).sub(a); b.cross(c); const n = [Math.abs(b.x), Math.abs(b.y), Math.abs(b.z)], d = n[0] > n[1] && n[0] > n[2] ? 0 : n[1] > n[2] ? 1 : 2; let [u, v] = d === 0 ? [2, 1] : d === 1 ? [0, 2] : [0, 1]; if (wood && u === L) [u, v] = [v, u]; for (let j = 0; j < 3; j++) { const q = at(i + j); uv[(i + j) * 2] = q[u] * k; uv[(i + j) * 2 + 1] = q[v] * k; } }
   g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); return g;
 }
 /** A box with its edges taken off, shaded as if they were round. */
-function cbox(w, h, d, c = 0.006) {
+export function cbox(w, h, d, c = 0.006) {
   const P3 = [], N = [], s = [w / 2, h / 2, d / 2], pt = (f, sg) => { const q = [0, 1, 2].map((i) => sg[i] * (s[i] - (i === f ? 0 : c))), n = [0, 0, 0]; n[f] = sg[f]; return [q, n]; }, tri = (A) => { const [a, b, e] = A.map((q) => q[0]), n = A.reduce((t, q) => t.map((v, i) => v + q[1][i]), [0, 0, 0]), x = [b[1] - a[1], b[2] - a[2], b[0] - a[0]], y = [e[1] - a[1], e[2] - a[2], e[0] - a[0]], cr = [x[0] * y[1] - x[1] * y[0], x[1] * y[2] - x[2] * y[1], x[2] * y[0] - x[0] * y[2]]; const o = cr[0] * n[0] + cr[1] * n[1] + cr[2] * n[2] < 0 ? [A[0], A[2], A[1]] : A; for (const [q, m] of o) { P3.push(...q); N.push(...m); } }, quad = (a, b, e, f) => { tri([a, b, e]); tri([a, e, f]); };
   for (let f = 0; f < 3; f++) { const u = (f + 1) % 3, v = (f + 2) % 3; for (const sg of [-1, 1]) { const q = (a, b) => { const t = [0, 0, 0]; t[f] = sg; t[u] = a; t[v] = b; return pt(f, t); }; quad(q(-1, -1), q(1, -1), q(1, 1), q(-1, 1)); }
     // the edges that run along v, and the corners
@@ -54,10 +54,10 @@ function cbox(w, h, d, c = 0.006) {
   for (const a of [-1, 1]) for (const b of [-1, 1]) for (const e of [-1, 1]) tri([0, 1, 2].map((f) => pt(f, [a, b, e])));
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P3, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); return g;
 }
-const turn = (list, n = 10, a = 0, l = TAU) => new THREE.LatheGeometry(list.map((q) => new THREE.Vector2(...q)), n, a, l);
-const cyl = (r, h, n = 10, r2 = r) => new THREE.CylinderGeometry(r2, r, h, n);
+export const turn = (list, n = 10, a = 0, l = TAU) => new THREE.LatheGeometry(list.map((q) => new THREE.Vector2(...q)), n, a, l);
+export const cyl = (r, h, n = 10, r2 = r) => new THREE.CylinderGeometry(r2, r, h, n);
 /** A bar of oval section along a curve. size(t) gives half its width and half its height. */
-function sweep(pts, size, { n = 20, m = 8, up = [0, 1, 0] } = {}) {
+export function sweep(pts, size, { n = 20, m = 8, up = [0, 1, 0] } = {}) {
   const c = new THREE.CatmullRomCurve3(pts.map((q) => new V(...q))), P3 = [], ix = [], U = new V(...up), t = new V(), s = new V(), w = new V(); for (let i = 0; i <= n; i++) { const o = c.getPoint(i / n); c.getTangent(i / n, t); s.crossVectors(t, U).normalize(); w.crossVectors(s, t); const [a, b] = size(i / n); for (let j = 0; j < m; j++) { const q = (j / m) * TAU + Math.PI / m, x = Math.cos(q) * a, y = Math.sin(q) * b; P3.push(o.x + s.x * x + w.x * y, o.y + s.y * x + w.y * y, o.z + s.z * x + w.z * y); if (i < n) { const k = i * m + j, l = i * m + ((j + 1) % m); ix.push(k, l, k + m, l, l + m, k + m); } } }
   for (const e of [0, n]) { const o = c.getPoint(e / n), k = P3.length / 3; P3.push(o.x, o.y, o.z); for (let j = 0; j < m; j++) { const a = e * m + j, b = e * m + ((j + 1) % m); e ? ix.push(k, a, b) : ix.push(k, b, a); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P3, 3)); g.setIndex(ix); g.computeVertexNormals(); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((P3.length / 3) * 2), 2)); return g;
@@ -65,7 +65,7 @@ function sweep(pts, size, { n = 20, m = 8, up = [0, 1, 0] } = {}) {
 /** Part of an upright cylinder, from angle a to b counted from the back (-z), between two heights. Texture in meters. */
 function band(r, a, b, y0, y1, n = 14) { const P3 = [], N = [], U = [], ix = []; for (let i = 0; i <= n; i++) { const q = lerp(a, b, i / n), s = Math.sin(q), c = -Math.cos(q); for (const y of [y0, y1]) { P3.push(s * r, y, c * r); N.push(s, 0, c); U.push(q * r * 0.5, y * 0.5); } if (i < n) { const k = i * 2; ix.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P3, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(ix); return g; }
 /** An outline in x and y, d thick, its middle at z = 0. */
-const plate = (pts, d, b = 0.004) => new THREE.ExtrudeGeometry(new THREE.Shape(pts.map((q) => new THREE.Vector2(...q))), { depth: d - 2 * b, bevelEnabled: b > 0, bevelThickness: b, bevelSize: b, bevelSegments: 1, curveSegments: 8 }).translate(0, 0, -d / 2 + b);
+export const plate = (pts, d, b = 0.004) => new THREE.ExtrudeGeometry(new THREE.Shape(pts.map((q) => new THREE.Vector2(...q))), { depth: d - 2 * b, bevelEnabled: b > 0, bevelThickness: b, bevelSize: b, bevelSegments: 1, curveSegments: 8 }).translate(0, 0, -d / 2 + b);
 
 // ---------------------------------------------------------------- light
 
@@ -81,7 +81,7 @@ const TONE = [1.08, 1.14, 1.36]; // for what does not mirror the sky, see mirror
 function shade(group) {
   group.updateMatrixWorld(true); const back = group.matrixWorld.clone().invert(), T = new M4(), R = new THREE.Matrix3(); group.traverse((m) => { const g = m.geometry, c = g?.attributes.color; if (c?.itemSize !== 4) return; const p = g.attributes.position.clone().applyMatrix4(T.multiplyMatrices(back, m.matrixWorld)), n = g.attributes.normal.clone().applyNormalMatrix(R.setFromMatrix4(T)); const t = m.material.envMapIntensity < 0.4 ? TONE : [1.02, 1.05, 1.08]; for (let i = 0; i < p.count; i++) { const ny = n.getY(i), k = shadeAt(p.getX(i), p.getY(i), p.getZ(i), n.getX(i), ny, n.getZ(i)), w = Math.max(0, -ny); c.setXYZ(i, c.getX(i) * k * t[0] * (1 - w * 0.03), c.getY(i) * k * t[1], c.getZ(i) * k * t[2] * (1 + w * 0.2)); } c.needsUpdate = true; });
 }
-class RoomKit extends TownKit { add(mat, geo, ...a) { return super.add(mat, geo.attributes.uv ? geo : metric(geo, false), ...a); } }
+export class RoomKit extends TownKit { add(mat, geo, ...a) { return super.add(mat, geo.attributes.uv ? geo : metric(geo, false), ...a); } }
 
 // ---------------------------------------------------------------- pictures, all on one sheet
 
@@ -128,7 +128,7 @@ export function buildRooms(level, house, mats, o, d) {
   const frameOf = (k) => { const l = house.world(...k.place(0, 0, 0)), yaw = house.yaw + k.ry, a = Math.cos(yaw), b = Math.sin(yaw); return { yaw, world: (x, y, z, out = new V()) => out.set(l.x + x * a + z * b, l.y + y, l.z - x * b + z * a), local: (p, out) => out.set((p.x - l.x) * a - (p.z - l.z) * b, p.y - l.y, (p.x - l.x) * b + (p.z - l.z) * a) }; };
   const A = house.world(-X, F, Z0), B = house.world(X, C, Z1); o.rooms = { group: g, floor: A.y, sill: house.world(-X - 0.13, SEAT, -8.54), piano: { ...S.piano, ...frameOf(S.piano), env, group: g }, chest: { ...S.chest, ...frameOf(S.chest) }, chair: { ...S.chair, yaw: house.yaw + S.chair.ry, at: house.world(S.chair.x, F, S.chair.z), shade: blobs, spot: S.dots[S.chair.dot] }, indoors(p) { const k = Math.min(p.x - A.x, B.x - p.x, p.z - A.z, B.z - p.z); return p.y > A.y - 0.3 && p.y < B.y && k > -0.35 ? clamp(k / 0.9 + 0.35) : 0; } };
 }
-function join(list) { const l = list.map((g) => (g.index ? g.toNonIndexed() : g)), n = l.reduce((a, g) => a + g.attributes.position.count, 0), out = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'uv', 'color']) { if (!l.every((g) => g.attributes[k])) continue; const s = l[0].attributes[k].itemSize, a = new Float32Array(n * s); let i = 0; for (const g of l) { a.set(g.attributes[k].array, i); i += g.attributes[k].array.length; } out.setAttribute(k, new THREE.BufferAttribute(a, s)); } return out; }
+export function join(list) { const l = list.map((g) => (g.index ? g.toNonIndexed() : g)), n = l.reduce((a, g) => a + g.attributes.position.count, 0), out = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'uv', 'color']) { if (!l.every((g) => g.attributes[k])) continue; const s = l[0].attributes[k].itemSize, a = new Float32Array(n * s); let i = 0; for (const g of l) { a.set(g.attributes[k].array, i); i += g.attributes[k].array.length; } out.setAttribute(k, new THREE.BufferAttribute(a, s)); } return out; }
 
 /** The glass of the windows that have a room behind them, seen from outside: dark, and only there from that side. It lets the sun pass, and the baker of the light looks through it (tools/light leaves out what is half transparent). */
 export function windowGlass(k, panes, w, h) {
@@ -183,17 +183,17 @@ const SHUT = [0.95, -4.05];
 /** The hollow under the ceiling, from a to b in x and z; u points into the room. */
 function cove(a, b, u) { const n = 6, r = 0.105, P3 = [], N = [], pr = [[0, -r - 0.024, 0, -1], [0.026, -r - 0.024, 1, 0], [0.026, -r, 1, 0]]; for (let i = 0; i <= n; i++) { const t = (i / n) * HALF; pr.push([0.026 + r - r * Math.cos(t), -r + r * Math.sin(t), Math.cos(t), -Math.sin(t)]); } pr.push([0.026 + r, 0, 1, 0]); const m = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.8)); for (let k = 0; k < m; k++) for (let i = 1; i < pr.length; i++) { const p = (s, [o, y]) => [lerp(a[0], b[0], s) + u[0] * o, C + y, lerp(a[1], b[1], s) + u[1] * o], nm = ([, , o, y]) => [u[0] * o, y, u[1] * o], Q = [[k / m, i - 1], [(k + 1) / m, i - 1], [(k + 1) / m, i], [k / m, i]]; for (const e of [0, 1, 2, 0, 2, 3]) { P3.push(...p(Q[e][0], pr[Q[e][1]])); N.push(...nm(i < 3 ? pr[i === 1 ? 0 : 2] : pr[Q[e][1]])); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P3, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((P3.length / 3) * 2), 2)); return g; }
 /** A paneled door hung at x, z. It reaches to +x (side 1) or -x, turned by ry. mids: how high the rails between the panels are. */
-function door(q, c, x, z, w, h, side, ry, mids, solid = true) {
-  const cs = Math.cos(ry), sn = Math.sin(ry), t = 0.042, st = 0.105, put = (m, g, lx, y, lz = 0, rx = 0) => { if (rx) g.applyMatrix4(new M4().makeRotationX(rx)); lx *= side; q.add(m, g, x + lx * cs + lz * sn, F + 0.012 + y, z - lx * sn + lz * cs, 0, ry); }, rails = [[0.1, 0.2], ...mids.map((y) => [y, 0.13]), [h - 0.06, 0.12]]; for (const e of [st / 2, w - st / 2]) put(c.trim, cbox(st, h, t, 0.005), e, h / 2); for (const [y, l] of rails) put(c.trim, cbox(w - 2 * st, l, t - 0.002, 0.005), w / 2, y);
+export function door(q, c, x, z, w, h, side, ry, mids, solid = true, F0 = F) {
+  const cs = Math.cos(ry), sn = Math.sin(ry), t = 0.042, st = 0.105, put = (m, g, lx, y, lz = 0, rx = 0) => { if (rx) g.applyMatrix4(new M4().makeRotationX(rx)); lx *= side; q.add(m, g, x + lx * cs + lz * sn, F0 + 0.012 + y, z - lx * sn + lz * cs, 0, ry); }, rails = [[0.1, 0.2], ...mids.map((y) => [y, 0.13]), [h - 0.06, 0.12]]; for (const e of [st / 2, w - st / 2]) put(c.trim, cbox(st, h, t, 0.005), e, h / 2); for (const [y, l] of rails) put(c.trim, cbox(w - 2 * st, l, t - 0.002, 0.005), w / 2, y);
   for (let i = 1; i < rails.length; i++) { const a = rails[i - 1][0] + rails[i - 1][1] / 2, b = rails[i][0] - rails[i][1] / 2, pw = w - 2 * st; put(c.white, metric(boxGeo(pw, b - a, 0.012), false), w / 2, (a + b) / 2); for (const f of [-1, 1]) { put(c.trim, cbox(pw - 0.09, b - a - 0.09, 0.012, 0.005), w / 2, (a + b) / 2, f * 0.007); } }
   for (const f of [-1, 1]) { put(c.brass, cyl(0.026, 0.006, 14), w - 0.055, 0.98, f * (t / 2 + 0.003), HALF); put(c.brass, new THREE.SphereGeometry(0.026, 12, 8), w - 0.055, 0.98, f * (t / 2 + 0.045)); put(c.brass, cyl(0.009, 0.04, 8), w - 0.055, 0.98, f * (t / 2 + 0.02), HALF); } for (const y of [0.22, h - 0.25]) put(c.iron, cyl(0.009, 0.1, 6), 0, y, t / 2 + 0.004);
-  if (solid) q.solid(w, t + 0.03, x + ((side * w) / 2) * cs, z - ((side * w) / 2) * sn, F + h, F, ry);
+  if (solid) q.solid(w, t + 0.03, x + ((side * w) / 2) * cs, z - ((side * w) / 2) * sn, F0 + h, F0, ry);
 }
 
 // ---------------------------------------------------------------- furniture
 
 /** A place in a room to put a piece together at: x, z on the floor, turned by ry. Its front looks to +z. */
-function spot({ q, dots, glass, prints, shells }, x, z, ry = 0, y = F) {
+export function spot({ q, dots, glass, prints, shells }, x, z, ry = 0, y = F) {
   const M = new M4().makeRotationY(ry).setPosition(x, y, z), cs = Math.cos(ry), sn = Math.sin(ry), L = new M4(), E = new THREE.Euler(), place = (g, a, b, e, rx = 0, r2 = 0, rz = 0) => g.applyMatrix4(L.makeRotationFromEuler(E.set(rx, r2, rz)).setPosition(a || 0, b || 0, e || 0)).applyMatrix4(M), t = {
     wood(m, g, ...a) { q.add(m, place(metric(g, true), ...a)); return t; }, soft(m, g, ...a) { q.add(m, place(metric(g, false), ...a)); return t; }, raw(m, g, ...a) { q.add(m, place(g, ...a)); return t; },
     bar(m, a, b, w, d2 = w) { const A = new V(...a), B = new V(...b), v = B.clone().sub(A), l = v.length(), g = metric(cbox(w, l, d2, Math.min(w, d2) * 0.2), true); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new V(0, 1, 0), v.normalize())); q.add(m, place(g, (A.x + B.x) / 2, (A.y + B.y) / 2, (A.z + B.z) / 2)); return t; },
@@ -281,11 +281,11 @@ function bedroom(S) {
   { const s = spot(S, -3.0, Z0, 0, F + 1.55); s.wood(c.oak, cbox(1.15, 0.09, 0.02, 0.005), 0, 0, 0.011); for (let i = 0; i < 5; i++) { const x = -0.46 + i * 0.23; s.wood(c.oak, turn([[0.012, 0], [0.009, 0.05], [0.015, 0.068], [0.008, 0.078], [0, 0.078]], 8), x, 0, 0.018, HALF - 0.25); } s.soft(c.linen, drape(0.3, 0.62), -0.23, -0.03, 0.072); s.soft(c.faded, drape(0.26, 0.86), 0.46, -0.03, 0.072); }
   S.chair = rocker(S, -3.95, -8.85, 0.75);
 }
-const hat = () => { const g = turn([[0.0, 0.115], [0.06, 0.118], [0.082, 0.1], [0.09, 0.03], [0.1, 0.012], [0.19, 0.004], [0.2, 0.008], [0.1, 0.02], [0.095, 0.03]], 28), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), r = Math.hypot(x, z); if (r > 0.11) p.setY(i, p.getY(i) + 0.018 * Math.sin(Math.atan2(z, x) * 2) + 0.01); } g.computeVertexNormals(); return g; };
+export const hat = () => { const g = turn([[0.0, 0.115], [0.06, 0.118], [0.082, 0.1], [0.09, 0.03], [0.1, 0.012], [0.19, 0.004], [0.2, 0.008], [0.1, 0.02], [0.095, 0.03]], 28), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), r = Math.hypot(x, z); if (r > 0.11) p.setY(i, p.getY(i) + 0.018 * Math.sin(Math.atan2(z, x) * 2) + 0.01); } g.computeVertexNormals(); return g; };
 /** Cloth that hangs from a peg: pinched at the top, folds below. */
-const drape = (w, h) => { const g = new THREE.PlaneGeometry(w, h, 18, 14).translate(0, -h / 2, 0), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i) / w, y = -p.getY(i) / h, k = lerp(0.16, 1, smooth(0, 0.55, y)); p.setXYZ(i, x * w * k, p.getY(i) + Math.abs(x) * 0.05 * (1 - y), Math.sin(x * 24) * 0.014 * (0.5 + y) - 0.03 * y); } g.computeVertexNormals(); return g; };
+export const drape = (w, h) => { const g = new THREE.PlaneGeometry(w, h, 18, 14).translate(0, -h / 2, 0), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i) / w, y = -p.getY(i) / h, k = lerp(0.16, 1, smooth(0, 0.55, y)); p.setXYZ(i, x * w * k, p.getY(i) + Math.abs(x) * 0.05 * (1 - y), Math.sin(x * 24) * 0.014 * (0.5 + y) - 0.03 * y); } g.computeVertexNormals(); return g; };
 /** A kit of its own for something that moves, standing at x, z. */
-const moving = (S, x, z, ry, y = F) => { const q = new RoomKit(null, { x, y, z, yaw: ry }); q.group.rotation.order = 'YXZ'; return { ...S, q }; };
+export const moving = (S, x, z, ry, y = F) => { const q = new RoomKit(null, { x, y, z, yaw: ry }); q.group.rotation.order = 'YXZ'; return { ...S, q }; };
 /** The rocking chair. It rolls on its two runners, which are pieces of a circle: r is how big. See Rocker in indoors.js. */
 function rocker(S, x, z, ry) {
   const { c } = S, own = moving(S, x, z, ry), s = spot(own, 0, 0, 0, 0), m = c.dark; for (const e of [-1, 1]) { const u = e * 0.245; s.wood(m, sweep([[u, 0.075, 0.42], [u, 0.03, 0.2], [u, 0.018, 0], [u, 0.035, -0.25], [u, 0.11, -0.52]], () => [0.012, 0.019], { n: 16, m: 8, up: [1, 0, 0] })); s.wood(m, turn([[0.014, 0], [0.02, 0.15], [0.015, 0.3], [0.02, 0.42], [0.015, 0.6]], 10), u, 0.035, 0.21); s.bar(m, [u, 0.04, -0.2], [u * 0.94, 1.08, -0.38], 0.03, 0.026); s.wood(m, sweep([[u, 0.64, 0.27], [u * 1.03, 0.645, 0.1], [u, 0.66, -0.12], [u * 0.98, 0.7, -0.31]], () => [0.024, 0.012], { n: 12, m: 8 })); s.bar(m, [u, 0.23, 0.2], [u, 0.23, -0.23], 0.018); }

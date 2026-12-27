@@ -101,6 +101,7 @@ class Vixen {
       if (!D.out && !this.old && (this.cry -= dt) < 0 && d < 20 && play && !p.host) { this.cry = rnd(4, 8); this.w.pup.whine(smooth(20, 3, d)); } look = D.out && d > 3.5 && flat(at, this.pos) > 9 ? look : (this.look.copy(at).setY(at.y + (D.out ? 0.25 : 0.1)), this.look); if (d < 2.2 && !p.host) look = this.look.copy(p.pos).setY(p.pos.y + 0.35);
       this.yaw = dampAngle(this.yaw, Math.atan2(look ? look.x - this.pos.x : Math.sin(D.yaw), look ? look.z - this.pos.z : Math.cos(D.yaw)), 1.6, dt); this.dull = d > 7 && (D.out || this.old) ? this.dull + dt : 0; pose = this.dull > 14 ? 'sleep' : 'sit';
       if (this.old && play && d < 5 && G.pup?.on && flat(G.pup.pos, this.pos) < 6 && this.w.once('pup', 8, 'A family visit', this.pos)) { G.audio.gain(6); G.hud.hint('She sniffs her pup from nose to tail. Grown, she says, and well looked after', 5); G.particles.hearts(tmp.copy(this.pos).setY(this.pos.y + 0.8), 6); }
+      if (D.back && play && d < 5 && !this.asked) { this.asked = true; G.hud.hint('Her pup is at home with her. Press Esc if you want to take it along again', 5); }
     }
     this.#point(play && this.told && !D.out && !this.old && d < 60); if (foul) { pose = 'sleep'; look = null; } this.v = damp(this.v, want, 6, dt); if (this.v > 0.02) { this.pos.x += Math.sin(this.yaw) * this.v * dt; this.pos.z += Math.cos(this.yaw) * this.v * dt; } this.pos.y = H(this.pos.x, this.pos.z); const S = (this.stand ||= new Stance(L, 0.17, 0.228, 0.054, { sink: 0.005, up: 0.3, reach: 0.15 })).update(dt, this.pos.x, this.pos.y, this.pos.z, this.yaw, { moved: this.v * dt, lying: pose === 'sleep' });
     this.g.position.set(this.pos.x, S.y, this.pos.z); this.g.rotation.set(S.pitch, this.yaw, S.roll); this.fox.update(dt, { speed: this.v, pose, look, soles: S.soles }); if (this.v > 0.4 && (this.step -= this.v * dt) < 0) { this.step = 0.19; this.odd = !this.odd; const k = this.odd ? 0.055 : -0.055; L.trail.dent(this.pos.x + Math.cos(this.yaw) * k, this.pos.z - Math.sin(this.yaw) * k, 0.04, 0.05, this.yaw, 0.85); }
@@ -142,8 +143,14 @@ class Den {
     this.level.later(1.5, () => G.found({ icon: 'pup', title: 'A fox pup is coming with you!', text: 'Its mother has sniffed you from nose to tail and decided that you will do. From now on the pup goes wherever you go: over rocks, down slopes and through portals. Press M and it answers.', then: () => { G.keep('pup'); this.level.later(3, () => G.hud.hint('It has decided to be a cat. Nobody has the heart to tell it', 4.5)); } }));
   }
   released(p) { p.yaw = this.yaw; }
-  /** Until then it sits just inside and looks out. */
-  update(dt, p) { const pup = this.w.pup; if (this.out || this.w.fox.old) return; const near = flat(p.pos, this.at) < 45; pup.group.visible = near; if (!near) return; if (p.host !== this) pup.pos.copy(this.world(0, 0.03, BIG - 0.42)); pup.rest(dt, this.yaw, p.host === this && this.t > 1.2 && this.t < 3.6 ? null : p, p.host === this && this.t > 4.2); }
+  /** Until then it sits just inside and looks out. And so it does later on, whenever it stays at home. */
+  update(dt, p) {
+    const pup = this.w.pup; if (this.out || this.w.fox.old) {
+      if (pup.on) { if (this.back) { this.back = false; pup.pos.copy(this.world(0, 0, BIG + 0.35)); pup.pos.y = this.level.terrain.heightAt(pup.pos.x, pup.pos.z); } return; } // called again: out it comes
+      if (!this.level.game.buddies.home('pup') || pup.bye || (!this.back && flat(p.pos, this.at) < 45 && !pup.unseen(this.mouth))) return; this.back = true; // nobody sees it slip in
+    }
+    const near = flat(p.pos, this.at) < 45; pup.group.visible = near; if (!near) return; if (p.host !== this) pup.pos.copy(this.world(0, 0.03, BIG - 0.42)); pup.rest(dt, this.yaw, p.host === this && this.t > 1.2 && this.t < 3.6 ? null : p, p.host === this && this.t > 4.2);
+  }
 }
 
 // The mound: a dome of snow with an opening in front (a = 0), and a tunnel of earth that goes in there

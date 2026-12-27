@@ -1,26 +1,26 @@
 import * as THREE from 'three';
 import { clamp, damp, lerp, noise2, smooth } from '../../core/util.js';
-import { PLACES, SEA, foot, low, tunnelAt, whole } from './layout.js';
+import { AT, PLACES, SEA, foot, low, tunnelAt, whole } from './layout.js';
 import { sandMaterial, stoneMaterial } from './ground.js';
 
 // The way through the point. The ground in there is ordinary terrain with a trench in it; this puts the roof over it, for the eye, for the paws and for the camera.
 
-const X0 = 50, Z0 = -43, NX = 57, NZ = 85, ST = 0.5;
+const [BX, BZ] = AT.bluff, X0 = 50 + BX, Z0 = -43 + BZ, NX = 57, NZ = 85, ST = 0.5;
 
 /** Rock that is steeper than paws can hold is a wall: whoever has got into it is put back downhill, or into the way through if that is where she came from. Never far at once: a longer push would look like a jammed cat. */
 const wall = (H) => (p) => {
-  const e = 0.25, x0 = p.x, z0 = p.z, grad = (g) => { const a = g(p.x + e, p.z) - g(p.x - e, p.z), b = g(p.x, p.z + e) - g(p.x, p.z - e), l = Math.hypot(a, b) || 1; return [a / l, b / l, l / (2 * e)]; }, go = ([x, z], d) => { p.x -= x * d; p.z -= z * d; }, rock = p.x > 48 && p.x < 124 && p.z < 30 && p.z > -46;
+  const e = 0.25, x0 = p.x, z0 = p.z, grad = (g) => { const a = g(p.x + e, p.z) - g(p.x - e, p.z), b = g(p.x, p.z + e) - g(p.x, p.z - e), l = Math.hypot(a, b) || 1; return [a / l, b / l, l / (2 * e)]; }, go = ([x, z], d) => { p.x -= x * d; p.z -= z * d; }, rock = p.x > 48 + BX && p.x < 124 + BX && p.z < 30 + BZ && p.z > -46 + BZ;
   for (let i = 0; i < 3; i++) {
     const h = H(p.x, p.z), up = h - p.y; if (up > 0.45) { const s = grad(H); if (s[2] > 1) go(s, (up - 0.4) / s[2]); } if (!rock) { if (up > 0.45) continue; break; }
     // Inside the bluff: into the tunnel. Outside: no higher up a face than a cat could jump
-    const t = p.x < 80 ? tunnelAt(p.x, p.z) : null; if (t && t.d < 1.6 && whole(p.x, p.z) + SEA - p.y > 1.2) { const high = h - SEA - t.y > 0.5; if (t.d > 0.45 || high) { go(grad((x, z) => tunnelAt(x, z).d), Math.max(t.d - 0.44, high ? 0.12 : 0)); continue; } break; }
+    const t = p.x < 80 + BX ? tunnelAt(p.x, p.z) : null; if (t && t.d < 1.6 && whole(p.x, p.z) + SEA - p.y > 1.2) { const high = h - SEA - t.y > 0.5; if (t.d > 0.45 || high) { go(grad((x, z) => tunnelAt(x, z).d), Math.max(t.d - 0.44, high ? 0.12 : 0)); continue; } break; }
     const s = grad(H); if (s[2] > 1.25 && H(p.x + s[0] * 0.9, p.z + s[1] * 0.9) - p.y > 1.15) { go(s, 0.14); continue; } if (up <= 0.45) break;
   }
   const far = Math.hypot(p.x - x0, p.z - z0); if (far > 0.4) { p.x = x0 + (p.x - x0) * 0.4 / far; p.z = z0 + (p.z - z0) * 0.4 / far; } return far > 0;
 };
 
 /** The part of the ground that is drawn in finer squares, so that the way through has walls and not teeth. */
-export const TRENCH = { x0: 55, x1: 75, z0: -41, z1: -2 };
+export const TRENCH = { x0: 55 + BX, x1: 75 + BX, z0: -41 + BZ, z1: -2 + BZ };
 function trench(terrain) {
   const D = 6, { x0, x1, z0, z1 } = TRENCH, W = (x1 - x0) * D + 1, N = (z1 - z0) * D + 1, G = terrain.heightAt, pos = new Float32Array(W * N * 3), nor = new Float32Array(W * N * 3), rock = new Float32Array(W * N * 3), fine = new Float32Array(W * N), ix = [];
   for (let j = 0; j < N; j++) for (let i = 0; i < W; i++) {

@@ -1,14 +1,17 @@
 import * as THREE from 'three';
-import { PLACES, ROAD, SEA, roadZ } from './layout.js';
-import { SITES, site } from './sites.js';
+import { PLACES, ROAD, SEA, roadZ, siteAt } from './layout.js';
+import { site } from './sites.js';
 import { POWER_TAPS } from './power.js';
 import { buildRoamers } from './roamers.js';
+import { buildHideaway } from './town/hideaway.js';
+import { buildHideroom } from './town/hideroom.js';
 import { townMaterials } from './town/parts.js';
 import { buildChurch } from './town/church.js';
 import { buildDocks } from './town/docks.js';
 import { buildHomes } from './town/homes.js';
 import { buildBrownHouse } from './town/brownhouse.js';
 import { buildShed, buildSociety } from './town/houses.js';
+import { RAKER_ACTIVITIES, buildRaker } from './town/raker.js';
 import { buildSeaWall } from './town/seawall.js';
 import { buildBluff, buildCart, buildCottages, buildLines, buildMill, buildShells, buildStreet } from './town/street.js';
 import { BellRope, Lookout, SaltHeap } from './town/toys.js';
@@ -24,6 +27,7 @@ export const TOWN_ACTIVITIES = [
   { id: 'bell', name: 'The church bell', hint: 'A rope hangs down inside the tower', cap: 10, again: true },
   { id: 'wash', name: 'Washing day', hint: 'Behind the houses, in the South District and on North Side', cap: 15, again: true },
   { id: 'rooster', name: 'The rooster', hint: 'See who looks away first', cap: 10, again: true },
+  ...RAKER_ACTIVITIES,
 ];
 
 export function buildTown(level) {
@@ -32,14 +36,15 @@ export function buildTown(level) {
   const docks = buildDocks(level, mats, SEA);
   const church = buildChurch(level, mats, at('church'));
   const brown = buildBrownHouse(level, mats, at('brown')); buildSeaWall(level, mats, SEA); buildSociety(level, mats, at('society')); buildShed(level, mats, at('shed')); buildCottages(level, mats, at, SEA); const main = buildStreet(level, mats, { SEA, ROAD, roadZ, PLACES }).poles; buildBluff(level, mats, at);
-  const homes = buildHomes(level, mats); buildLines(level, mats, { SEA, main, homes: { ...homes.roofs, airport: { x: 117.28, y: SEA + 5.35, z: 206 } }, taps: POWER_TAPS }); buildShells(level); const mill = buildMill(level, mats, at('mill')); level.cart = buildCart(level, mats, at('cart'));
+  const homes = buildHomes(level, mats), hide = buildHideaway(level, mats, at('hideaway')); hide.in = buildHideroom(level, hide.k, mats); buildLines(level, mats, { SEA, main, homes: { ...homes.roofs, hideaway: hide.roof, airport: (({ x, y, z, yaw }) => ({ x, y: y + 3.1, z, yaw }))(at('airport', 0)) }, taps: POWER_TAPS }); buildShells(level); const mill = buildMill(level, mats, at('mill')); level.cart = buildCart(level, mats, at('cart')); const raker = buildRaker(level, mats, at('raker'));
   // What stands outside the levelled places, such as poles and the wall along the street: nothing should grow through it
-  const loose = level.physics.colliders.slice(n0).filter((c) => !SITES.some((s) => Math.abs(c.x - s.x) < s.hw + 0.5 && Math.abs(c.z - s.z) < s.hd + 0.5)), clear = (x, z, r) => { for (const c of loose) { const dx = x - c.x, dz = z - c.z; if (Math.abs(dx) > c.reach + r || Math.abs(dz) > c.reach + r) continue; if (c.type !== 'box') { if (Math.hypot(dx, dz) < c.r + r) return false; } else if (Math.abs(dx * c.cos - dz * c.sin) < c.hx + r && Math.abs(dx * c.sin + dz * c.cos) < c.hz + r) return false; } return true; };
+  const loose = new Map(), G = 16, spot = (x, z) => Math.floor(x / G) * 4096 + Math.floor(z / G); for (const c of level.physics.colliders.slice(n0)) { const d = siteAt(c.x, c.z, true).d; if (d < -0.3) continue; const r = c.reach ?? c.r, e = r + 1.2; for (let i = Math.floor((c.x - e) / G); i <= Math.floor((c.x + e) / G); i++) for (let j = Math.floor((c.z - e) / G); j <= Math.floor((c.z + e) / G); j++) { const k = i * 4096 + j; loose.has(k) ? loose.get(k).push(c) : loose.set(k, [c]); } }
+  const near = (x0, z0, l) => { for (let x = x0; x < x0 + l; x += G) for (let z = z0; z < z0 + l; z += G) if (loose.has(spot(x + 1, z + 1))) return true; return false; }, clear = (x, z, r) => { for (const c of loose.get(spot(x, z)) || []) { const dx = x - c.x, dz = z - c.z; if (Math.abs(dx) > c.reach + r || Math.abs(dz) > c.reach + r) continue; if (c.type !== 'box') { if (Math.hypot(dx, dz) < c.r + r) return false; } else if (Math.abs(dx * c.cos - dz * c.sin) < c.hx + r && Math.abs(dx * c.sin + dz * c.cos) < c.hz + r) return false; } return true; };
 
   const folk = buildRoamers(level), up = house.up, heard = (from) => { folk.donkeys.hark(5, from); if (!folk.answer) { folk.answer = true; level.later(3.4, () => { folk.donkeys.bray(folk.donkeys.list[2]); }); level.later(25, () => { folk.answer = false; }); } };
   const bell = new BellRope(level, church, heard), salt = new SaltHeap(level, house), high = new Lookout(level, [
-    { pos: new V((up.x0 + up.x1) / 2, up.y, up.z0 + 0.7), r: 5, text: 'Nothing but sea' }, { pos: docks.loft, r: 2.4, text: 'Up in the boat loft' }, { pos: new V(86, SEA + 7.5, -8), r: 3.2, text: 'Top of Little Bluff' },
+    { pos: new V((up.x0 + up.x1) / 2, up.y, up.z0 + 0.7), r: 5, text: 'Nothing but sea' }, { pos: docks.loft, r: 2.4, text: 'Up in the boat loft' }, { pos: new V(PLACES.tower.x, SEA + 7.5, PLACES.tower.z), r: 3.2, text: 'Top of Little Bluff' },
   ]);
-  const rooms = [house.room, ...brown.rooms], inside = (p) => { let k = 0; for (const r of rooms) { const q = Math.min(p.x - r.x0, r.x1 - p.x, p.z - r.z0, r.z1 - p.z); if (q > -0.3 && p.y > r.y0 - 0.2 && p.y < r.y1) k = Math.max(k, Math.min(1, q / 0.9 + 0.35)); } return k; };
-  return { mats, toys: [...folk.toys, homes.wash, bell, salt, high], homes, brown, parts: level.scene.children.slice(c0), house, docks, church, folk, clear, indoors: inside, footing: (p) => (p.surface?.foot === 'salt' ? 'sand' : 'hard'), update(dt) { mill.update(dt, level.time); folk.update(dt); } };
+  const rooms = [house.room, ...brown.rooms, hide.in.room], inside = (p) => { let k = 0; for (const r of rooms) { const q = Math.min(p.x - r.x0, r.x1 - p.x, p.z - r.z0, r.z1 - p.z); if (q > -0.3 && p.y > r.y0 - 0.2 && p.y < r.y1) k = Math.max(k, Math.min(1, q / 0.9 + 0.35)); } return k; };
+  return { mats, toys: [...folk.toys, homes.wash, bell, salt, high, raker.toy], homes, brown, raker, hide, parts: level.scene.children.slice(c0), house, docks, church, folk, clear, near, indoors: inside, footing: (p) => (p.surface?.foot === 'salt' ? 'sand' : 'hard'), update(dt) { mill.update(dt, level.time); folk.update(dt); homes.village.update(level.game.camera); } };
 }

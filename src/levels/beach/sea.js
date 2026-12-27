@@ -2,15 +2,16 @@ import * as THREE from 'three';
 import { clamp, damp, lerp, smooth } from '../../core/util.js';
 import { shared } from '../../world/materials.js';
 import { SEA, LOW, HIGH, POND, RUN, brineAt, calmAt, edgeAt, outAt } from './layout.js';
-import { LAND, MAP, islandMap } from './island.js';
+import { swellAt } from './island.js';
+import { GLSL_LAND, land } from './land.js';
 
 // The sea: a tide that comes and goes, waves that roll in and run up the sand, and the sky they mirror.
 // The waves are worked out twice, here for the cat's paws and in GLSL for the picture. Change both together.
 
 const V = THREE.Vector3, WAVE = 7.5, LONG = 15;
 
-/** Read by every shader on this island. uBed: the ground, metre by metre, counted from the water. uMap: how far it is to the coast and to the ponds, see island.js. uTide: water level, how far out its edge is, the height up to which the sand is still wet, foam left behind. */
-export const sea = { uBed: { value: null }, uMap: { value: null }, uTide: { value: new THREE.Vector4(HIGH, 1, 1, 0) }, uHaze: { value: new THREE.Color(0.62, 0.78, 0.92) } };
+/** Read by every shader on this island: the ground, see land.js, and uTide: water level, how far out its edge is, the height up to which the sand is still wet, foam left behind. */
+export const sea = { ...land, uTide: { value: new THREE.Vector4(HIGH, 1, 1, 0) }, uHaze: { value: new THREE.Color(0.62, 0.78, 0.92) } };
 
 /** Every sixth wave is a big one. */
 export const SET = 6, BIG = 1.75, isBig = (k) => ((k % SET) + SET) % SET === 3;
@@ -32,10 +33,10 @@ export class Tide {
   /** Which wave the edge of the water at x is at, counted, and how far that one has got (0 to 1). */
   beat(x) { const q = this.time / WAVE + this.edge / LONG + bend(x), k = Math.floor(q); return { k, g: q - k, size: size(k, x) }; }
   /** Which wave is at x, z. A whole number means that its crest is right there. */
-  crest(x, z) { return this.time / WAVE + outAt(x, z) / LONG + bend(x); }
+  crest(x, z) { return this.time / WAVE + swellAt(x, z) / LONG + bend(x); }
   /** Height of the water at x, z over ground of height h, all counted from SEA. */
   surf(x, z, h) {
-    const u = outAt(x, z), t = this.time / WAVE, w = bend(x), ph = t + u / LONG + w, k = Math.floor(ph + 0.5), f = ph - k, d = this.y - h, b = this.beat(x), c = calmAt(x, z);
+    const u = outAt(x, z), t = this.time / WAVE, w = bend(x), ph = t + swellAt(x, z) / LONG + w, k = Math.floor(ph + 0.5), f = ph - k, d = this.y - h, b = this.beat(x), c = calmAt(x, z);
     const roll = 0.32 * (1 - 0.92 * c) * smooth(-0.1, 0.9, d) * size(k, x) * (1 - smooth(90, 170, u)) * (f > 0 ? Math.exp(-7 * f) : Math.exp(26 * f));
     return this.y + roll + RUN * b.size * wash(b.g) * (1 - smooth(8, 24, u - this.edge)) * (1 - 0.8 * c * smooth(1, 6, u - this.edge)) - 0.015;
   }
@@ -46,21 +47,17 @@ export class Tide {
 }
 
 export const GLSL_SURF = /* glsl */`
-uniform sampler2D uBed, uMap; uniform vec4 uTide;
-float shoreZ(float x){ float X = min(abs(x), 80.), n = max(x-97., 0.), d = (x+28.)/11.; return -.0026*X*X + 1.8*sin(x*.055+.6) - 5.*exp(-d*d) + .05*n*n; }
-vec4 mapAt(vec2 p){ vec2 o = vec2(${MAP.x0}., ${MAP.z0}.), q = clamp(p, o, o + vec2(${(MAP.nx - 1) * MAP.cell}., ${(MAP.nz - 1) * MAP.cell}.)); vec4 m = texture2D(uMap, ((q - o)/${MAP.cell}. + .5)/vec2(${MAP.nx}., ${MAP.nz}.)); m.r += length(p - q); return m; }
-/** Metres out to sea, the same as outAt in island.js. */
-float outSea(vec2 p){ return mix(mapAt(p).r, shoreZ(p.x) - p.y, smoothstep(-150., -118., p.x)*(1.-smoothstep(118., 132., p.x))*(1.-smoothstep(55., 75., p.y))); }
-bool onLand(vec2 p){ vec2 d = abs(p - vec2(${(LAND.x0 + LAND.w / 2).toFixed(1)}, ${(LAND.z0 + LAND.d / 2).toFixed(1)})); return d.x < ${(LAND.w / 2 - 3).toFixed(1)} && d.y < ${(LAND.d / 2 - 3).toFixed(1)}; }
-/** The sea bed far off: shallows, then the edge. */
-float farBed(vec2 p){ float u = outSea(p); if (u < 0.) return 2.; float h = .9; h = mix(h, 0.32, clamp((u-0.)/6., 0., 1.)); h = mix(h, -0.12, clamp((u-6.)/6., 0., 1.)); h = mix(h, -0.82, clamp((u-12.)/22., 0., 1.)); h = mix(h, -1.16, clamp((u-34.)/16., 0., 1.)); h = mix(h, -2.7, clamp((u-50.)/34., 0., 1.)); h = mix(h, -3.7, clamp((u-84.)/36., 0., 1.)); h = mix(h, -5., clamp((u-120.)/50., 0., 1.)); h = mix(h, -7., clamp((u-170.)/35., 0., 1.)); h = mix(h, -14., clamp((u-205.)/30., 0., 1.)); h = mix(h, -34., clamp((u-235.)/65., 0., 1.)); return h; }
-float bedAt(vec2 p){ return texture2D(uBed, (p - vec2(${LAND.x0}., ${LAND.z0}.) + .5)/vec2(${LAND.w + 1}., ${LAND.d + 1}.)).r; }
+${GLSL_LAND}
+uniform vec4 uTide;
+/** The bed where the fine ground is not there: near the coast by the distance to it, further out from the coarse sheet. */
+float farBed(vec2 p){ float u = outSea(p); if (u < 0.) return 2.; float h = mix(.9, .32, clamp(u/6., 0., 1.)); h = mix(h, -.12, clamp((u-6.)/6., 0., 1.)); h = mix(h, -.82, clamp((u-12.)/22., 0., 1.)); h = mix(h, -1.16, clamp((u-34.)/16., 0., 1.)); return mix(h, coarseAt(p).r, smoothstep(16., 44., u)); }
+float bedAt(vec2 p){ return loaded(p) ? fineAt(p).r : farBed(p); }
 float sizeOf(float k, float x){ return abs(mod(k + .5, 6.) - 3.5) < .25 ? 1.6 + .15*sin(x*.06 + k) : .62 + .38*sin(k*2.399 + x*.06); }
 float washOf(float g){ return g < .3 ? sin(g/.3*1.5708) : .5 + .5*cos((g-.3)/.7*3.14159); }
-float calmAt(vec2 p){ float n = p.x < 47. ? mix(-41.5, -35., (p.x-39.)/8.) : mix(-35., -22., (p.x-47.)/5.5); return smoothstep(33., 41., p.x)*(1.-smoothstep(52., 56., p.x))*smoothstep(n-1., n+1., p.y); }
+float calmAt(vec2 p){ return loaded(p) ? linesAt(p).b : 0.; }
 /** Height of the water. roll: x how high the breaking wave is here, y where on that wave this is, -.5 before it to .5 behind it. run: x how far up the sand, y the time in that wave. */
 float surf(vec2 p, float h, float time, out vec2 roll, out vec2 run){
-  float u = outSea(p), w = .35*sin(p.x*.045), t = time/${WAVE.toFixed(1)}, ph = t + u/${LONG.toFixed(1)} + w, k = floor(ph+.5), f = ph - k, d = uTide.x - h, c = calmAt(p);
+  vec4 m = mapAt(p); float u = m.r, w = .35*sin(p.x*.045), t = time/${WAVE.toFixed(1)}, ph = t + m.b/${LONG.toFixed(1)} + w, k = floor(ph+.5), f = ph - k, d = uTide.x - h, c = calmAt(p);
   float A = .32*(1.-.92*c)*smoothstep(-.1, .9, d)*sizeOf(k, p.x)*(1.-smoothstep(90., 170., u)), P = f > 0. ? exp(-7.*f) : exp(26.*f);
   float q = t + uTide.y/${LONG.toFixed(1)} + w, kq = floor(q), g = q - kq, R = sizeOf(kq, p.x)*washOf(g)*(1.-smoothstep(8., 24., u - uTide.y))*(1.-.8*c*smoothstep(1., 6., u - uTide.y));
   roll = vec2(A, f); run = vec2(R, g); return uTide.x + A*P + ${RUN.toFixed(2)}*R - .015;
@@ -104,19 +101,16 @@ export function makeBeachSky() {
 }
 
 /** The water itself: fine near the beach, coarse toward the horizon. */
-export function makeSea(terrain, q) {
-  const N = terrain.N, D = terrain.D, bed = new Uint16Array(N * D); for (let i = 0; i < N * D; i++) bed[i] = THREE.DataUtils.toHalfFloat(terrain.H[i] - SEA);
-  // Heights counted from the water, because half floats are only fine enough near zero
-  const tex = new THREE.DataTexture(bed, N, D, THREE.RedFormat, THREE.HalfFloatType), map = new THREE.DataTexture(Uint16Array.from(islandMap(), THREE.DataUtils.toHalfFloat), MAP.nx, MAP.nz, THREE.RGBAFormat, THREE.HalfFloatType); for (const t of [tex, map]) { t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; } sea.uBed.value = tex; sea.uMap.value = map;
+export function makeSea(q) {
   const step = q === 'low' ? 2 : 1.25, line = (a, b, l, h) => { const out = []; for (let v = a; v <= b + 1e-6; v += step) out.push(v); for (let i = 1, v = a, d = step; v > l; i++) out.unshift((v = Math.max(l, v - (d *= 1.32)))); for (let v = out[out.length - 1], d = step; v < h; ) out.push((v = Math.min(h, v + (d *= 1.32)))); return out; };
-  const X = line(-85, 85, -3600, 3600), Z = line(-112, 14, -3600, 3600), pos = [], ix = [], W = X.length; for (const z of Z) for (const x of X) pos.push(x, 0, z); for (let j = 0; j < Z.length - 1; j++) for (let i = 0; i < W - 1; i++) { const a = j * W + i, b = a + W; ix.push(a, b, a + 1, a + 1, b, b + 1); }
+  const X = line(-85, 85, -5200, 5200), Z = line(-85, 85, -5200, 5200), pos = [], ix = [], W = X.length; for (const z of Z) for (const x of X) pos.push(x, 0, z); for (let j = 0; j < Z.length - 1; j++) for (let i = 0; i < W - 1; i++) { const a = j * W + i, b = a + W; ix.push(a, b, a + 1, a + 1, b, b + 1); }
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(ix);
   const mat = new THREE.ShaderMaterial({
     transparent: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2, uniforms: { ...sea, uTime: shared.uTime, uSun: shared.uSun, uNoise: shared.uNoise, uRipple: { value: Array.from({ length: 6 }, () => new THREE.Vector4(0, 0, -99, 0)) } },
-    vertexShader: `uniform float uTime; varying vec3 vW; ${GLSL_SURF} void main(){ vec4 w = modelMatrix*vec4(position,1.); vec2 a, b; bool near = onLand(w.xz); w.y = ${SEA.toFixed(1)} + (near ? surf(w.xz, bedAt(w.xz), uTime, a, b) : uTide.x); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`,
+    vertexShader: `uniform float uTime; varying vec3 vW; ${GLSL_SURF} void main(){ vec4 w = modelMatrix*vec4(position,1.); vec2 a, b; bool near = loaded(w.xz); w.y = ${SEA.toFixed(1)} + (near ? surf(w.xz, bedAt(w.xz), uTime, a, b) : uTide.x); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`,
     fragmentShader: `varying vec3 vW; uniform float uTime; uniform vec4 uRipple[6]; ${GLSL_AIR} ${GLSL_SURF}
       void main(){
-        vec3 V = cameraPosition - vW; float dist = length(V); V /= dist; vec2 p = vW.xz; bool near = onLand(p); float bed = near ? bedAt(p) : farBed(p); vec2 roll, run, r2, r3;
+        vec3 V = cameraPosition - vW; float dist = length(V); V /= dist; vec2 p = vW.xz; bool near = dist < 900. && outSea(p) < 190.; float bed = bedAt(p); vec2 roll, run, r2, r3;
         float y = near ? surf(p, bed, uTime, roll, run) : uTide.x; if (!near) { roll = vec2(0., .5); run = vec2(0.); }
         vec4 n1 = texture2D(uNoise, p*.13), n2 = texture2D(uNoise, p*.61 + .3), n0 = texture2D(uNoise, p*.0085), nb = texture2D(uNoise, p*.031 + .2); float rag = (n1.g-.5)*.05 + (n2.g-.5)*.03, depth = y - bed + rag*step(-2., bed); if (depth < .0) discard;
         // Slope of the waves, then smaller ripples in three directions that never line up into a grid
@@ -143,12 +137,12 @@ export function makeSea(terrain, q) {
         // Specks of white far out, where the trade wind catches a crest
         col += vec3(.55)*smoothstep(.86,.96, texture2D(uNoise, p1*.017 - fl*.004).r*.62 + n1.g*.5)*smoothstep(5.,10.,depth)*.7;
         float a = mix(1.-exp(-depth*1.35), 1., max(clamp(fres*1.1,0.,1.), foam*.9)); a = max(a, smoothstep(0.,.02,depth)*.10); a = max(a, clamp(glint.g*.5, 0., 1.)); float f = (1.-exp(-dist*dist*1.1e-7))*.75;
-        gl_FragColor = vec4(min(mix(col, hazeAt(-V), f), vec3(2.6, 2.5, 2.3)), max(a, f*step(1., depth)));
+        gl_FragColor = vec4(min(mix(col, hazeAt(-V), f), vec3(2.6, 2.5, 2.3)), max(a, max(f, smoothstep(1500., 2300., dist))*step(1., depth)));
       }`,
   });
   const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; m.renderOrder = 1; let i = 0; m.ripple = (x, z, s = 1) => mat.uniforms.uRipple.value[i++ % 6].set(x, z, shared.uTime.value, s);
-  // The fine part comes along to other coasts. In front of the town it always lies in the same place
-  m.follow = (cam) => { const go = (v, a, b) => Math.round((v - Math.min(b, Math.max(a, v))) / 10) * 10; m.position.x = go(cam.x, -48, 48); m.position.z = go(cam.z, -92, 46); }; return m;
+  // The fine part comes along with the camera
+  m.follow = (cam) => { m.position.x = Math.round(cam.x / 10) * 10; m.position.z = Math.round(cam.z / 10) * 10; }; return m;
 }
 
 /**

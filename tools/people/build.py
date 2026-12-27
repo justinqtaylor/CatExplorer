@@ -165,19 +165,19 @@ def lightbourne(pics=True):
     if pics:
         import elder; pictures('elder_head', *elder.head()[:5]); pictures('elder_body', *elder.body()); plait('straw', (.86, .735, .52), (.13, .16, .21))
     return near
-def settle(f, seat=.4446, hip=-.090, spare=.004):
+def settle(f, seat=.4446, hip=-.090, spare=.004, round_=9.):
     """Feet on the ground, thighs on the seat."""
     f.mat_v = np.full(len(f.v), "body", object); f.mat_v[np.unique(f.t[f.mat == "head"])] = "head"
     f.sitting = (f.w[:, [f.b(n) for n in ('L Thigh', 'R Thigh', 'Pelvis')]].sum(1) > .5) & (f.mat_v != 'head'); legs = (f.w[:, [f.b(s + n) for s in 'LR' for n in (' Thigh',)]].sum(1) > .7) & (f.v[:, 2] < f.head[f.b('Pelvis'), 2] + .22); feet = f.w[:, [f.b(s + n) for s in 'LR' for n in (' Foot', ' Toe0')]].sum(1) > .8; low = np.percentile(f.v[legs][:, 1], 2); sole = f.v[feet][:, 1].min(); print('underside', round(low - sole, 3), 'pelvis', f.head[f.b('Pelvis')].round(3), 'head', f.head[f.b('Head')].round(3))
-    d = np.array([0, -sole, hip - f.head[f.b('L Thigh')][2]]); f.v += d; f.head = f.head + d; lift = seat - spare - (low - sole); f.v[:, 1] += lift * smooth(.30, .52, f.v[:, 1]); f.head[:, 1] += lift * smooth(.30, .52, f.head[:, 1]); press(f, seat - spare); return f
+    d = np.array([0, -sole, hip - f.head[f.b('L Thigh')][2]]); f.v += d; f.head = f.head + d; lift = seat - spare - (low - sole); f.v[:, 1] += lift * smooth(.30, .52, f.v[:, 1]); f.head[:, 1] += lift * smooth(.30, .52, f.head[:, 1]); press(f, seat - spare, round_=round_); return f
 def perch(f, seat, hip, spare=.003):
     """On the edge of a wall: nothing under the feet."""
     f.mat_v = np.full(len(f.v), 'body', object); f.mat_v[np.unique(f.t[np.isin(f.mat, ['head', 'hair'])])] = 'head'; f.sitting = (f.w[:, [f.b(n) for n in ('L Thigh', 'R Thigh', 'Pelvis')]].sum(1) > .5) & (f.mat_v != 'head'); th = (f.w[:, [f.b(s + ' Thigh') for s in 'LR']].sum(1) > .7) & (f.v[:, 2] < f.head[f.b('Pelvis'), 2] + .24) & (f.v[:, 2] > f.head[f.b('Pelvis'), 2] + .05); low = np.percentile(f.v[th][:, 1], 4); d = np.array([0, seat - spare - low, hip - f.head[f.b('L Thigh')][2]]); f.v += d; f.head = f.head + d; press(f, seat - spare, front=.20); print('hip', f.head[f.b('L Thigh')].round(3), 'knee', f.head[f.b('L Calf')].round(3), 'head', f.head[f.b('Head')].round(3)); return f
-def press(f, seat, front=.17, tall=.17):
-    """What sits on the seat gives way and lies flat on it."""
-    m = np.where(f.sitting & (f.v[:, 2] < front + .05) & (f.v[:, 1] > seat - .09 * smooth(front + .06, front - .04, f.v[:, 2])))[0]; z, y = f.v[m, 2], f.v[m, 1]; e = np.arange(z.min() - .02, front + .08, .02); low = np.array([np.percentile(y[np.abs(z - a) < .03], 6) if (np.abs(z - a) < .03).sum() > 5 else np.nan for a in e]); ok = ~np.isnan(low); env = np.interp(z, e[ok], low[ok]); k = smooth(front + .05, front - .03, z); t = np.clip((y - env) / (seat + tall - env), 0, 1); f.v[m, 1] = np.where(y < seat + tall, y + k * (np.maximum(seat, seat + t * tall) - y), y)
-import sitters
-MAKE = dict(elder=lightbourne, sitterA=lambda pics=True: sitters.make('A', pics), sitterB=lambda pics=True: sitters.make('B', pics))
+def press(f, seat, front=.17, tall=.17, round_=9.):
+    """What sits on the seat gives way and lies flat on it. round_: what is higher than this above the seat is not pulled down."""
+    m = np.where(f.sitting & (f.v[:, 2] < front + .05) & (f.v[:, 1] > seat - .09 * smooth(front + .06, front - .04, f.v[:, 2])))[0]; z, y = f.v[m, 2], f.v[m, 1]; e = np.arange(z.min() - .02, front + .08, .02); low = np.array([np.percentile(y[np.abs(z - a) < .03], 6) if (np.abs(z - a) < .03).sum() > 5 else np.nan for a in e]); ok = ~np.isnan(low); env = np.minimum(np.interp(z, e[ok], low[ok]), seat + round_); k = smooth(front + .05, front - .03, z); t = np.clip((y - env) / (seat + tall - env), 0, 1); f.v[m, 1] = np.where(y < seat + tall, y + k * (np.maximum(seat, seat + t * tall) - y), y)
+import sitters, crew
+MAKE = dict(elder=lightbourne, sitterA=lambda pics=True: sitters.make('A', pics), sitterB=lambda pics=True: sitters.make('B', pics), **{n: (lambda pics=True, n=n: crew.man(n, pics)) for n in crew.MEN}, **{n: (lambda pics=True, n=n: crew.woman(n, pics)) for n in crew.WOMEN})
 if __name__ == '__main__':
     a = [x for x in sys.argv[1:] if x != '-g']
     for n in a or MAKE: MAKE[n](pics='-g' not in sys.argv)
