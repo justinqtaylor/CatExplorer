@@ -1,5 +1,5 @@
 import { clamp, distToPath, distToSegment, fbm, lerp, noise2, rng, smooth } from '../../core/util.js';
-import { LAND, RUNWAY, WAYS, barAt, basinAt, farWay, hillAt, inside, outAt, roadZ, rockyAt, runwayAt, seaward, airfield } from './island.js';
+import { LAND, RUNWAY, WAYS, barAt, basinAt, farWay, hillAt, inside, outAt, roadZ, rockyAt, runwayAt, seaward, shelfAt, airfield } from './island.js';
 import { INLET, WALLS as TRACED } from './salt.js';
 import { MOLE } from './truth.js';
 import { AT, from } from './at.js';
@@ -35,8 +35,13 @@ export const PLACES = {
 /** Pools in the ironshore of Dunscombe Point: x, z, radius of the basin. */
 export const POOLS = [[-24, -26, 1.9], [-29.5, -30.5, 1.45], [-32.5, -24, 2.2], [-37, -32.5, 1.6], [-27.5, -37, 1.7]].map(([x, z, r]) => [...from('point', x, z), r]);
 const road = Array.from({ length: 112 }, (_, i) => { const x = lerp(ROAD.x0, ROAD.x1, i / 111); return [x, roadZ(x)]; });
-/** Ways of bare white sand that the map does not have: round the Brown House, down to the beaches, out to Dunscombe Point, and the paths up Little Bluff and Taylor's Hill, and to the blowhole. */
-const LANES = [[[8, 38], [9.5, 12], [15, -6]], [[45, -7], [50, 4], [50, 40]], [[-824.4, 42], [-824.6, 27], [-826, 13]], [[-839, 42], [-839.5, 25], [-841, 11]], [[-64.5, 36], [-67, 18], [-60, 3.5]], [[-757, 40], [-757, 0], [-761, -42], [-763, -74]], [[-79, 38], [-78, 10], [-76, -2]], [[-948, 46], [-948, 10]], [[-560, 36], [-560, 0], [-556, -28]], [[-430, 36], [-431, -26]], [[-250, 36], [-250, -18]], [[592, -8], [588, -42], [586, -70], [578, -84]], [[586, -70], [560, -66], [520, -62], [497, -44]], [[350, 30], [410, -16], [441, -20], [440, -50], [436, -72]], [[526.5, 2023.5], [548, 2062], [583, 2098], [612, 2134], [640, 2148]], [[1984, 2903], [1981, 2924], [1987, 2946], [1984, 2963]]];
+/** The little canal that let the sea into the last pond in the north, cut by hand and lined with stone: x, z, height of its floor. The first point is in the sea, and from the third on the highest tide does not reach the floor. */
+export const CANAL = [[1259, 2680, 0.2], [1269, 2664, 0.6], [1277.5, 2657.2, 1.09], [1289, 2648, 1.10], [1317, 2626, 1.11], [1344, 2606, 1.12], [1364, 2592, 1.13], [1377, 2585, 1.13]], CANAL_WIDE = 0.75;
+/** Metres from the middle of it, the height of the floor there, and how far along from the sea. Far away it says 99. */
+const far99 = { d: 99, y: 0, s: 0 }, near99 = { d: 99, y: 0, s: 0 };
+export function canalAt(x, z) { if (x < 1250 || x > 1386 || z < 2576 || z > 2690) return far99; near99.d = 99; let s = 0; for (let i = 1; i < CANAL.length; i++) { const [ax, az, ay] = CANAL[i - 1], [bx, bz, by] = CANAL[i], dx = bx - ax, dz = bz - az, l = Math.hypot(dx, dz), t = clamp(((x - ax) * dx + (z - az) * dz) / (l * l)), d = Math.hypot(x - ax - dx * t, z - az - dz * t); if (d < near99.d) { near99.d = d; near99.y = lerp(ay, by, t); near99.s = s + l * t; } s += l; } return near99; }
+/** Ways of bare white sand that the map does not have: round the Brown House, down to the beaches, out to Dunscombe Point, and the paths up Little Bluff and Taylor's Hill, and to the blowhole. Then what the cattle have trodden on their way to an old well, and the canal. */
+const LANES = [[[8, 38], [9.5, 12], [15, -6]], [[45, -7], [50, 4], [50, 40]], [[-824.4, 42], [-824.6, 27], [-826, 13]], [[-839, 42], [-839.5, 25], [-841, 11]], [[-64.5, 36], [-67, 18], [-60, 3.5]], [[-757, 40], [-757, 0], [-761, -42], [-763, -74]], [[-79, 38], [-78, 10], [-76, -2]], [[-948, 46], [-948, 10]], [[-560, 36], [-560, 0], [-556, -28]], [[-430, 36], [-431, -26]], [[-250, 36], [-250, -18]], [[592, -8], [588, -42], [586, -70], [578, -84]], [[586, -70], [560, -66], [520, -62], [497, -44]], [[350, 30], [410, -16], [441, -20], [440, -50], [436, -72]], [[526.5, 2023.5], [548, 2062], [583, 2098], [612, 2134], [640, 2148]], [[1984, 2903], [1981, 2924], [1987, 2946], [1984, 2963]], [[-392, 1092], [-405, 1088], [-419, 1080], [-432, 1069], [-443, 1062]], CANAL.map(([x, z]) => [x, z])];
 export const PATHS = [road, ...LANES, ...Object.values(WAYS).map((w) => w.p)];
 const laneBox = LANES.map((p) => [Math.min(...p.map((q) => q[0])) - 8, Math.max(...p.map((q) => q[0])) + 8, Math.min(...p.map((q) => q[1])) - 8, Math.max(...p.map((q) => q[1])) + 8]), off2 = { d: 42, road: 42, off: 9 };
 /** How far it is to the nearest lane or track, counted as if all were 1.1 m to each side, and to the nearest level road, main street left out. No more than 42 m. */
@@ -120,6 +125,11 @@ export function whole(x, z) {
   if (x > -110 && x < 108 && z < -10 && z > -100) { const c = Math.max(inside(HARBOUR, x, z), 14 - Math.hypot((x + 58) * 0.8, (z + 50) * 0.7)) + 3 * noise2(x * 0.2, z * 0.2) - 2, basin = smooth(0.5, 7, Math.min(c, u + 2)) * smooth(92, 60, x + z * 0.2 + 10); if (basin > 0) h = lerp(h, Math.min(h, -2.3), basin); }
   // Ironshore: a low shelf in steps
   const iron = Math.max(ironAt(x, z), rockyAt(x, z, u)); if (iron > 0) { const n = 0.55 + 0.5 * noise2(x * 0.3 + 5, z * 0.3) + smooth(4, -6, u) * 0.75, q = n / 0.22, f = Math.floor(q); h = lerp(h, Math.max(h + 0.12, (f + smooth(0.3, 0.7, q - f)) * 0.22 + (noise2(x * 1.4, z * 1.4) - 0.5) * 0.22), iron); }
+  // Where all of the coast is rock it ends in a ledge as high as a person, hollow below, with deep water in front. The overhang itself is not ground, see `ledges` in grown.js
+  const g = shelfAt(x, z, u), kept = g ? g.k * smooth(4, 9, canalAt(x, z).d) : 0; if (kept > 0) {
+    const { d, top } = g, bed = lerp(h, Math.min(h, -1.42 + 0.22 * noise2(x * 0.35, z * 0.35)), smooth(36, 15, u)), step = noise2(x * 0.17 + 3, z * 0.17 + 14) * 4 - 2, crust = 0.42 * smooth(-3.6, -4.6, d + step) + 0.34 * smooth(-7, -8, d + step * 1.6) + (noise2(x * 0.62 + 5, z * 0.62) - 0.5) * 0.30 * smooth(-1.4, -3.5, d);
+    h = lerp(h, d > 0 ? lerp(top, bed, smooth(0, 1.1, d)) : lerp(h, Math.max(h * 0.55 + top * 0.45, top + crust), smooth(-13, -8, d)), kept);
+  }
   if (Math.abs(x + 762) < 40 && z < -80) for (const [px, pz, pr] of POOLS) h = lerp(h, Math.max(Math.min(h, 0.2), profile(outAt(px, pz)) + 0.02), smooth(pr + 4, pr + 1, Math.hypot(x - px, z - pz)));
   // Little Bluff
   const { L, top, soft } = bluffAt(x, z); if (L > -4 && top > 0) { const wide = lerp(2.8, 17, soft), foot = 0.10 * smooth(-3.4, 0.6, L), wall = 0.9 * smooth(0, wide, L); h = lerp(h, Math.max(h, 1.9) + top, foot + wall); }
@@ -128,6 +138,7 @@ export function whole(x, z) {
   if (s > -1.5) h = lerp(h, POND - 0.10 - 0.16 * smooth(0, 5, s) + (noise2(x * 0.09 + 4, z * 0.09 + 2) - 0.42) * 0.42 + (noise2(x * 0.45, z * 0.45) - 0.5) * 0.05, smooth(-1.5, 0.8, s));
   else if (s > -9) { const bar = barAt(x, z), b = basinAt(x, z); if (bar < 1 && b > 0) h = lerp(h, 1.95 + 0.07 * noise2(x * 0.7, z * 0.7), 1); else if (b > -9 && h > 1.9) h = lerp(1.9 + 0.16 * noise2(x * 0.5, z * 0.5), h, smooth(-1.5, -9, b)); }
   { const c = inletAt(x, z); if (c > 0) h = lerp(h, Math.min(h, -1.4 + 2.4 * smooth(-6, 30, z)), c); }
+  { const c = canalAt(x, z); if (c.d < 9) h = Math.min(h, c.y + (c.d < CANAL_WIDE + 0.2 ? 0 : 0.62 + (c.d - CANAL_WIDE - 0.2) * 0.8)); }
   if (strip < 12) h = lerp(h, RUNWAY.y, smooth(12, 0, strip));
   if (at.s && at.s.y != null) h = lerp(h, at.s.y, smooth(3, 0.2, at.d)); if (x > CELLAR.x0 && x < CELLAR.x1 && z > CELLAR.z0 && z < CELLAR.z1) h = CELLAR.y; return h;
 }

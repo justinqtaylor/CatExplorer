@@ -1,0 +1,32 @@
+The things in this folder (*.bin, *_c.avif, *_n.avif) are used in the Photo setting of Salt Cay. They were changed: turned,
+scaled, given fewer triangles, repainted, their pictures made smaller and put onto new sheets. tools/things makes them.
+
+From Poly Haven (https://polyhaven.com), CC0 1.0, free for any use, no credit needed. Thank you all the same:
+
+  tyre                old_tyre
+  generator           portable_generator
+  drum                barrel_03
+  crate               wooden_crate_01
+  basket              plastic_crate_02
+  wicker              wicker_basket_01
+  root                dead_tree_trunk_02
+  cannon              cannon_01
+  buoy                ocean_buoy
+  ledge0 to ledge4    coastal_cliff_01, coastal_cliff_04 (Rob Tuytel, Rico Cilliers)
+
+From Sketchfab, license CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Whoever passes these files on
+has to keep these names, links and the note that they were changed:
+
+  conch               "Conch" by Kathrin&Christian (extracrispi)
+                      https://sketchfab.com/3d-models/3858726afd4444b88952049d1c68e2fa
+  coconut, half       "Coconut" by matousekfoto; new sheet and relief; for half cut in two, the inside added
+                      https://sketchfab.com/3d-models/afe3221922ef4bdbb0cb25a2656e1afb
+  cooler              "Coolers" by Caboose3d; one of the two
+                      https://sketchfab.com/3d-models/bcda7ff91d73417f9ec43aa6849f7a64
+  drift               "Drift Wood" by nick_clicks
+                      https://sketchfab.com/3d-models/05e73047c10c4e2bb99f19878436074a
+  cart, parked        "area 9 golf cart" by maxdragonn (maxdragon); lettering painted out, taken apart into body, wheels and
+                      steering wheel, repainted
+                      https://sketchfab.com/3d-models/5fd13a5303af4f3bbbba993dad35f788
+
+Our own, made by tools/things/make.py: rope, motor, turk0, turk1 (Turk's head cactus), pear0, pear1 (prickly pear).

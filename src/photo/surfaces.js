@@ -35,16 +35,21 @@ export const groundGlsl = (M) => /* glsl */`
   float grit = smoothstep(.46,.66, n2.b*.45 + n3.g*.25 + n1.a*.3 - abs(y-1.15)*.35 + .10*smoothstep(1.7,2.1,y)); if (grit > .01) { Scan g4 = scanX(p/2.3, 4., n2.r); float gk = grit*smoothstep(.35,.62,g4.h+grit*.35); dry = mix(dry, dry*g4.c/${v3(M[4])}*vec3(1.02,.98,.93), gk*.85); slope -= g4.n*(.8*gk*nearK); }
   // Behind the beach: trodden limestone dust with coral rubble in it
   float waste = max(smoothstep(9., 17., inland + (n1.r-.5)*9.), smoothstep(3.4,4.4,y)*.55)*(1.-bare)*(1.-sal);
-  if (waste > .01) { Scan g3 = scanX(pr/2.7, 3., n1.b); vec3 rub = pow(g3.c/${v3(M[3])}, vec3(.80,.85,.92))*mix(vec3(.500,.440,.355), vec3(.640,.580,.490), broad); rub = mix(rub, mix(vec3(.500,.440,.355), vec3(.640,.580,.490), broad), smoothstep(22.,85.,dist)*.8); // from far away the scan would show as a pattern
+  if (waste > .01) { Scan g3 = scanX(pr/2.7, 3., n1.b*.55 + n2.r*.45); float farK = smoothstep(7., 26., dist);
+    if (farK > .01) { Scan gw = scanX(mat2(.31,.95,-.95,.31)*p/7.3, 3., n1.g*.6 + n2.b*.4); g3.c = mix(g3.c, (g3.c + gw.c*1.4)/2.4, farK); g3.n = mix(g3.n, (g3.n + gw.n*1.2)*.45, farK); g3.h = mix(g3.h, (g3.h + gw.h*1.4)/2.4, farK); } // two sizes on top of each other, or one would see the same stones in rows
+    g3.c = mix(g3.c, vec3(lum(g3.c)*1.02, lum(g3.c), lum(g3.c)*.86), .38); vec3 rub = pow(g3.c/${v3(M[3])}, vec3(.80,.85,.92))*mix(vec3(.500,.440,.355), vec3(.640,.580,.490), broad); rub = mix(rub, mix(vec3(.500,.440,.355), vec3(.640,.580,.490), broad), smoothstep(22.,85.,dist)*.8); // from far away the scan would show as a pattern
     float rk3 = smoothstep(.30,.70, waste + (g3.h-.5)*.7 + (n2.g-.5)*.7); vec3 dust = dry*vec3(.90,.87,.82); dry = mix(dry, mix(dust, rub, smoothstep(.36,.62,n2.b*.5+n1.g*.5 + (g3.h-.5)*.4)), rk3); slope = mix(slope, slope*.35 - g3.n*.95*smoothstep(40.,14.,dist), rk3); }
   // Roads and lanes: white sand pressed hard, two paler tracks where the wheels go
   float rd = roadOff(p), wheel = smoothstep(.40,.10, abs(abs(rd + (n1.r-.5)*.8) - .72)), road = smoothstep(.15,.6,bare + (n2.g-.5)*.4 + (n3.g-.5)*.2);
   if (road > .01) { vec3 lane = mix(vec3(.640,.590,.510), vec3(.750,.708,.635), n2.g*.45 + n1.g*.25 + wheel*.35)*mix(vec3(1.), r0, .95)*mix(1., lum(r1), .40); Scan g4 = scan(p/2.3, 4.); float st = smoothstep(.62,.80,g4.h)*(1.-wheel*.7); lane = mix(lane, g4.c*2.1, st*.55); dry = mix(dry, lane, road); slope = mix(slope, -g0.n*.50 - g1.n*.45 - g4.n*.35*(1.-wheel*.6), road); }`;
 
-/** Old coral rock: the scan of a pitted stone over the shapes the painted rock already has. */
+/** Coral limestone from a scan, seen from three sides. Leaves behind rc, its color around 1, and rh, its height. */
+export const grainGlsl = (M) => /* glsl */`
+    vec3 rw = pow(abs(tn), vec3(5.)); rw /= rw.x+rw.y+rw.z; vec3 rp3 = vW/2.3; Scan ga = scan(rp3.zy, 5.), gb = scanX(rp3.xz, 5., texture2D(uNoise, vW.xz*.037).r), gc = scan(rp3.xy, 5.); vec3 rc = (ga.c*rw.x + gb.c*rw.y + gc.c*rw.z)/${v3(M[5])}; float rh = ga.h*rw.x + gb.h*rw.y + gc.h*rw.z;`;
+/** Old coral rock: gray where the sun has bleached and the salt has eaten it, warm where a face has broken off. Only the relief of the painted rock stays, and little of its pits. */
 export const rockGlsl = (M) => /* glsl */`
-  { vec3 rw = pow(abs(tn), vec3(5.)); rw /= rw.x+rw.y+rw.z; vec3 rp3 = vW/1.35; Scan a = scan(rp3.zy, 5.), b = scan(rp3.xz, 5.), c = scan(rp3.xy, 5.); vec3 rc = (a.c*rw.x + b.c*rw.y + c.c*rw.z)/${v3(M[5])}; float rh = a.h*rw.x + b.h*rw.y + c.h*rw.z;
-    st *= mix(vec3(1.), rc, .85)*(.72 + rh*.45); rr += 0.; }`;
+  { ${grainGlsl(M)} vec4 rA = tri(vW*.045, rw), rB = tri(vW*.21, rw), rC = tri(vW*.9, rw); vec3 skin = mix(vec3(.385,.355,.305), vec3(.565,.525,.450), smoothstep(.32,.66, rB.g*.6 + rA.b*.4)); skin = mix(skin, vec3(.235,.222,.200), smoothstep(.50,.64, rA.r*.5 + rB.b*.5)*.60*smoothstep(.2,.8,tn.y)); skin = mix(skin, vec3(.520,.425,.300), smoothstep(.46,.66, rB.r)*.5*(1.-smoothstep(.3,.85,tn.y)));
+    st = skin*mix(vec3(1.), mix(vec3(lum(rc)), rc, .45), .88)*(.68 + rh*.60)*(.88 + rC.g*.24); rr = (rr-.17)*.8 + (rh-.5)*.075*smoothstep(34.,6.,dist); rockH = rh; }`;
 
 const H = (M) => ({
   // Limewash over coral stone. k: below 0.1 only weather; above that the plaster has come off too

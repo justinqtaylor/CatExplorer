@@ -7,12 +7,12 @@ const V = THREE.Vector3, tmp = new V();
 
 /** The cat you did not choose is asleep in the round white bed, with room for one more. */
 export class Friend extends Toy {
-  /** `at` is the middle of the bed on the floor, `yaw` the way the sleeper faces. */
-  constructor(level, at, yaw) {
+  /** `at` is the middle of the bed on the floor, `yaw` the way the sleeper faces. `cloth`: what the bed is made of, if not white fleece; its pattern is laid on in meters. */
+  constructor(level, at, yaw, cloth) {
     super(level, 'friend'); this.at = at; this.yaw = yaw; this.t = 0; this.up = 0; const g = (this.bed = new THREE.Group()); g.position.copy(at); g.rotation.y = yaw;
     // Fleece: a fat ring that is all little curls
-    const R = rng(8), wool = new THREE.MeshStandardMaterial({ color: 0xf1ede4, roughness: 1 }), curl = (geo, k) => { const p = geo.attributes.position, n = geo.attributes.normal; for (let i = 0; i < p.count; i++) { const h = R() * k; p.setXYZ(i, p.getX(i) + n.getX(i) * h, p.getY(i) + n.getY(i) * h, p.getZ(i) + n.getZ(i) * h); } geo.computeVertexNormals(); return geo; };
-    const ring = new THREE.Mesh(curl(new THREE.TorusGeometry(0.46, 0.1, 20, 110).rotateX(Math.PI / 2), 0.014), wool), mat = new THREE.Mesh(curl(new THREE.CircleGeometry(0.44, 60, 0, TAU).rotateX(-Math.PI / 2), 0), wool); ring.scale.set(1, 0.85, 1.12); ring.position.y = 0.08; mat.scale.z = 1.12; mat.position.y = 0.05; for (const m of [ring, mat]) { m.castShadow = m.receiveShadow = true; g.add(m); } level.scene.add(g);
+    const R = rng(8), wool = cloth || new THREE.MeshStandardMaterial({ color: 0xf1ede4, roughness: 1 }), curl = (geo, k) => { const p = geo.attributes.position, n = geo.attributes.normal; for (let i = 0; i < p.count; i++) { const h = R() * k; p.setXYZ(i, p.getX(i) + n.getX(i) * h, p.getY(i) + n.getY(i) * h, p.getZ(i) + n.getZ(i) * h); } geo.computeVertexNormals(); return geo; };
+    const n = cloth ? 2 : 1, ring = new THREE.Mesh(curl(new THREE.TorusGeometry(0.46, 0.1, 20 * n, 110 * n).rotateX(Math.PI / 2), 0.014 * n), wool), mat = new THREE.Mesh(curl(cloth ? new THREE.RingGeometry(0.001, 0.44, 90, 16).rotateX(-Math.PI / 2) : new THREE.CircleGeometry(0.44, 60, 0, TAU).rotateX(-Math.PI / 2), cloth ? 0.02 : 0), wool); if (cloth) for (const [m, a, b] of [[ring, 2.9, 0.63], [mat, 0.88, 0.88]]) { const u = m.geometry.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * a, u.getY(i) * b); } ring.scale.set(1, 0.85, 1.12); ring.position.y = 0.08; mat.scale.z = 1.12; mat.position.y = 0.05; for (const m of [ring, mat]) { m.castShadow = m.receiveShadow = true; g.add(m); } level.scene.add(g);
     level.physics.addCylinder({ x: at.x, z: at.z, r: 0.5, top: at.y + 0.1, bottom: at.y - 0.3, tag: 'nocam' });
   }
   /** Called once it is known who is who. */

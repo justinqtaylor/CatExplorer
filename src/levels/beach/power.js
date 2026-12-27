@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { clamp, damp, dampAngle, lerp, noise2, rng, smooth, TAU } from '../../core/util.js';
 import { GLSL_BUMP, patch, shared } from '../../world/materials.js';
-import { photo } from '../../photo/state.js';
+import { photo, scanned } from '../../photo/state.js';
 import { Toy } from '../toy.js';
 import { sandMaterial } from './ground.js';
 import { SEA } from './layout.js';
@@ -181,7 +181,7 @@ function hall(k, m, { c }) {
 const STACKS = [[1.25, -2.62], [1.35, -7.3]], VENTS = [-8.6, -4.2];
 
 /** Inside: a clean painted floor, white and grey walls, a steel frame, and light from two panes in the roof. */
-function interior(k, m, { i: I }, dials) {
+function interior(level, k, m, { i: I }, dials) {
   const { x0, x1, z0, z1, eave, floor: F } = HALL, L = x1 - x0, D = z1 - z0, xm = (x0 + x1) / 2, t = 0.2, dl = DOOR.x - DOOR.w / 2, dr = DOOR.x + DOOR.w / 2, X0 = x0 + t, X1 = x1 - t, Z0 = z0 + t, Z1 = z1 - t, flat = { pitch: 1.2, b: 0.016, t: 0.002, h: -0.007, mark: 0, rust: [0, 0] };
   k.bit(m.floor, L - 0.1, 0.1, D - 0.04, xm, F - 0.1, MID + 0.02); k.solid(L, D, xm, MID, F, -0.3);
   const line = (l, x, z, ry, holes, top) => { for (const [mat, a, b] of [[m.wallLow, F, 1.4], [m.wallUp, 1.4, null]]) k.add(mat, sheet(l, b ? () => b : top, holes, { ...flat, v0: a }), x, 0, z, 0, ry); }; const up = (u) => roofY(Z0 + u) - 0.05;
@@ -197,7 +197,7 @@ function interior(k, m, { i: I }, dials) {
   k.rod(m.curtain, 0.23, DOOR.w, DOOR.x, 3.82, -0.5, 'x', 22); for (const s of [-1, 1]) k.bit(m.iDark, 0.04, 0.6, 0.6, DOOR.x + s * (DOOR.w / 2 + 0.05), 3.5, -0.48); k.soft(m.iGreen, 0.3, 0.26, 0.34, dr + 0.24, 3.66, -0.5, 0.03); k.rod(m.iDark, 0.09, 0.3, dr + 0.26, 3.6, -0.5, 'z', 14); k.pipe(m.iSteel, [[dr + 0.2, 3.7, -0.42], [dr + 0.2, 1.3, -0.4], [dr + 0.26, 1.3, -0.4], [dr + 0.26, 3.7, -0.42]], 0.008, { n: 5, bend: 0.03 }); k.soft(m.iWhite, 0.16, 0.26, 0.08, dr + 0.24, 1.55, Z1 - 0.03, 0.01); [[0.1, 0.9, 0.2], [0.9, 0.1, 0.08]].forEach(([r, g, b], i) => k.rod(m.lamp(r, g, b), 0.016, 0.02, dr + 0.24, 1.73 - i * 0.07, Z1 - 0.08, 'z', 10));
   // Yellow lines: where to walk
   for (const [w, d, x, z] of [[0.08, 8.6, -5.75, -4.6], [0.08, 4.5, -2.75, -5.2], [6, 0.08, 0.2, -4.55], [6, 0.08, 0.2, -5.75]]) k.bit(m.iLine, w, 0.004, d, x, F, z);
-  engine(k, m, 0, -3.0, dials); housing(k, m, { ...WARM, y: F, inside: true, dials }); board(k, m, dials); bench(k, m, I); pipes(k, m);
+  engine(k, m, 0, -3.0, dials); housing(k, m, { ...WARM, y: F, inside: true, dials }); board(k, m, dials); bench(level, k, m, I); pipes(k, m);
   // On the lid somebody has left an old blanket, folded once
   { // The blanket somebody has folded up there: one long cloth that goes to and fro, with two pale stripes across
     const w = 0.98, d = 0.62, th = 0.017, put = (mat, x0, x1, lift) => { const line = [], n = 14; for (let f = 0; f < 4; f++) { const y = 0.012 + f * 0.023, back = f % 2; for (let i = 0; i <= n; i++) { const u = back ? 1 - i / n : i / n; line.push([(u - 0.5) * d + (f === 3 ? 0.02 : 0), y]); } if (f < 3) { const s = back ? -1 : 1; for (let i = 1; i < 6; i++) { const a = (i / 6) * Math.PI; line.push([s * (d / 2 + Math.sin(a) * 0.014), y + 0.0115 - Math.cos(a) * 0.0115]); } } }
@@ -257,7 +257,7 @@ function board(k, m, dials) {
 }
 
 /** The bench along the south wall, with a drum beside it to get up by, and the shelf with spare parts. */
-function bench(k, m, I) {
+function bench(level, k, m, I) {
   const F = HALL.floor, x = -10.92, top = 1.05; k.box(I.wood, 0.76, 0.06, 3.2, x, top - 0.06, -6.0, { solid: false }); k.solid(0.76, 3.2, x, -6.0, top, top - 0.08); k.bit(m.iDark, 0.7, 0.03, 3.1, x, F + 0.18, -6); k.solid(0.7, 3.1, x, -6, F + 0.21, F); for (const z of [-7.5, -6, -4.5]) for (const s of [-1, 1]) { k.bit(m.iBlue, 0.05, top - F - 0.06, 0.05, x + s * 0.33, F, z); } for (const z of [-7.5, -4.5]) k.solid(0.7, 0.06, x, z, top, F, 0, 'nocam');
   k.bit(m.iGrey, 0.5, 0.32, 0.62, x + 0.05, top - 0.4, -4.95); for (let i = 0; i < 2; i++) k.bit(m.iBlack, 0.012, 0.02, 0.2, x + 0.31, top - 0.18 - i * 0.15, -4.95);
   // A vice, a tool box, a tin of screws, a rag, a lamp
@@ -268,7 +268,7 @@ function bench(k, m, I) {
   const wx = HALL.x0 + 0.215; k.bit(m.iWhite, 0.02, 0.95, 2.4, wx, 1.35, -5.7); for (let i = 0; i < 9; i++) { const z = -6.7 + i * 0.2, l = 0.16 + (8 - i) * 0.022; k.bit(m.iSteel, 0.012, l, 0.02, wx + 0.02, 2.12 - l, z); k.ring(m.iSteel, 0.02, 0.007, wx + 0.02, 2.13, z, 'x', 12, 4); } k.bit(I.wood, 0.02, 0.3, 0.03, wx + 0.025, 1.45, -4.8); k.bit(m.iDark, 0.03, 0.05, 0.13, wx + 0.028, 1.74, -4.8); for (let i = 0; i < 5; i++) { k.bit(m.iSteel, 0.008, 0.12, 0.008, wx + 0.025, 1.45, -6.6 + i * 0.12); k.rod(i % 2 ? m.iRed : m.iYellow, 0.013, 0.09, wx + 0.025, 1.61, -6.6 + i * 0.12, 'y', 8); } k.ring(m.iYellow, 0.13, 0.018, wx + 0.03, 1.62, -5.4, 'x', 22, 5);
   // Log book on a small desk board by the drum, a clock, an extinguisher
   k.sign(m.signIn, PAGE, 0.42, 0.3, x + 0.08, top + 0.012, -4.82, 0, -HALF); k.bit(m.iBlue, 0.45, 0.008, 0.33, x + 0.08, top, -4.82); k.rod(m.iWhite, 0.15, 0.04, wx + 0.02, 2.62, -5.5, 'x', 26); k.ring(m.iBlack, 0.15, 0.012, wx + 0.04, 2.62, -5.5, 'x', 26); k.bit(m.iBlack, 0.006, 0.1, 0.012, wx + 0.045, 2.62, -5.5); k.bit(m.iBlack, 0.006, 0.012, 0.07, wx + 0.045, 2.615, -5.46);
-  drum(k, m.iBlue, m.iDark, -10.86, F, -3.72); drum(k, m.iBlack, m.iDark, -10.86, F, -3.05);
+  scanned(level, k, 'drum', [[-10.86, F, -3.72, 0.4, 0.94]], (k) => drum(k, m.iBlue, m.iDark, -10.86, F, -3.72), { to: 60 }); scanned(level, k, 'drum', [[-10.86, F, -3.05, 2.1, 0.94]], (k) => drum(k, m.iBlack, m.iDark, -10.86, F, -3.05), { to: 60, color: 0x4a4d50 });
   const ex = (px, pz) => { k.rod(m.iRed, 0.075, 0.42, px, F + 0.75, pz, 'y', 18); k.add(m.iRed, new THREE.SphereGeometry(0.075, 16, 6, 0, TAU, 0, HALF), px, F + 0.96, pz); k.rod(m.iBlack, 0.022, 0.09, px, F + 1.06, pz, 'y', 10); k.bit(m.iBlack, 0.03, 0.02, 0.14, px, F + 1.1, pz - 0.03); k.pipe(m.iBlack, [[px, F + 1.07, pz], [px + 0.1, F + 1.0, pz], [px + 0.1, F + 0.6, pz]], 0.012, { n: 6, bend: 0.06 }); }; ex(-6.15, HALL.z1 - 0.32); k.bit(m.iRed, 0.3, 0.3, 0.008, -6.15, F + 1.45, HALL.z1 - 0.215);
   // Shelf: filters in their boxes, cans of oil
   const sx = -10.95, sz = -1.45; for (const o of [-1, 1]) for (const e of [-1, 1]) k.bit(m.iBlue, 0.045, 2.0, 0.045, sx + o * 0.24, F, sz + e * 0.9); for (const y of [0.12, 0.72, 1.32, 1.92]) { k.bit(m.iGrey, 0.52, 0.03, 1.84, sx, F + y, sz); k.solid(0.52, 1.84, sx, sz, F + y + 0.03, F + y - 0.02); } const R = rng(12); for (const y of [0.15, 0.75, 1.35]) for (let z = sz - 0.78; z < sz + 0.7;) { const w = R.range(0.16, 0.3), h = R.range(0.16, 0.34), q = R(); if (q < 0.55) k.bit(q < 0.28 ? m.iPaper : m.iWhite, 0.34, h, w, sx, F + y, z + w / 2, 0, R.range(-0.08, 0.08)); else if (q < 0.85) k.rod(q < 0.7 ? m.iYellow : m.iBlue, w * 0.42, h, sx + 0.04, F + y + h / 2, z + w / 2, 'y', 16); z += w + 0.04; }
@@ -301,7 +301,7 @@ function gate(k, m, x, z, yaw, l = 2.45, h = 1.95) {
   const c = Math.cos(yaw), s = Math.sin(yaw), at = (u, y) => [x + c * u, y, z - s * u]; for (const [p, q] of [[at(0.08, 0.1), at(l, 0.1)], [at(0.08, h), at(l, h)], [at(0.08, 0.1), at(0.08, h)], [at(l, 0.1), at(l, h)], [at(0.08, 1.02), at(l, 1.02)], [at(0.08, 0.1), at(l, 1.02)]]) k.beam(m.galvOld, p, q, 0.042); const g = new THREE.PlaneGeometry(l - 0.08, h - 0.1), uv = g.attributes.uv; for (let i = 0; i < 4; i++) uv.setXY(i, uv.getX(i) * l, uv.getY(i) * h); k.add(m.link, g, ...at(l / 2 + 0.04, h / 2 + 0.05), 0, yaw); k.rod(m.rubber, 0.07, 0.04, ...at(l - 0.1, 0.07), 'z', 14); k.beam(m.galv, at(l, 0.02), at(l, 0.7), 0.018); k.solid(l, 0.06, x + (c * l) / 2, z - (s * l) / 2, h + 0.03, 0, yaw, 'nocam');
 }
 
-function yard(k, m, { c }) {
+function yard(level, k, m, { c }) {
   const X = 13.5, Z = 12.5, g0 = -6.05, g1 = -0.95; fence(k, m, [-X, Z], [g0, Z], { out: [0, 1] }); fence(k, m, [g1, Z], [X, Z], { out: [0, 1] }); fence(k, m, [X, Z], [X, -Z], { out: [1, 0] }); fence(k, m, [X, -Z], [-X, -Z], { out: [0, -1] }); fence(k, m, [-X, -Z], [-X, Z], { out: [-1, 0] });
   for (const x of [g0, g1]) { k.post(m.galvOld, 0.05, 2.35, x, Z, 0, 14); k.add(m.galvOld, new THREE.SphereGeometry(0.058, 12, 6), x, 2.35, Z); k.cylinder(x, Z, 0.07, 2.38, -0.2, 'nocam'); } gate(k, m, g0, Z, HALF + 0.22); gate(k, m, g1, Z, HALF - 0.16); k.pipe(m.galv, [[g1 - 0.02, 1.15, Z - 0.05], [g1 - 0.06, 0.8, Z - 0.09], [g1 + 0.03, 0.72, Z - 0.1], [g1 + 0.05, 1.1, Z - 0.06]], 0.009, { n: 5, bend: 0.05 });
   k.bit(m.white, 2.5, 0.44, 0.02, 1.5, 1.35, Z + 0.045); k.sign(m.sign, NAME, 2.4, 0.4, 1.5, 1.57, Z + 0.057); k.sign(m.sign, DANGER, 0.42, 0.42, -7.3, 1.45, Z + 0.05); k.bit(m.white, 0.44, 0.44, 0.015, -7.3, 1.23, Z + 0.04);
@@ -317,7 +317,7 @@ function yard(k, m, { c }) {
   // Things that lie about: a crate, pallets, a drum of cable, oil drums, pipes
   const wood = c.pine, old = c.weathered, crate = (x, z, w, h, d, ry) => { const s = Math.sin(ry), q = Math.cos(ry), put = (a, b, e, px, py, pz) => k.box(wood, a, b, e, x + px * q + pz * s, py, z - px * s + pz * q, { ry, solid: false }); for (let i = 0; i < 5; i++) for (const o of [-1, 1]) { put(w, h / 5 - 0.012, 0.02, 0, 0.06 + (i * h) / 5, o * (d / 2)); put(0.02, h / 5 - 0.012, d, o * (w / 2), 0.06 + (i * h) / 5, 0); } for (const o of [-1, 1]) for (const e of [-1, 1]) { put(0.09, h, 0.025, o * (w / 2 - 0.05), 0.06, e * (d / 2 + 0.02)); put(0.025, h, 0.09, o * (w / 2 + 0.02), 0.06, e * (d / 2 - 0.05)); } for (let i = 0; i < 6; i++) put(w + 0.05, 0.02, d / 6 - 0.01, 0, h + 0.06, -d / 2 + (d * (i + 0.5)) / 6); for (const o of [-1, 0, 1]) put(0.09, 0.06, d, o * (w / 2 - 0.06), 0, 0); k.solid(w + 0.05, d + 0.05, x, z, h + 0.08, -0.2, ry); }; crate(8.0, -3.55, 1.15, 0.95, 0.85, 0.12);
   const pallet = (x, y, z, ry) => { const s = Math.sin(ry), q = Math.cos(ry), put = (a, b, e, px, py, pz) => k.box(old, a, b, e, x + px * q + pz * s, y + py, z - px * s + pz * q, { ry, solid: false }); for (let i = 0; i < 7; i++) put(1.2, 0.02, 0.1, 0, 0.124, -0.45 + i * 0.15); for (const o of [-0.45, 0, 0.45]) { put(1.2, 0.02, 0.1, 0, 0, o); for (const e of [-0.52, 0, 0.52]) put(0.12, 0.085, 0.1, e, 0.02, o); put(1.2, 0.02, 0.1, 0, 0.105, o); } }; for (let i = 0; i < 5; i++) pallet(1.4 + (i % 2) * 0.03, i * 0.145, 10.9, 0.05 - i * 0.03); k.solid(1.2, 1.0, 1.4, 10.9, 0.73, -0.2, 0.02);
-  reel(k, m, old, 3.5, 10.7, 0.35); for (const [mat, x, z] of [[m.blue, 4.9, 11.6], [m.rust, 5.35, 11.05], [m.blue, 4.55, 11.0]]) drum(k, mat, m.dark, x, 0, z); k.add(m.rust, lathe([[0, 0], [0.285, 0], [0.285, 0.28], [0.297, 0.295], [0.285, 0.31], [0.285, 0.57], [0.297, 0.585], [0.285, 0.6], [0.285, 0.875], [0, 0.866]], 24).translate(0, -0.44, 0), 12.4, 0.28, 1.6, HALF, 0.5, 0); k.solid(0.56, 0.88, 12.4, 1.6, 0.56, 0, 0.5);
+  reel(k, m, old, 3.5, 10.7, 0.35); scanned(level, k, 'drum', [[5.35, 0, 11.05, 4, 0.94]], (k) => drum(k, m.rust, m.dark, 5.35, 0, 11.05), { to: 130, dust: 0.3, paint: 0x5e3a28 }); scanned(level, k, 'drum', [[4.9, 0, 11.6, 1, 0.94], [4.55, 0, 11.0, 2.6, 0.94]], (k) => { for (const [x, z] of [[4.9, 11.6], [4.55, 11.0]]) drum(k, m.blue, m.dark, x, 0, z); }, { to: 130, dust: 0.3 }); k.add(m.rust, lathe([[0, 0], [0.285, 0], [0.285, 0.28], [0.297, 0.295], [0.285, 0.31], [0.285, 0.57], [0.297, 0.585], [0.285, 0.6], [0.285, 0.875], [0, 0.866]], 24).translate(0, -0.44, 0), 12.4, 0.28, 1.6, HALF, 0.5, 0); k.solid(0.56, 0.88, 12.4, 1.6, 0.56, 0, 0.5);
   for (let i = 0; i < 6; i++) k.rod(m.galvOld, 0.045, 4.2, 12.6 - (i % 3) * 0.1 - (i > 2 ? 0.05 : 0), 0.05 + (i > 2 ? 0.08 : 0), -9.4 + (i % 2) * 0.1, 'z', 10); k.solid(0.36, 4.2, 12.5, -9.4, 0.17, 0);
   // Rain from the roof is kept in a black tank
   k.add(m.rubber, lathe([[0, 0], [0.92, 0], [0.95, 0.06], [0.92, 0.12], [0.92, 0.4], [0.95, 0.46], [0.92, 0.52], [0.92, 0.82], [0.95, 0.88], [0.92, 0.94], [0.92, 1.24], [0.95, 1.3], [0.9, 1.4], [0.55, 1.62], [0.25, 1.68], [0.25, 1.74], [0, 1.75]], 30), 5.2, 0.1, -10.9); k.box(c.concrete, 2.2, 0.3, 2.2, 5.2, -0.2, -10.9); k.cylinder(5.2, -10.9, 0.93, 1.62, 0); k.pipe(m.white, [[3.15, eaveY, -10.27], [3.6, 3.6, -10.5], [5.2, 2.1, -10.9], [5.2, 1.8, -10.9]], 0.045, { n: 10, bend: 0.2 });
@@ -535,7 +535,7 @@ export class SunPatch extends Toy {
 
 export function buildPower(level, mats) {
   const m = surfaces(level), at = (s) => ({ x: s.x, y: SEA + s.y, z: s.z }), dials = [], out = new Works(level.physics, at(HOME)), inn = new Works(level.physics, at(HOME)), sun = new Works(level.physics, at(SUNNY)); FANS.length = 0;
-  hall(out, m, mats); yard(out, m, mats); interior(inn, m, mats, dials); field(sun, m, mats); gravel(out, m, mats.c, 5.4, 13.3, 5.5, 12.3, 90, 3); gravel(out, m, mats.c, 3.6, 12.9, -9.2, -1.4, 110, 8); for (const k of [out, inn, sun]) k.finish(level.scene);
+  hall(out, m, mats); yard(level, out, m, mats); interior(level, inn, m, mats, dials); field(sun, m, mats); gravel(out, m, mats.c, 5.4, 13.3, 5.5, 12.3, 90, 3); gravel(out, m, mats.c, 3.6, 12.9, -9.2, -1.4, 110, 8); for (const k of [out, inn, sun]) k.finish(level.scene);
   for (const o of inn.group.children) level.fades.push({ m: o, x: HOME.x - 4, z: HOME.z - 5, r: 9, from: 0, to: 85 });
   // Sand along the walls and the fence, on the concrete, and a little of it inside the door
   const { x0, x1, z0, z1, floor: F } = HALL, thin = (base, k) => (x, z) => base + k(x, z), n2 = (x, z) => noise2(x * 0.75 + 11, z * 0.5 + 4) * 0.7 + noise2(x * 2.6, z * 2.2 + 7) * 0.3, line = (at1, axis, a, b, high, wide, seed) => { const p = bank(at1, 1, axis, a, b, high, wide, seed), q = bank(at1, -1, axis, a, b, high, wide, seed); return (x, z) => ((axis === 'x' ? z : x) > at1 ? p(x, z) : q(x, z)); };

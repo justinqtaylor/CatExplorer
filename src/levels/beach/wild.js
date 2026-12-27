@@ -44,6 +44,8 @@ export class Oysters extends Toy {
 }
 
 /** Ghost crabs, as pale as the sand, each beside its own hole. They only go sideways, and they only pinch in front. */
+/** The mouth of a burrow: deepest a little to one side, an uneven edge that fades into the sand. */
+const holeGeo = () => { const g = new THREE.BufferGeometry(), R = [0.0001, 0.55, 0.80, 0.90, 1], pos = [], col = [], ix = [], N = 30; R.forEach((r, i) => { for (let j = 0; j < N; j++) { const a = (j / N) * TAU, q = r * 0.098 * (1 + 0.16 * (noise2(Math.cos(a) * 1.7 + 9, Math.sin(a) * 1.7 + 9) - 0.5) * (i > 1 ? 1 : 0.4)), off = 0.014 * (1 - r); pos.push(Math.cos(a) * q, 0, Math.sin(a) * q - off); col.push(...[[0.006, 0.004, 0.003], [0.010, 0.007, 0.005], [0.035, 0.025, 0.015], [0.10, 0.075, 0.045], [0.24, 0.19, 0.12]][i], [1, 1, 0.97, 0.80, 0][i]); if (i) { const p = (i - 1) * N, k = (j + 1) % N; ix.push(p + j, p + k, p + N + j, p + k, p + N + k, p + N + j); } } }); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 4)); g.setIndex(ix); g.computeVertexNormals(); return g; };
 export class Crabs extends Toy {
   constructor(level) {
     super(level, 'crabs'); this.told = 0; this.n = 0; this.list = [[-88, 5.6, 0], [-26, 6.2, 1], [-9, 5.0, 0], [1.5, 5.5, 1], [13, 5.6, 0], [-34.5, 5.0, 1], [52, 6.0, 0], [-104, 5.5, 1]].map(([x, u, k], i) => { const c = Object.assign(makeCrab(k), { home: new V(), pos: new V(), yaw: i * 1.7, state: 'rest', t: rnd(0.5, 3), v: 0, raise: 0, snip: 0, calm: 0, down: 0 }); level.scene.add(c.group); this.#settle(c, x, shoreZ(x) + u); return c; });
@@ -52,7 +54,7 @@ export class Crabs extends Toy {
   /** There are crabs like these on every beach here: the ones she has left far behind turn up again where she is going. */
   #follow(c) { const p = this.cat.pos; if (Math.abs(outAt(p.x, p.z)) > 60) return; for (let i = 0; i < 6; i++) { const a = rnd(0, TAU), d = rnd(45, 75), [x, z] = coastAt(p.x + Math.sin(a) * d, p.z + Math.cos(a) * d, -rnd(5, 6.2)); if (flat({ x, z }, p) < 40 || !sandy(x, z, 2) || this.list.some((o) => o !== c && flat(o.home, { x, z }) < 9) || this.level.physics.ground(x, z, 1e4).col) continue; this.#settle(c, x, z); c.state = 'rest'; c.t = rnd(1, 3); c.down = 0; return; } }
   /** A round dark hole with the sand it was dug out of beside it. */
-  #burrow(x, z, c) { const H = this.level.terrain.heightAt, dark = (this.dark ||= new THREE.MeshBasicMaterial({ color: 0x1d1710 })), y = H(x, z), e = 0.1, n = tmp.set(H(x - e, z) - H(x + e, z), 2 * e, H(x, z - e) - H(x, z + e)).normalize(), m = (c.mark ||= new THREE.Mesh((this.disc ||= new THREE.CircleGeometry(0.075, 22).rotateX(-Math.PI / 2)), dark)); m.position.set(x, y + 0.012, z); m.quaternion.setFromUnitVectors(new V(0, 1, 0), n); m.scale.set(1.15, 1, 0.9); this.level.scene.add(m); this.level.prints?.dent(x, z, 0.13, 0.05, 0, 0.9); return new V(x, y, z); }
+  #burrow(x, z, c) { const H = this.level.terrain.heightAt, dark = (this.dark ||= new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, fog: true })), y = H(x, z), e = 0.1, n = tmp.set(H(x - e, z) - H(x + e, z), 2 * e, H(x, z - e) - H(x, z + e)).normalize(), m = (c.mark ||= new THREE.Mesh((this.disc ||= holeGeo()), dark)); m.position.set(x, y + 0.012, z); m.quaternion.setFromUnitVectors(new V(0, 1, 0), n); m.scale.set(1.15, 1, 0.9); this.level.scene.add(m); this.level.prints?.dent(x, z, 0.13, 0.05, 0, 0.9); return new V(x, y, z); }
   /** Angle between where the crab looks and where the cat is. */
   #off(c) { const p = this.cat.pos; return wrapAngle(Math.atan2(p.x - c.pos.x, p.z - c.pos.z) - c.yaw); }
   markers() { return this.list.filter((c) => c.state !== 'gone').map((c) => ({ pos: c.pos, label: 'Crab' })); }
@@ -145,14 +147,36 @@ export class Turtle extends Toy {
 export class Lizards extends Toy {
   constructor(level) {
     super(level, 'lizards'); this.n = 0; const ph = level.physics, walls = [];
-    // Any low narrow wall on the island will do, as long as there is sky above it
-    for (const c of ph.colliders) { if (c.type !== 'box' || c.t0 !== c.t1) continue; const along = c.hx > c.hz, l = Math.max(c.hx, c.hz), w = Math.min(c.hx, c.hz), top = l < 1.1 || w > 0.36 ? 0 : c.t0 - level.heightAt(c.x, c.z); if (top < 0.32 || top > 1.45) continue; const a = along ? Math.atan2(c.cos, -c.sin) : Math.atan2(c.sin, c.cos), open = [-0.8, -0.4, 0, 0.4, 0.8].every((q) => Math.abs(ph.ground(c.x + Math.sin(a) * l * q, c.z + Math.cos(a) * l * q, c.t0 + 3).y - c.t0) < 0.16); if (open) walls.push({ x: c.x, z: c.z, a, l: l - 0.25, w, y: ph.ground(c.x, c.z, c.t0 + 3).y }); }
-    this.walls = walls; const pick = []; for (let i = 0; i < 6; i++) { const w = this.#wall(PLACES.spawn, 0, 95, pick); if (w) pick.push(w); }
+    // Any low narrow wall on the island will do, as long as there is sky above it and no row of conch shells on top. The banks between the salt ponds are too wide and full of loose stones
+    for (const c of ph.colliders) { if (c.type !== 'box' || c.t0 !== c.t1) continue; const along = c.hx > c.hz, l = Math.max(c.hx, c.hz), w = Math.min(c.hx, c.hz), top = l < 1.1 || w > 0.34 || w < 0.09 ? 0 : c.t0 - level.heightAt(c.x, c.z); if (top < 0.32 || top > 1.45) continue; const a = along ? Math.atan2(c.cos, -c.sin) : Math.atan2(c.sin, c.cos), open = [-0.8, -0.4, 0, 0.4, 0.8].every((q) => Math.abs(ph.ground(c.x + Math.sin(a) * l * q, c.z + Math.cos(a) * l * q, c.t0 + 3).y - c.t0) < 0.16); if (open && !(level.conches || []).some((o) => { const x = o.x - c.x, z = o.z - c.z; return Math.abs(x * Math.sin(a) + z * Math.cos(a)) < l && Math.abs(x * Math.cos(a) - z * Math.sin(a)) < 0.4; })) walls.push({ x: c.x, z: c.z, a, l: l - 0.25, w, y: ph.ground(c.x, c.z, c.t0 + 3).y }); }
+    this.walls = walls; const pick = []; for (let i = 0; i < 6; i++) { const w = this.#wall(PLACES.spawn, 0, 95, pick) || this.#wall(PLACES.spawn, 0, 150, pick); if (w) pick.push(w); }
     this.list = pick.map((w, i) => { const z = makeLizard(i % 2); Object.assign(z, { w, s: rnd(-0.6, 0.6) * w.l, to: 0, v: 0, yaw: w.a, state: 'sun', t: rnd(1, 4), curl: 1, still: 0, pos: new V(), look: 0 }); z.to = z.s; z.group.scale.setScalar(1.25); this.#place(z); level.scene.add(z.group); return z; });
   }
   /** A long piece of wall between `lo` and `hi` metres from `c` that is not next to another lizard's. */
   #wall(c, lo, hi, taken) { let best = null, bs = 0; for (const w of this.walls) { const d = flat(w, c); if (d < lo || d > hi || taken.some((q) => flat(q, w) < 9)) continue; const s = Math.min(w.l, 4) + rnd(0, 2) + 2 * (1 - d / hi); if (s > bs) { bs = s; best = w; } } return best; }
-  #place(z) { const w = z.w; z.pos.set(w.x + Math.sin(w.a) * z.s, z.pos.y || w.y, w.z + Math.cos(w.a) * z.s); if (z.state !== 'off') z.pos.y = this.level.physics.ground(z.pos.x, z.pos.z, w.y + 0.25).y; z.group.position.copy(z.pos); }
+  /** Old masonry is not as even as what it stands on: how far the stone one sees lies above or below it, every 12 cm. One look through the triangles close to the top of the wall. */
+  #top(w) {
+    const n = Math.ceil((w.l * 2) / 0.12), top = new Array(n + 1).fill(-1), sn = Math.sin(w.a), cs = Math.cos(w.a), foot = top.map((_, i) => { const s = lerp(-w.l, w.l, i / n); return this.level.physics.ground(w.x + sn * s, w.z + cs * s, w.y + 0.25).y; }), ball = new THREE.Sphere();
+    this.level.scene.traverseVisible((m) => {
+      if (!m.isMesh || m.isSkinnedMesh || m.isInstancedMesh || m.material.transparent || m.material.alphaTest) return; const g = m.geometry, P = g.attributes.position, ix = g.index; if (!P) return; if (!g.boundingSphere) g.computeBoundingSphere(); ball.copy(g.boundingSphere).applyMatrix4(m.matrixWorld); if (Math.hypot(ball.center.x - w.x, ball.center.z - w.z) > ball.radius + w.l + 0.1) return;
+      // Every corner as seen from the wall: along it, across it, height. Only triangles that cross the middle of its top count
+      const e = m.matrixWorld.elements, A = new Float32Array(P.count * 3); for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), X = e[0] * x + e[4] * y + e[8] * z + e[12] - w.x, Z = e[2] * x + e[6] * y + e[10] * z + e[14] - w.z; A[i * 3] = X * sn + Z * cs; A[i * 3 + 1] = X * cs - Z * sn; A[i * 3 + 2] = e[1] * x + e[5] * y + e[9] * z + e[13]; }
+      for (let t = 0, c = ix ? ix.count : P.count; t + 2 < c; t += 3) {
+        const a = (ix ? ix.getX(t) : t) * 3, b = (ix ? ix.getX(t + 1) : t + 1) * 3, d = (ix ? ix.getX(t + 2) : t + 2) * 3, s0 = Math.min(A[a], A[b], A[d]), s1 = Math.max(A[a], A[b], A[d]); if (s1 < -w.l || s0 > w.l || Math.max(A[a + 2], A[b + 2], A[d + 2]) < w.y - 0.3 || Math.min(A[a + 2], A[b + 2], A[d + 2]) > w.y + 0.6 || Math.min(A[a + 1], A[b + 1], A[d + 1]) > 0.05 || Math.max(A[a + 1], A[b + 1], A[d + 1]) < -0.05) continue;
+        const D = (A[b + 1] - A[d + 1]) * (A[a] - A[d]) + (A[d] - A[b]) * (A[a + 1] - A[d + 1]); if (Math.abs(D) < 1e-9) continue;
+        for (let i = Math.max(0, Math.ceil(((s0 + w.l) / (w.l * 2)) * n)), i1 = Math.min(n, Math.floor(((s1 + w.l) / (w.l * 2)) * n)); i <= i1; i++) { const s = lerp(-w.l, w.l, i / n); for (let k = -1; k < 2; k++) { const q = k * 0.05, u = ((A[b + 1] - A[d + 1]) * (s - A[d]) + (A[d] - A[b]) * (q - A[d + 1])) / D, v = ((A[d + 1] - A[a + 1]) * (s - A[d]) + (A[a] - A[d]) * (q - A[d + 1])) / D; if (u < 0 || v < 0 || u + v > 1) continue; const h = u * A[a + 2] + v * A[b + 2] + (1 - u - v) * A[d + 2] - foot[i]; if (h < 0.6 && h > top[i]) top[i] = h; } }
+      }
+    });
+    return top;
+  }
+  /** Not before it has all been put up, and once more when the photographed stone may have arrived. */
+  #look(z, dt) {
+    const w = z.w, was = w.seen || 0; w.seen = was + dt; if (!((was < 0.6 && w.seen >= 0.6) || (was < 6 && w.seen >= 6))) return; const h = this.#top(w), n = h.length - 1, up = (i) => h[i] > 0.1; let from = 0, a = 0, b = 0;
+    // Something stands on it, a post or a higher piece: the longest free part is its wall from now on
+    for (let i = 0; i <= n; i++) if (up(i)) from = i + 1; else if (i - from > b - a) { a = from; b = i; } if (b - a < n && ((b - a) / n) * w.l > 0.5) { if (a) a++; if (b < n) b--; const m = lerp(-w.l, w.l, (a + b) / 2 / n); w.x += Math.sin(w.a) * m; w.z += Math.cos(w.a) * m; w.l *= (b - a) / n; z.s = clamp(z.s - m, -w.l, w.l); z.to = z.s; } else { a = 0; b = n; }
+    w.top = h.slice(a, b + 1).map((v) => (v < -0.1 ? 0 : clamp(v, -0.05, 0.08)));
+  }
+  #place(z, near = 0) { const w = z.w; if (near) this.#look(z, near); z.pos.set(w.x + Math.sin(w.a) * z.s, z.pos.y || w.y, w.z + Math.cos(w.a) * z.s); if (z.state !== 'off') { const q = w.top && clamp((z.s + w.l) / (w.l * 2)) * (w.top.length - 1), i = Math.floor(q); z.pos.y = this.level.physics.ground(z.pos.x, z.pos.z, w.y + 0.25).y + (w.top ? lerp(w.top[i], w.top[Math.min(i + 1, w.top.length - 1)], q - i) : 0); } z.group.position.copy(z.pos); }
   markers() { return this.list.filter((z) => z.state !== 'off').map((z) => ({ pos: z.pos, label: 'Lizard' })); }
   target(p) { let best = null, bd = 2.7; for (const z of this.list) { if (z.state !== 'sun') continue; const d = p.pos.distanceTo(z.pos); if (d < bd) { bd = d; best = z; } } return best && { pos: best.pos, label: 'Pounce on the lizard', range: 2.7, pounce: true, weight: 0.1 }; }
   /** Away along the wall, to the end that is further from the cat. If she is already there, over the edge and into a crack. */
@@ -170,7 +194,7 @@ export class Lizards extends Toy {
         // Look at it long enough without moving and it shows how strong it is
         z.still = quiet && d < 3.2 ? z.still + dt : 0; if (z.still > 2.2 && z.still < 5.2) { push = 1; z.to = z.s; if (!z.paid && z.still > 3.4) { z.paid = true; this.earn(3, 'Press-ups, for your benefit', z.pos); } } want = clamp((z.to - z.s) * 6, -0.8, 0.8);
       } else { want = Math.sign(z.to - z.s) * 4.6; if (Math.abs(z.to - z.s) < 0.12) { z.state = 'sun'; z.t = rnd(2, 4); z.v *= 0.2; } }
-      z.v = damp(z.v, want, 14, dt); z.s = clamp(z.s + z.v * dt, -w.l, w.l); if (Math.abs(z.v) > 0.08) z.yaw = dampAngle(z.yaw, w.a + (z.v < 0 ? Math.PI : 0), 16, dt); else if (d < 6) look = clamp(wrapAngle(Math.atan2(p.pos.x - z.pos.x, p.pos.z - z.pos.z) - z.yaw), -1.1, 1.1); this.#place(z); z.group.rotation.set(0, z.yaw, 0); if (d < 22) z.pose(dt, { v: Math.abs(z.v), curl: Math.abs(z.v) > 1 ? 0.25 : 1, look, push });
+      z.v = damp(z.v, want, 14, dt); z.s = clamp(z.s + z.v * dt, -w.l, w.l); if (Math.abs(z.v) > 0.08) z.yaw = dampAngle(z.yaw, w.a + (z.v < 0 ? Math.PI : 0), 16, dt); else if (d < 6) look = clamp(wrapAngle(Math.atan2(p.pos.x - z.pos.x, p.pos.z - z.pos.z) - z.yaw), -1.1, 1.1); this.#place(z, d < 20 && dt); z.group.rotation.set(0, z.yaw, 0); if (d < 22) z.pose(dt, { v: Math.abs(z.v), curl: Math.abs(z.v) > 1 ? 0.25 : 1, look, push });
     }
   }
 }
@@ -220,7 +244,7 @@ export class Hunt extends Toy {
   /** How long until the next one. When there are no more points in it, it still hunts now and then. */
   #rest(won) { this.sure = !won; const a = this.activity; this.wait = a && a.got >= a.cap ? rnd(80, 130) : won ? rnd(22, 36) : rnd(12, 20); }
   /** Crosswise between the teeth, tail curled, legs going. */
-  #mouth(P, z, dt) { const h = P.fox.b.head; h.updateWorldMatrix(true, false); h.localToWorld(z.pos.set(0, -0.045, 0.150)); z.pos.y -= 0.036; z.group.visible = true; z.group.position.copy(z.pos); z.group.rotation.set(0, P.yaw + Math.PI / 2, 0); z.pose(dt, { v: 0.35, curl: 1 }); }
+  #mouth(P, z, dt) { const h = P.fox.b.head; h.updateWorldMatrix(true, false); h.localToWorld(z.pos.set(0, -0.045, 0.138)); z.pos.y -= 0.014; z.group.visible = true; z.group.position.copy(z.pos); z.group.rotation.set(0, P.yaw + Math.PI / 2, 0); z.pose(dt, { v: 0.35, curl: 1, held: 1 }); }
   #free(z) { const P = this.game.pup, x = z.pos.x, y = z.pos.z; z.state = 'loose'; z.age = 0; z.v = 0; z.yaw = z.group.rotation.y; z.pos.set(x, this.#y(x, y, (P?.pos.y ?? z.pos.y) + 0.1), y); z.group.position.copy(z.pos); z.group.rotation.set(0, z.yaw, 0); this.loose = z; }
   #gift(z, P, p) {
     const G = this.game, a = this.activity; if (a.got < a.cap) this.earn(4, ['A lizard, from your pup', 'Another one, just for you', 'Put down right at your paws'][this.n++ % 3], z.pos); p.happy = 4; P.yip(0.8); G.particles.hearts?.(tmp.copy(P.pos).setY(P.pos.y + 0.4), 3);

@@ -30,6 +30,22 @@ If Urs has told his story to the end (see [LEVEL2.md](LEVEL2.md)), a letter from
 - His name is one of about fifteen family names that cover nearly everybody born on Salt Cay.
 - What he says is in `src/levels/beach/tales.js`, separate from the code, so it is easy to change.
 
+## What he would like to know
+
+He gets about less than he used to, so when a story is over he asks the cat to look into something for him. She chooses one of three with W and S and a click, or "Not today". The place gets a gold mark with a red heart on both maps. When she sits with him again, he wants to hear about it, and that counts too. There are nine, all over the island, most of them where there was nothing to do before. Nobody has to ask him first: whoever comes past can do them as well. All nine are an achievement.
+
+- **The gun on Little Bluff.** Something is living in the barrel.
+- **The lookout on Taylor's Hill.** Sit in the whalers' pot until a whale jumps. The spout is announced, and the whale comes up where she is looking.
+- **The windmill in the south**, by Pilchard Hole Salina. The wheel has rusted fast, and it takes the weight of a cat.
+- **The fish hawk at North Bay.** A frigatebird makes it drop its fish. Three of them, before they touch the sand.
+- **The brown cow** behind the ponds. She knows the way to a well that nobody else remembers, and carries the cat there. It is a slow ride, and the cow does the steering.
+- **Whale House Bay.** A whole skeleton under six heaps of sand.
+- **The canal** to the last pond in the north-east. Weed has blocked it. When the last piece is out, the sea comes in behind her, and she can race it to the pond.
+- **The people before us.** Four pieces of a Lucayan bowl on the windward shore. She puts them together, and they stay there.
+- **The south wells.** One of them answers when she meows into it.
+
+The places are in `src/levels/beach/quests/`, one file each, and the words are in `src/levels/beach/tales.js`.
+
 ## The sea wall
 
 In front of the Brown House two people sit on the edge of the wall and look out at the water. The cat can sit down next to them. One of them strokes her, and every now and then a big wave breaks against the wall and showers all three. Sitting there until that happens is an achievement. The two have no names, on purpose.
@@ -50,15 +66,16 @@ It is a big island. From the Brown House to the White House is almost a kilomete
 - **The power station** in the south, with a warm engine to lie on and a patch of light to chase.
 - **The airport**, with an open suitcase, a check-in counter that is much too tidy, and a small plane whose pilot has a free seat for one round over the island.
 - **The flamingos** stand in the shallow bay at the far south end and walk in and out with the tide. Whoever runs sees them fly. Whoever creeps up and sits still on one of the flat rocks has them feeding all around her, and that is an achievement.
-- **The lookout** on Taylor's Hill, where the whalers kept watch. An old iron pot stands up there. From inside it she sees far out, and the whales come up more often.
+- **The lookout** on Taylor's Hill, where the whalers kept watch. An old iron pot stands up there. From inside it she sees far out, and a whale comes up before long.
 - **The lost foal** cries beside the track below the hill. Its mother is a long way off. It follows, it can be ridden, and the mother answers from the direction where she is.
 - **The kite** flies over Long Bay, and its tail comes down to the sand now and then.
+- **The rocky shore.** Most of the east and south coast ends in a shelf of gray coral rock, as high as a person and hollow underneath, with deep water in front. A cat that falls in swims along and leaps back up.
 - **The blowhole** in the rocks at North East Point breathes in before it blows. A coconut goes up quite high. So does a cat.
-- **Every place on the map** counts once. All of them are an achievement.
+- **Every place on the map** counts once. There are twenty, and all of them are an achievement.
 
 ## The map
 
-A small round map lies in the corner of the screen, only on this level. It turns with the camera, and it can be switched off in the pause menu. Hold **B** for the big one, with the names of the places. A ring means that the cat has not been there yet.
+A small round map lies in the corner of the screen, only on this level. It turns with the camera, and it can be switched off in the pause menu. Hold **B** for the big one, with the names of the places. A ring means that the cat has not been there yet, and a gold dot with a red heart is something Mr. Lightbourne would like to know.
 
 ## The Photo setting
 
@@ -97,6 +114,7 @@ The code is in `src/photo/`, the files are in `public/photo/`. After moving a bu
 | The lookout, the kite, the lost foal, the blowhole, every place on the map | Always | See above |
 | The Salt Raker House | Always | See above |
 | The spice shelf, the ceiling fan, the screen door | Always | Upstairs in Pirates Hideaway |
+| Royal terns | Always | They rest at the low end of the sea wall with their bills into the wind. Too close, and all of them go up at once |
 | Conch fritters | Always | A laughing gull guards them on the dock, but it cannot look everywhere at once |
 | Ride a baby donkey | Always | See above. The sights on the way pay extra |
 | Catch a ride | Always | See above |
@@ -131,29 +149,32 @@ When the cat first comes near the White House, St. John's Church, Pirates Hideaw
 - **The music** follows the island's own, called ripsaw: concertina, a guitar made from a box, a goatskin drum, and a carpenter's saw scraped with a screwdriver. The three tunes are new.
 - **The salt.** It was raked here from the 1600s to the 1960s, at first by enslaved people. The game says so in one plain sentence at the ponds, and makes no jokes about it.
 
+- **What he asks about.** HMS Endymion, 44 guns, was lost on a rock south of the island in 1790, and the rock has her name now. Whalers worked from Whale House Bay and kept watch on Taylor's Hill. The south wells, the canals into the ponds, the old windmills and the Lucayans were there. The ospreys and the frigatebirds that rob them still are.
+
 ## What was squeezed, changed or left out
 
 - **The other houses.** They stand where real ones stand and are as big, but how each of them looks is made up from a handful of kinds.
 - **The hills.** Heights are estimated from pictures and texts, not measured.
 - **The tide.** The real one is under a metre. It uncovers far more here, because the game needs it to.
-- **The sea cave** in Little Bluff and the blowhole at North East Point are invented. So are the back wall and the inside of the Salt Raker House.
+- **The sea cave** in Little Bluff and the blowhole at North East Point are invented. So are the back wall and the inside of the Salt Raker House, and what happens at the nine places he asks about: the shot from the gun, the skeleton, the bowl, the well behind the ponds, and how the windmill looks.
 - **The seasons are mixed.** Humpback whales pass from January to April.
 - **Left out:** the Methodist church, and the smaller herons and stilts. The inside of the church is closed. The only real names on signs are those of the Salt Raker House and Pirates Hideaway, and there are no names of real people.
 
 ## Still to decide
 
-1. **Is the list too long?** There are 46 entries now, 47 with the fox pup. It fits on a small screen, but only just.
+1. **Is the list too long?** There are 47 entries now, 48 with the fox pup. It fits on a small screen, but only just.
 2. **How strict the water is.** It costs only time. Should a soaking also cost a few points, like the storm on the mountain?
 3. **Anything you know about the island that is wrong here.** That is worth more than any photograph.
 
 ## Sources
 
-Pictures and texts were used for looking and reading only. Nothing from them is in the game. The textures and models of the Photo setting are free ones: textures from [Poly Haven](https://polyhaven.com) and [ambientCG](https://ambientcg.com) (CC0), people made from the [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) library (MIT, license in `public/photo/people/LICENSE.txt`).
+Pictures and texts were used for looking and reading only. Nothing from them is in the game. The textures and models of the Photo setting are free ones: textures from [Poly Haven](https://polyhaven.com) and [ambientCG](https://ambientcg.com) (CC0), people made from the [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) library (MIT, license in `public/photo/people/LICENSE.txt`), and scanned things from Poly Haven (CC0) and from five people on [Sketchfab](https://sketchfab.com) (CC BY 4.0, names and links in `public/photo/things/LICENSE.txt`).
 
 - Visit Turks and Caicos Islands: [Salt Cay](https://www.visittci.com/salt-cay), [history and overview](https://www.visittci.com/salt-cay/about), [Balfour Town](https://www.visittci.com/salt-cay/balfour-town), [the salinas](https://www.visittci.com/salt-cay/salt-cay-salinas)
 - Times of the Islands: [Inside the White House](https://www.timespub.tc/2007/01/inside-the-white-house/), [A Tour Back in Time](https://www.timespub.tc/2000/01/a-tour-back-in-time/), [Bringing the Past to Life](https://www.timespub.tc/2010/02/bringing-the-past-to-life/)
 - For what the old man says: Turks and Caicos National Museum on [the salt industry](https://www.tcmuseum.org/culture-history/salt-industry/) and [emancipation](https://www.tcmuseum.org/culture-history/slavery/emancipation-beyond/); Times of the Islands on [the salt ponds](https://www.timespub.tc/2008/09/toiling-in-the-salt-ponds/), [the flag](https://www.timespub.tc/2014/01/from-igloos-to-lobster-legs/), [the whalers](https://www.timespub.tc/2019/07/the-hunt-for-whales/), [the salt trade](https://www.timespub.tc/2022/06/shaking-it-out/) and [the families of Salt Cay](https://www.timespub.tc/2007/09/salt-cay-family-robinson/)
-- MaSS, the ship and coast archive of the Dutch heritage agency: [White House](https://mass.cultureelerfgoed.nl/white-house)
+- For what he would like to know: Visit Turks and Caicos Islands on [Whale House Bay](https://www.visittci.com/salt-cay/whale-house-bay), [Taylor Hill](https://www.visittci.com/salt-cay/taylor-hill), [Little Bluff](https://www.visittci.com/salt-cay/little-bluff-lookout), [South Creek](https://www.visittci.com/salt-cay/south-creek), [South Point](https://www.visittci.com/salt-cay/south-point), [Northeast Point](https://www.visittci.com/salt-cay/northeast-point) and [North Bay](https://www.visittci.com/salt-cay/north-bay); The Shipwreck Survey on the Endymion ([1](https://theshipwrecksurvey.com/?p=234), [2](https://theshipwrecksurvey.com/?p=1983)); Times of the Islands, [Going Under](https://www.timespub.tc/2019/12/going-under/)
+- MaSS, the ship and coast archive of the Dutch heritage agency: [White House](https://mass.cultureelerfgoed.nl/white-house), [North Point wreck](https://mass.cultureelerfgoed.nl/north-point-wreck)
 - Don Wiss: [photographs of Salt Cay, May 2007](https://donwiss.com/pictures/Salt-Cay-2007/)
 - The shape of the island: satellite pictures (Esri World Imagery), for looking only
 - Map data: [OpenStreetMap](https://www.openstreetmap.org/#map=14/21.333/-71.208) and its contributors

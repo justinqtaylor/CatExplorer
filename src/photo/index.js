@@ -3,7 +3,11 @@ import { photo } from './state.js';
 import { brightAt, roomAt, lightEverything, loadLight, followSun } from './light.js';
 import { PhotoPass, film } from './pass.js';
 import * as plants from './plants.js';
-import { GLSL_SCAN, groundGlsl, rockGlsl, townGlsl } from './surfaces.js';
+import { loadBeasts } from './beasts.js';
+import * as things from './things.js';
+import { scanShore } from './shore.js';
+import { rubbleFace } from './stones.js';
+import { GLSL_SCAN, grainGlsl, groundGlsl, rockGlsl, townGlsl } from './surfaces.js';
 
 // Everything the Photo picture needs beyond the normal game. See state.js.
 
@@ -25,6 +29,7 @@ export const able = (renderer) => renderer.capabilities.isWebGL2 && 'Decompressi
 export const ease = [(g) => { g.photoRatio = 1.4; }, (g) => { g.airPass.light = true; g.photoRatio = 1.15; }, (g) => { g.photoRatio = 0.95; photo.shadows = 2048; }];
 /** Called before a level is built. Fetches the scans and the light, and changes how materials are made from here on. */
 export async function enter(game) {
-  const r = game.renderer; lightEverything(); film(r); const [ground, town] = await Promise.all([stack('ground', r), stack('town', r), loadLight(BASE + 'light.bin'), plants.loadLeaves(Math.min(8, r.capabilities.getMaxAnisotropy()))]);
-  Object.assign(photo, { on: true, means: town.mean.map((m) => m[0] * 0.21 + m[1] * 0.72 + m[2] * 0.07), ground: ground.uniforms, town: town.uniforms, glsl: { scan: GLSL_SCAN, sand: groundGlsl(ground.mean), rock: rockGlsl(ground.mean), town: townGlsl(town.mean) }, followSun, plants, pass: (cam) => new PhotoPass(cam), exposure: (cam, at) => { cam.getWorldDirection(D); let s = 0, n = 0; const home = roomAt(cam.position); for (const [d, w] of [[2, 0.35], [6, 0.4], [14, 0.25]]) { Q.copy(cam.position).addScaledVector(D, d); Q.y = Math.max(Q.y, at.y + 0.4); const k = home && roomAt(Q) !== home ? w * 0.12 : w; n += k; s += Math.log(brightAt(Q) + (home ? 0.01 : 0.05)) * k; } const m = Math.exp(s / n); return 0.88 * Math.min(7.5, Math.max(0.95, (3.4 / m) ** 0.36 * Math.max(1, 0.9 / m) ** 0.3)); } });
+  const r = game.renderer; lightEverything(); film(r); const [ground, town, , , beasts] = await Promise.all([stack('ground', r), stack('town', r), loadLight(BASE + 'light.bin'), plants.loadLeaves(Math.min(8, r.capabilities.getMaxAnisotropy())), loadBeasts(r).catch((e) => { console.warn('The big animals keep their simple bodies', e); return null; })]);
+  Object.assign(photo, { on: true, beasts, mean: town.mean, scanShore, rubbleFace, means: town.mean.map((m) => m[0] * 0.21 + m[1] * 0.72 + m[2] * 0.07), ground: ground.uniforms, town: town.uniforms, glsl: { scan: GLSL_SCAN, sand: groundGlsl(ground.mean), rock: rockGlsl(ground.mean), grain: grainGlsl(ground.mean), town: townGlsl(town.mean) }, followSun, plants, things, pass: (cam) => new PhotoPass(cam), exposure: (cam, at) => { cam.getWorldDirection(D); let s = 0, n = 0; const home = roomAt(cam.position); for (const [d, w] of [[2, 0.35], [6, 0.4], [14, 0.25]]) { Q.copy(cam.position).addScaledVector(D, d); Q.y = Math.max(Q.y, at.y + 0.4); const k = home && roomAt(Q) !== home ? w * 0.12 : w; n += k; s += Math.log(brightAt(Q) + (home ? 0.01 : 0.05)) * k; } const m = Math.exp(s / n); return 0.88 * Math.min(7.5, Math.max(0.95, (3.4 / m) ** 0.36 * Math.max(1, 0.9 / m) ** 0.3)); } });
+  things.start(r); // comes in while the level is being built
 }

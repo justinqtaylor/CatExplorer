@@ -8,11 +8,12 @@ import { photo } from './state.js';
 
 const V = THREE.Vector3, UP = new V(0, 1, 0), v = (x, y, z) => new V(x, y, z), BASE = import.meta.env.BASE_URL + 'photo/leaf_', CUT = 0.4;
 
-/** Smaller copies of a leaf picture that cover as much as the big one, so that thin twigs do not fade away with distance. */
-function shrink(px, S, soft) {
+/** Smaller copies of a leaf picture that cover as much as the big one, so that thin twigs do not fade away with distance. `bloom`: flowers count for more than leaves, or pink and green would turn into brown. */
+function shrink(px, S, soft, bloom) {
   const out = [{ data: px, width: S, height: S }], solid = (d, t) => { let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > t) n++; return n / (d.length / 4); }, want = solid(px, CUT * 255);
   for (let s = S; s > 1;) {
-    const h = s >> 1, a = out[out.length - 1].data, b = new Uint8Array(h * h * 4), hist = new Uint32Array(256); for (let y = 0; y < h; y++) for (let x = 0; x < h; x++) { const i = (y * 2 * s + x * 2) * 4, j = i + s * 4, o = (y * h + x) * 4; for (let k = 0; k < 4; k++) b[o + k] = (a[i + k] + a[i + 4 + k] + a[j + k] + a[j + 4 + k] + 2) >> 2; hist[b[o + 3]]++; }
+    const h = s >> 1, a = out[out.length - 1].data, b = new Uint8Array(h * h * 4), hist = new Uint32Array(256); for (let y = 0; y < h; y++) for (let x = 0; x < h; x++) { const i = (y * 2 * s + x * 2) * 4, j = i + s * 4, o = (y * h + x) * 4; for (let k = 0; k < 4; k++) b[o + k] = (a[i + k] + a[i + 4 + k] + a[j + k] + a[j + 4 + k] + 2) >> 2; hist[b[o + 3]]++;
+      if (bloom) { let W = 0, r = 0, g = 0, l = 0; for (const q of [i, i + 4, j, j + 4]) { const w = 1 + 2.2 * Math.min(1, Math.max(0, (a[q] - a[q + 1]) / 60)); W += w; r += a[q] * w; g += a[q + 1] * w; l += a[q + 2] * w; } b[o] = r / W; b[o + 1] = g / W; b[o + 2] = l / W; } }
     let t = 255, n = 0; while (t > 1 && (n += hist[t]) / (h * h) < want) t--; const k = Math.min(soft ? 1.25 : 3, (CUT * 255) / t); out.push({ data: b, width: h, height: h, k }); s = h;
   }
   // The cover is only made stronger at the end: each step above has to start from the true picture
@@ -23,8 +24,8 @@ const texture = (mips, aniso, color) => { const m = mips[0], t = new THREE.DataT
 
 const NAMES = ['grape', 'cas', 'scrub0', 'scrub1', 'scrub2', 'oleander', 'bougain'], TEX = {};
 export async function loadLeaves(aniso) {
-  await Promise.all(NAMES.map(async (n) => { const [[c, S], [m]] = await Promise.all([pixels(`${BASE}${n}_c.avif`), pixels(`${BASE}${n}_n.avif`)]), rgba = new Uint8Array(c.length); for (let i = 0; i < c.length; i += 4) { rgba[i] = c[i]; rgba[i + 1] = c[i + 1]; rgba[i + 2] = c[i + 2]; rgba[i + 3] = m[i + 2]; }
-    const nt = new THREE.DataTexture(new Uint8Array(m), S, S, THREE.RGBAFormat); nt.generateMipmaps = true; nt.minFilter = THREE.LinearMipmapLinearFilter; nt.magFilter = THREE.LinearFilter; nt.anisotropy = 2; nt.needsUpdate = true; TEX[n] = { map: texture(shrink(rgba, S, n === 'cas'), aniso, true), normal: nt }; }));
+  await Promise.all(NAMES.map(async (n) => { const [[c, S], [m]] = await Promise.all([pixels(`${BASE}${n}_c.avif`), pixels(`${BASE}${n}_n.avif`)]), rgba = new Uint8Array(c.length); for (let i = 0; i < c.length; i += 4) { rgba[i] = c[i]; rgba[i + 1] = c[i + 1]; rgba[i + 2] = c[i + 2]; rgba[i + 3] = m[i + 2]; if (n === 'oleander' && c[i] > c[i + 1] + 25) rgba[i + 1] *= 0.78; }
+    const nt = new THREE.DataTexture(new Uint8Array(m), S, S, THREE.RGBAFormat); nt.generateMipmaps = true; nt.minFilter = THREE.LinearMipmapLinearFilter; nt.magFilter = THREE.LinearFilter; nt.anisotropy = 2; nt.needsUpdate = true; TEX[n] = { map: texture(shrink(rgba, S, n === 'cas', n === 'oleander'), aniso, true), normal: nt }; }));
 }
 
 const WIND = (amount) => `

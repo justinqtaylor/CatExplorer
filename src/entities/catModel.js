@@ -322,7 +322,7 @@ export class CatModel {
     this.legs = [new Leg(HIND, 1, 'h', false), new Leg(FRONT, 1, 'f', true), new Leg(HIND, -1, 'h', false), new Leg(FRONT, -1, 'f', true)];
     this.p = POSES.stand.slice();
     this.phase = 0; this.time = 0; this.blink = 2; this.look = { yaw: 0, pitch: 0 }; this.lookT = { yaw: 0, pitch: 0 };
-    this.swat = 0; this.swatSide = 1; this.gait = 0; this.turn = 0; this.curl = 0; this.wiggle = 0; this.squash = 0; this.tuck = 0;
+    this.swat = 0; this.swatSide = 1; this.press = null; /* the height at which a paw rests on something, instead of a tap in the air */ this.gait = 0; this.turn = 0; this.curl = 0; this.wiggle = 0; this.squash = 0; this.tuck = 0;
     this.eyesClosed = 0; this.purr = 0;
   }
 
@@ -447,7 +447,7 @@ export class CatModel {
       if (s.pose === 'fall' || s.pose === 'rise') y += Math.sin(t * 6 + i * 2) * 0.008;
       if (f && L.side === this.swatSide && this.swat > 0) {
         const u = 1 - this.swat, k = Math.sin(Math.min(1, u * 1.25) * Math.PI);
-        y = lerp(y, 0.27 - u * 0.12, k); z = lerp(z, 0.36, k); pitch = lerp(pitch, -1.5, k); L.out = -Math.sin(u * TAU) * 0.55 * k;
+        y = lerp(y, this.press ?? 0.27 - u * 0.12, k); z = lerp(z, 0.36, k); pitch = lerp(pitch, -1.5, k); L.out = -Math.sin(u * TAU) * 0.55 * k;
       }
       L.y = y; L.z = z; L.pitch = pitch; L.solve(b, f ? pc : phh);
     });

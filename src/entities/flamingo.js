@@ -96,7 +96,8 @@ const plumage = () => once('flamingoskin', () => patch(new THREE.MeshStandardMat
   fragHead: 'varying float vPlume; varying vec3 vAt; uniform sampler2D uNoise; uniform vec3 uSun;',
   frag: { color_fragment: `if (vPlume > .25) {
       float n = texture2D(uNoise, vec2((vAt.x + vAt.y)*2.6, vAt.z*.8)).g; vec3 pale = sqrt(max(diffuseColor.rgb, 0.))*vec3(1., .90, .86);
-      if (vPlume < .75) diffuseColor.rgb *= .90 + .20*texture2D(uNoise, vec2((vAt.x + vAt.z)*7., vAt.y*3.)).r;
+      if (vPlume < .75) { float a = atan(vAt.x, vAt.z - .195), big = texture2D(uNoise, vec2(a*.35 + .2, vAt.y*1.7)).r, fine = texture2D(uNoise, vec2(a*1.6, vAt.y*2.6)).g, tuft = texture2D(uNoise, vec2(a*.9 + big, vAt.y*7.)).r; // down: short strands, here and there a paler tuft
+        diffuseColor.rgb = mix(diffuseColor.rgb, pale, clamp(smoothstep(.42,.72,big)*.22 + (fine - .5)*.30 + smoothstep(.5,.7,tuft)*.12, 0., 1.))*(.74 + .30*fine + .18*tuft); }
       else if (vPlume < 1.3 || vPlume > 2.7) {
         // Rows of small feathers that lie over each other like tiles, every one a little lighter at its edge
         vec2 q = vPlume > 2.7 ? vec2(vAt.x*34., vAt.z*30.) : vec2(atan(vAt.x, vAt.y - .70)*11., vAt.z*22.); q += (texture2D(uNoise, q*.06).rg - .5)*1.7; float row = floor(q.y); q.x += .5*mod(row, 2.); vec2 c = vec2(fract(q.x) - .5, q.y - row);

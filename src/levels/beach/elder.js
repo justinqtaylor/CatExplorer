@@ -3,8 +3,9 @@ import { clamp, dampAngle, lerp, rng, smooth } from '../../core/util.js';
 import { TALES as ORDER } from '../../core/pockets.js';
 import { ELDER_CAMEO, Islander, PET } from '../../entities/islander.js';
 import { Toy } from '../toy.js';
+import { photo } from '../../photo/state.js';
 import { site } from './sites.js';
-import { LINES, TALES } from './tales.js';
+import { ASKS, LINES, OFFER, TALES } from './tales.js';
 import { TownKit, boxGeo } from './town/parts.js';
 
 const V = THREE.Vector3, tmp = new V(), CRATE = 0.42, SIDE = 0.55;
@@ -32,8 +33,8 @@ function chair(k, c) {
  */
 export class Elder extends Toy {
   constructor(level) {
-    super(level, 'elder'); const S = site('elder'), y = level.heightAt(S.x, S.z), P = this.game.past, ph = level.physics; this.at = new V(S.x, y, S.z); this.known = P.has('elder'); this.said = this.known ? { call: 0 } : {}; this.out = 999; this.far = true; this.talk = 0; this.wave = 0; this.on = 0; this.trip = 0;
-    this.g = new Islander(level.env, LOOK, 'rest'); this.g.group.position.copy(this.at); level.scene.add(this.g.group); const k = new TownKit(null, { x: S.x, y, z: S.z }); chair(k, level.town.mats.c); k.finish(level.scene); this.seat = k.group;
+    super(level, 'elder'); const S = site('elder'), y = level.heightAt(S.x, S.z), P = this.game.past, ph = level.physics; this.at = new V(S.x, y, S.z); this.known = P.has('elder'); this.said = this.known ? { call: 0 } : {}; this.out = 999; this.far = true; this.talk = 0; this.wave = 0; this.on = 0; this.trip = 0; this.tip = 0;
+    this.g = new Islander(level.env, LOOK, 'rest'); this.g.group.position.copy(this.at); level.scene.add(this.g.group); const k = new TownKit(null, { x: S.x, y, z: S.z }); chair(k, { ...level.town.mats.c, ...(photo.on && { pine: level.town.mats.wood(0xb3a58d, 1), ply: level.town.mats.wood(0x978a75, 1) }) }); /* a crate that has stood outside for fifty years */ k.finish(level.scene); this.seat = k.group;
     ph.addCylinder({ x: S.x, z: S.z + 0.02, r: 0.3, top: y + 1.5, bottom: y, tag: 'nocam' }); this.box = ph.addBox({ x: S.x + SIDE, z: S.z - 0.05, hx: 0.25, hz: 0.27, top: y + CRATE + 0.01, bottom: y, tag: 'nocam' }); this.box.foot = 'hard'; this.pos = new V(S.x + SIDE, y + CRATE + 0.01, S.z - 0.03); this.yaw = 0.12;
     this.view = { yaw: 0.34, pitch: 0.12, dist: 2.9, dip: 0.3, look: new V(S.x + 0.27, y + 0.6, S.z) }; this.pat = [new V(), new V()];
   }
@@ -42,7 +43,7 @@ export class Elder extends Toy {
   /** She has been away for long enough. */
   get ready() { return this.far && this.out > AWAY; }
   /** For the list of things to do. */
-  get hint() { return !this.known ? 'In a chair next to the Brown House' : this.heard === ORDER.length ? 'He does not mind telling it all again' : this.ready ? 'He has thought of something else to tell you' : 'One story a visit. Have a look around first'; }
+  get hint() { return !this.known ? 'In a chair next to the Brown House' : this.level.quests?.news.length ? 'He would like to hear what you found' : this.heard === ORDER.length ? 'He does not mind telling it all again' : this.ready ? 'He has thought of something else to tell you' : 'One story a visit. Have a look around first'; }
 
   // ---- Talking ----
   /** One line. With `next` it stays until it is clicked away. */
@@ -53,40 +54,52 @@ export class Elder extends Toy {
   #begin() {
     const M = this.level.mosaic, k = ORDER.find((n) => !this.game.past.has(n)), list = this.known ? [] : [...LINES.first]; this.new = !!k;
     if (M?.fresh && this.known) { list.push(M.done ? LINES.glass.done : this.glass || M.placed > M.fresh ? this.pick('glass', LINES.glass.more) : LINES.glass.first); this.glass = true; M.fresh = 0; }
-    if (!this.ready && this.known) { if (list.length) this.play = { list, i: 0, wait: 0.5 }; else this.speak(this.pick('soon')); return; }
+    // What she has found out for him comes before anything else
+    const Q = this.level.quests, news = this.known ? Q.news : []; for (const q of news) { list.unshift(...ASKS[q.id].done); Q.told(q); this.level.later(1.5, () => this.earn(4, 'He wanted to know that', this.pos)); } if (news.length && Q.done && !Q.news.length) list.push(OFFER.all);
+    if (!this.ready && this.known) { if (!list.length) { if (!Q.offer().length) { this.speak(this.pick('soon')); return; } list.push(this.pick('soon')); } this.play = { list, i: 0, wait: 0.5 }; return; }
     if (k) list.push(...TALES[k]); else { this.round = (this.round ?? -1) + 1; list.push(...(this.round ? [this.pick('again'), ...TALES[ORDER[(this.round - 1) % ORDER.length]]] : [LINES.all])); }
     this.play = { list, i: 0, wait: 0.5, tale: k || 'again' };
   }
   #tell(dt) {
     const S = this.play; if (!S) return; if (S.line) { S.age += dt; return; } if ((S.wait -= dt) > 0) return;
-    if (S.i >= S.list.length) { this.play = null; if (S.tale) this.#heard(S.tale); return; } S.full = this.speak(S.list[S.i++], S.i < S.list.length ? 'Continue' : 'Done'); S.line = true; S.age = 0;
+    if (S.i >= S.list.length) { this.play = null; if (S.tale) this.#heard(S.tale); if (!S.last) this.#offer(); else if (this.marked) { this.marked = false; this.tip = 7; this.game.hud.hint('It is marked on the map. Hold B to see where. Press Space to hop down', 7); } return; } S.full = this.speak(S.list[S.i++], S.i < S.list.length ? 'Continue' : 'Done'); S.line = true; S.age = 0;
   }
   #shut(more) { const S = this.play; if (S) { S.line = false; S.wait = more ? 0 : 0.3; } this.talk = 0; this.game.audio.hushSpeech(); if (!more) this.game.hud.hush(); }
+  /** He asks where she is going, and she may choose. */
+  #offer() {
+    const Q = this.level.quests, l = Q.offer(); if (!l.length || this.asked) return; this.asked = true; const text = Q.list.some((q) => Q.is(q, 1)) ? OFFER.more[(this.offers = (this.offers ?? -1) + 1) % OFFER.more.length] : OFFER.first;
+    this.ask = { list: [...l, null], i: 0, age: 0 }; const G = this.game; this.talk = Math.max(1.4, G.audio.murmur(text, 100, true)); G.hud.ask(this.name, text, this.ask.list.map((q) => (!q ? 'Not today' : ASKS[q.id].short + (Q.open(q) ? ', still to do' : ''))), { portrait: ELDER_CAMEO });
+  }
+  #choose(dt, input, mv) {
+    const A = this.ask, G = this.game, n = A.list.length, up = input.move.y; A.age += dt; const push = Math.abs(up) > 0.5 && Math.abs(input.move.x) < 0.5 ? Math.sign(up) : 0, step = push && push !== A.push ? -push : Math.sign(input.zoom); A.push = push; if (step) { A.i = (A.i + step + n) % n; G.hud.point(A.i); G.audio.tick(1); }
+    if (!input.hit('act') || A.age < 0.35) return; const q = A.list[A.i]; this.ask = null; this.talk = 0; G.audio.hushSpeech(); if (q) { this.level.quests.take(q); this.play = { list: [...ASKS[q.id].tell], i: 0, wait: 0.1, last: true }; this.marked = true; } else this.play = { list: [OFFER.no], i: 0, wait: 0.1, last: true };
+  }
   /** A click: first the rest of the words, then the next line. */
   #next() { const S = this.play; if (!S?.line) return; if (S.age < S.full) { S.age = S.full; this.game.hud.sayAll(); return; } this.#shut(S.i < S.list.length); }
   #heard(k) {
     const G = this.game; this.out = 0; this.far = false; if (k !== 'again') { G.past.add(k); if (!this.capped) this.earn(this.heard === 1 ? 5 : 3, this.heard === 1 ? 'An old man with a good memory' : 'Something new about the island', this.pos); G.audio.gain(3); }
     if (this.heard === ORDER.length) G.award('tales');
-    if (!this.told) { this.told = true; G.hud.hint('He tells one thing a visit. Stay as long as you like, or press W or Space to hop down', 6); }
+    if (!this.told && !this.level.quests.offer().length) { this.told = true; G.hud.hint('He tells one thing a visit. Stay as long as you like, or press W or Space to hop down', 6); }
   }
   get capped() { const a = this.activity; return a.got >= a.cap; }
 
   // ---- The crate ----
   markers() { return [{ pos: tmp.copy(this.at).setY(this.at.y + 1.5).clone(), label: this.name }]; }
   target(p) { return this.rest > 0 || p.pos.distanceTo(this.pos) > 1.9 ? null : { pos: this.pos, label: 'Sit with him', range: 1.9, weight: -0.2, act: () => this.sit(p) }; }
-  sit(p) { this.from = p.pos.clone(); this.t = 0; this.g.stroke = 0; this.began = false; p.attach(this); this.game.audio.jump(); this.game.hud.hush(); }
+  sit(p) { this.from = p.pos.clone(); this.t = 0; this.g.stroke = 0; this.began = this.asked = false; this.ask = null; p.attach(this); this.game.audio.jump(); this.game.hud.hush(); }
   control(dt, p, input, mv) {
     const before = this.t, t = (this.t += dt), u = smooth(0, 0.5, t); p.pos.lerpVectors(this.from, this.pos, u); p.pos.y += Math.sin(u * Math.PI) * 0.28; p.yaw = dampAngle(p.yaw, this.yaw, u < 1 ? 7 : 5, dt); p.pose = t < 0.5 ? 'rise' : t < 0.95 ? 'stand' : t < 1.8 ? 'sit' : 'loaf'; p.happy = 1; this.on = t > 1.6 ? 1 : 0;
     p.model.purr = lerp(p.model.purr || 0, t > 2 ? 1 : 0, 1 - Math.exp(-2 * dt)); if (!this.began && t > 0.9) { this.began = true; this.#begin(); } this.#tell(dt); const s = Math.sin(p.yaw), c = Math.cos(p.yaw), y = p.pos.y + this.back; this.pat[0].set(p.pos.x + s * 0.1, y, p.pos.z + c * 0.1); this.pat[1].set(p.pos.x - s * 0.2, y - 0.01, p.pos.z - c * 0.2);
+    if (this.ask) { this.#choose(dt, input, mv); return input.hit('jump') ? this.#off(p) : true; }
     if (before > 0.6 && input.hit('act')) { if (this.play?.line) { this.#next(); return true; } if (!this.play && t > 2.4) return this.#off(p); } return t > 0.8 && (mv.mag > 0.4 || input.hit('jump')) ? this.#off(p) : true;
   }
   back = 0.3;
   #off(p) { p.yaw = 0.5; p.vel.set(Math.sin(0.5) * 2.4, 3.2, Math.cos(0.5) * 2.4); return false; }
   /** A piece she has not heard to the end is told again next time. */
-  released(p) { p.model.purr = 0; this.on = 0; this.rest = 1; if (this.play) { const S = this.play, last = S.line && S.i >= S.list.length && S.age >= S.full; if (S.line) this.#shut(); this.play = null; if (last && S.tale) this.#heard(S.tale); } }
+  released(p) { p.model.purr = 0; this.on = 0; this.rest = 1; if (this.ask) { this.ask = null; this.#shut(); this.game.hud.hush(); } if (this.marked || this.tip > 0) { this.marked = false; this.tip = 0; this.game.hud.hint('It is marked on the map. Hold B to see where it is', 6); } if (this.play) { const S = this.play, last = S.line && S.i >= S.list.length && S.age >= S.full; if (S.line) this.#shut(); this.play = null; if (last && S.tale) this.#heard(S.tale); } }
 
   update(dt) {
-    const p = this.cat, G = this.game, d = Math.hypot(p.pos.x - this.at.x, p.pos.z - this.at.z), live = G.state === 'play'; this.talk -= dt; this.rest = Math.max(0, (this.rest || 0) - dt); this.wave = Math.max(0, this.wave - dt); this.g.group.visible = d < 90; this.seat.visible = d < 90;
+    const p = this.cat, G = this.game, d = Math.hypot(p.pos.x - this.at.x, p.pos.z - this.at.z), live = G.state === 'play'; this.talk -= dt; this.tip -= dt; this.rest = Math.max(0, (this.rest || 0) - dt); this.wave = Math.max(0, this.wave - dt); this.g.group.visible = d < 90; this.seat.visible = d < 90;
     if (live && p.host !== this) { this.out += dt; this.trip += dt; if (d > FAR) { this.far = true; this.hailed = false; } } if (d > 60) return;
     // He raises a hand when she comes along the road, and says something if she is on foot
     if (live && !this.hailed && this.ready && d < 7.5 && p.host !== this) { this.hailed = true; this.wave = 2.6; if (!p.host && !this.level.busy) this.speak(this.pick('call')); }

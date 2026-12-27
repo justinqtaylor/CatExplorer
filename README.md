@@ -4,7 +4,7 @@ A 3D game about being a cat. Find things to play with, fill your fulfillment met
 
 You play as Cali or Tabby, and can change cats at any time from the pause menu.
 
-Level 1 is a farm in the west of Ireland, with a cottage and a round tower to get into. Level 2 is a hut in the snow of the Swiss Alps; see [LEVEL2.md](LEVEL2.md). Level 3 is Salt Cay, a small island in the Turks and Caicos; see [LEVEL3.md](LEVEL3.md). Ideas for later levels are in [LEVELS.md](LEVELS.md).
+Level 1 is a farm in the west of Ireland, with a cottage and a round tower to get into. Level 2 is a hut in the snow of the Swiss Alps; see [LEVEL2.md](LEVEL2.md). Level 3 is Salt Cay, a small island in the Turks and Caicos; see [LEVEL3.md](LEVEL3.md). Level 4 is a Christmas market at night in Sibiu, Romania; see [LEVEL4.md](LEVEL4.md). Ideas for later levels are in [LEVELS.md](LEVELS.md).
 
 ## Play
 
@@ -17,7 +17,7 @@ npm start
 
 It needs Node 18 or newer, and a browser with hardware acceleration. `npm run build` writes a static site to `dist/` that any web host can serve.
 
-To go straight to Level 2 or 3 while testing, double-click `Play Level 2 (testing).bat` or `Play Level 3 (testing).bat`. For everybody else a level opens once they have walked through the portal in the one before it.
+To go straight to Level 2, 3 or 4 while testing, double-click `Play Level 2 (testing).bat` and so on. For everybody else a level opens once they have walked through the portal in the one before it.
 
 ## Publishing
 
@@ -87,15 +87,16 @@ Closing the page once a level has begun asks first, because Cmd+W is so close to
 | `src/levels/farm/` | Level 1. `layout.js` is the map, `toys.js` holds the outdoor toys, `housetoys.js` the door, shelves, lap, high places, dog and tower. `babies.js` the chicks, lambs and calf. `cottage.js` and `tower.js` build the two interiors |
 | `src/levels/alps/` | Level 2. `layout.js` is the map, `weather.js` the storms, `urs.js` the man, `lines.js` everything he says, `wood.js` the wood and the fox, `tooth.js` the rock tower, `secrets.js` the seven secrets, `huttoys.js` the cuckoo clock, the rolling cheese and the crockery, `horn.js`, `sledge.js`, `washing.js` and `ermine.js` the toys around the hut, `rocks.js` the rocks and the shelter they give, `cave.js` and `colony.js` the penguins |
 | `src/levels/beach/` | Level 3. `layout.js` is the map, `island.js` and `sites.js` the island and what stands where, `truth.js` the traced map (made by `tools/map`), `land.js`, `tile.js` and `grown.js` the ground and the plants round the cat, which are made while she walks, `homes.js` the kinds of houses in the villages, `minimap.js` both maps, `sea.js` the tide and the waves, `salina.js` and `ponds.js` the salt ponds, `town.js` and `town/` the buildings, `roamers.js` the donkeys and the island cats, `foals.js` the young donkeys to ride, `carts.js` the golf carts, `elder.js` the old man by the road and `tales.js` everything he says, `letter.js` the letter from Urs, `mosaic.js` the sea glass window, `hermits.js` the hermit crabs, `wall.js` the two on the sea wall, `rug.js`, `quilt.js` and `nest.js` the Brown House, `indoors.js` the White House, `hidetoys.js` Pirates Hideaway, `airport.js` and `power.js` those two, `far.js` the kite, the lookout, the lost foal and the places on the map, `blowhole.js`, `flamingos.js`, `toys.js` and `wild.js` the rest of the play, `music.js` the music |
+| `src/levels/market/` | Level 4. `place.js` has the names of the real place and the edge of the map, `world.js` reads the finished market, `matter.js` is how it is drawn, `light.js` the calculated light, `air.js` the lamps, snow, footprints and wet stones, `folk.js` and `lines.js` the seven people behind the stalls and everything they say, `stalls.js` and `stalls2.js` what the cat does there, `goods.js` and `things.js` what she carries, `crowd.js` and `visitors.js` the visitors, `look.js` the Photo setting, `music.js` the music. Its files are in `public/photo/market/`, made by `tools/market/` |
 | `src/levels/toy.js` | What every toy and every lap has in common |
 | `src/levels/knock.js`, `crockery.js` | Things that can be pushed off a shelf, and the pots, cups and books themselves. Used by the cottage and the hut |
-| `src/photo/` | The Photo setting of Level 3: textures, calculated light, realistic people. Its files are in `public/photo/` |
+| `src/photo/` | The Photo setting of Level 3: textures, calculated light, realistic people, scanned things. Its files are in `public/photo/` |
 | `tools/` | How those files were made. Not needed to play or to publish |
 | `src/core/music.js` | The soundtrack: three original tunes in the style of Irish slow airs, written as text you can edit |
 | `src/levels/index.js` | Level order, and the picture of each level |
 | `scripts/`, `.githooks/` | Publishing to the website |
 
-All sounds, and all models and textures of the normal settings, are generated in code. The pictures in the list of levels were taken inside the game. Only the Photo setting of Level 3 uses free textures and models from elsewhere; [LEVEL3.md](LEVEL3.md) says which.
+All sounds, and all models and textures of the normal settings, are generated in code. The pictures in the list of levels were taken inside the game. Only the Photo setting of Level 3, and Level 4 in every setting, use free textures and models from elsewhere; [LEVEL3.md](LEVEL3.md) and [LEVEL4.md](LEVEL4.md) say which.
 
 The message that opens Level 1 is in `src/levels/farm/dedication.js`; `src/core/dedication.js` puts it on the screen. On a phone or tablet it also says to open the game on a computer. To drop it, remove `dedication` from the farm in `src/levels/index.js`.
 

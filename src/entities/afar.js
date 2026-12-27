@@ -1,32 +1,12 @@
 import * as THREE from 'three';
 import { buildCreature, instantiate } from '../world/creature.js';
-import { clamp, damp, lerp, noise2, smooth } from '../core/util.js';
-import { beads, once, skin } from './animals.js';
-import { both, mix, pair, wingGeo, wings } from './shore.js';
+import { clamp, noise2, smooth } from '../core/util.js';
+import { once, skin } from './animals.js';
+import { both, mix, pair } from './shore.js';
 
-// Big animals that are only seen from far off on Salt Cay: brown pelicans, an osprey, a humpback whale. They look toward +z.
+// Big animals that are only seen from far off on Salt Cay: brown pelicans and a humpback whale. They look toward +z.
 
-/** A brown pelican, always in the air. `pose(dt, s)`: s.dive 0..1 folds it into an arrow, s.beat flaps. */
-export function makePelican() {
-  const m = once('pelican', () => {
-    const bones = { body: { pos: [0, 0, 0] }, neck: { parent: 'body', pos: [0, 0.05, 0.20] }, head: { parent: 'neck', pos: [0, 0.17, 0.26] } };
-    const prims = [{ a: [0, 0, 0.12], b: [0, -0.01, -0.20], r: 0.125, r2: 0.075, bone: 'body', sq: [1, 0.95, 1] }, { a: [0, 0, -0.24], b: [0, 0.005, -0.36], r: 0.05, r2: 0.03, bone: 'body', sq: [1.5, 0.4, 1] }, { a: [0, 0.03, 0.19], b: [0, 0.11, 0.17], r: 0.062, r2: 0.05, bone: 'neck' }, { a: [0, 0.11, 0.17], b: [0, 0.17, 0.25], r: 0.045, r2: 0.042, bone: 'neck' }, { a: [0, 0.180, 0.27], r: 0.052, bone: 'head', sq: [0.85, 0.95, 1.15] }, { a: [0, 0.172, 0.31], b: [0, 0.118, 0.60], r: 0.022, r2: 0.012, bone: 'head', sq: [1.1, 0.7, 1], k: 0.012 }, { a: [0, 0.145, 0.31], b: [0, 0.108, 0.55], r: 0.034, r2: 0.011, bone: 'head', sq: [0.55, 1, 1], k: 0.015 }];
-    return buildCreature({ prims, bones, cell: 0.017, k: 0.035, skinSoft: 0.03, color: (x, y, z, n, bone) => { const s = noise2(x * 40 + 9, z * 40 + y * 20 + 9); if (bone === 'head' && z > 0.322) return y < 0.138 - (z - 0.31) * 0.14 ? [0.16, 0.135, 0.105] : [0.42, 0.36, 0.28]; if (bone === 'head') return mix([0.90, 0.88, 0.80], [0.86, 0.62, 0.20], smooth(0.185, 0.225, y)); if (bone === 'neck') return mix([0.88, 0.86, 0.80], [0.17, 0.085, 0.045], smooth(0.22, 0.17, z) * smooth(0.02, 0.05, y)); return n[1] > -0.1 ? [0.27 * (0.7 + s * 0.6), 0.235 * (0.7 + s * 0.6), 0.20 * (0.7 + s * 0.6)] : [0.11, 0.09, 0.075]; } });
-  });
-  const { mesh, bones: b } = instantiate(m, once('farskin', () => skin({ roughness: 0.75 }))), group = new THREE.Group(); group.add(mesh); mesh.castShadow = false; beads(b.head, [0, 0.17, 0.26], [0.040, 0.186, 0.298], 0.009); const wing = wings(b.body, 'pel', () => wingGeo(1.05, 0.34, 0.55, [0.22, 0.19, 0.16], [0.055, 0.05, 0.045]), [0, 0, 0], [0.07, 0.05, 0.08]); let ph = Math.random() * 9, dive = 0, beat = 0;
-  return { group, pose(dt, s) { ph += dt * 6.4; dive = damp(dive, s.dive || 0, 7, dt); beat = damp(beat, s.beat || 0, 3, dt); b.neck.rotation.x = dive * 0.85; b.head.rotation.x = dive * -0.55; wing(lerp(1, 0.42, dive), lerp(0.10 + Math.sin(ph) * 0.42 * beat, 0.35, dive)); } };
-}
-
-/** An osprey: white head with a dark stripe through the yellow eye, dark brown above, white below, crooked wings. `pose(dt, s)`: s.fly, s.beat, s.yaw */
-export function makeOsprey() {
-  const m = once('osprey', () => {
-    const bones = { body: { pos: [0, 0.22, 0] }, neck: { parent: 'body', pos: [0, 0.32, 0.055] }, head: { parent: 'neck', pos: [0, 0.385, 0.075] }, ...pair({ leg: ['body', 0.036, 0.155, 0.0] }) };
-    const prims = [{ a: [0, 0.29, 0.03], b: [0, 0.18, -0.06], r: 0.082, r2: 0.060, bone: 'body' }, ...both({ a: [0.058, 0.300, 0.005], b: [0.034, 0.140, -0.150], r: 0.055, r2: 0.022, bone: 'body', sq: [0.55, 1, 1], k: 0.02 }), { a: [0, 0.15, -0.10], b: [0, 0.075, -0.205], r: 0.036, r2: 0.026, bone: 'body', sq: [1.3, 0.5, 1] }, { a: [0, 0.315, 0.045], b: [0, 0.375, 0.07], r: 0.058, r2: 0.045, bone: 'neck' }, { a: [0, 0.398, 0.082], r: 0.0445, bone: 'head', sq: [0.92, 0.95, 1.1] }, { a: [0, 0.396, 0.124], b: [0, 0.378, 0.148], r: 0.015, r2: 0.006, bone: 'head', sq: [0.75, 1, 1], k: 0.006 }, ...both({ a: [0.036, 0.165, 0.0], b: [0.040, 0.075, 0.010], r: 0.034, r2: 0.014, bone: 'legl', boneR: 'legr', k: 0.015 }), ...both({ a: [0.040, 0.075, 0.010], b: [0.040, 0.012, 0.008], r: 0.011, r2: 0.010, bone: 'legl', boneR: 'legr' }), ...both({ a: [0.040, 0.010, -0.015], b: [0.042, 0.008, 0.050], r: 0.011, r2: 0.007, bone: 'legl', boneR: 'legr', k: 0.006 })];
-    return buildCreature({ prims, bones, cell: 0.0098, k: 0.025, skinSoft: 0.012, color: (x, y, z, n, bone) => { const ax = Math.abs(x), s = noise2(x * 90 + 9, z * 90 + y * 60 + 9), w = [0.88, 0.87, 0.84], d = [0.115 * (0.7 + s * 0.6), 0.082 * (0.7 + s * 0.6), 0.06 * (0.7 + s * 0.6)]; if (/leg/.test(bone)) return y < 0.07 ? [0.46, 0.48, 0.46] : w; if (bone === 'head') return z > 0.128 ? [0.05, 0.05, 0.055] : Math.abs(y - 0.398 - (z - 0.08) * 0.1) < 0.012 && ax > 0.018 ? d : w; if (bone === 'neck') return z < 0.035 ? d : Math.abs(y - 0.325) < 0.014 && s > 0.5 ? [0.45, 0.33, 0.22] : w; return z < 0.045 - ax * 0.35 && (n[2] < 0.35 || ax > 0.045) ? d : w; } });
-  });
-  const { mesh, bones: b } = instantiate(m, once('farskin', () => skin({ roughness: 0.75 }))), group = new THREE.Group(); group.add(mesh); beads(b.head, [0, 0.385, 0.075], [0.0385, 0.401, 0.108], 0.0085); const wing = wings(b.body, 'osp', () => wingGeo(0.78, 0.25, 0.85, [0.17, 0.13, 0.10], [0.06, 0.048, 0.04]), [0, 0.22, 0], [0.045, 0.300, 0.02]); let ph = Math.random() * 9, fly = 0, beat = 0, look = 0;
-  return { group, pose(dt, s) { ph += dt * 5.6; fly = damp(fly, s.fly || 0, 5, dt); beat = damp(beat, s.beat || 0, 3, dt); look = damp(look, s.yaw || 0, 5, dt); b.body.rotation.x = fly * 0.95; b.neck.rotation.set(-fly * 0.55, look * 0.4, 0, 'YXZ'); b.head.rotation.set(-fly * 0.25, look * 0.6, 0, 'YXZ'); for (const k of ['l', 'r']) b['leg' + k].rotation.x = fly * 0.75; wing(fly, 0.12 + Math.sin(ph) * 0.5 * beat); } };
-}
+export { makePelican } from './waterbirds.js';
 
 /** A humpback whale, one tenth of its real size: scale it up by ten. The middle of its body is at 0. `pose(dt, s)`: s.flap moves the long white flippers, s.bend curves the back. */
 export function makeWhale() {

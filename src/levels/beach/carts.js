@@ -6,6 +6,7 @@ import { Toy } from '../toy.js';
 import { ROAD, roadZ } from './layout.js';
 import { WAYS } from './island.js';
 import { TownKit, boxGeo, faces } from './town/parts.js';
+import { photo } from '../../photo/state.js';
 
 const V = THREE.Vector3, HALF = Math.PI / 2, tmp = new V(), tmp2 = new V(), toward = (dx, dz) => Math.atan2(dx, dz), rnd = (a, b) => a + Math.random() * (b - a);
 /** Half a cart: wide, long. Heights: floor, roof. Where a person's feet are (z), and where the wheels are. */
@@ -50,7 +51,7 @@ function wheelGeo(c) {
   for (let i = 0; i < 5; i++) { const a = (i / 5) * TAU; k.add(c.tyre, new THREE.CylinderGeometry(0.02, 0.02, 0.17, 8), 0, Math.cos(a) * 0.095, Math.sin(a) * 0.095, 0, 0, HALF); } return k.finish().group.children[0];
 }
 /** A golf cart with a bench in front, a seat that looks backwards, and a roof. +z is the front. */
-function model(c, paint, load) {
+function model(level, c, paint, load, hex) {
   const k = new TownKit(null), w = 0.58, g = k.group, post = c.post2, arch = (z) => Array.from({ length: 13 }, (_, i) => { const a = -0.18 + (i / 12) * (Math.PI + 0.36); return [z + Math.cos(a) * 0.3, WHEEL + Math.sin(a) * 0.3]; });
   // The body from the side, [z, y], with a round opening over each wheel
   const side = [[-1.52, 0.40], [-1.55, 0.70], [-1.45, 0.74], [-0.24, 0.74], [-0.17, 0.43], [0.40, 0.41], [0.50, 0.56], [0.57, 0.90], [0.74, 0.92], [1.06, 0.76], [1.21, 0.55], [1.22, 0.3], ...arch(FRONT), [0.5, 0.27], [-0.72, 0.27], ...arch(REAR), [-1.48, 0.3]], F = [], n = (v) => w * (v > 0.8 ? 0.94 : 1); for (let i = 0; i < side.length; i++) { const [z0, y0] = side[i], [z1, y1] = side[(i + 1) % side.length]; F.push([[-n(y0), y0, z0], [n(y0), y0, z0], [n(y1), y1, z1], [-n(y1), y1, z1]].reverse()); } k.add(paint, faces(F));
@@ -64,10 +65,12 @@ function model(c, paint, load) {
   }
   // The roof: a thin lid with a rounded edge
   { const q = new THREE.BoxGeometry(1.24, 0.075, 1.72, 14, 3, 18), P = q.attributes.position; for (let i = 0; i < P.count; i++) { const X = P.getX(i) / 0.62, Z = P.getZ(i) / 0.86, e = Math.max(smooth(0.8, 1, Math.abs(X)), smooth(0.86, 1, Math.abs(Z))), r = Math.max(0, Math.abs(X) - 0.86) * Math.max(0, Math.abs(Z) - 0.9) * 26; P.setXYZ(i, P.getX(i) * (1 - r * 0.12), P.getY(i) * (1 - e * 0.45) + (1 - X * X) * 0.012, P.getZ(i) * (1 - r * 0.1)); } q.computeVertexNormals(); k.add(paint, q, 0, ROOF - 0.0445, -0.32); } k.add(c.tyre, boxGeo(1.12, 0.012, 1.56), 0, ROOF - 0.085, -0.32);
-  k.beam(c.tyre, [-0.27, SPOKE[1] - 0.02, 0.03], [-0.27, 0.86, 0.5], 0.034); load(k, c); k.finish();
+  k.beam(c.tyre, [-0.27, SPOKE[1] - 0.02, 0.03], [-0.27, 0.86, 0.5], 0.034); const own = photo.on ? new TownKit(null) : k, body = new THREE.Group(); load(own, c); k.finish();
   // What turns: the steering wheel and four wheels
   const st = new TownKit(null); st.add(c.tyre, new THREE.TorusGeometry(0.17, 0.0145, 8, 34)); for (let i = 0; i < 3; i++) { const a = i * (TAU / 3) + Math.PI / 6; st.beam(c.tyre, [0, 0, -0.01], [Math.cos(a) * 0.165, -Math.sin(a) * 0.165, 0], 0.02, 0.01); } st.add(c.tyre, new THREE.CylinderGeometry(0.04, 0.045, 0.03, 16), 0, 0, 0, HALF); const steer = st.finish().group, hub = new THREE.Group(); hub.position.set(-0.27, SPOKE[1], SPOKE[2]); hub.rotation.x = -(HALF - TILT); hub.add(steer); g.add(hub);
-  const one = wheelGeo(c), wheels = [[-1, FRONT], [1, FRONT], [-1, REAR], [1, REAR]].map(([s, z]) => { const m = one.clone(); m.position.set(s * 0.5, WHEEL, z); m.rotation.order = 'YXZ'; if (s < 0) m.scale.x = -1; g.add(m); return m; }); return { group: g, rim: steer, wheels };
+  const one = wheelGeo(c), wheels = [[-1, FRONT], [1, FRONT], [-1, REAR], [1, REAR]].map(([s, z]) => { const m = photo.on ? new THREE.Group() : one.clone(); if (photo.on) m.add(one.clone()); m.position.set(s * 0.5, WHEEL, z); m.rotation.order = 'YXZ'; if (s < 0) m.scale.x = -1; g.add(m); return m; });
+  // In Photo a real cart takes its place, with the same measures; what lies on the back seat stays
+  const made = { group: g, rim: steer, wheels, ride: WHEEL }; if (photo.on) { photo.things.pieces(level, 'cart', g, [body, body, wheels, steer], (T) => { made.ride = T.ride; for (const w of wheels) w.position.y = T.ride; }, [{ color: hex, dust: 0.62 }, { dust: 0.62 }, { dust: -0.5 }]); const back = own.finish().group; g.add(body, back); if (load === cooler) photo.things.put(level, 'cooler', [[0.26, 0.855, -1.26, Math.PI, 0.76]], [...back.children], { parent: g }); else photo.things.put(level, 'wicker', [[0.27, 0.85, -1.26, 0.1]], back.children.filter((m) => m.material.customProgramCacheKey().includes('town-wood')), { parent: g }); } return made;
 }
 /** On the seat at the back. */
 const cooler = (k, c) => { k.add(c.boatTeal, boxGeo(0.46, 0.27, 0.32), 0.26, 0.99, -1.26); k.add(c.trim, boxGeo(0.49, 0.07, 0.35), 0.26, 1.16, -1.26); k.beam(c.trim, [0.0, 1.06, -1.09], [0.52, 1.06, -1.09], 0.018); };
@@ -77,7 +80,7 @@ const basket = (k, c) => { const q = new THREE.CylinderGeometry(0.21, 0.165, 0.2
 class Cart {
   constructor(level, n, route, s, dir) {
     const T = level.town.mats, c = { ...T.c, post2: T.paint(0xdedcd4, 0.3), lamp: T.paint(0xfbf8ec, 0.05) }, ph = level.physics; { const q = route.at(s); this.pos = new V(q.x + q.tz * dir * LANE, 0, q.z - q.tx * dir * LANE); } Object.assign(this, { level, n, route, s, lat: -dir * LANE, dir, v: 0, r: 1.45, yaw: route.way(s, dir), wait: 0, waited: 0, tired: 0, stuck: 0, back: 0, steer: 0, roll: 0, hail: 0, hailed: 0, horn: 0, turn: 0, lean: 0, sway: 0, served: null, lane: -dir * LANE });
-    const m = model(c, [T.paint(0x4d9c9e, 0.22), T.paint(0xe3b93e, 0.22), T.paint(0xeeece4, 0.22), T.paint(0xb8493a, 0.24)][n], [basket, cooler, cooler, basket][n]); Object.assign(this, m); this.group.rotation.order = 'YXZ'; level.scene.add(this.group);
+    const hex = [0x4d9c9e, 0xe3b93e, 0xeeece4, 0xb8493a][n], m = model(level, c, T.paint(hex, n === 3 ? 0.24 : 0.22), [basket, cooler, cooler, basket][n], hex); Object.assign(this, m); this.group.rotation.order = 'YXZ'; level.scene.add(this.group);
     this.crew = CREW[n].map(({ x: px, look }, i) => { const p = new Islander(level.env, look, i ? 'sit' : 'drive'); p.group.position.set(px, FLOOR + 0.012, SIT); this.group.add(p.group); return p; }); this.hold = { at: [0, (SPOKE[1] - FLOOR - 0.012) / CREW[n][0].look.size, (SPOKE[2] - SIT) / CREW[n][0].look.size], r: 0.17 / CREW[n][0].look.size, tilt: HALF - TILT, turn: 0 };
     // Solid: the body, the people, and the roof, which she can stand on
     this.box = [[WIDE, 1.55, 0, 0.86, 0], [0.55, 0.3, -0.62, 1.7, 0.8], [0.61, 0.85, -0.32, ROOF, ROOF - 0.08]].map(([hx, hz, z, top, low]) => Object.assign(ph.addBox({ x: this.pos.x, z: this.pos.z, hx, hz, top: 1, bottom: 0, tag: 'nocam' }), { foot: 'hard', dz: z, up: top, low })); this.col = this.box[0]; this.place(1);
@@ -193,7 +196,7 @@ export class Carts extends Toy {
     const slow = ridden ? 7 : 3.4; if (c.back > 0) c.v = Math.max(damp(c.v, want, 4, dt), -most); else { c.v += clamp(want - c.v, -slow * dt, (ridden ? 4.2 : 1.7) * dt); c.v = Math.min(Math.max(0, c.v), most); }
     // Steering: towards a point some way ahead in the lane it wants
     let turn; if (c.turn) { turn = -c.v / BEND; if (Math.abs(wrapAngle(c.yaw - road.way(c.s, -D))) < 0.3) { c.turn = 0; c.dir = -D; c.lane = D * 1.5; c.served = null; } } else { const l = Math.max(3.2, Math.abs(c.v) * 0.75), m = road.at(c.s + D * l), goal = toward(m.x - m.tz * c.lane - P.x, m.z + m.tx * c.lane - P.z), e = wrapAngle(goal - c.yaw), top = Math.min(Math.abs(c.v) / 1.9, 5 / Math.max(1, Math.abs(c.v))); turn = c.back > 0 ? clamp(wrapAngle(road.way(c.s, D) - c.yaw) * 1.5, -0.5, 0.5) : clamp(e * (1.2 + Math.abs(c.v) * 0.35), -top, top); }
-    c.yaw = wrapAngle(c.yaw + turn * dt); P.x += Math.sin(c.yaw) * c.v * dt; P.z += Math.cos(c.yaw) * c.v * dt; const st = Math.abs(c.v) > 0.3 ? Math.atan((turn * (FRONT - REAR)) / Math.max(0.6, Math.abs(c.v))) * Math.sign(c.v) : c.steer; c.steer = damp(c.steer, clamp(st, -0.75, 0.75), 7, dt); c.roll += (c.v * dt) / WHEEL; c.sway = damp(c.sway, clamp(turn * c.v * 0.006, -0.04, 0.04), 5, dt) + (Math.abs(c.v) > 1 ? Math.sin(c.roll * 1.7) * 0.00035 : 0); c.place(dt);
+    c.yaw = wrapAngle(c.yaw + turn * dt); P.x += Math.sin(c.yaw) * c.v * dt; P.z += Math.cos(c.yaw) * c.v * dt; const st = Math.abs(c.v) > 0.3 ? Math.atan((turn * (FRONT - REAR)) / Math.max(0.6, Math.abs(c.v))) * Math.sign(c.v) : c.steer; c.steer = damp(c.steer, clamp(st, -0.75, 0.75), 7, dt); c.roll += (c.v * dt) / c.ride; c.sway = damp(c.sway, clamp(turn * c.v * 0.006, -0.04, 0.04), 5, dt) + (Math.abs(c.v) > 1 ? Math.sin(c.roll * 1.7) * 0.00035 : 0); c.place(dt);
   }
   /** Asks an animal to go somewhere else. */
   #shoo(a, from) {

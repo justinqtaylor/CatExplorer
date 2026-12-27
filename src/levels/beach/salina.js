@@ -10,6 +10,7 @@ import { SALINA } from './truth.js';
 import { GLSL_LAND } from './land.js';
 import { GLSL_AIR, sea } from './sea.js';
 import { boulder } from './nature.js';
+import { stickNest } from './sticks.js';
 
 // The Town Salina: shallow ponds of brine that people cut off from the sea with loose stone walls, to let the sun make salt of it. The walls are a network that a cat can walk, see EDGES in layout.js. And the water of all the other ponds.
 
@@ -78,7 +79,7 @@ export function buildSalina(level, q) {
   // The raked salt, and what is left of an old windmill, with a nest on it
   const kit = new Kit(ph, { y: SEA });
   const S = PLACES.stump, sy = H(S.x, S.z) - SEA; for (const [x, z, h, lean] of [[-0.8, -0.8, 3.1, 0.05], [0.8, -0.8, 2.3, -0.08], [-0.8, 0.8, 1.7, 0.1], [0.8, 0.8, 3.2, -0.03]]) { kit.beam(M.pile, [S.x + x, sy - 0.4, S.z + z], [S.x + x + lean * h, sy + h, S.z + z + lean], 0.2); kit.cylinder(S.x + x, S.z + z, 0.12, sy + h, sy - 0.4, 'nocam'); } kit.beam(M.pile, [S.x - 0.8, sy + 2.0, S.z - 0.8], [S.x + 0.7, sy + 2.9, S.z + 0.8], 0.14); kit.beam(M.pile, [S.x - 0.95, sy + 3.05, S.z - 0.9], [S.x + 0.95, sy + 3.15, S.z + 0.9], 0.18); kit.beam(M.pile, [S.x + 1.9, sy + 0.1, S.z - 1.4], [S.x + 3.8, sy + 0.12, S.z + 0.3], 0.16);
-  for (let i = 0; i < 46; i++) { const a = R() * TAU, b = a + R.range(0.7, 1.8), r = R.range(0.32, 0.56), y = sy + 3.18 + (i / 46) * 0.32; kit.beam(M.pile, [S.x + 0.1 + Math.cos(a) * r, y, S.z + 0.1 + Math.sin(a) * r], [S.x + 0.1 + Math.cos(b) * r, y + R.range(-0.05, 0.07), S.z + 0.1 + Math.sin(b) * r], R.range(0.012, 0.03)); } level.nest = v(S.x + 0.1, SEA + sy + 3.42, S.z + 0.1); kit.finish(scene);
+  stickNest(level, S.x + 0.1, SEA + sy + 3.16, S.z + 0.1, 0.25, 41); level.nest = v(S.x + 0.1, SEA + sy + 3.42, S.z + 0.1); kit.finish(scene);
   const h = PLACES.heap, hy = H(h.x, h.z), rings = 14, seg = 56, sp = [0, hy + 1.18, 0], si = []; for (let j = 1; j <= rings; j++) for (let i = 0; i < seg; i++) { const a = (i / seg) * TAU, r = (j / rings) * 2.35, x = h.x + Math.cos(a) * r, z = h.z + Math.sin(a) * r, up = 1.18 * (1 - (r / 2.35) ** 1.15) + (noise2(x * 1.7, z * 1.7) - 0.5) * 0.16 * Math.sin((j / rings) * Math.PI); sp.push(x - h.x, H(x, z) + (j === rings ? -0.06 : up), z - h.z); const c = 1 + (j - 1) * seg + i, e = 1 + (j - 1) * seg + ((i + 1) % seg); if (j === 1) si.push(0, e, c); else si.push(c - seg, e - seg, c, e - seg, e, c); } const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3)); sg.setIndex(si); sg.computeVertexNormals(); const sm = new THREE.Mesh(sg, detail(new THREE.MeshStandardMaterial({ color: 0xf3f1ee, roughness: 0.62 }), { scale: 5, amount: 0.14, relief: 5, rough: 0.5 })); sm.position.set(h.x, 0, h.z); sm.castShadow = sm.receiveShadow = true; scene.add(sm); ph.addMound({ x: h.x, z: h.z, r: 2.3, h: 1.1, y: hy - 0.03 });
 
   // The water of all ponds, in squares of 16 m wherever one of them is. Those of the Town Salina find their colour in the map of its walls

@@ -42,3 +42,21 @@ Needs Python 3.11 with `bpy` 4.5 (Blender as a module), numpy, scipy, numba, ope
 3. `OUT=<game>/public/photo/people python -I $P/build.py elder sitterA sitterB cart0 cart1 cart1b cart2 cart3 pilot fire` shapes, dresses, seats and paints them and writes models and pictures, up to a minute each. `-g` at the end leaves the pictures as they are.
 
 `figure.py` holds the figure and writes the files, `build.py` shapes, seats and shades, `elder.py` paints Mr. Lightbourne, `sitters.py` the two on the wall, `crew.py` everybody who drives or rides along, `hair.py` lays hair, `skin.py` has the brushes. A `.bin` is a GLB packed with gzip, with a near and a far model in it.
+
+## animals: `public/photo/animals`
+
+The cow, the calf, the donkey and the foal of the Photo setting. All our own: `clay.py` builds a body out of simple shapes, `coat.py` paints and combs it, and `cow.py`, `calf.py`, `donkey.py` and `foal.py` say what each looks like. `python -I bake.py cow <out folder> <work folder>` makes one (needs bpy, numpy, scipy, numba, OpenCV and Pillow with AVIF). `src/photo/beasts.js` loads and moves them. If they do not come, the bodies from `src/entities/island.js` stay.
+
+## things: `public/photo/things`
+
+Scanned and modeled things that stand in for those made by the code in Photo: golf carts, conch shells, driftwood, cacti, the generator in the cellar, tires, drums, crates, coolers, baskets, the cannon, the bell buoy, coconuts, outboard motors, rope. `src/photo/things.js` fetches them after the level has begun; until then, and in the other settings, the code's own shapes are there, and they always keep their walls and what one can do with them. So a new thing has to be as large as the old one and stand in the same place.
+
+**`public/photo/things/LICENSE.txt` has to stay next to the models.** It says where each comes from.
+
+Needs Python 3.11 with `bpy` 4.5 (Blender as a module), numpy, scipy and Pillow with AVIF.
+
+1. Poly Haven models as glTF with 1K or 2K pictures into `dl/ph/<name>/<name>.gltf`, Sketchfab models as GLB into `dl/ob/<first 8 letters of the id>/m.glb`. The names are at the top of each function in `make.py`.
+2. `python -I -B tools/things/make.py dl` makes all of them, `make.py dl conch tyre` only these.
+3. `python -I -B tools/things/ledge.py dl` makes the rocky edge of the island, `ledge0` to `ledge4`, out of two scanned cliffs (`coastal_cliff_01` and `coastal_cliff_04`, 8K). `grown.js` lays them along the coast, `coastMaterial` in `ground.js` gives their tops the same rock as the ground behind them.
+
+`pack.py` loads, turns, shrinks, bakes and writes. A `.bin` holds one mesh for each distance (or for each piece that moves by itself): short numbers as steps from the vertex before, gzipped. `_c.avif` is the color, `_n.avif` the relief in red and green and the roughness in blue. In the game: `put` for things that stand still, `pieces` for things with parts that move, `strew` for many lying about, `grow` for plants, `wear` for one mesh the game moves by itself, `scanned` (`src/photo/state.js`) for part of a building.

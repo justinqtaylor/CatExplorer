@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { buildCreature, instantiate, furShells, furMaterial } from '../world/creature.js';
-import { noise2, fbm, rng, smooth, lerp, damp, TAU } from '../core/util.js';
+import { noise2, rng, smooth, lerp, damp, TAU } from '../core/util.js';
 import { canvasTexture } from '../world/textures.js';
 
 export const skin = (o = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, ...o });
@@ -47,13 +47,7 @@ export function makeSheep(black) {
   return new Grazer(m, [once('skin', skin), once('wool', () => furMaterial({ length: 0.055, density: 62, curl: 0.9 }))], 1, 0.6, [[0.064, 0.822, 0.54], 0.0135]);
 }
 
-export function makeHen(tone) {
-  const m = once('hen' + tone, () => buildCreature({ cell: 0.0115, k: 0.04, bones: { body: { pos: [0, 0.2, 0] }, neck: { parent: 'body', pos: [0, 0.24, 0.07] }, l: { parent: 'body', pos: [0.035, 0.14, 0] }, r: { parent: 'body', pos: [-0.035, 0.14, 0] } },
-    prims: [{ a: [0, 0.2, 0.04], b: [0, 0.22, -0.08], r: 0.098, r2: 0.075, bone: 'body', sq: [0.85, 1, 1] }, { a: [0, 0.25, -0.12], b: [0, 0.35, -0.2], r: 0.06, r2: 0.022, bone: 'body', sq: [0.5, 1, 1] }, { a: [0, 0.25, 0.08], b: [0, 0.36, 0.115], r: 0.055, r2: 0.033, bone: 'neck' }, { a: [0, 0.375, 0.12], r: 0.033, bone: 'neck', k: 0.02 }, { a: [0, 0.37, 0.145], b: [0, 0.362, 0.178], r: 0.014, r2: 0.006, bone: 'neck', k: 0.008 }, { a: [0, 0.408, 0.13], b: [0, 0.412, 0.1], r: 0.015, r2: 0.012, bone: 'neck', k: 0.006, sq: [0.5, 1, 1] }, { a: [0, 0.342, 0.147], r: 0.013, bone: 'neck', k: 0.006 }, ...['l', 'r'].flatMap((n, i) => { const s = i ? -0.035 : 0.035; return [{ a: [s, 0.15, 0], b: [s, 0.012, 0], r: 0.016, r2: 0.009, bone: n, k: 0.02 }, { a: [s, 0.009, -0.01], b: [s, 0.009, 0.045], r: 0.01, r2: 0.007, bone: n, k: 0.01 }]; })],
-    color: (x, y, z, n) => { if (y > 0.397 || (z > 0.135 && y < 0.352 && y > 0.32)) return [0.65, 0.03, 0.02]; if (z > 0.152 || y < 0.1) return [0.75, 0.45, 0.1]; if (near(x, y, z, [0.03, 0.382, 0.13], 0.0085)) return [0.01, 0.01, 0.01]; const w = 0.7 + noise2(x * 60 + 9, z * 45 + y * 45 + 9) * 0.5, d = z < -0.13 ? 0.35 : 1, T = [[0.42, 0.15, 0.04], [0.75, 0.7, 0.6], [0.09, 0.075, 0.07]][tone]; return T.map((v) => v * w * d); } }));
-  const { mesh, bones } = instantiate(m, once('feather', skin)), group = new THREE.Group(); group.add(mesh); group.scale.setScalar(1.15);
-  return { group, bones };
-}
+export { makeHen } from './hens.js';
 
 /** The dots of a guinea fowl, too small for the corners of its shape: a picture laid around the body, both sides alike. What is not feathers uses the white end of it. */
 const dots = () => canvasTexture(1024, 512, (g) => { const R = rng(17); g.fillStyle = '#fff'; g.fillRect(0, 0, 1024, 512); g.fillStyle = '#2b2d36'; g.fillRect(0, 0, 900, 512); for (let j = 0; j < 27; j++) for (let i = 0; i < 46; i++) { const x = (i + (j % 2) / 2) * 20 + R.range(-2, 2), y = j * 19.5 + R.range(-2, 2); if (x > 890) continue; g.fillStyle = 'rgba(12,13,18,.55)'; g.beginPath(); g.arc(x, y, 8.6, 0, TAU); g.fill(); g.fillStyle = '#e9ebef'; g.beginPath(); g.ellipse(x, y, R.range(3.6, 4.9), R.range(3.2, 4.2), 0, 0, TAU); g.fill(); } });

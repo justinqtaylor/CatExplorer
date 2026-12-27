@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { buildCreature, instantiate, furShells, furMaterial } from '../world/creature.js';
+import { buildCreature, furShells, furMaterial } from '../world/creature.js';
 import { beads, Grazer, legs, once, skin } from './animals.js';
-import { noise2, fbm, smooth, lerp, damp, clamp, TAU } from '../core/util.js';
+import { noise2, smooth, lerp, damp, clamp } from '../core/util.js';
 
 const both = (o) => [o, { ...o, a: [-o.a[0], o.a[1], o.a[2]], b: o.b && [-o.b[0], o.b[1], o.b[2]], bone: o.boneR || o.bone }];
 const mix = (a, b, t) => a.map((v, i) => lerp(v, b[i], t));
@@ -41,25 +41,4 @@ export function makeLamb(kind) {
   return new Young(m, [once('skin', skin), once('lambwool', () => furMaterial({ length: 0.026, density: 105, curl: 1 }))], 0.375, [[0.05, 0.588, 0.258], 0.0135], 0.115, 0.55);
 }
 
-/** A ball of fluff on two legs. kind: 0 yellow, 1 yellow with brown stripes. */
-export function makeChick(kind) {
-  const m = once('chick' + kind, () => {
-    const bones = { body: { pos: [0, 0.05, 0] }, head: { parent: 'body', pos: [0, 0.074, 0.016] }, wl: { parent: 'body', pos: [0.029, 0.064, 0.004] }, wr: { parent: 'body', pos: [-0.029, 0.064, 0.004] }, l: { parent: 'body', pos: [0.014, 0.03, 0] }, r: { parent: 'body', pos: [-0.014, 0.03, 0] } };
-    const prims = [{ a: [0, 0.052, 0.005], b: [0, 0.055, -0.018], r: 0.034, r2: 0.029, bone: 'body' }, { a: [0, 0.064, -0.04], b: [0, 0.074, -0.053], r: 0.013, r2: 0.006, bone: 'body', k: 0.014 }, { a: [0, 0.0945, 0.024], r: 0.0275, bone: 'head', k: 0.012 }, { a: [0, 0.0915, 0.05], b: [0, 0.0895, 0.0595], r: 0.0066, r2: 0.0026, bone: 'head', k: 0.003 },
-      ...both({ a: [0.031, 0.06, 0.003], b: [0.034, 0.051, -0.027], r: 0.0145, r2: 0.007, bone: 'wl', boneR: 'wr', sq: [0.5, 1, 1], k: 0.006 }), ...both({ a: [0.014, 0.03, 0], b: [0.014, 0.006, 0.002], r: 0.006, r2: 0.0042, bone: 'l', boneR: 'r', k: 0.006 }), ...both({ a: [0.014, 0.0045, -0.004], b: [0.014, 0.0045, 0.0165], r: 0.0046, r2: 0.0034, bone: 'l', boneR: 'r', k: 0.003 })];
-    const yolk = [0.98, 0.63, 0.1], butter = [1.05, 0.83, 0.36], beak = [0.86, 0.36, 0.06], brown = [0.23, 0.105, 0.03];
-    const geo = buildCreature({ prims, bones, cell: 0.0046, k: 0.014, skinSoft: 0.005, color: (x, y, z, n, bone) => {
-      if (bone === 'l' || bone === 'r' || (bone === 'head' && z > 0.0505 && y < 0.098)) return [...beak, 0]; let c = mix(yolk, butter, smooth(0.25, -0.7, n[1]) * 0.8 + (bone === 'head' ? smooth(0.03, 0.05, z) * 0.35 : 0)); c = c.map((v) => v * (0.9 + noise2(x * 260 + 9, z * 260 + y * 200 + 9) * 0.2));
-      if (kind) c = mix(c, brown, 0.85 * (bone === 'head' ? smooth(0.011, 0.006, Math.abs(x)) * smooth(0.112, 0.117, y) + smooth(0.0045, 0.002, Math.abs(y - 0.099)) * smooth(0.03, 0.01, z) : bone === 'body' ? smooth(0.0085, 0.005, Math.abs(Math.abs(x) - 0.013)) * smooth(0.07, 0.078, y) : 0)); return [...c, bone === 'head' ? (z > 0.044 ? 0.3 : lerp(0.05, 1, smooth(0.008, 0.017, Math.hypot(Math.abs(x) - 0.024, y - 0.0985, z - 0.038)))) : 1];
-    } });
-    return { geo, shell: furShells(geo.geo, 7) };
-  });
-  const { mesh, bones, skeleton } = instantiate(m.geo, once('skin', skin)), f = new THREE.SkinnedMesh(m.shell, once('fluff', () => furMaterial({ length: 0.0105, density: 390, curl: 0.4 }))); f.bind(skeleton, mesh.bindMatrix); f.receiveShadow = true; f.boundingSphere = mesh.boundingSphere; mesh.add(f);
-  const group = new THREE.Group(); group.add(mesh); group.scale.setScalar(1.3); const eyes = beads(bones.head, m.geo.bones.head.pos, [0.0232, 0.0985, 0.0385], 0.0058); let blink = Math.random() * 3, ph = Math.random() * 9, sq = 0;
-  return { group, bones, squash() { sq = 1; },
-    /** s: { v: speed, flap: 0..1, peck: 0..1, look: head turn, tilt } */
-    pose(dt, s) {
-      const w = Math.min(1, s.v * 1.5); ph += dt * (3 + s.v * 13); const k = Math.sin(ph * 1.6), b = bones; b.l.rotation.x = k * 0.75 * w; b.r.rotation.x = -k * 0.75 * w; b.body.rotation.set((s.peck || 0) * 0.85 + w * 0.1, 0, k * 0.1 * w); b.body.position.y = 0.05 + Math.abs(k) * 0.005 * w; b.head.rotation.set((s.peck || 0) * 0.5 - w * 0.1, s.look || 0, s.tilt || 0, 'YXZ');
-      const fl = (s.flap || 0) * (0.7 + Math.sin(ph * 5 + s.v) * 0.6) + w * 0.12; b.wl.rotation.z = fl * 1.25; b.wr.rotation.z = -fl * 1.25; sq = damp(sq, 0, 10, dt); group.scale.set(1.3 * (1 + sq * 0.2), 1.3 * (1 - sq * 0.28), 1.3 * (1 + sq * 0.2)); blink -= dt; if (blink < -0.1) blink = 1 + Math.random() * 3; eyes.scale.y = blink < 0 ? 0.1 : 1;
-    } };
-}
+export { makeChick } from './hens.js';

@@ -34,6 +34,13 @@ const MADE = [
   { id: 'hideaway', x: -1463, z: 122, yaw: Math.PI, w: 5.3, d: 3.7, hw: 7.5, hd: 6.7, y: 2.15, own: 1, // Pirates Hideaway, see town/hideaway.js. Its plants count from the same place: [x, z, kind, size], the hedge from x to x, z to z, how high
     hedge: [0.1, 4.7, 5.5, 6.2, 1.75], tree: [6.0, 4.5], shrubs: [[-3.4, 2.1, 1, 0.5], [-1.5, 3.6, 0, 0.42], [6.7, 2.3, 1, 0.6], [6.6, -4.4, 0, 0.8], [-6.9, 3.0, 0, 0.45], [-7.0, -6.2, 1, 0.8]] },
   { id: 'blowhole', x: 1985, z: 2972, yaw: 0, hw: 2.6, hd: 2.6, flat: false },
+  // Places that Mr. Lightbourne wonders about, see quests/
+  { id: 'nestpole', x: 905, z: 215, yaw: 0, hw: 5, hd: 5, flat: false }, // the tall pole with the nest, and open sand round it
+  { id: 'oldmill', x: -2300, z: 486.6, yaw: 0, hw: 2.6, hd: 2.8, flat: false },
+  { id: 'oldwell', x: -446, z: 1060, yaw: 0, hw: 1.9, hd: 1.9, flat: false },
+  { id: 'bones', x: 1000, z: 2461, yaw: 0.3, hw: 8.6, hd: 3.4, y: 2.38 }, // what the whalers left, under the sand
+  { id: 'bowl', x: -935, z: 1473, yaw: 0, hw: 0.9, hd: 0.9, flat: false },
+  { id: 'wells', x: -2942, z: 261, yaw: 0, hw: 8.5, hd: 7, flat: false },
   field('airport', 62.6, 79.4, 26.5, 17), // terminal, fire truck, generator. The apron lies between them and the runway
 ];
 /** The houses where people live, see homes.js, and all of them together. */

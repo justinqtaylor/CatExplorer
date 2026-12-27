@@ -44,7 +44,7 @@ export class Letter extends Toy {
     G.found({ icon: 'letter', title: 'A letter from Urs', text: '', read: LETTER.join(' '), art: `<div class="pass letter">${LETTER.map((t) => `<div>${t}</div>`).join('')}</div>`, then: () => G.keep('letter') });
   }
   update(dt) {
-    const G = this.game, L = this.level; if (!this.g) return; if (this.read) { if (L.beacon === this.mark) L.beacon = null; return; } if (!L.beacon) L.beacon = this.mark; if (G.state !== 'play') return;
+    const G = this.game, L = this.level; if (!this.g) return; if (this.read) { if (L.beacon === this.mark) L.beacon = null; return; } if (!L.beacon || L.beacon.quest) L.beacon = this.mark; if (G.state !== 'play') return;
     if (!this.told && G.playT > 5.5) { this.told = true; G.hud.hint('There is post for you! A letter lies outside the old stone doorway', 6); }
     if ((this.t -= dt) < 0) { this.t = 2.4; if (G.player.pos.distanceTo(this.pos) < 40) G.particles.sparkle(this.pos, 5); }
   }

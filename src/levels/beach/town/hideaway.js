@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { rng, TAU } from '../../../core/util.js';
+import { photo } from '../../../photo/state.js';
 import { canvasTexture } from '../../../world/textures.js';
 import { TownKit, boxGeo, faces, railing, rect, shutter } from './parts.js';
 import { plastered } from './seawall.js';
@@ -70,6 +71,7 @@ const cut = (w, h, [x, y, a, b]) => { const g = new THREE.PlaneGeometry(w, h), u
 
 /** A wall of stones laid without mortar, both sides, from x0 to x1. */
 function dry(k, mats, x0, x1, z, y0, y1, t) {
+  if (photo.on) { const Q = rng(77), m = [0xe9dccb, 0xdfcdb9, 0xd0bda8, 0xefe6da, 0xd9c0ab].map((h) => mats.lime(h, 1)); k.box(mats.lime(0x8d8172, 1), x1 - x0, y1 - y0, t - 0.15, (x0 + x1) / 2, y0, z, { solid: false }); for (const s of [-1, 1]) for (const { g, k: c } of photo.rubbleFace(Q, x1 - x0, y1 - y0)) k.add(m[(c * 5) | 0], g, s > 0 ? x0 : x1, y0, z + s * (t / 2 - 0.075), 0, s > 0 ? 0 : Math.PI); return; }
   const R = rng(412), mat = [0xd3c8b8, 0xc6b9a7, 0xb8ab9b, 0xddd4c8, 0xc2b19e].map((h) => mats.lime(h, 0.05)), stones = [1, 2, 3, 4, 5].map((s) => { const g = new THREE.IcosahedronGeometry(0.5, 2), p = g.attributes.position, v = new V(), Q = rng(s * 31), flat = Array.from({ length: 12 }, () => [new V(Q() - 0.5, Q() - 0.5, Q() - 0.5).normalize(), Q.range(0.27, 0.42)]); flat.push([new V(0, 0, 1), 0.3], [new V(0, 0, -1), 0.3], [new V(0, 1, 0), 0.38], [new V(0, -1, 0), 0.38]); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); for (const [n, d] of flat) { const h = v.dot(n) - d; if (h > 0) v.addScaledVector(n, -h); } p.setXYZ(i, v.x, v.y, v.z); } g.computeVertexNormals(); const N = g.attributes.normal; for (let i = 0; i < N.count; i++) if (v.fromBufferAttribute(N, i).lengthSq() < 0.5) N.setXYZ(i, 0, 1, 0); return g; });
   k.box(mats.lime(0x7d7363, 0.05), x1 - x0, y1 - y0, t - 0.2, (x0 + x1) / 2, y0, z, { solid: false }); for (const s of [-1, 1]) for (let y = y0; y < y1 - 0.03;) { let h = R.range(0.13, 0.23); if (y1 - y - h < 0.1) h = y1 - y; for (let x = x0 - R() * 0.12; x < x1;) { const w = R.range(0.13, 0.4) * (h > 0.18 ? 1.15 : 0.95), g = stones[(R() * 5) | 0].clone(); g.scale(w * 1.27, h * R.range(1.22, 1.42), 0.32); k.add(mat[(R() * 5) | 0], g, Math.min(x1 - w / 2, x + w / 2), y + h / 2 + R.range(-0.012, 0.012), z + s * (t / 2 - 0.115 + R() * 0.03), 0, R.range(-0.09, 0.09), R.range(-0.1, 0.1)); x += w; } y += h; }
 }

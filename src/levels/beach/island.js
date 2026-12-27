@@ -94,9 +94,18 @@ export function hillAt(x, z, u, pond, road) {
   for (const [hx, hz, r, y] of HILLS) { const dx = x - hx, dz = z - hz; if (dx * dx + dz * dz > r * r * 3.6) continue; const d = Math.hypot(dx, dz) / r; h += y * Math.exp(-d * d * 1.6) * smooth(1.9, 1.3, d); } return Math.max(0, h + (noise2(x * 0.05 + 9, z * 0.05) - 0.5) * 1.4) * free;
 }
 /** Long Bay, the beach of the windward side, and North Bay: sand all the way. South and east of them the coast is rock: 0 to 1. */
-export function rockyAt(x, z, u) {
-  if (u > 14 || u < -16) return 0; const long = noise2(x * 0.013 + 4, z * 0.013 + 11); let side = Math.max(smooth(470, 2100, z) * 0 + smooth(1990, 2060, z) * smooth(470, 530, x), smooth(1330, 1300, z) * smooth(1130, 1210, z) * smooth(-900, -1000, x), smooth(-985, -1010, x) * smooth(1330, 1400, z), smooth(-1560, -1640, x) * smooth(470, 560, z), smooth(-1950, -2050, x) * 0.98 * (z > 330 ? 1 : smooth(0.35, 0.5, long)), smooth(460, 500, x) * smooth(760, 680, x) * smooth(30, 0, z), smooth(-3180, -3260, x)); if (side <= 0) return 0;
+function stony(x, z) {
+  const long = noise2(x * 0.013 + 4, z * 0.013 + 11); let side = Math.max(smooth(1990, 2060, z) * smooth(470, 530, x), smooth(1330, 1300, z) * smooth(1130, 1210, z) * smooth(-900, -1000, x), smooth(-985, -1010, x) * smooth(1330, 1400, z), smooth(-1560, -1640, x) * smooth(470, 560, z), smooth(-1950, -2050, x) * 0.98 * (z > 330 ? 1 : smooth(0.35, 0.5, long)), smooth(460, 500, x) * smooth(760, 680, x) * smooth(30, 0, z), smooth(-3180, -3260, x)); if (side <= 0) return 0;
   // Round the north-east point the sand of North Bay goes on
-  if (x > 1000 && z > 1200) side *= smooth(0.45, 0.1, seaward(x, z)[0]); if (side <= 0) return 0;
-  const n = (noise2(x * 0.23 + 3, z * 0.23 + 8) - 0.5) * 5 + (noise2(x * 0.7, z * 0.7) - 0.5) * 2; return side * smooth(0.22, 0.34, long) * smooth(5.5, 3, u + n) * smooth(-10, -5, u + n * 0.6);
+  if (x > 1000 && z > 1200) side *= smooth(0.45, 0.1, seaward(x, z)[0]); return side <= 0 ? 0 : side * smooth(0.22, 0.34, long);
+}
+/** The edge of that rock does not follow the line of the coast: it has little bays and noses. How many metres further out it is at this place. */
+const nose = (x, z) => (noise2(x * 0.052 + 17, z * 0.052 + 5) - 0.5) * 9 + (noise2(x * 0.15 + 2, z * 0.15 + 31) - 0.5) * 3.4 - 0.8;
+export function rockyAt(x, z, u) {
+  if (u > 14 || u < -16) return 0; const side = stony(x, z); if (side <= 0) return 0; const n = (noise2(x * 0.23 + 3, z * 0.23 + 8) - 0.5) * 5 + (noise2(x * 0.7, z * 0.7) - 0.5) * 2, d = u - nose(x, z) * smooth(0.5, 0.9, side); return side * smooth(6.5, 4, d + n) * smooth(-10, -5, u + n * 0.6);
+}
+/** Where the rock stands above the water as a shelf: k 0 to 1, d metres out from its edge, top how high it is there. Round Little Bluff it has a shape of its own. */
+const shelf = { k: 0, d: 0, top: 0 };
+export function shelfAt(x, z, u) {
+  if (u > 36 || u < -16 || (x > 440 && x < 790 && z < 60)) return null; const k = smooth(0.62, 0.92, stony(x, z)); if (k <= 0) return null; shelf.k = k; shelf.d = u - nose(x, z); shelf.top = 1.52 + 0.62 * smooth(0.25, 0.75, noise2(x * 0.021 + 6, z * 0.021 + 21)); return shelf;
 }

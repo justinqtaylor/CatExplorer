@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { clamp, damp, lerp, smooth } from '../../core/util.js';
 import { shared } from '../../world/materials.js';
 import { SEA, LOW, HIGH, POND, RUN, brineAt, calmAt, edgeAt, outAt } from './layout.js';
-import { swellAt } from './island.js';
+import { shelfAt, swellAt } from './island.js';
 import { GLSL_LAND, land } from './land.js';
 
 // The sea: a tide that comes and goes, waves that roll in and run up the sand, and the sky they mirror.
@@ -171,8 +171,8 @@ export class Soak {
     const L = this.level, ph = L.physics; this.t += dt;
     if (this.state === 'dash') {
       const g0 = this.way[0], dx = g0.x - p.pos.x, dz = g0.z - p.pos.z, far = Math.hypot(dx, dz); if (far < 1.2 && this.way.length > 1) this.way.shift();
-      this.v = damp(this.v, 10.5, 3, dt); p.yaw += Math.atan2(Math.sin(Math.atan2(dx, dz) - p.yaw), Math.cos(Math.atan2(dx, dz) - p.yaw)) * (1 - Math.exp(-9 * dt)); const n = Math.max(1, Math.ceil(this.v * dt / 0.12)); for (let i = 0; i < n; i++) { p.pos.x += Math.sin(p.yaw) * this.v * dt / n; p.pos.z += Math.cos(p.yaw) * this.v * dt / n; ph.resolve(p.pos, 0.2, 0.5, 0.45); }
-      const g = ph.ground(p.pos.x, p.pos.z, p.pos.y + 0.5).y, h = L.heightAt(p.pos.x, p.pos.z) - SEA, w = (L.sheltered(p.pos.x, p.pos.z) ? L.tide.y : L.tide.surf(p.pos.x, p.pos.z, h)) + SEA; const swim = Math.max(g, w - 0.27); p.pos.y = damp(p.pos.y, swim + (w - g < 0.3 ? Math.abs(Math.sin(this.t * 11)) * 0.16 : 0), 14, dt); p.pose = w - g > 0.3 ? 'walk' : 'run'; p.hostSpeed = w - g > 0.3 ? 5 : 8.5; p.grounded = false;
+      this.v = damp(this.v, 10.5, 3, dt); p.yaw += Math.atan2(Math.sin(Math.atan2(dx, dz) - p.yaw), Math.cos(Math.atan2(dx, dz) - p.yaw)) * (1 - Math.exp(-9 * dt)); const n = Math.max(1, Math.ceil(this.v * dt / 0.12)), high = shelfAt(p.pos.x, p.pos.z, outAt(p.pos.x, p.pos.z)) ? 3 : 0; /* up a ledge she goes in one leap */ for (let i = 0; i < n; i++) { p.pos.x += Math.sin(p.yaw) * this.v * dt / n; p.pos.z += Math.cos(p.yaw) * this.v * dt / n; ph.resolve(p.pos, 0.2, 0.5, 0.45 + high); }
+      const g = ph.ground(p.pos.x, p.pos.z, p.pos.y + 0.5 + high).y, h = L.heightAt(p.pos.x, p.pos.z) - SEA, w = (L.sheltered(p.pos.x, p.pos.z) ? L.tide.y : L.tide.surf(p.pos.x, p.pos.z, h)) + SEA; const swim = Math.max(g, w - 0.27); p.pos.y = damp(p.pos.y, swim + (w - g < 0.3 ? Math.abs(Math.sin(this.t * 11)) * 0.16 : 0), 14, dt); p.pose = w - g > 0.3 ? 'walk' : 'run'; p.hostSpeed = w - g > 0.3 ? 5 : 8.5; p.grounded = false;
       if (w > g && Math.random() < dt * 34) this.game.particles.splash(this.tmp.set(p.pos.x, Math.max(g, w), p.pos.z), 4); if ((this.pat = (this.pat || 0) - dt) < 0 && w > g) { this.pat = 0.22; this.game.audio.hiss({ f0: 1100, f1: 2800, t: 0.14, g: 0.13, q: 0.6 }); }
       // Dry enough here, and on foot? Then shake
       const dry = g - SEA > L.tide.reach(p.pos.x) + (L.tide.phase === 'in' ? 0.34 : 0.18) && this.way.length === 1; this.lastT += dt; if (this.lastT > 0.6) { if (p.pos.distanceTo(this.last) < 1.2) this.stuck++; this.last.copy(p.pos); this.lastT = 0; }

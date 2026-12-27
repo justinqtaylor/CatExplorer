@@ -1,0 +1,48 @@
+import * as THREE from 'three';
+import { Toy } from '../../toy.js';
+import { ASKS } from '../tales.js';
+import { PLACES } from './quest.js';
+import { Gun, Whale } from './gun.js';
+import { Hawk } from './hawk.js';
+import { Wheel } from './wheel.js';
+import { Cow } from './cow.js';
+import { Bones } from './bones.js';
+import { Canal } from './canal.js';
+import { Bowl } from './bowl.js';
+import { Wells } from './wells.js';
+
+// What Mr. Lightbourne would like to know. After a story he lets the cat choose from three things, and the one she takes is marked on the map.
+// Every place is there from the beginning, so whoever comes by without having been asked can do it as well. The words are in tales.js.
+
+const V = THREE.Vector3;
+export const QUEST_ACTIVITY = { id: 'errand', cap: 90 };
+
+/** Keeps the list. What has been asked, found and told is remembered with the level: +q1gun, +q2gun, +q3gun. */
+export class Quests extends Toy {
+  constructor(level) {
+    super(level, 'errand'); level.quests = this; this.list = PLACES.map(([id, x, z, label, near]) => ({ id, x, z, near, mark: { pos: new V(x, level.heightAt(x, z) + 1.4, z), label, quest: id } })); this.picked = null; for (const q of this.list) if (this.open(q)) this.picked = q;
+  }
+  is(q, n) { return this.game.noted('q' + n + (q.id || q)); }
+  open(q) { return this.is(q, 1) && !this.is(q, 2); }
+  /** Found and not yet told. */
+  get news() { return this.list.filter((q) => this.is(q, 2) && !this.is(q, 3)); }
+  get done() { return this.list.every((q) => this.is(q, 2)); }
+  /** Three things to choose from, first the ones she has already said yes to. */
+  offer() { const left = this.list.filter((q) => !this.is(q, 2)), open = left.filter((q) => this.open(q)); return [...open.slice(-2), ...left.filter((q) => !this.open(q))].slice(0, 3); }
+  take(q) { this.game.note('q1' + q.id); this.picked = q; }
+  told(q) { this.game.note('q3' + q.id); }
+  get hint() { const q = this.picked; return q && this.open(q) ? ASKS[q.id].hint : this.news.length ? 'Mr. Lightbourne would like to hear what you found' : this.done ? 'He has nothing left to wonder about' : 'He can no longer walk far. Sit with him, and choose something'; }
+  /** The cat has found out about it. */
+  finish(id, label, pos) {
+    if (this.is(id, 2)) return false; const G = this.game; G.note('q2' + id); this.earn(8, label, pos); G.audio.gain(6); G.particles.sparkle(new V().copy(pos || this.cat.pos).setY((pos || this.cat.pos).y + 0.6), 24); if (this.picked?.id === id) this.picked = this.list.filter((q) => this.open(q)).at(-1) || null;
+    this.level.later(3.2, () => { if (G.state !== 'play') return; if (this.done) G.award('errands'); G.hud.hint(this.is(id, 1) ? 'Mr. Lightbourne will want to hear about this' : 'The old man by the road would like to hear about this', 5); }); return true;
+  }
+  update() {
+    const L = this.level, q = this.picked, p = this.cat.pos, mine = L.beacon?.quest; if (!q || !this.open(q)) { if (mine) L.beacon = null; return; }
+    // The mark goes away where the thing itself can be seen
+    const d = Math.hypot(p.x - q.x, p.z - q.z), want = d > q.near * (mine ? 1 : 1.4) ? q.mark : null; if (L.beacon !== want && (!L.beacon || mine)) L.beacon = want;
+  }
+}
+
+/** The places themselves. */
+export const questToys = (level) => [new Gun(level), new Whale(level), new Hawk(level), new Wheel(level), new Cow(level), new Bones(level), new Canal(level), new Bowl(level), new Wells(level)];

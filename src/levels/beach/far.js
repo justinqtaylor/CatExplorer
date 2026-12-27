@@ -1,10 +1,13 @@
 import * as THREE from 'three';
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { clamp, damp, dampAngle, lerp, noise2, rng, smooth, wrapAngle, TAU } from '../../core/util.js';
 import { boxGeo } from '../../world/kit.js';
 import { Toy } from '../toy.js';
+import { photo } from '../../photo/state.js';
 import { TownKit } from './town/parts.js';
 import { basinAt, coastAt, roadZ } from './island.js';
 import { FIELD } from './plane.js';
+import { sandMaterial } from './ground.js';
 import { site } from './sites.js';
 import { NAMES } from './minimap.js';
 
@@ -77,7 +80,35 @@ export class Kite extends Toy {
   }
 }
 
+const WINDS = ['north', 'northeast', 'east', 'southeast', 'south', 'southwest', 'west', 'northwest'];
+/** In which direction b is, seen from a. */
+const wind = (a, b) => WINDS[Math.round(Math.atan2(b.z - a.z, b.x - a.x) / (TAU / 8) + 8) % 8];
+
 // ---- The lookout ----
+/** A whaler's pot of cast iron, two sides flattened so that a pair of them stood close together over the fire. It has the seam of the mold, two lugs under the rim, and a hundred and fifty years of rust and knocks. */
+const POT = [[0.001, 0.0], [0.13, 0.004], [0.25, 0.024], [0.35, 0.068], [0.43, 0.135], [0.485, 0.22], [0.52, 0.32], [0.54, 0.42], [0.55, 0.498], [0.557, 0.503], [0.557, 0.519], [0.553, 0.525], [0.565, 0.54], [0.612, 0.549], [0.624, 0.557], [0.626, 0.572], [0.618, 0.584], [0.60, 0.588], [0.545, 0.586], [0.527, 0.576], [0.518, 0.55], [0.51, 0.47], [0.495, 0.36], [0.455, 0.245], [0.39, 0.165], [0.30, 0.105], [0.16, 0.068], [0.001, 0.06]];
+function tryPot(seed) {
+  const g = new THREE.LatheGeometry(POT.map((q) => new THREE.Vector2(...q)), 96), p = g.attributes.position, R = rng(seed * 31), nicks = Array.from({ length: 5 }, () => [R() * TAU, R.range(0.025, 0.07), R.range(0.006, 0.02)]);
+  for (let i = 0; i < p.count; i++) {
+    let x = p.getX(i), y = p.getY(i), z = p.getZ(i); const r = Math.hypot(x, z), a = Math.atan2(z, x), u = smooth(0.2, 0.5, r), rim = smooth(0.535, 0.56, y) * smooth(0.52, 0.56, r), out = r > 0.5 || y < 0.05 ? 1 : 0;
+    let q = 1 - 0.035 * u * Math.pow(Math.abs(Math.sin(a)), 6) + (noise2(Math.cos(a) * 2.2 + seed * 7, Math.sin(a) * 2.2 + y * 5) - 0.5) * 0.014 * u; if (out && y < 0.53) q += 0.007 * u * Math.exp(-Math.pow(Math.sin(a) / 0.012, 2));
+    if (rim > 0) { y += (noise2(a * 5 + seed, 3) - 0.5) * 0.007 * rim; for (const [b, w, d] of nicks) { const n = Math.exp(-Math.pow(wrapAngle(a - b) / w, 2)) * rim; q -= n * d * 0.9 * smooth(0.56, 0.62, r); y -= n * d * 0.8; } } p.setXYZ(i, x * q, y, z * q);
+  }
+  g.computeVertexNormals(); { const n = g.attributes.normal, c = POT.length; for (let j = 0; j < c; j++) { const e = 96 * c + j; tmp.fromBufferAttribute(n, j).add(tmp2.fromBufferAttribute(n, e)).normalize(); n.setXYZ(j, tmp.x, tmp.y, tmp.z); n.setXYZ(e, tmp.x, tmp.y, tmp.z); } }
+  const lugs = [0, Math.PI].map((a) => { const l = new THREE.TorusGeometry(0.052, 0.0165, 10, 20, Math.PI); l.rotateZ(-Math.PI / 2); l.rotateX(0.12); l.translate(0.53, 0.43, 0); l.rotateY(a + 0.5); return l; }); return [g, ...lugs];
+}
+
+/** One stone of the ring round the fire: wider on the outside, its edges broken off and no face quite flat. Local +z looks away from the fire. */
+function hearthStone(R, r) {
+  const w = (TAU * r) / 11 - 0.018, h = 0.25, d = R.range(0.27, 0.34), g = new THREE.BoxGeometry(w, h, d, 5, 4, 4), p = g.attributes.position, n = g.attributes.normal, t = g.attributes.uv, S = R() * 90;
+  for (let i = 0; i < p.count; i++) {
+    const v = [p.getX(i), p.getY(i), p.getZ(i)], H = [w / 2, h / 2, d / 2], E = v.map((c, k) => smooth(H[k] - 0.05, H[k], Math.abs(c))), soft = E[0] * E[1] + E[1] * E[2] + E[0] * E[2], j = noise2(v[0] * 9 + S, v[1] * 9 + v[2] * 11) - 0.5;
+    const nx = Math.abs(n.getX(i)), ny = Math.abs(n.getY(i)), [a, b] = nx > 0.5 ? [v[2], v[1]] : ny > 0.5 ? [v[0], v[2]] : [v[0], v[1]]; t.setXY(i, a * 0.8 + S, b * 0.8 + S * 0.7);
+    const q = 1 - soft * (0.045 + j * 0.05); p.setXYZ(i, (v[0] * (r + v[2]) / r) * q + j * 0.012, v[1] * (1 - soft * 0.05) + j * 0.016 * (v[1] > 0 ? 1 : 0), v[2] * q + j * 0.014);
+  }
+  const m = mergeVertices(g.deleteAttribute('normal') && g, 1e-4); m.computeVertexNormals(); return m;
+}
+
 /** On the highest place of the island: what is left of a small stone house, and the two iron pots of the whalers. Local +z looks out to sea. */
 const HILL = site('lookout');
 export function buildLookout(level) {
@@ -88,10 +119,12 @@ export function buildLookout(level) {
   lay(-W, -D, W, -D, (s) => 2.1 - 1.2 * smooth(3.4, 6.6, s) - 0.5 * smooth(1.2, 0, s), 1); lay(-W, -D + 0.3, -W, D, (s) => 1.75 - 1.35 * smooth(1.2, 4, s), 2); lay(W, -D + 0.3, W, D - 0.6, (s) => 0.85 - 0.5 * smooth(0.6, 3, s), 3); lay(-W + 0.3, D, -1.1, D, () => 0.45, 4); lay(1.3, D, W, D, (s) => 0.55 - 0.2 * s, 5);
   for (let i = 0; i < 30; i++) { const a = R() * TAU, r = R.range(2.6, 5.4), x = Math.cos(a) * r * 1.2, z = Math.sin(a) * r, s = R.range(0.12, 0.34); if (Math.abs(x) < 0.9 && z > 0) continue; k.add(M.coral, boxGeo(s * 1.4, s * 0.8, s, 0.8), x, g(x, z) + s * 0.2, z, R.range(-0.3, 0.3), R() * TAU, R.range(-0.3, 0.3)); }
   // The hearth with the good pot in it, and the other one, which has rolled over
-  const iron = M.pot, pot = () => new THREE.LatheGeometry([[0.02, 0], [0.24, 0.02], [0.42, 0.13], [0.52, 0.32], [0.55, 0.52], [0.62, 0.56], [0.62, 0.585], [0.53, 0.585], [0.50, 0.53], [0.47, 0.34], [0.38, 0.17], [0.22, 0.075], [0, 0.06]].map((q) => new THREE.Vector2(...q)), 40), px = 0.3, pz = 0.1, b = g(px, pz);
-  for (let r = 0; r < 2; r++) for (let i = 0; i < 11; i++) { const a = (i + r * 0.5) / 11 * TAU; if (r === 0 && Math.abs(wrapAngle(a - Math.PI / 2)) < 0.35) continue; k.add(R() < 0.5 ? M.ruin : M.coral, boxGeo(0.36, 0.25, 0.3, 0.8), px + Math.cos(a) * 0.62, b + 0.12 + r * 0.25, pz + Math.sin(a) * 0.62, 0, -a + Math.PI / 2 + R.range(-0.08, 0.08), 0); }
-  k.add(iron, pot(), px, b + 0.14, pz); k.cylinder(px, pz, 0.78, b + 0.5, b - 0.3); rim(k, px, pz, b); const ox = -1.9, oz = 0.9; k.add(iron, pot(), ox, g(ox, oz) + 0.52, oz, 1.9, 0.5, 0); k.cylinder(ox + 0.1, oz + 0.2, 0.5, g(ox, oz) + 0.75, g(ox, oz) - 0.2);
-  k.finish(level.scene); level.fade(k.group, 0, 520); return { pot: k.world(px, b + 0.24, pz), yaw, k };
+  const iron = photo.on ? photo.scanShore(new THREE.MeshStandardMaterial({ roughness: 0.9 }), 'rust', { tone: [0.175, 0.092, 0.058] }) : M.pot, px = 0.3, pz = 0.1, b = g(px, pz);
+  for (let r = 0; r < 2; r++) for (let i = 0; i < 11; i++) { const a = (i + r * 0.5) / 11 * TAU; if (r === 0 && Math.abs(wrapAngle(a - Math.PI / 2)) < 0.35) continue; k.add(R() < 0.5 ? M.ruin : M.coral, hearthStone(R, 0.62 + r * 0.07), px + Math.cos(a) * (0.62 + r * 0.07), b + 0.12 + r * 0.25, pz + Math.sin(a) * (0.62 + r * 0.07), 0, -a + Math.PI / 2 + R.range(-0.08, 0.08), 0); }
+  tryPot(1).forEach((q) => k.add(iron, q, px, b + 0.14, pz)); k.cylinder(px, pz, 0.78, b + 0.5, b - 0.3); rim(k, px, pz, b); const ox = -1.9, oz = 0.9; tryPot(2).forEach((q) => k.add(iron, q, ox, g(ox, oz) + 0.52, oz, 1.9, 0.5, 0)); k.cylinder(ox + 0.1, oz + 0.2, 0.5, g(ox, oz) + 0.75, g(ox, oz) - 0.2);
+  // Sand has blown into it for a hundred and fifty years, and makes it just deep enough
+  { const s = new THREE.Mesh(new THREE.CylinderGeometry(0.475, 0.44, 0.1, 40, 1), sandMaterial(true)), q = s.geometry.attributes.position; s.position.copy(k.world(px, b + 0.42, pz)); for (let i = 0; i < q.count; i++) if (q.getY(i) > 0) q.setY(i, q.getY(i) + (Math.hypot(q.getX(i), q.getZ(i)) < 0.1 ? 0.02 : 0)); s.geometry.computeVertexNormals(); s.receiveShadow = true; level.scene.add(s); level.fade(s, 0, 160); }
+  k.finish(level.scene); level.fade(k.group, 0, 520); return { pot: k.world(px, b + 0.47, pz + 0.12), yaw, k };
 }
 /** The rim of the pot, which stands a little above the stones round it. */
 function rim(k, x, z, b) { for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU; k.solid(0.34, 0.1, x + Math.cos(a) * 0.585, z + Math.sin(a) * 0.585, b + 0.72, b + 0.3, -a + Math.PI / 2, 'nocam'); } }
@@ -102,17 +135,16 @@ export class Lookout extends Toy {
   markers() { return [{ pos: this.pos, label: 'An iron pot' }]; }
   target(p) { return this.rest <= 0 && p.pos.distanceTo(this.pos) < 2.3 ? { pos: this.pos, label: 'Climb into the pot', range: 2.3, weight: 0.1, act: () => { this.t = 0; this.paid = 0; this.from = p.pos.clone(); p.attach(this); this.game.audio.jump(); } } : null; }
   control(dt, p, input, mv) {
-    const t = (this.t += dt), u = smooth(0, 0.55, t), G = this.game; p.pos.lerpVectors(this.from, this.pos, u); p.pos.y += Math.sin(u * Math.PI) * 0.62; p.yaw = dampAngle(p.yaw, this.yaw, 7, dt); p.pose = t < 0.55 ? 'rise' : t < 9 ? 'sit' : 'loaf'; p.hostSpeed = 0; p.speed = 0; p.grounded = true; p.happy = 1; p.model.purr = damp(p.model.purr || 0, t > 1.5 ? 1 : 0, 2, dt); if (t > 0.5 && !this.in) { this.in = true; G.audio.tone({ f: 196, f1: 188, t: 0.9, g: 0.05, type: 'triangle', wet: 1 }); G.audio.tone({ f: 523, t: 0.5, g: 0.02, wet: 1 }); }
+    const t = (this.t += dt), u = smooth(0, 0.55, t), G = this.game; p.pos.lerpVectors(this.from, this.pos, u); p.pos.y += Math.sin(u * Math.PI) * 0.62; p.yaw = dampAngle(p.yaw, this.yaw, 7, dt); p.pose = t < 0.55 ? 'rise' : t < 9 || this.paid === 2 ? 'sit' : 'loaf'; p.hostSpeed = 0; p.speed = 0; p.grounded = true; p.happy = 1; p.model.purr = damp(p.model.purr || 0, t > 1.5 ? 1 : 0, 2, dt); if (t > 0.5 && !this.in) { this.in = true; G.audio.tone({ f: 196, f1: 188, t: 0.9, g: 0.05, type: 'triangle', wet: 1 }); G.audio.tone({ f: 523, t: 0.5, g: 0.02, wet: 1 }); }
     if (t > 2.5 && !this.paid) { this.paid = 1; this.sits++; this.earn(this.sits === 1 ? 6 : 2, this.sits === 1 ? 'It fits exactly' : 'Still fits', p.pos); G.hud.hint('Watch the water. Space to climb out', 5); }
-    if (t > 6 && this.paid === 1) { this.paid = 2; this.level.afar.call(); } if (this.paid === 2 && this.level.afar.whale.seen > 0.5 && this.level.afar.whale.state === 'down') { this.paid = 3; }
+    if (t > 6 && this.paid === 1) { this.paid = 2; this.level.afar.call(); this.blew = 0; } const w = this.level.afar.whale; if (this.paid === 2 && w.state === 'blow' && w.blew > this.blew) { if (!this.blew) G.hud.hint(`A spout, out to the ${wind(p.pos, w)}`, 6); this.blew = w.blew; } if (w.state === 'down') this.blew = 0; if (this.paid === 2 && this.level.afar.whale.seen > 0.5 && this.level.afar.whale.state === 'down') { this.paid = 3; }
     if (t > 0.9 && (mv.mag > 0.4 || input.hit('jump') || input.hit('act'))) { p.yaw = this.yaw + 0.4; p.vel.set(Math.sin(p.yaw) * 2.4, 4.6, Math.cos(p.yaw) * 2.4); return false; } return true;
   }
-  released(p) { p.model.purr = 0; this.rest = 1; this.in = false; }
+  released(p) { p.model.purr = 0; this.rest = 1; this.in = false; this.level.afar.call(false); }
   update(dt) { this.rest -= dt; }
 }
 
 // ---- The lost foal ----
-const WINDS = ['north', 'northeast', 'east', 'southeast', 'south', 'southwest', 'west', 'northwest'];
 /** It stands by the track and cries for its mother, who is looking for it on the other side of the hills. Now and then she answers. It goes with a cat who has said hello, or carries her, and between them they find the way. */
 export class LostFoal extends Toy {
   constructor(level) { super(level, 'foal'); this.herd = level.town.folk; this.ask = 5; this.told = 0; }
@@ -124,7 +156,7 @@ export class LostFoal extends Toy {
     if (far < 13) { F.found(); G.note('foal'); this.earn(12, 'Back with its mother', m.pos); G.audio.gain(6); D.bray(m); G.particles.sparkle(tmp.copy(m.pos).setY(m.pos.y + 1.2), 18, [2.4, 1.9, 1], 0.6); if (up) this.level.later(2, () => F.rider === a && G.hud.hint('There she is. Click to get off', 5)); return; }
     if (along && this.told < 2) { this.told = 2; this.earn(4, 'It trusts you', a.pos); this.ask = 2.5; } if (!along || (this.ask -= dt) > 0) return;
     // It calls, and she answers
-    this.ask = far < 90 ? 9 : 14; D.bray(a, 1.62, 4); this.level.later(2.4, () => { if (this.foal !== a) return; D.bray(m, 1, 4, Math.max(14, flat(p.pos, m.pos) * 0.3)); const w = WINDS[Math.round(Math.atan2(m.pos.z - p.pos.z, m.pos.x - p.pos.x) / (TAU / 8) + 8) % 8], l = flat(a.pos, m.pos); G.hud.hint(l < 90 ? `She is very near, to the ${w}` : l < 260 ? `She answers, not far away now, to the ${w}` : `Its mother answers, from far away to the ${w}`, 4.5); });
+    this.ask = far < 90 ? 9 : 14; D.bray(a, 1.62, 4); this.level.later(2.4, () => { if (this.foal !== a) return; D.bray(m, 1, 4, Math.max(14, flat(p.pos, m.pos) * 0.3)); const w = wind(p.pos, m.pos), l = flat(a.pos, m.pos); G.hud.hint(l < 90 ? `She is very near, to the ${w}` : l < 260 ? `She answers, not far away now, to the ${w}` : `Its mother answers, from far away to the ${w}`, 4.5); });
   }
 }
 

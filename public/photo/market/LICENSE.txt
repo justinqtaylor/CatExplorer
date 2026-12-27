@@ -1,0 +1,48 @@
+What is in this folder and where it comes from
+
+1. Surfaces (s*.avif, m*.avif) and small props inside world.bin and world_m.bin
+   Scans and models from Poly Haven, https://polyhaven.com, license CC0 (free for any use, no credit needed). Made smaller and
+   changed in color. Surfaces: cobblestone_square, square_cobblestone, snow_02, snow_03, coated_pine_02, hinoki_planks,
+   weathered_planks, clay_roof_tiles_03, painted_plaster_wall, white_plaster_02, curly_teddy_natural, hessian_230,
+   poly_wool_herringbone, rough_linen, brown_leather. Models: wicker_basket_01, wicker_basket_02, wooden_bucket_01,
+   wooden_stool_01, wooden_stool_02, folding_wooden_stool, wooden_lantern_01, Lantern_01, wine_barrel_01, wooden_crate_01,
+   planter_box_01, food_apple_01, cardboard_box_01, metal_trash_can, hand_truck, brass_pot_01, small_lpg_tank,
+   standing_chalkboard_01, painted_wooden_chair_02, rusted_spade_01, wooden_broom, wooden_ladder, metal_jug, wooden_axe.
+   The fir boughs are put together from the twigs of the model fir_tree_01.
+   The plates, the glass balls, the gingerbread, the cheese, the toys, the labels, the signs, the knitted wool, the iron and the
+   prints in the snow are our own.
+
+2. The outlines of the houses inside world.bin and world_m.bin
+   Map data (c) OpenStreetMap contributors, https://www.openstreetmap.org/copyright, Open Database License (ODbL).
+
+3. The people (people/*, crowd.bin, v_*.avif, m_v_*.avif)
+   Made from avatars and movements of the Microsoft Rocketbox Avatar Library, https://github.com/microsoft/Microsoft-Rocketbox.
+   Behind the stalls: Male_Adult_03, Delivery_Male_01, Female_Adult_07, Business_Female_03, Female_Adult_14, Male_Adult_05,
+   Male_Adult_07. Visitors: Male_Adult_02, Male_Adult_14, Male_Adult_16, Male_Adult_20, Business_Male_04, Female_Adult_01,
+   Female_Adult_05, Female_Adult_09, Female_Adult_13, Female_Adult_15, Male_Child_01, Female_Child_01.
+   Movements, each for women (f_) and men (m_): walk_neutral_01, walk_slow_01, walk_stroll_01, idle_neutral, idle_waiting_01,
+   idle_look_around_03, gestic_talk_neutral_01, gestic_talk_relaxed_01, drink_idle, drink_drinking, and f_hold_bag_idle_01.
+   Faces, bodies and pictures were changed, and their coats, hats, scarves, vests and aprons are our own. The library comes with
+   this license:
+
+MIT License
+
+Copyright (c) 2020 Microsoft
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

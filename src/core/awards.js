@@ -21,6 +21,7 @@ export const AWARDS = {
   tales: { name: 'The old man by the road', about: 'Hear everything he has to tell' },
   wall: { name: 'A seat on the sea wall', about: 'Sit with the two of them until a big wave comes' },
   flamingos: { name: 'One of the flock', about: 'Sit still among the flamingos until they feed all around you' },
+  errands: { name: 'Nothing left to wonder about', about: 'Look into everything Mr. Lightbourne would like to know' },
   places: { name: 'The whole island', about: 'Visit every place that is on the map' },
   hermits: { name: 'Ten hermit crabs', about: 'Bat all ten before the time is up' },
 };
