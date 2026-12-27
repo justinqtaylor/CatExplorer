@@ -27,9 +27,9 @@ vec3 giAt(vec3 p, vec3 n, vec3 face, out float sun){
   for (int i = 0; i < ${BOXES}; i++) {
     if (i >= uGIc || left < .004) break; vec4 r = uGIr[i]; vec3 q = p - uGIa[i].xyz, c; float w;
     if (r.w < 0.) { c = q*vec3(uGIa[i].w, uGIb[i].w, uGIg[i].w); vec2 e = min(c.xz, uGIb[i].xz - 1. - c.xz); w = clamp(min(e.x, e.y)*.33, 0., 1.); }
-    else { // a room, turned any way: it ends at its walls and at its ceiling. Below its floor it goes on a little, for the belly of a cat
+    else { // a room, turned any way: it ends at its walls and at its ceiling, a little above it if that is steep, because p may have gone sideways. Below its floor it goes on a little, for the belly of a cat
       q = vec3(q.x*r.x - q.z*r.y, q.y, q.x*r.y + q.z*r.x); vec3 s = vec3(uGIa[i].w, uGIb[i].w, uGIg[i].w), h = (uGIb[i].xyz - 1.)*.5/s, d = h + .12 - abs(q - h);
-      w = step(-1., q.y)*step(r.w*abs(q.z - h.z), 2.*h.y + .14 - q.y)*smoothstep(-.12, .04, min(d.x, d.z)); c = q*s; }
+      w = step(-1., q.y)*step(r.w*abs(q.z - h.z), 2.*h.y + .14 + r.w*.32 - q.y)*smoothstep(-.12, .04, min(d.x, d.z)); c = q*s; }
     w = min(left, w); if (w < .004) continue;
     vec4 a = giTap(i, c, 0.); vec3 A = a.rgb*a.rgb*6., k = 1. + vec3(dot((giTap(i, c, 1.).xyz-.5)*4., n), dot((giTap(i, c, 2.).xyz-.5)*4., n), dot((giTap(i, c, 3.).xyz-.5)*4., n)); if (r.w >= 0.) k = max(mix(k, vec3((k.r+k.g+k.b)/3.), .8), vec3(.3)); // indoors the walls throw light at each other, also at the side away from the window
     E += w*A*max(k, vec3(.06)); sun += w*a.a; left -= w;

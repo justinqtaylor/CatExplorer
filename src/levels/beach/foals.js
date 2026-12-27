@@ -10,7 +10,7 @@ import { site } from './sites.js';
 
 const V = THREE.Vector3, rnd = (a, b) => a + Math.random() * (b - a), tmp = new V(), q = new V(), flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), toward = (a, b) => Math.atan2(b.x - a.x, b.z - a.z);
 /** Speeds, how high the back is, how high a step it takes without a jump, how hard it jumps, how deep it wades before it swims, and how long the cat needs to get on. */
-const CANTER = 9, GALLOP = 13, BACK = 0.895, STEP = 0.42, LEAP = 6.7, GRAVITY = 19, WADE = 0.50, SWIM = 0.57, UP = 0.42, TALL = 1.35;
+const CANTER = 14, GALLOP = 22, BACK = 0.895, STEP = 0.42, LEAP = 6.7, GRAVITY = 19, WADE = 0.50, SWIM = 0.57, UP = 0.42, TALL = 1.35;
 /** The foal as the world sees it: three circles in a row. [how far ahead, radius] */
 const BODY = [[0, 0.25], [0.33, 0.19], [-0.27, 0.20]];
 /** How high it may stand on what is built there: not on the cart, and not on the cannon. Elsewhere it is a step or a low wall. */
@@ -24,7 +24,7 @@ export const MISSING = { foal: [523, 2021], mom: [1112, 1794] };
 export class Foals extends Toy {
   constructor(level, folk, donkeys) {
     super(level, 'donkey'); this.folk = folk; this.donkeys = donkeys; this.free = true; this.rest = 0; this.rides = 0; this.told = 0; this.seen = new Set(); this.feet = new V(); this.others = [];
-    this.list = [[0, 0], [1, 1], [4, 4], [5, 2]].map(([n, kind], i) => { const mom = donkeys.list[n], a = makeFoal(kind); Object.assign(a, { mom, pos: new V(), back: new V(), yaw: mom.yaw + rnd(-0.5, 0.5), v: 0, vy: 0, bend: 0, lean: 0, roll: 0, state: 'near', t: rnd(3, 9), up: false, bray: 0, look: 0, ears: 0, wait: 0, skip: i, block: 0, zone: mom.zone, trail: [], held: 0, tried: 0, hops: 0 }); mom.child = a; this.#place(a); level.scene.add(a.group); return a; });
+    this.list = [[0, 0], [1, 1], [3, 4], [4, 2], ...donkeys.list.flatMap((m, n) => (m.kid == null ? [] : [[n, m.kid]]))].map(([n, kind], i) => { const mom = donkeys.list[n], a = makeFoal(kind); Object.assign(a, { mom, pos: new V(), back: new V(), yaw: mom.yaw + rnd(-0.5, 0.5), v: 0, vy: 0, bend: 0, lean: 0, roll: 0, state: 'near', t: rnd(3, 9), up: false, bray: 0, look: 0, ears: 0, wait: 0, skip: i, block: 0, zone: mom.zone, trail: [], held: 0, tried: 0, hops: 0 }); mom.child = a; this.#place(a); level.scene.add(a.group); return a; });
     if (!this.game.noted('foal')) { const a = (this.lost = this.list[3]); a.mom.stays = true; this.#stray(a); }
   }
   /** For the camera and the fox pup: this one runs where the cat steers it. */
@@ -111,6 +111,8 @@ export class Foals extends Toy {
   }
 
   // ---- On its own ----
+  /** Is it somewhere without its mother? */
+  away(a) { return a === this.rider || a === this.lost || a.state === 'stay' || a.state === 'home'; }
   bring(a) { this.#place(a); }
   /** Beside its mother, where there is room. */
   #place(a) { const m = a.mom, F = this.folk; for (let i = 0; i < 40; i++) { const w = rnd(0, TAU), d = rnd(1.1, 1.7 + i * 0.05), x = m.pos.x + Math.sin(w) * d, z = m.pos.z + Math.cos(w) * d; if (!F.open(x, z, 0.32) && i < 39) continue; a.pos.set(x, this.level.heightAt(x, z), z); break; } a.h = a.pos.y; a.v = a.vy = 0; a.up = false; a.shore = a.path = a.here = null; a.trail.length = 0; a.state = 'near'; a.t = rnd(4, 9); a.yaw = m.yaw + rnd(-0.8, 0.8); }
@@ -163,6 +165,7 @@ export class Foals extends Toy {
   update(dt) {
     const c = this.cat, F = this.folk; this.rest = Math.max(0, this.rest - dt); this.edge = (this.edge || 0) - dt; this.said = (this.said || 0) - dt; if (this.rider && c.host !== this) this.released(c); // taken off by something else
     for (const a of this.list) {
+      const D = flat(a.pos, c.pos); a.group.visible = D < 420; if (D > 420 && a.mom.stays && !this.away(a)) continue;
       a.bray = Math.max(0, a.bray - dt); a.hark = Math.max(0, (a.hark || 0) - dt); const mine = a === this.rider; if (mine) { a.eat = a.bed = false; a.sniff = 0; a.look = clamp(a.bend * 0.18, -0.5, 0.5); a.ears = a.v > 8 ? -0.25 : 0.5; this.#sights(a, dt); a.mom.miss = 12; if ((a.say = (a.say ?? 20) - dt) < 0) { a.say = rnd(35, 70); if (a.v < 10) this.#call(a); } } else this.#live(a, dt);
       if (a.hark > 0 && !mine) { a.ears = 1; a.eat = false; a.look = wrapAngle(toward(a.pos, a.harkAt) - a.yaw); }
       if (!mine) { F.block(a, c, 0.36, 0.62, [0.22, -0.2]); if (!c.host && !c.grounded && c.vel.y < 0 && !this.rest && !a.bed && this.game.state === 'play') { const dx = c.pos.x - a.pos.x, dz = c.pos.z - a.pos.z, s = Math.sin(a.yaw), k = Math.cos(a.yaw); if (Math.abs(dx * k - dz * s) < 0.34 && Math.abs(dx * s + dz * k + 0.05) < 0.46 && c.pos.y > a.pos.y + 0.58 && c.pos.y < a.pos.y + 1.25) this.ride(a); } }
@@ -172,7 +175,7 @@ export class Foals extends Toy {
   /** Puts the model where the foal is, and the cat on it. */
   #show(a, dt, mine) {
     const c = this.cat, far = c.pos.distanceTo(a.pos), G = this.game; a.group.position.set(a.pos.x, a.h, a.pos.z); a.group.rotation.set(a.lean, a.yaw, a.roll, 'YXZ'); this.#seat(a, a.back); a.wait += dt; a.skip = mine ? 0 : (a.skip + 1) % (far > 70 ? 4 : far > 38 ? 2 : 1); if (a.skip) return;
-    const B = a.bray > 0 ? a.called - a.bray : -1, blow = B >= 0 && this.donkeys.breath(B), swim = a.deep > WADE + 0.03 && !a.up, was = a.feetDown || 0; a.pose(a.wait, swim ? 3.4 : Math.max(a.v, Math.abs(a.bend) > 0.8 && !a.up ? 0.5 : 0), { down: a.eat, lie: a.bed, sleep: a.bed && a.t < 24 && far > 5, reach: a.sniff, ears: B >= 0 ? -0.4 : a.ears, yaw: B >= 0 ? 0 : a.look, raise: B >= 0 ? 1 : swim ? 0.7 : a.hark > 0 ? 0.35 : 0, jaw: blow ? (blow[2] ? 0.55 : 1) : 0, air: a.up, vy: a.vy }); a.wait = 0; a.detail(far);
+    const B = a.bray > 0 ? a.called - a.bray : -1, blow = B >= 0 && this.donkeys.breath(B), swim = a.deep > WADE + 0.03 && !a.up, was = a.feetDown || 0; a.pose(a.wait, swim ? 3.4 : Math.min(17, Math.max(a.v, Math.abs(a.bend) > 0.8 && !a.up ? 0.5 : 0)), { down: a.eat, lie: a.bed, sleep: a.bed && a.t < 24 && far > 5, reach: a.sniff, ears: B >= 0 ? -0.4 : a.ears, yaw: B >= 0 ? 0 : a.look, raise: B >= 0 ? 1 : swim ? 0.7 : a.hark > 0 ? 0.35 : 0, jaw: blow ? (blow[2] ? 0.55 : 1) : 0, air: a.up, vy: a.vy }); a.wait = 0; a.detail(far);
     // Every hoof that comes down is heard, and leaves a print in the sand
     const down = a.up || a.v < 0.35 ? 15 : a.down, fresh = down & ~was; a.feetDown = down; if (fresh && far < 18 && a.v > 0.35) for (let j = 0; j < 4; j++) if (fresh & (1 << j)) this.#hoof(a, j, this.#hear(a));
     if (!mine) return; const m = c.model.group; m.rotation.order = 'YXZ'; a.group.updateMatrixWorld(); if (this.t < UP) return; tmp.set(0, BACK + a.b.body.position.y - 0.75, -0.05).applyMatrix4(a.group.matrixWorld); m.position.copy(tmp); m.rotation.x = a.lean + a.tilt * 0.75; m.rotation.z = a.roll;

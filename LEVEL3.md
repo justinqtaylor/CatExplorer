@@ -56,11 +56,13 @@ In front of the Brown House two people sit on the edge of the wall and look out 
 
 **The White House** has a living room, a bedroom and a dining room above the salt store, reached by the outside stair and the veranda. There is a window to sleep in, a piano nobody has tuned, a rocking chair that wants to be pushed at the right moment, and a sea chest with a heavy lid. The three rooms are built after a text and a few photographs; the bedroom and most of the furniture are made up.
 
-**Pirates Hideaway** in the South District has its upstairs apartment open, up the green stair and past the screen door: dark boards, a sloping white ceiling with beams, a shelf of spice jars over the stove, a ceiling fan with a chain, and a door that is good for looking out of. After two photographs.
+**Pirates Hideaway** in the South District has its upstairs apartment open, up the green stair and past the screen door: dark boards, a sloping white ceiling with beams, a shelf of spice jars over the stove, a ceiling fan with a chain, and a door that is good for looking out of. It is a living room with a couch, a small kitchen and a dining table under the back window; behind the plank door on the left is a small bedroom, and a back door leads to a stair behind the house. After two photographs.
+
+In the yard a hen lives with five chicks in a hollow of the bush in front of the green stair. She takes them out to scratch along the house and runs back when a cat comes too fast, but a cat that crawls in and lies still is let in. In the shade under the steps the hermit crabs gather. The rooster and the black hen that go up to the screen door live there too.
 
 ## Further out
 
-It is a big island. From the Brown House to the White House is almost a kilometer, to the airport one and a half, to either end three and a half. Golf carts and foals make it shorter, and nothing far away is needed to open the portal.
+It is a big island. From the Brown House to the White House is almost a kilometer, to the airport one and a half, to either end three and a half. Golf carts and foals make it shorter, and the pause menu takes her straight to three places: North East Point, Balfour Town and the south end. Donkeys always wait there, a foal among them. Nothing far away is needed to open the portal.
 
 - **The Salt Raker House**, a small ruin on the main street with its name painted by the door. She can climb the leaning timber, walk along what is left of the roof, sit on the gable, and find out that the tub of the old washing machine is exactly her size.
 - **The power station** in the south, with a warm engine to lie on and a patch of light to chase.
@@ -75,7 +77,7 @@ It is a big island. From the Brown House to the White House is almost a kilomete
 
 ## The map
 
-A small round map lies in the corner of the screen, only on this level. It turns with the camera, and it can be switched off in the pause menu. Hold **B** for the big one, with the names of the places. A ring means that the cat has not been there yet, and a gold dot with a red heart is something Mr. Lightbourne would like to know.
+A small round map lies in the corner of the screen, only on this level. It turns with the camera, and it can be switched off in the pause menu. Hold **B** for the big one, with the names of the places. A ring means that the cat has not been there yet, a donkey's head is a place that the pause menu can take her to, and a gold dot with a red heart is something Mr. Lightbourne would like to know.
 
 ## The Photo setting
 
@@ -86,7 +88,7 @@ The code is in `src/photo/`, the files are in `public/photo/`. After moving a bu
 ## Getting around
 
 - **Golf carts** drive along Victoria Street with people in them, and stop. The cat can hop on and be driven to the other end of the town.
-- **Baby donkeys** can be ridden, and they go where she wants, faster than she can run. They live beside their mothers, along the roads and tracks. The grown ones do not carry anybody and shrug her off.
+- **Baby donkeys** can be ridden, and they go where she wants, more than twice as fast as she can run. They live beside their mothers, along the roads and tracks. The grown ones do not carry anybody and shrug her off.
 
 ## Three bigger games
 
@@ -114,6 +116,7 @@ The code is in `src/photo/`, the files are in `public/photo/`. After moving a bu
 | The lookout, the kite, the lost foal, the blowhole, every place on the map | Always | See above |
 | The Salt Raker House | Always | See above |
 | The spice shelf, the ceiling fan, the screen door | Always | Upstairs in Pirates Hideaway |
+| The yard of Pirates Hideaway | Always | The bush by the green stair, and under its steps |
 | Royal terns | Always | They rest at the low end of the sea wall with their bills into the wind. Too close, and all of them go up at once |
 | Conch fritters | Always | A laughing gull guards them on the dock, but it cannot look everywhere at once |
 | Ride a baby donkey | Always | See above. The sights on the way pay extra |

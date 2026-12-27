@@ -1,8 +1,11 @@
 import * as THREE from 'three';
-import { makeGuinea } from '../../entities/animals.js';
+import { makeHen } from '../../entities/animals.js';
+import { makeRooster } from '../../entities/island.js';
 import { clamp, damp, dampAngle, rng, smooth, TAU, wrapAngle } from '../../core/util.js';
 import { Knock } from '../knock.js';
 import { Toy } from '../toy.js';
+import { YARD_ACTIVITIES, yardToys } from './hideyard.js';
+import { cockcrow } from './roamers.js';
 import { D, F, HOLES, MID, STAIR, T, X } from './town/hideaway.js';
 import { FAN } from './town/hideroom.js';
 
@@ -14,7 +17,7 @@ const V = THREE.Vector3, tmp = new V(), tmp2 = new V(), rnd = (a, b) => a + (b -
 export const HIDE_ACTIVITIES = [
   { id: 'spices', name: 'The spice shelf', hint: 'Upstairs in Pirates Hideaway, over the stove', cap: 12, again: true },
   { id: 'fan', name: 'The ceiling fan', hint: 'Upstairs in Pirates Hideaway. A chain hangs from it', cap: 8, again: true },
-  { id: 'screen', name: 'The screen door', hint: 'Pirates Hideaway, at the top of the green stair. Sit inside, look out and keep still', cap: 10, again: true },
+  { id: 'screen', name: 'The screen door', hint: 'Pirates Hideaway, at the top of the green stair. Sit inside, look out and keep still', cap: 10, again: true }, ...YARD_ACTIVITIES,
 ];
 
 /** The cat as seen from the house: x to the right, y over the upper floor, z toward the road. */
@@ -75,13 +78,13 @@ export class FanChain extends Toy {
 
 const [DA, DB] = HOLES.screen, DX = (DA + DB) / 2, SEAT = [DX + 0.2, -0.52];
 /** The way of the birds, from the balcony over the landing, down the stair and through the yard: x, z, upstairs or not. */
-const WAY = [[-1.0, 0.9, 1], [0.2, 0.75, 1], [1.3, 0.42, 1], [DX, 0.4, 1], [DX + 0.03, 0.85, 1], [DX + 0.03, 2.3, 0.5], [DX + 0.03, STAIR.z1 + 0.15, 0], [1.4, 4.35, 0], [-0.9, 3.9, 0], [-3.6, 2.9, 0], [-6.0, 3.8, 0]];
+const WAY = [[-1.0, 0.9, 1], [0.2, 0.75, 1], [1.3, 0.42, 1], [DX, 0.4, 1], [DX + 0.03, 0.85, 1], [DX + 0.03, 2.3, 0.5], [DX + 0.03, STAIR.z1 + 0.15, 0], [1.35, 3.98, 0], [-0.9, 3.75, 0], [-3.6, 2.9, 0], [-6.0, 3.8, 0]];
 
 export class ScreenDoor extends Toy {
   constructor(level, o, k) {
     super(level, 'screen'); this.k = k; this.o = o; this.g = o.screen; this.a = this.w = this.want = 0; this.press = 0; this.t = 0; this.still = 0; this.spook = 0; this.seat = k.world(SEAT[0], F, SEAT[1]); this.net = k.world(DX, F + 0.5, -0.05); this.mid = k.world(DX, F, 0.4);
-    const c = new THREE.CatmullRomCurve3(WAY.map(([x, z, up]) => new V(x, up * F, z)), false, 'centripetal'); this.n = 240; this.way = c.getSpacedPoints(this.n); this.len = c.getLength(); const at = (x, z) => { let b = 0, d = 9e9; this.way.forEach((q, i) => { const e = Math.hypot(q.x - x, q.z - z); if (e < d) { d = e; b = i; } }); return (b / this.n) * this.len; }; this.door = at(DX, 0.4); this.foot = at(DX + 0.03, STAIR.z1); this.yard = [at(1.4, 4.35), at(-0.9, 3.9), at(-3.6, 2.9), at(-6, 3.8) - 0.2];
-    this.birds = [0, 1].map((i) => { const b = makeGuinea(); Object.assign(b, { i, s: this.yard[i] + 0.4 * i, off: 0, v: 0, yaw: i * 2, ph: i * 2, goal: this.yard[i + 1], t: 2 + i * 3, step: 0, peck: 0, neck: 0, fly: null, pos: new V(), slot: this.door + (i ? 0.36 : -0.34) }); this.#place(b); level.scene.add(b.group); return b; });
+    const c = new THREE.CatmullRomCurve3(WAY.map(([x, z, up]) => new V(x, up * F, z)), false, 'centripetal'); this.n = 240; this.way = c.getSpacedPoints(this.n); this.len = c.getLength(); const at = (x, z) => { let b = 0, d = 9e9; this.way.forEach((q, i) => { const e = Math.hypot(q.x - x, q.z - z); if (e < d) { d = e; b = i; } }); return (b / this.n) * this.len; }; this.door = at(DX, 0.4); this.foot = at(DX + 0.03, STAIR.z1); this.yard = [at(1.35, 3.98), at(-0.9, 3.75), at(-3.6, 2.9), at(-6, 3.8) - 0.2];
+    this.birds = [0, 1].map((i) => { const b = i ? makeHen(2) : makeRooster(); Object.assign(b, { crow: 0, next: rnd(8, 20), i, s: this.yard[i] + 0.4 * i, off: 0, v: 0, yaw: i * 2, ph: i * 2, goal: this.yard[i + 1], t: 2 + i * 3, step: 0, peck: 0, neck: 0, fly: null, pos: new V(), slot: this.door + (i ? 0.36 : -0.34) }); this.#place(b); level.scene.add(b.group); return b; });
   }
   #at(s, out) { const u = clamp(s / this.len, 0, 1) * this.n, i = Math.min(this.n - 1, Math.floor(u)); return out.lerpVectors(this.way[i], this.way[i + 1], u - i); }
   /** Puts a bird on its way, on whatever is under it there. */
@@ -102,8 +105,8 @@ export class ScreenDoor extends Toy {
   released(p) { p.gaze = null; }
   /** What cats do at a window with a bird behind it. */
   #chatter() { const n = 6 + ((Math.random() * 4) | 0); for (let i = 0; i < n; i++) { const f = rnd(0.92, 1.08); this.game.audio.voice({ pitch: [640 * f, 520 * f], form1: [950, 700], form2: [2500, 2100], t: 0.045, g: 0.16, delay: i * rnd(0.085, 0.1) }); } }
-  /** The call of the birds: a row of hard, quick notes. */
-  #cackle(b, n = 8) { const d = this.cat.pos.distanceTo(b.pos), g = 0.11 / (1 + (d * d) / 60); if (d > 34) return; for (let i = 0; i < n; i++) { const f = rnd(0.94, 1.06) * (b.i ? 1.1 : 1); this.game.audio.voice({ pitch: [980 * f, 760 * f], form1: [1500, 1200], form2: [3100, 2700], t: 0.065, g: g * (0.7 + 0.3 * Math.random()), delay: i * rnd(0.105, 0.125) }); } }
+  /** What chickens say: a row of short notes, and when they are upset a long one at the end of it. */
+  #cackle(b, n = 8) { const d = this.cat.pos.distanceTo(b.pos), g = 0.11 / (1 + (d * d) / 60); if (d > 34) return; for (let i = 0; i < n; i++) { const f = rnd(0.94, 1.06) * (b.i ? 1.12 : 0.85); this.game.audio.voice({ pitch: [450 * f, 350 * f], form1: [820, 620], form2: [2100, 1800], t: 0.075, g: g * (0.7 + 0.3 * Math.random()), delay: i * rnd(0.12, 0.15) }); } if (n > 4) { const f = b.i ? 1.12 : 0.85; this.game.audio.voice({ pitch: [560 * f, 860 * f, 700 * f], form1: [900, 1450, 1100], form2: [2300, 2900, 2400], t: 0.36, g: g * 1.3, delay: n * 0.137 }); } }
   #gap(b) { return Math.hypot(b.pos.x - this.mid.x, b.pos.z - this.mid.z) + Math.abs(b.pos.y - this.mid.y); }
   #scatter(secs) { this.spook = secs; for (const b of this.birds) { this.#cackle(b); if (b.fly) continue; if (b.s < this.foot - 1.2) this.#fly(b, this.yard[2 + b.i]); else { b.goal = this.yard[2 + b.i]; b.run = 2.4; b.stop = 0; } } }
   /** Over the rail or past the cat, half a jump and half a flight. */
@@ -112,15 +115,19 @@ export class ScreenDoor extends Toy {
   update(dt) {
     const p = this.cat, far = Math.hypot(p.pos.x - this.mid.x, p.pos.z - this.mid.z); for (const b of this.birds) b.group.visible = far < 75; if (far > 75) return; const c = inside(this.k, p.pos, new V()), up = Math.abs(c.y) < 0.6; this.#swing(dt, p, c, up); this.spook -= dt; const watch = p.host === this && !this.jump, home = c.z < 0 && c.x > X.flat && c.x < X.end && c.y > -0.3 && c.y < 2.6 && this.o.shut.on;
     for (const b of this.birds) {
-      b.ph += dt * (3 + b.v * 9); const n = b.bones; if (b.fly) { const f = b.fly, q = clamp((f.t += dt) / f.secs); b.pos.lerpVectors(f.from, f.to, q); b.pos.y += Math.sin(q * Math.PI) * (0.75 + f.secs * 0.35) * (1 - q * 0.25); n.body.rotation.x = -0.35 + q * 0.5; n.body.rotation.z = Math.sin(b.ph * 9 + f.t * 60) * 0.16; n.neck.rotation.x = 0.5; n.l.rotation.x = n.r.rotation.x = 0.9; if (q >= 1) { b.fly = null; b.run = 1.4; b.goal = b.s + (b.i ? -0.6 : 0.6); n.body.rotation.z = 0; this.game.particles.dust(b.pos, 4); } this.#show(b, dt); continue; }
+      b.ph += dt * (3 + b.v * 9); const n = b.bones; if (b.fly) { const f = b.fly, q = clamp((f.t += dt) / f.secs); b.pos.lerpVectors(f.from, f.to, q); b.pos.y += Math.sin(q * Math.PI) * (0.75 + f.secs * 0.35) * (1 - q * 0.25); if (b.pose) b.pose(dt, { v: 0, flap: 1 }); n.body.rotation.x = -0.35 + q * 0.5; n.body.rotation.z = Math.sin(b.ph * 9 + f.t * 60) * (b.pose ? 0.05 : 0.16); if (!b.pose) { n.neck.rotation.x = 0.5; n.l.rotation.x = n.r.rotation.x = 0.9; } if (q >= 1) { b.fly = null; b.run = 1.4; b.goal = b.s + (b.i ? -0.6 : 0.6); n.body.rotation.z = 0; this.game.particles.dust(b.pos, 4); } this.#show(b, dt); continue; }
       const d = Math.hypot(p.pos.x - b.pos.x, p.pos.z - b.pos.z), level = Math.abs(p.pos.y - b.pos.y) < 1.3; b.run = Math.max(0, (b.run || 0) - dt); b.stop = Math.max(0, (b.stop || 0) - dt); b.up = Math.max(0, (b.up || 0) - dt); b.t -= dt;
       // A cat on their side of the door: they keep their distance, and if there is no way left they fly
       if (!home && level && !b.run && d < (p.speed > 4 ? 3.4 : p.stalking ? 1.3 : 2)) { const run = [2.2, -2.2].map((e) => { const s = clamp(b.s + e, 0.15, this.len - 0.15), q = this.#at(s, tmp), w = this.k.world(q.x, q.y, q.z); return [s, Math.hypot(w.x - p.pos.x, w.z - p.pos.z)]; }).sort((q, r) => r[1] - q[1])[0]; if (run[1] < d + 0.5 && d < 1.5) { const to = this.yard.map((s) => { const q = this.#at(s, tmp), w = this.k.world(q.x, q.y, q.z); return [s, Math.hypot(w.x - p.pos.x, w.z - p.pos.z)]; }).sort((q, r) => r[1] - q[1])[0][0]; this.#cackle(b); this.#fly(b, to); continue; } if (Math.random() < 0.5) this.#cackle(b, 5); b.goal = run[0]; b.run = 1.2; b.stop = 0; this.spook = Math.max(this.spook, 4); }
       if (!b.run) { if (watch && this.spook < 0 && this.still > 1.5) b.goal = b.slot; else if (b.t < 0) { b.t = rnd(3, 8); b.goal = home && this.spook < 0 && Math.random() < 0.3 ? rnd(0.3, this.foot) : rnd(this.yard[0], this.yard[3]); } }
       const to = b.goal - b.s, go = Math.abs(to) > 0.06 && !b.stop, top = b.run ? 3.1 : watch ? 0.95 : 0.5; if (go && !b.run && (b.step -= dt) < 0) { b.step = rnd(1.4, 3); b.stop = watch ? rnd(0.3, 0.8) : rnd(0.8, 2.4); } b.v = damp(b.v, go ? Math.min(top, Math.abs(to) * 3 + 0.12) : 0, 8, dt); b.s = clamp(b.s + Math.sign(to) * b.v * dt, 0.1, this.len - 0.1); b.off = damp(b.off, (b.i ? 0.17 : -0.17) * (Math.abs(b.s - b.slot) < 0.6 ? 0.4 : 1), 1.5, dt); this.#place(b);
       const face = b.v > 0.08 ? b.dir + (to < 0 ? Math.PI : 0) : watch && this.#gap(b) < 1.3 ? Math.atan2(p.pos.x - b.pos.x, p.pos.z - b.pos.z) + (b.i ? 0.5 : -0.4) : b.yaw; b.yaw = dampAngle(b.yaw, face, b.run ? 11 : 5, dt);
-      const w = Math.min(1, b.v), pecks = b.v < 0.08 && !b.up && Math.sin(b.ph * 0.37 + b.i * 2) > 0.1; b.peck = damp(b.peck, pecks ? 1 : 0, 6, dt); const jab = b.peck * (0.75 + 0.55 * Math.max(0, Math.sin(b.ph * 2.6))); n.l.rotation.x = Math.sin(b.ph * 2) * 0.6 * w; n.r.rotation.x = -n.l.rotation.x; n.body.rotation.x = jab * 0.42; n.neck.rotation.x = jab * 0.9 + Math.sin(b.ph * 4) * 0.1 * w + (b.run ? 0.35 : 0); n.neck.rotation.y = b.v < 0.08 && !pecks ? Math.sin(b.ph * 0.5) * 0.7 : 0; if (Math.random() < dt * 0.02 && far < 25) this.#cackle(b, 3); this.#show(b, dt);
+      const w = Math.min(1, b.v), pecks = b.v < 0.08 && !b.up && !(b.crow > 0) && Math.sin(b.ph * 0.37 + b.i * 2) > 0.1; if (b.pose) { this.#cock(b, dt, pecks, far); continue; } b.peck = damp(b.peck, pecks ? 1 : 0, 6, dt); const jab = b.peck * (0.75 + 0.55 * Math.max(0, Math.sin(b.ph * 2.6))); n.l.rotation.x = Math.sin(b.ph * 2) * 0.6 * w; n.r.rotation.x = -n.l.rotation.x; n.body.rotation.x = jab * 0.42; n.neck.rotation.x = jab * 0.9 + Math.sin(b.ph * 4) * 0.1 * w + (b.run ? 0.35 : 0); n.neck.rotation.y = b.v < 0.08 && !pecks ? Math.sin(b.ph * 0.5) * 0.7 : 0; if (Math.random() < dt * 0.02 && far < 25) this.#cackle(b, 3); this.#show(b, dt);
     }
+  }
+  /** The rooster. Every now and then he has to say that this is his yard, at the door most of all. */
+  #cock(b, dt, pecks, far) {
+    b.crow = Math.max(0, b.crow - dt); if ((b.next -= dt) < 0 && !b.run && b.v < 0.1 && this.game.state === 'play') { b.next = rnd(26, 55); b.crow = 2.1; b.stop = Math.max(b.stop, 2.2); cockcrow(this.game.audio, clamp(14 / (far + 5.6)) * 0.8); } b.bones.body.rotation.z = 0; b.pose(dt, { v: b.v, crow: b.crow > 0 && b.crow < 1.95 ? 1 : 0, peck: pecks ? 1 : 0, flap: b.run > 0.6 ? 0.4 : 0 }); if (Math.random() < dt * 0.02 && far < 25) this.#cackle(b, 3); this.#show(b);
   }
   #show(b) { b.group.position.copy(b.pos); b.group.rotation.y = b.yaw; }
 
@@ -135,4 +142,4 @@ export class ScreenDoor extends Toy {
 }
 
 /** All of it, for the list in index.js. */
-export const hideToys = (level, hide) => (hide ? [new Spices(level, hide.in, hide.k), new FanChain(level, hide.in, hide.k), new ScreenDoor(level, hide.in, hide.k)] : []);
+export function hideToys(level, hide) { if (!hide) return []; const door = new ScreenDoor(level, hide.in, hide.k); return [new Spices(level, hide.in, hide.k), new FanChain(level, hide.in, hide.k), door, ...yardToys(level, hide, door.birds)]; }

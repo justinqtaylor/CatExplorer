@@ -6,12 +6,17 @@ export const GLSL_SCAN = /* glsl */`
 precision highp sampler2DArray; uniform sampler2DArray uPc; uniform sampler2DArray uPn;
 struct Scan { vec3 c; vec2 n; float h; };
 Scan scan(vec2 uv, float l){ vec4 q = texture(uPn, vec3(uv, l)); return Scan(texture(uPc, vec3(uv, l)).rgb, (q.xy-.50196)*2., q.z); }
+Scan scanG(vec2 uv, float l, vec2 gx, vec2 gy){ vec4 q = textureGrad(uPn, vec3(uv, l), gx, gy); return Scan(textureGrad(uPc, vec3(uv, l), gx, gy).rgb, (q.xy-.50196)*2., q.z); }
 /** The same without the repeat: k (0 to 1, a slow noise) moves the picture about and fades from one place in it to the next. */
 Scan scanX(vec2 uv, float l, float k){
   vec2 gx = dFdx(uv), gy = dFdy(uv); float i = k*9., f = fract(i); i = floor(i); vec2 a = uv + sin(vec2(3.,7.)*i)*3.1, b = uv + sin(vec2(3.,7.)*(i+1.))*3.1;
   vec4 na = textureGrad(uPn, vec3(a,l), gx, gy), nb = textureGrad(uPn, vec3(b,l), gx, gy); float m = smoothstep(.25, .75, f + (nb.z-na.z)*.35);
   vec4 q = mix(na, nb, m); return Scan(mix(textureGrad(uPc, vec3(a,l), gx, gy).rgb, textureGrad(uPc, vec3(b,l), gx, gy).rgb, m), (q.xy-.50196)*2., q.z);
 }
+/** Which way the surface of a rock leans, in the world: set by the rock below, laid over the normal at the end by leant(). Worked out from the slopes in the scan and not from one pixel to the next, or steep faces would fall apart into squares. */
+vec3 rockS = vec3(0.);
+vec3 leant(vec3 n, float k){ vec3 s = (viewMatrix*vec4(rockS, 0.)).xyz; return normalize(n + (s - n*dot(s, n))*k); }
+vec3 lean3(vec3 p, vec3 w, float l){ vec2 a = texture(uPn, vec3(p.zy, l)).xy, b = texture(uPn, vec3(p.xz, l)).xy, c = texture(uPn, vec3(p.xy, l)).xy; return (vec3(0., a.y, a.x)*w.x + vec3(b.x, 0., b.y)*w.y + vec3(c.x, c.y, 0.)*w.z - .50196*(vec3(0.,1.,1.)*w.x + vec3(1.,0.,1.)*w.y + vec3(1.,1.,0.)*w.z))*2.; }
 float lum(vec3 c){ return dot(c, vec3(.2126,.7152,.0722)); }
 /** Bends a normal by a slope measured along the texture. */
 vec3 bent(vec3 eye, vec3 N, vec2 uv, vec2 d){
@@ -45,11 +50,12 @@ export const groundGlsl = (M) => /* glsl */`
 
 /** Coral limestone from a scan, seen from three sides. Leaves behind rc, its color around 1, and rh, its height. */
 export const grainGlsl = (M) => /* glsl */`
-    vec3 rw = pow(abs(tn), vec3(5.)); rw /= rw.x+rw.y+rw.z; vec3 rp3 = vW/2.3; Scan ga = scan(rp3.zy, 5.), gb = scanX(rp3.xz, 5., texture2D(uNoise, vW.xz*.037).r), gc = scan(rp3.xy, 5.); vec3 rc = (ga.c*rw.x + gb.c*rw.y + gc.c*rw.z)/${v3(M[5])}; float rh = ga.h*rw.x + gb.h*rw.y + gc.h*rw.z;`;
-/** Old coral rock: gray where the sun has bleached and the salt has eaten it, warm where a face has broken off. Only the relief of the painted rock stays, and little of its pits. */
+    vec3 rg = cross(dFdx(vViewPosition), dFdy(vViewPosition))*mat3(viewMatrix), rf = min(max(abs(rg)*inversesqrt(clamp(dot(rg, rg), 1e-20, 1e20)), 0.), 1.); if (rf.x+rf.y+rf.z < .9) rf = abs(tn); // how the face really lies. On a small step that is not what the normal of its corners says
+    vec3 rw = pow(mix(abs(tn), rf, smoothstep(.18, .42, abs(abs(tn.y) - rf.y))), vec3(5.)); rw /= rw.x+rw.y+rw.z; vec3 rp3 = vW/2.3; Scan ga = scan(rp3.zy, 5.), gb = scanX(rp3.xz, 5., texture2D(uNoise, vW.xz*.037).r), gc = scan(rp3.xy, 5.); vec3 rc = (ga.c*rw.x + gb.c*rw.y + gc.c*rw.z)/${v3(M[5])}; float rh = ga.h*rw.x + gb.h*rw.y + gc.h*rw.z; rockS = vec3(0., ga.n.y, ga.n.x)*rw.x + vec3(gb.n.x, 0., gb.n.y)*rw.y + vec3(gc.n.x, gc.n.y, 0.)*rw.z;`;
+/** Old coral rock: gray where the sun has bleached and the salt has eaten it, warm where a face has broken off. Nothing is left of the relief of the painted rock. */
 export const rockGlsl = (M) => /* glsl */`
   { ${grainGlsl(M)} vec4 rA = tri(vW*.045, rw), rB = tri(vW*.21, rw), rC = tri(vW*.9, rw); vec3 skin = mix(vec3(.385,.355,.305), vec3(.565,.525,.450), smoothstep(.32,.66, rB.g*.6 + rA.b*.4)); skin = mix(skin, vec3(.235,.222,.200), smoothstep(.50,.64, rA.r*.5 + rB.b*.5)*.60*smoothstep(.2,.8,tn.y)); skin = mix(skin, vec3(.520,.425,.300), smoothstep(.46,.66, rB.r)*.5*(1.-smoothstep(.3,.85,tn.y)));
-    st = skin*mix(vec3(1.), mix(vec3(lum(rc)), rc, .45), .88)*(.68 + rh*.60)*(.88 + rC.g*.24); rr = (rr-.17)*.8 + (rh-.5)*.075*smoothstep(34.,6.,dist); rockH = rh; }`;
+    st = skin*mix(vec3(1.), mix(vec3(lum(rc)), rc, .45), .88)*(.68 + rh*.60)*(.88 + rC.g*.24); rockS = rockS*mix(.45, 1.15, smoothstep(40.,8.,dist)) + lean3(vW/8.7 + .37, rw, 5.)*1.25; rr = 0.; rockH = rh; }`;
 
 const H = (M) => ({
   // Limewash over coral stone. k: below 0.1 only weather; above that the plaster has come off too
@@ -64,9 +70,11 @@ const H = (M) => ({
     wash = mix(wash, vec3(.58,.49,.375)*(.7+B.g*.5), smoothstep(.85,.0,vP.y + B.g*.8 - .30)*(1.-w.y)*.6*step(.03,k));
     float edge = bare*(1.-bare)*4.; diffuseColor.rgb = mix(wash, st, bare)*(1.-edge*.35); puv = m; pn = mix(p0.n*.55 + p1.n*(.35+chip)*grime, mix(s2.n, s3.n, .4)*1.5, bare); relief = A.g*.006 + B.g*.004 - smoothstep(t-.05, t+.09, A.g*.5 + B.r*.5)*.018; sheen = mix(.88, .96, bare);`,
   wood: /* glsl */`
-    vec4 B = tri(vP*.9, w), C = tri(vP*vec3(5.), w); float t = mix(.86,.30,k), bareW = k > .95 ? 1. : 0.; vec2 gu = vT + vec2(h1(floor(vP.xz*1.7)), 0.)*.7; Scan g5 = scan(vec2(gu.x, gu.y*.5)/.55, 5.), g4 = scanX(vec2(vT.x, vT.y)/1.5, 4., B.r); vec3 rg = g5.c/${v3(M[5])}, rp = g4.c/${v3(M[4])};
-    float off = bareW > .5 ? 1. : smoothstep(t, t+.05, B.g*.55 + C.g*.25 + g5.h*.22); vec3 raw = (bareW > .5 ? vColor.rgb*.92 : vec3(.32,.295,.26))*mix(vec3(1.), rg, .95)*mix(vec3(1.), rp, .25); vec3 col = vColor.rgb*(.86+.16*B.r)*mix(vec3(1.), vec3(lum(rg)), .38);
-    diffuseColor.rgb = mix(col, raw, off); float edge = off*(1.-off)*4.*(1.-bareW); diffuseColor.rgb *= 1.-edge*.3; puv = vT; pn = g5.n*mix(.35, .95, off) + g4.n*.25; relief = 0.; sheen = mix(.60,.93,off) + (C.r-.5)*.12;`,
+    vec4 B = tri(vP*.9, w), C = tri(vP*vec3(5.), w); float t = mix(.86,.30,k), bareW = k > .95 ? 1. : 0.;
+    /* each board shows another part of the picture. A whole wall counts its boards from 198 on and has joints between them; single pieces lie 1.32 apart, see TownKit */ float wl = step(190., vT.x), bw = mix(1.32, .165, wl), bx = vT.x/bw, bi = floor(bx), be = min(fract(bx), 1.-fract(bx))*bw, bp = fwidth(vT.x)*.5+.0004, joint = wl*clamp((.0016+bp-be)/(2.*bp), 0., 1.)*min(1., .0016/bp);
+    vec2 gu = vT + vec2(h1(vec2(bi, 3.)), h1(vec2(bi, 11.))*4.), gd = vec2(1., .5)/mix(.55, .95, wl); Scan g5 = scanG(gu*gd, 5., dFdx(vT)*gd, dFdy(vT)*gd), g4 = scanX(vec2(vT.x, vT.y)/1.5, 4., B.r); vec3 rg = g5.c/${v3(M[5])}, rp = g4.c/${v3(M[4])};
+    /* paint comes off along the grain, and where it has begun it goes on */ float long1 = texture2D(uNoise, vec2(gu.x*2.3, gu.y*.36)).g, place = tri(vP*.27 + .4, w).g; float off = bareW > .5 ? 1. : smoothstep(t, t+.05, B.g*.32 + long1*.34 + g5.h*.26 + C.g*.10 + (place-.5)*.40); vec3 raw = (bareW > .5 ? vColor.rgb*.92 : vec3(.32,.295,.26))*mix(vec3(1.), rg, .95)*mix(vec3(1.), rp, .25); vec3 col = vColor.rgb*(.86+.16*B.r)*mix(vec3(1.), vec3(lum(rg)), .38);
+    diffuseColor.rgb = mix(col, raw, off); float edge = off*(1.-off)*4.*(1.-bareW); diffuseColor.rgb *= (1.-edge*.3)*(1.-joint*.8)*(1. + (h1(vec2(bi, 23.))-.5)*mix(.05, .22, off)); puv = vT; pn = g5.n*mix(.35, .95, off) + g4.n*.25; relief = 0.; sheen = mix(.60,.93,off) + (C.r-.5)*.12;`,
   paint: /* glsl */`
     vec4 B = tri(vP*2.2, w), C = tri(vP*9., w); iron = step(1.5,k); sheen = k - 2.*iron + (B.g+C.r-1.)*.18; vec4 L = tri(vP*.6, w); diffuseColor.rgb = vColor.rgb*(1.+((B.r-.5)*.8+(C.g-.5)*.5+(L.g-.5)*.6)*.24); float wear = smoothstep(.66,.74,B.g*.6+C.g*.4)*.35*step(.3,k)*(1.-iron); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb*.55+.05, wear); puv = vT; pn = vec2(0.); relief = (B.g*.5+C.g*.35)*.0007;`,
   tin: /* glsl */`

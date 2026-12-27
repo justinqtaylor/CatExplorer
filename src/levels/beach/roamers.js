@@ -5,6 +5,7 @@ import { makeHen } from '../../entities/animals.js';
 import { makeCattleEgret, makeDonkey, makeRangeCalf, makeRangeCow, makeRooster } from '../../entities/island.js';
 import { makeStray } from '../../entities/strays.js';
 import { Toy } from '../toy.js';
+import { STOPS } from './stops.js';
 import { AT, PATHS, SEA, brineAt, cover, outAt, roadZ } from './layout.js';
 import { Foals, MISSING } from './foals.js';
 
@@ -13,6 +14,9 @@ import { Foals, MISSING } from './foals.js';
 const V = THREE.Vector3, rnd = (a, b) => a + Math.random() * (b - a), tmp = new V(), tmp2 = new V(), flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), toward = (a, b) => Math.atan2(b.x - a.x, b.z - a.z);
 /** How loud something is from there. */
 const loud = (cat, pos, near = 9) => { const d = cat.pos.distanceTo(pos); return d > Math.max(90, near * 8) ? 0 : clamp(near / (d + near * 0.4)); };
+
+/** A rooster, as loud as `g`. */
+export function cockcrow(A, g, f = 0.94 + Math.random() * 0.1) { if (g < 0.03) return; for (const [t, l, p, w] of [[0, 0.16, [560, 800], 0.7], [0.2, 0.12, [740, 790], 0.75], [0.36, 0.26, [820, 1010, 930], 0.95], [0.68, 0.95, [980, 1230, 1150, 1040, 690], 1]]) A.voice({ pitch: p.map((v) => v * f), form1: [1100, 1500, 1300], form2: [2500, 2900, 2500], t: l, g: 0.2 * w * g, vib: l > 0.5 ? 9 : 0, delay: t + 0.25 }); }
 
 /** The land beside the roads, all over the island: every 40 m or so a place where somebody could stand and eat. */
 const VERGE = []; for (const p of PATHS) { let d = 0; for (let i = 1; i < p.length; i++) { const [ax, az] = p[i - 1], [bx, bz] = p[i], l = Math.hypot(bx - ax, bz - az), nx = (bz - az) / (l || 1), nz = (ax - bx) / (l || 1); for (; d < l; d += 40) { const t = d / l, s = VERGE.length % 2 ? 1 : -1, off = 6 + (VERGE.length * 7) % 9; VERGE.push([lerp(ax, bx, t) + nx * off * s, lerp(az, bz, t) + nz * off * s]); } d -= l; } }
@@ -56,7 +60,7 @@ const HEEHAW = [[0, 0.34, 1], [0.36, 0.52, 0], [0.94, 0.30, 1], [1.26, 0.56, 0],
 
 export class Donkeys extends Toy {
   constructor(level, folk) {
-    super(level, 'donkey'); this.folk = folk; this.noise = 14; this.foals = null; this.move = 2; this.list = [[0, -204, 42.6, 1.2, [-222, -186, 40, 47]], [1, -118, 41.6, -1.9, [-134, -109, 38, 44]], [2, 17.6, 30, 2.6, [13.5, 21.5, 13, 39]], [3, 74, 40.8, -1.2, [66, 86, 35, 44]], [4, 46.6, 35.4, 0.6, [42, 55, 31, 41]], [2, ...MISSING.mom, 0.4, [MISSING.mom[0] - 8, MISSING.mom[0] + 8, MISSING.mom[1] - 6, MISSING.mom[1] + 6]]].map(([kind, x, z, yaw, zone]) => { const a = makeDonkey(kind); Object.assign(a, { pos: new V(x, level.heightAt(x, z), z), yaw, zone, v: 0, r: 0.42, state: 'graze', t: rnd(3, 12), ears: 0, bray: 0, look: 0 }); level.scene.add(a.group); return a; });
+    super(level, 'donkey'); this.folk = folk; this.noise = 14; this.foals = null; this.move = 2; this.list = [[0, -204, 42.6, 1.2, [-222, -186, 40, 47]], [1, -118, 41.6, -1.9, [-134, -109, 38, 44]], [3, 74, 40.8, -1.2, [66, 86, 35, 44]], [4, 46.6, 35.4, 0.6, [42, 55, 31, 41]], [2, ...MISSING.mom, 0.4, [MISSING.mom[0] - 8, MISSING.mom[0] + 8, MISSING.mom[1] - 6, MISSING.mom[1] + 6]], ...STOPS.flatMap((s) => s.herd)].map(([kind, x, z, yaw, zone, foal], i) => { const a = makeDonkey(kind); Object.assign(a, { stays: i > 4, kid: foal, pos: new V(x, level.heightAt(x, z), z), yaw, zone, v: 0, r: 0.42, state: 'graze', t: rnd(3, 12), ears: 0, bray: 0, look: 0 }); level.scene.add(a.group); return a; });
   }
   /** On to where she is going, and her foal with her, if it is not on the way somewhere itself. */
   #follow() {
@@ -67,11 +71,13 @@ export class Donkeys extends Toy {
   bray(a, high = 1, n = HEEHAW.length, far = 12) { if (a.bray > 0) return; const e = HEEHAW[n - 1]; a.bray = a.called = e[0] + e[1] + 0.26; const g = loud(this.cat, a.pos, far) * (high > 1 ? 0.6 : 1), k = (0.9 + Math.random() * 0.2) * high, A = this.game.audio; if (g < 0.03) return; HEEHAW.slice(0, n).forEach(([t, l, up], i) => { const w = g * (i > 5 ? 0.6 : 1); if (up) { A.voice({ pitch: [430 * k, 690 * k, 640 * k], form1: [800, 1250, 1100], form2: [2300, 2700, 2500], t: l, g: 0.13 * w, vib: 17, delay: t }); A.hiss({ f0: 1500, f1: 2600, t: l, g: 0.05 * w, q: 2, delay: t }); } else { A.voice({ pitch: [300 * k, 285 * k, 215 * k], form1: [620, 780, 560], form2: [1450, 1300, 1050], t: l, g: 0.27 * w, vib: 31, delay: t }); A.voice({ pitch: [152 * k, 143 * k, 108 * k], form1: [500, 640, 480], form2: [1200, 1150, 950], t: l, g: 0.13 * w, vib: 29, delay: t }); } }); }
   /** Something is worth listening to: every ear on the island goes up. */
   hark(secs, from) { for (const a of [...this.list, ...(this.foals?.list || [])]) { a.hark = secs; a.harkAt = from; } }
+  /** The one that is nearest to her. */
+  get nearest() { const c = this.cat.pos; return this.list.reduce((m, o) => (flat(o.pos, c) < flat(m.pos, c) ? o : m)); }
   breath(at) { return HEEHAW.find(([t, l]) => at >= t && at < t + l); }
   update(dt) {
     const c = this.cat, F = this.folk, slow = c.speed < 2; F.update(dt); if ((this.move -= dt) < 0) { this.move = 1.5; this.#follow(); } if ((this.noise -= dt) < 0) { this.noise = rnd(28, 60); const n = this.list[(Math.random() * 5) | 0]; if (n.state !== 'walk') { n.state = 'look'; n.t = 6; this.bray(n); } }
     for (const a of this.list) {
-      const d = flat(a.pos, c.pos), near = d < 6 && Math.abs(c.pos.y - a.pos.y) < 3; a.t -= dt; a.bray = Math.max(0, a.bray - dt); a.hark = Math.max(0, (a.hark || 0) - dt); let reach = 0;
+      const d = flat(a.pos, c.pos), near = d < 6 && Math.abs(c.pos.y - a.pos.y) < 3; a.group.visible = d < 420; if (d > 420 && a.stays && !(a.child && this.foals.away(a.child))) continue; a.t -= dt; a.bray = Math.max(0, a.bray - dt); a.hark = Math.max(0, (a.hark || 0) - dt); let reach = 0;
       const kid = a.child, away = kid && flat(kid.pos, a.pos) > 9; a.want = 0; a.down = false; a.ears = near ? 1 : a.state === 'graze' ? -0.15 : 0.2; a.look = near ? wrapAngle(toward(a.pos, c.pos) - a.yaw) : 0;
       // Her foal is off with somebody: she looks after it, and walks as far that way as she ever goes
       if (away && a.state !== 'walk' && a.miss > 0) { a.miss -= dt; if (!near) { a.ears = 1; a.look = wrapAngle(toward(a.pos, kid.pos) - a.yaw); } if (a.state === 'graze') { a.state = 'look'; a.t = rnd(3, 6); } if (a.t < 0) { const q = a.zone, x = clamp(kid.pos.x, q[0], q[1]), z = clamp(kid.pos.z, q[2], q[3]), l = Math.hypot(x - a.pos.x, z - a.pos.z), k = Math.min(1, 6 / (l || 1)); a.to = new V(a.pos.x + (x - a.pos.x) * k, 0, a.pos.z + (z - a.pos.z) * k); if (l > 1.5 && F.line(a.pos, a.to.x, a.to.z, a.r)) { a.state = 'walk'; a.t = 12; } else a.t = 5; } }
@@ -134,7 +140,7 @@ export class Chickens extends Toy {
     const r = (this.rooster = makeRooster()); this.posts = [new V(60.4, level.physics.ground(60.4, 26.92, SEA + 3.4).y, 26.92), H(61.5, 28.4)]; Object.assign(r, { pos: this.posts[0].clone(), yaw: 0.2, at: 0, t: 40, crow: 0, hop: 0, next: 6, stare: 0, rest: 0, v: 0 }); level.scene.add(r.group);
   }
   markers() { return [{ pos: this.rooster.pos, label: 'Rooster' }]; }
-  crow() { const r = this.rooster, g = loud(this.cat, r.pos, 14); r.crow = 2.1; if (g < 0.03) return; const A = this.game.audio, f = 0.94 + Math.random() * 0.1; for (const [t, l, p, w] of [[0, 0.16, [560, 800], 0.7], [0.2, 0.12, [740, 790], 0.75], [0.36, 0.26, [820, 1010, 930], 0.95], [0.68, 0.95, [980, 1230, 1150, 1040, 690], 1]]) A.voice({ pitch: p.map((v) => v * f), form1: [1100, 1500, 1300], form2: [2500, 2900, 2500], t: l, g: 0.2 * w * g, vib: l > 0.5 ? 9 : 0, delay: t + 0.25 }); }
+  crow() { const r = this.rooster; r.crow = 2.1; cockcrow(this.game.audio, loud(this.cat, r.pos, 14)); }
   update(dt) {
     const c = this.cat, F = this.folk, A = this.game.audio, H = this.level.heightAt;
     for (const h of this.hens) {

@@ -88,14 +88,14 @@ export const aglow = (color, k = 0.5) => { const m = new THREE.MeshStandardMater
 export class TownKit extends Kit {
   constructor(physics, o = {}) { super(physics, { woodUv: 1, ...o }); }
   add(mat, geo, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) {
-    if (!mat.base) return super.add(mat, geo, x, y, z, rx, ry, rz); geo.applyMatrix4(m4.compose(at.set(x, y, z), q4.setFromEuler(eu.set(rx, ry, rz)), one)); const g = geo.index ? geo.toNonIndexed() : geo, n = g.attributes.position.count, c = new Float32Array(n * 4);
+    if (!mat.base) return super.add(mat, geo, x, y, z, rx, ry, rz); if (photo.on && mat.userData.grain && !geo.userData.wall) { const t = geo.attributes.uv, o = 1.32 * ((this.pieces = (this.pieces || 0) + 47) % 120); for (let i = 0; i < t.count; i++) t.setX(i, t.getX(i) + o); } /* every piece of wood from another place in the picture, see `wood` in surfaces.js */ geo.applyMatrix4(m4.compose(at.set(x, y, z), q4.setFromEuler(eu.set(rx, ry, rz)), one)); const g = geo.index ? geo.toNonIndexed() : geo, n = g.attributes.position.count, c = new Float32Array(n * 4);
     for (let i = 0; i < n; i++) c.set(mat.rgba, i * 4); for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k); g.setAttribute('color', new THREE.BufferAttribute(c, 4)); if (!this.parts.has(mat.base)) this.parts.set(mat.base, []); this.parts.get(mat.base).push(g); return this;
   }
   /** A collider that sounds hard underfoot. */
   solid(...a) { const c = super.solid(...a); if (c) c.foot = 'hard'; return c; }
   /** A wall drawn from the front as an outline with holes, `t` thick, standing at x, z and turned by ry. */
   wall(mat, outline, holes, t, x, y, z, ry = 0) {
-    const s = new THREE.Shape(outline.map((p) => new THREE.Vector2(...p))); for (const h of holes) s.holes.push(new THREE.Path(h.map((p) => new THREE.Vector2(...p)))); const g = new THREE.ExtrudeGeometry(s, { depth: t, bevelEnabled: false, curveSegments: 10 }); g.translate(0, 0, -t / 2); const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 0.5, uv.getY(i) * 0.5); return this.add(mat, g, x, y, z, 0, ry);
+    const s = new THREE.Shape(outline.map((p) => new THREE.Vector2(...p))); for (const h of holes) s.holes.push(new THREE.Path(h.map((p) => new THREE.Vector2(...p)))); const g = new THREE.ExtrudeGeometry(s, { depth: t, bevelEnabled: false, curveSegments: 10 }); g.translate(0, 0, -t / 2); const uv = g.attributes.uv; if (mat.userData?.grain) { const P = g.attributes.position, N = g.attributes.normal, q = photo.on ? 1 : 0.5, o = photo.on ? 0.165 * (1200 + ((this.pieces = (this.pieces || 0) + 47) % 400)) : 0; g.userData.wall = true; /* boards stand upright, also at the ends */ for (let i = 0; i < uv.count; i++) { const front = Math.abs(N.getZ(i)) > 0.5, side = Math.abs(N.getX(i)) > 0.5; uv.setXY(i, (front ? P.getX(i) : P.getZ(i)) * q + o, (front || side ? P.getY(i) : P.getX(i)) * q); } } else for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 0.5, uv.getY(i) * 0.5); return this.add(mat, g, x, y, z, 0, ry);
   }
 }
 

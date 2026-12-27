@@ -32,7 +32,7 @@ export class Hawk extends Quest {
   }
   #cry(n = 6, g = 0.035) { for (let i = 0; i < n; i++) this.game.audio.tone({ f: 2500 + i * 60, f1: 2100, t: 0.12, g, delay: i * 0.17, wet: 1 }); }
   update(dt) {
-    const far = this.far, O = this.osprey, F = this.frigate, near = far < 95, seen = far < 420; O.group.visible = F.group.visible = seen; if (!seen) return; dt = Math.min(dt, 0.05); const T = this.level.time, p = this.cat; this.t -= dt; this.greet(38, 'A fish hawk, and somebody black who is waiting for something');
+    const far = this.far, O = this.osprey, F = this.frigate, near = far < 95, seen = far < 420; O.group.visible = F.group.visible = seen; if (!seen) return; dt = Math.min(dt, 0.05); const T = this.level.time, p = this.cat; this.t -= dt; this.greet(38, 'A fish hawk, and a frigatebird that would like its fish');
     // The black one goes round and round without a beat of its wings, unless there is something to take
     const chase = this.state === 'home' && this.t < 14.5; if (this.state !== 'grab') { if (chase) tmp.copy(O.pos).addScaledVector(O.v, 0.25).setY(O.pos.y + 0.9); else { this.a += dt * 0.27; tmp.set(this.nest.x + this.sea.x * 16 + Math.cos(this.a) * 19, this.nest.y + 9 + Math.sin(T * 0.23) * 2.4, this.nest.z + this.sea.z * 16 + Math.sin(this.a) * 19); } this.#fly(F, tmp, chase ? 16 : 7.5, dt, { k: chase ? 2.8 : 1.6 }); F.pose(dt, { beat: chase ? 1 : 0, open: chase ? 1 : 0.15 }); }
     const to = (n, t) => { this.state = n; this.t = t; };

@@ -35,6 +35,7 @@ import { Carts } from './carts.js';
 import { Afar } from './afar.js';
 import { MiniMap } from './minimap.js';
 import { HIDE_ACTIVITIES, hideToys } from './hidetoys.js';
+import { STOPS } from './stops.js';
 import { Blowhole, HOLE_ACTIVITY } from './blowhole.js';
 import { FAR_ACTIVITIES, Kite, Lookout, LostFoal, Places } from './far.js';
 import { AIRPORT_ACTIVITIES, buildAirport } from './airport.js';
@@ -85,8 +86,12 @@ export class BeachLevel {
     await step(0.75); this.soak = new Soak(this); const c = this.cart || (() => { const s = site('cart'); return { x: s.x, z: s.z, y: this.heightAt(s.x, s.z) + 0.02, yaw: 0.3 }; })(); this.friend = new Friend(this, new THREE.Vector3(c.x, c.y, c.z), c.yaw);
     this.glass = new SeaGlass(this); this.buoy = new Buoy(this); this.afar = new Afar(this); this.toys = [this.glass, (this.mosaic = new Mosaic(this)), new Ponds(this), new Waders(this), (this.flamingos = new Flamingos(this)), new Dig(this), new Crabs(this), new Hermits(this), (this.lizards = new Lizards(this)), ...(this.activities.some((a) => a.id === 'hunt') ? [new Hunt(this, this.lizards)] : []), new Fritters(this), new Hammock(this), new Pools(this), new Turtle(this), new Oysters(this), new Terns(this), (this.elder = new Elder(this)), (this.wall = new SeaWall(this)), ...(this.town ? [new HallRug(this, this.town.brown.hall), new Covers(this, this.town.brown.bed), new Nest(this, this.town.brown.nest)] : []), (this.carts = new Carts(this)), this.friend, (this.letter = new Letter(this)), ...(this.town?.toys || []), ...indoorToys(this, this.town?.house?.rooms), ...hideToys(this, this.town?.hide), ...this.places.flatMap((k) => k.toys), new Kite(this), new LostFoal(this), new Blowhole(this), (this.lookout = new Lookout(this)), new Places(this), ...(this.town ? [new Quests(this), ...questToys(this)] : [])]; this.chart = new MiniMap(this); this.#signs();
     if (import.meta.env.DEV) addEventListener('keydown', (e) => { if (e.code === 'KeyN' && game.level === this && game.state === 'play') { this.tide.held = false; this.tide.next(); game.hud.hint(`Testing: the tide is now "${this.tide.phase}"`, 2.5); } if (e.code === 'KeyL' && game.level === this && game.state === 'play') { this.letter.come(); game.hud.hint('Testing: the letter from Urs has arrived', 2.5); } });
-    await step(0.9);
+    await step(0.9); if (photo.on) this.under = new photo.Under(this);
   }
+  /** The places that the pause menu can take her to. */
+  get stops() { return STOPS; }
+  /** Brings the ground around a place up to its full detail. True when it is all there. */
+  near(at) { const T = this.terrain; this.see(at); T.update(true); return !T.asked.size && !T.parts.length; }
   /** What the sea is about to do. Gulls and the buoy say it every time, words only at first. */
   #signs() {
     const { game, tide } = this, A = game.audio, say = (id, text) => { this.said ||= {}; if ((this.said[id] = (this.said[id] || 0) + 1) < 3 && game.state === 'play' && outAt(game.player.pos.x, game.player.pos.z) > -60) game.hud.hint(text, 5); }, gulls = (n) => { for (let i = 0; i < n; i++) this.later(i * 0.5 + Math.random() * 0.25, () => { for (let k = 0; k < 4; k++) A.voice({ pitch: [820, 1040, 760], form1: [1300, 1600, 1200], form2: [2700, 2900, 2400], t: 0.2, g: 0.045 * smooth(-110, -35, outAt(game.player.pos.x, game.player.pos.z)), delay: k * 0.24, bus: A.air }); }); };
@@ -102,6 +107,8 @@ export class BeachLevel {
   }
   arrive(p, other, model) { this.friend.arrive(other, model); this.paws = null; }
   airPass(cam) { return photo.on ? photo.pass(cam) : null; }
+  /** Before each picture: what stands in the sea, for the water to show. */
+  below(renderer, cam) { this.under?.draw(renderer, cam); }
   setQuality(q) { const size = Math.min(photo.on ? photo.shadows : 4096, { high: 4096, medium: 2048, low: 1024 }[q]), sh = this.sun.shadow; if (sh.mapSize.x !== size) { sh.mapSize.set(size, size); sh.map?.dispose(); sh.map = null; } }
   /** The sea is the edge of this level. Only if somebody gets past that, by whatever way, the end of the ground is. */
   hold(p) { if (inLand(p.x, p.z, 4)) return false; p.x = Math.min(LAND.x0 + LAND.w - 4, Math.max(LAND.x0 + 4, p.x)); p.z = Math.min(LAND.z0 + LAND.d - 4, Math.max(LAND.z0 + 4, p.z)); return true; }
@@ -150,5 +157,5 @@ export class BeachLevel {
   }
   ambience(p) { const d = Math.max(0, this.tide.edge < outAt(p.pos.x, p.pos.z) ? 0 : this.tide.edge - outAt(p.pos.x, p.pos.z)), b = this.tide.beat(p.pos.x); return { sea: lerp(0.35, 1.5, smooth(60, 3, d)) * (0.75 + 0.5 * smooth(0.35, 0, b.g) + 0.2 * smooth(0.8, 1, b.g)), stream: 0, height: 0.18, wind: 0, birds: 0, indoor: Math.max(this.cave.k * 0.5, this.room(p.pos) * 0.8), clock: 0, fire: 0 }; }
   titleCamera(cam, t) { const a = Math.sin(t * 0.04) * 0.28; cam.position.set(2 + Math.sin(a) * 10, SEA + 5.6 + Math.sin(t * 0.08) * 0.6, -36 + Math.cos(a) * 3); cam.lookAt(24 + Math.sin(t * 0.05) * 3, SEA + 3.8, 8); }
-  dispose() { this.terrain.dispose(); this.chart.dispose(); }
+  dispose() { this.terrain.dispose(); this.chart.dispose(); this.under?.dispose(); }
 }

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { clamp, damp, lerp, smooth } from '../../core/util.js';
 import { shared } from '../../world/materials.js';
+import { photo } from '../../photo/state.js';
 import { SEA, LOW, HIGH, POND, RUN, brineAt, calmAt, edgeAt, outAt } from './layout.js';
 import { shelfAt, swellAt } from './island.js';
 import { GLSL_LAND, land } from './land.js';
@@ -15,6 +16,8 @@ export const sea = { ...land, uTide: { value: new THREE.Vector4(HIGH, 1, 1, 0) }
 
 /** Every sixth wave is a big one. */
 export const SET = 6, BIG = 1.75, isBig = (k) => ((k % SET) + SET) % SET === 3;
+/** The shape of a wave, f from -.5 before its crest to .5 behind it, in water of depth d: a round swell where it is deep, with a steep front once it feels the ground. */
+const shape = (f, d) => Math.max(0, (f > 0 ? Math.exp(-7 * f) : Math.exp(lerp(26, 9, smooth(0.8, 1.7, d)) * f)) - 0.0302) / 0.9698;
 const size = (k, x) => (isBig(k) ? 1.6 + 0.15 * Math.sin(x * 0.06 + k) : 0.62 + 0.38 * Math.sin(k * 2.399 + x * 0.06)), bend = (x) => 0.35 * Math.sin(x * 0.045);
 /** How far a wave has run up: quickly up, slowly back. 0 to 1 over one wave. */
 const wash = (g) => (g < 0.3 ? Math.sin((g / 0.3) * Math.PI / 2) : 0.5 + 0.5 * Math.cos(((g - 0.3) / 0.7) * Math.PI));
@@ -37,7 +40,7 @@ export class Tide {
   /** Height of the water at x, z over ground of height h, all counted from SEA. */
   surf(x, z, h) {
     const u = outAt(x, z), t = this.time / WAVE, w = bend(x), ph = t + swellAt(x, z) / LONG + w, k = Math.floor(ph + 0.5), f = ph - k, d = this.y - h, b = this.beat(x), c = calmAt(x, z);
-    const roll = 0.32 * (1 - 0.92 * c) * smooth(-0.1, 0.9, d) * size(k, x) * (1 - smooth(90, 170, u)) * (f > 0 ? Math.exp(-7 * f) : Math.exp(26 * f));
+    const roll = 0.32 * (1 - 0.92 * c) * smooth(-0.1, 0.9, d) * size(k, x) * (1 - smooth(90, 170, u)) * shape(f, d);
     return this.y + roll + RUN * b.size * wash(b.g) * (1 - smooth(8, 24, u - this.edge)) * (1 - 0.8 * c * smooth(1, 6, u - this.edge)) - 0.015;
   }
   /** The highest point the water reaches at x with the wave that is running now, or with one that comes `later`. */
@@ -55,10 +58,11 @@ float bedAt(vec2 p){ return loaded(p) ? fineAt(p).r : farBed(p); }
 float sizeOf(float k, float x){ return abs(mod(k + .5, 6.) - 3.5) < .25 ? 1.6 + .15*sin(x*.06 + k) : .62 + .38*sin(k*2.399 + x*.06); }
 float washOf(float g){ return g < .3 ? sin(g/.3*1.5708) : .5 + .5*cos((g-.3)/.7*3.14159); }
 float calmAt(vec2 p){ return loaded(p) ? linesAt(p).b : 0.; }
+float shapeOf(float f, float d){ return max(0., (f > 0. ? exp(-7.*f) : exp(mix(26., 9., smoothstep(.8, 1.7, d))*f)) - .0302)/.9698; }
 /** Height of the water. roll: x how high the breaking wave is here, y where on that wave this is, -.5 before it to .5 behind it. run: x how far up the sand, y the time in that wave. */
 float surf(vec2 p, float h, float time, out vec2 roll, out vec2 run){
   vec4 m = mapAt(p); float u = m.r, w = .35*sin(p.x*.045), t = time/${WAVE.toFixed(1)}, ph = t + m.b/${LONG.toFixed(1)} + w, k = floor(ph+.5), f = ph - k, d = uTide.x - h, c = calmAt(p);
-  float A = .32*(1.-.92*c)*smoothstep(-.1, .9, d)*sizeOf(k, p.x)*(1.-smoothstep(90., 170., u)), P = f > 0. ? exp(-7.*f) : exp(26.*f);
+  float A = .32*(1.-.92*c)*smoothstep(-.1, .9, d)*sizeOf(k, p.x)*(1.-smoothstep(90., 170., u)), P = shapeOf(f, d);
   float q = t + uTide.y/${LONG.toFixed(1)} + w, kq = floor(q), g = q - kq, R = sizeOf(kq, p.x)*washOf(g)*(1.-smoothstep(8., 24., u - uTide.y))*(1.-.8*c*smoothstep(1., 6., u - uTide.y));
   roll = vec2(A, f); run = vec2(R, g); return uTide.x + A*P + ${RUN.toFixed(2)}*R - .015;
 }`;
@@ -106,9 +110,9 @@ export function makeSea(q) {
   const X = line(-85, 85, -5200, 5200), Z = line(-85, 85, -5200, 5200), pos = [], ix = [], W = X.length; for (const z of Z) for (const x of X) pos.push(x, 0, z); for (let j = 0; j < Z.length - 1; j++) for (let i = 0; i < W - 1; i++) { const a = j * W + i, b = a + W; ix.push(a, b, a + 1, a + 1, b, b + 1); }
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(ix);
   const mat = new THREE.ShaderMaterial({
-    transparent: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2, uniforms: { ...sea, uTime: shared.uTime, uSun: shared.uSun, uNoise: shared.uNoise, uRipple: { value: Array.from({ length: 6 }, () => new THREE.Vector4(0, 0, -99, 0)) } },
+    transparent: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2, uniforms: { ...sea, uTime: shared.uTime, uSun: shared.uSun, uNoise: shared.uNoise, uRipple: { value: Array.from({ length: 6 }, () => new THREE.Vector4(0, 0, -99, 0)) }, ...(photo.on ? photo.under.uniforms : {}) },
     vertexShader: `uniform float uTime; varying vec3 vW; ${GLSL_SURF} void main(){ vec4 w = modelMatrix*vec4(position,1.); vec2 a, b; bool near = loaded(w.xz); w.y = ${SEA.toFixed(1)} + (near ? surf(w.xz, bedAt(w.xz), uTime, a, b) : uTide.x); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`,
-    fragmentShader: `varying vec3 vW; uniform float uTime; uniform vec4 uRipple[6]; ${GLSL_AIR} ${GLSL_SURF}
+    fragmentShader: `varying vec3 vW; uniform float uTime; uniform vec4 uRipple[6]; ${GLSL_AIR} ${GLSL_SURF} ${photo.on ? photo.under.glsl : ''}
       void main(){
         vec3 V = cameraPosition - vW; float dist = length(V); V /= dist; vec2 p = vW.xz; bool near = dist < 900. && outSea(p) < 190.; float bed = bedAt(p); vec2 roll, run, r2, r3;
         float y = near ? surf(p, bed, uTime, roll, run) : uTide.x; if (!near) { roll = vec2(0., .5); run = vec2(0.); }
@@ -116,17 +120,27 @@ export function makeSea(q) {
         // Slope of the waves, then smaller ripples in three directions that never line up into a grid
         float e = .3; vec2 sl = vec2(0.); if (near && dist < 160.) sl = vec2(surf(p+vec2(e,0.), bed, uTime, r2, r3) - y, surf(p+vec2(0.,e), bed, uTime, r2, r3) - y)/e;
         vec2 p1 = mat2(.83,.56,-.56,.83)*p, p2 = mat2(.42,-.91,.91,.42)*p, p3 = mat2(.96,-.28,.28,.96)*p; vec2 fl = vec2(.10,.42)*uTime; float open = smoothstep(.1, 2.4, depth);
-        vec2 rp = (texture2D(uNoise, p1*.043 + fl*.03).rg + texture2D(uNoise, p2*.13 + fl.yx*.05).rg - 1.)*mix(.08,.26,open) + (texture2D(uNoise, p3*.41 + fl*.13).rg - .5)*mix(.12,.24,open) + (texture2D(uNoise, p1*1.3 - fl*.2).rg - .5)*.10*smoothstep(60., 8., dist);
+        vec2 rl = (texture2D(uNoise, p1*.043 + fl*.03).rg - .5)*mix(.05,.12,open) + (texture2D(uNoise, p2*.13 + fl.yx*.05).rg - .5)*mix(.09,.24,open), rp = rl + (texture2D(uNoise, p3*.41 + fl*.13).rg - .5)*mix(.13,.30,open) + (texture2D(uNoise, p1*1.3 - fl*.2).rg - .5)*mix(.10,.20,open)*smoothstep(90., 12., dist) + (texture2D(uNoise, p2*3.7 + fl*.5).rg - .5)*.10*smoothstep(26., 4., dist);
         for (int i=0;i<6;i++){ vec2 d = p-uRipple[i].xy; float age = uTime-uRipple[i].z, l = length(d); rp += d/max(l,.05)*sin((l-age*1.7)*9.)*exp(-abs(l-age*1.7)*2.2)*exp(-age*1.1)*uRipple[i].w*.35; }
-        rp *= mix(1., .35, smoothstep(60., 700., dist)); vec3 N = normalize(vec3(-sl.x*1.1 + rp.x, 1., -sl.y*1.1 + rp.y));
+        vec2 shift = mix(rl, rp, .07); rp *= mix(1., .35, smoothstep(60., 700., dist)); vec3 N = normalize(vec3(-sl.x*1.1 + rp.x, 1., -sl.y*1.1 + rp.y)); N = normalize(N + V*max(0., .5*V.y + .02 - dot(N, V)));
         // From far off one looks at the near sides of the waves and into the water, so it mirrors the sky much less than a flat sheet would
         float nv = clamp(dot(N,V), 0., 1.), fres = .02 + .98*pow(1.-nv, 5.); fres = min(fres, mix(.60, .20, smoothstep(6., 70., dist))); vec3 R = reflect(-V, N); R.y = abs(R.y)*.96 + .04; float sp = max(dot(R, uSun), 0.);
         vec3 refl = airAt(normalize(R))*.92; vec3 glint = vec3(1.,.96,.88)*(pow(sp, mix(900., 260., smoothstep(10., 300., dist)))*9. + pow(sp, 60.)*.10);
         // Light that goes down through the water, comes back from white sand or dark reef, and loses its red, then its green, on the way
-        float D = max(depth, 0.), reef = smoothstep(.565,.64, n0.g*.55 + nb.r*.45 + (n1.g-.5)*.16)*smoothstep(1.7, 2.6, D)*smoothstep(9., 5., D); vec3 floorC = mix(vec3(.80,.77,.66), vec3(.115,.125,.080), reef*.86)*(1. + (n1.r-.5)*.22);
-        float net = 1.-abs(texture2D(uNoise, p*.31 + uTime*.021).g + texture2D(uNoise, p*.37 - uTime*.026).r - 1.)*2.; floorC *= 1. + .5*smoothstep(.72,1.,net)*smoothstep(.05,.5,D)*smoothstep(4.,1.2,D)*smoothstep(60.,10.,dist);
+        float D = max(depth, 0.), si = length(V.xz)/1.33; vec2 b = p - V.xz/1.33/sqrt(1. - si*si)*min(D, 7.) + rp*min(D, 3.)*.55*smoothstep(90., 20., dist); vec4 b0 = texture2D(uNoise, b*.0085), bb = texture2D(uNoise, b*.031 + .2), b1 = texture2D(uNoise, b*.13), b2 = texture2D(uNoise, b*.61 + .3);
+        float rough = (b1.g-.5)*.30 + (b2.g-.5)*.17, heap = b0.g*.55 + bb.r*.45 + (texture2D(uNoise, b*.0019 + .37).r-.52)*.42, reef = max(smoothstep(.555, .66, heap + rough), smoothstep(.735, .80, b1.r + (b2.r-.5)*.22)*smoothstep(.47, .54, heap)*.8)*smoothstep(1.5, 2.6, D + rough)*smoothstep(9., 5., D);
+        vec3 rockC = mix(vec3(.065,.080,.050), vec3(.22,.19,.105), clamp(b2.g*1.3 + b1.b*.5 - .55, 0., 1.)), floorC = mix(vec3(.80,.77,.66)*(1. + (b1.r-.5)*.20 + (b2.r-.5)*.10), rockC, reef*.92);
+        float net = 1.-abs(texture2D(uNoise, b*.31 + uTime*.021).g + texture2D(uNoise, b*.37 - uTime*.026).r - 1.)*2.; floorC *= 1. + .5*smoothstep(.72,1.,net)*smoothstep(.05,.5,D)*smoothstep(4.,1.2,D)*smoothstep(60.,10.,dist);
         vec3 body = floorC*exp(-vec3(1.45,.155,.115)*D) + vec3(.004,.085,.235)*(1.-exp(-vec3(.5,.30,.26)*D))*(1. + (n0.r-.5)*.35);
-        float crest = roll.x*(roll.y > 0. ? exp(-7.*roll.y) : exp(26.*roll.y)); body += vec3(.02,.22,.20)*smoothstep(.08,.30,crest);
+        float solid = 0., hide = 0.; // hide: the picture already shows something behind the water here that is painted anew below
+        ${photo.on ? `if (uUnOn > .5 && near && dist < 140.) { // things that stand in the water: follow the ray, bent downward, until it meets one
+          vec3 S = vW - cameraPosition; vec4 q = underAt(gl_FragCoord.xy/uUnS.xy); if (q.w > .5) hide = smoothstep(0., .1, S.y - q.y)*step(uCut, q.y + cameraPosition.y)*step(dist*.999, length(q.xyz));
+          float cw = sqrt(1. - si*si), len = min(D + .03, 6.)/cw, step1 = len/12., t0 = 0.; vec3 dr = vec3(-V.x, 0., -V.z)/max(length(V.xz), .001)*si; dr.y = -cw; dr.xz += shift*.5; mat3 look = mat3(viewMatrix); bool met = false; vec2 at;
+          for (int i = 1; i <= 12; i++) { float t = step1*float(i); vec3 P = S + dr*t, v = look*P; at = .5 + v.xy*uUnS.zw/max(-v.z, .01); q = underAt(at); float gap = length(P) - length(q.xyz); if (q.w > .5 && gap > 0. && gap < step1*1.1 + .22) { float a = t0, b = t; for (int j = 0; j < 5; j++) { float m = (a + b)*.5; P = S + dr*m; v = look*P; vec2 u = .5 + v.xy*uUnS.zw/max(-v.z, .01); q = underAt(u); float g = length(P) - length(q.xyz); if (q.w > .5 && g > 0.) { b = m; at = u; gap = g; } else a = m; } if (gap < .03 + dist*.007) { met = true; break; } /* else it passes behind */ } t0 = t; }
+          if (met) { vec3 c = vec3(0.); float n = 0., h = 0.; for (int i = 0; i < 4; i++) { vec2 t = clamp(at + (vec2(i & 1, i >> 1) - .5)*1.7/uUnS.xy, vec2(.001), vec2(.999)); vec4 r = underAt(t); float d = S.y - r.y; if (r.w < .5 || d < 0.) continue; c += texture2D(uUnC, t).rgb; h += d; n += 1.; q = r; }
+            if (n > 0.) { c /= n; h /= n; vec2 u = q.xz + cameraPosition.xz + (q.y + cameraPosition.y)*vec2(.4, .7); float De = h*(.55 + .5/cw), nets = 1.-abs(texture2D(uNoise, u*.31 + uTime*.021).g + texture2D(uNoise, u*.37 - uTime*.026).r - 1.)*2.;
+              c *= vec3(.86, 1., 1.)*(1. + .55*smoothstep(.72, 1., nets)*smoothstep(.05, .4, h)*smoothstep(4., 1.2, h)*smoothstep(.12, .45, c.g)*smoothstep(60., 10., dist)); solid = n*.25*smoothstep(0., .03, h); body = mix(body, c*exp(-vec3(1.25,.30,.24)*De) + body*(1. - exp(-.40*De)), solid); } } }` : ''}
+        float crest = roll.x*shapeOf(roll.y, uTide.x - bed); body += vec3(.02,.22,.20)*smoothstep(.08,.30,crest);
         vec3 col = mix(body, refl, clamp(fres, 0., 1.)) + glint;
         // Foam: a white roller on the breaking front, lace behind it, a bright line at the edge of the run-up, scraps left on the sheet
         float l1 = texture2D(uNoise, p2*.33 + vec2(0.,uTime*.02)).b, l2 = texture2D(uNoise, p1*.95 - vec2(0.,uTime*.03)).b, lace = l1*.55 + l2*.45, fine = texture2D(uNoise, p*2.7 + uTime*.05).g, stat = uTide.x - bed;
@@ -136,7 +150,7 @@ export function makeSea(q) {
         col = mix(col, vec3(.97,.98,.97)*(.84+fine*.28), foam*.92);
         // Specks of white far out, where the trade wind catches a crest
         col += vec3(.55)*smoothstep(.86,.96, texture2D(uNoise, p1*.017 - fl*.004).r*.62 + n1.g*.5)*smoothstep(5.,10.,depth)*.7;
-        float a = mix(1.-exp(-depth*1.35), 1., max(clamp(fres*1.1,0.,1.), foam*.9)); a = max(a, smoothstep(0.,.02,depth)*.10); a = max(a, clamp(glint.g*.5, 0., 1.)); float f = (1.-exp(-dist*dist*1.1e-7))*.75;
+        float a = mix(1.-exp(-depth*1.35), 1., max(clamp(fres*1.1,0.,1.), foam*.9)); a = max(a, smoothstep(0.,.02,depth)*.10); a = max(max(a, clamp(glint.g*.5, 0., 1.)), max(solid, hide)); float f = (1.-exp(-dist*dist*1.1e-7))*.75;
         gl_FragColor = vec4(min(mix(col, hazeAt(-V), f), vec3(2.6, 2.5, 2.3)), max(a, max(f, smoothstep(1500., 2300., dist))*step(1., depth)));
       }`,
   });
@@ -157,7 +171,7 @@ export class Soak {
   update(dt) {
     const p = this.game.player, L = this.level, brine = outAt(p.pos.x, p.pos.z) < -25 || brineAt(p.pos.x, p.pos.z) > -1; this.ease = Math.max(0, this.ease - dt); this.#paws(dt, p); if (this.game.state !== 'play' || p.host) return; const d = this.depth(p); this.wade = d;
     if (d > 0.02 && p.grounded && p.speed > 0.5 && Math.random() < dt * 16) { this.game.particles.splash(this.tmp.copy(p.pos).setY(p.pos.y + Math.min(d, 0.1)), 3); if (Math.random() < 0.3) this.game.audio.hiss({ f0: 1800, f1: 3200, t: 0.09, g: 0.05, q: 0.8 }); }
-    if (d > 0.05 && !this.damp) { this.damp = true; if (this.told < 2) { this.told++; this.game.hud.hint(brine ? 'Salt water, up to the ankles. No' : 'Wet paws. No', 2.4); } } else if (d < 0 && this.damp && p.grounded) { this.damp = false; this.shiver = 0.75; }
+    if (d > 0.05) p.idle = Math.min(p.idle, 4); /* she does not sit down in water */ if (d > 0.05 && !this.damp) { this.damp = true; if (this.told < 2) { this.told++; this.game.hud.hint(brine ? 'Salt water, up to the ankles. No' : 'Wet paws. No', 2.4); } } else if (d < 0 && this.damp && p.grounded) { this.damp = false; this.shiver = 0.75; }
     // Brine is thick, and she lifts every paw out of it. The sea is different: over the knees, and she is off. With something in her mouth her nose is nearer to the water
     if (brine) { this.heavy = d > 0.04 && p.grounded ? 0.45 : d < 0 && p.grounded ? 0 : (this.heavy || 0) - dt; if (this.heavy > 0) { const k = Math.exp(-(p.grounded ? 7 : 2.6) * dt); p.vel.x *= k; p.vel.z *= k; if (p.grounded && p.speed > 0.4 && (this.pat = (this.pat || 0) - dt) < 0) { this.pat = 0.3; L.salina?.drop(p.pos.x, p.pos.z, 0.7); } } return; }
     if (d > 0.21 && p.pos.y - SEA < L.tide.y + 0.5) this.catch(p, d);

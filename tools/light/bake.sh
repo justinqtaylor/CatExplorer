@@ -5,7 +5,7 @@ cd "$(dirname "$0")"; D=$1; R=${2:-256}; STEPS=${STEPS:-export trace pack}; mkdi
 # name | where to stand | plants with all their leaves up to here | boxes: name x0 x1 z0 z1 step ystep around height, or rooms. Of two rooms above each other the lower one comes first
 PIECES=("town|0,20|100|box-town -124 100 -55 75 1 0.65 50 15.6;brownlow;brownup"
  "white|-859,20|90|box-white -890 -795 -30 60 1 0.65 50 13;salt;white"
- "hide|-1463,112|80|box-hide -1485 -1442 98 142 1 0.65 50 13;hide"
+ "hide|-1463,112|80|box-hide -1485 -1442 98 142 1 0.65 50 13;hide;hidebed"
  "power|-1800,116|80|box-power -1830 -1772 90 145 1 0.65 50 13;hall"
  "port|480,990|80|box-port 446 528 950 1030 1 0.65 50 13;term"
  "raker|-535,24|80|box-raker -556 -514 0 42 1 0.65 50 13"
@@ -17,4 +17,4 @@ for P in "${PIECES[@]}"; do IFS='|' read -r N AT NEAR BOX <<< "$P"; [[ -n $3 && 
  if [[ $STEPS == *export* ]]; then AT="$AT" NEAR=$NEAR node export.cjs "$D/$N" || exit 1; fi
  if [[ $STEPS == *trace* ]]; then IFS=';' read -ra L <<< "$BOX"; for B in "${L[@]}"; do set -- "$1" "$2" "$3" $B; if [[ -n $5 ]]; then python bake.py "$D/$N" "$D/$4.bin" $R "${@:5}"; else python bake.py "$D/$N" "$D/$4.bin" $((R*4)) room $4; fi || exit 1; done; [[ -n $KEEP ]] || rm -f "$D/$N/tri.f32" "$D/$N/col.u8"; fi
 done
-if [[ $STEPS == *pack* ]]; then python pack.py "$D/light.bin" "$D"/{hall,salt,term,white,brownlow,brownup,hide,box-town,box-white,box-hide,box-power,box-port,box-raker,box-main,box-mid,box-south,box-nport}.npz; fi
+if [[ $STEPS == *pack* ]]; then python pack.py "$D/light.bin" "$D"/{hall,salt,term,white,brownlow,brownup,hide,hidebed,box-town,box-white,box-hide,box-power,box-port,box-raker,box-main,box-mid,box-south,box-nport}.npz; fi
