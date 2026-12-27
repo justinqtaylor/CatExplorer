@@ -81,7 +81,10 @@ export class LostChick extends Toy {
     if (this.state === 'wait') return [{ x: this.c.pos.x, z: this.c.pos.z, label: 'The chick' }]; const p = this.cat.pos, l = [{ x: 71, z: 38, r: 30, id: 'street' }, ...this.families.map((f, i) => ({ x: f.at.x + [14, -16][i], z: f.at.z + [-17, 13][i], r: 45, id: i }))].filter((m) => !this.tried.has(m.id)); const d = (m) => Math.hypot(m.x - p.x, m.z - p.z) * (m.id === this.lead ? 0.7 : 1); l.sort((a, b) => d(a) - d(b)); this.lead = l[0]?.id; return l.map(({ x, z, r }) => ({ x, z, r, label: 'Hens' }));
   }
   get free() { return this.state === 'crate'; }
-  markers() { return this.state === 'home' ? [] : this.free || this.state === 'wait' ? [{ pos: this.c.pos, label: 'A chick' }] : []; }
+  markers() {
+    if (this.state === 'home') return []; if (this.free || this.state === 'wait') return [{ pos: this.c.pos, label: 'A chick' }];
+    const m = this.#marks()[0]; return m ? [{ pos: (this.where ||= new V()).set(m.x, this.level.heightAt(m.x, m.z) + 0.7, m.z), label: 'Hens. One of them may be its mother' }] : [];
+  }
   target(p) { return this.free && this.shy <= 0 && this.rest <= 0 && !p.host && p.grounded && Math.abs(p.pos.y - this.bed.y) < 0.5 && flat(p.pos, this.mouth) < 1.5 ? { pos: this.nest, label: 'Lie down next to it', range: 1.8, act: () => { this.from = p.pos.clone(); this.t = 0; this.c.t = 0; this.step = 0; p.attach(this); } } : null; }
 
   // ---- In the crate ----
@@ -92,7 +95,7 @@ export class LostChick extends Toy {
   }
   released(p) { p.model.purr = 0; p.gaze = null; if (this.state === 'crate') { this.shy = 1.6; this.game.audio.peep(1); } }
   #crate(dt, p) {
-    const c = this.c, A = this.game.audio, d = flat(p.pos, this.mouth), host = p.host === this, live = this.game.state === 'play'; this.shy = Math.max(0, this.shy - dt); if (live && !host && d < 5 && !p.host && (p.speed > 5 ? d < 4.5 : !p.grounded && d < 1.8)) { if (this.shy <= 0) A.peep(1); this.shy = 2.2; if (!this.told && d < 3.4) { this.told = true; this.game.hud.hint('That was too fast for it. Keep still for a moment', 4.5); } }
+    const c = this.c, A = this.game.audio, d = flat(p.pos, this.mouth), host = p.host === this, live = this.game.state === 'play'; this.shy = Math.max(0, this.shy - dt); if (live && !host && d < 5 && !p.host && (p.speed > 5 ? d < 4.5 : !p.grounded && d < 1.8)) { if (this.shy <= 0) A.peep(1); this.shy = 2.2; if (!this.told && d < 3.4) { this.told = true; this.game.hud.hint('A chick is sitting in that crate. That was too fast for it. Keep still for a moment', 5.5); } }
     let to = this.nest, v = 0, look = 0, tilt = 0; if (host && this.t > 1.8) {
       // Out it comes, bit by bit, up to her, and then up on her
       const way = [this.k.world(0.02, 0.02, 0.08), this.k.world(-0.04, 0, 0.33), this.k.world(0.1, 0, 0.46)]; if (this.step < 3) { to = way[this.step]; if (flat(c.pos, to) < 0.04) { if ((c.t += dt) > [0.9, 1.5, 1.8][this.step]) { this.step++; c.t = 0; A.peep(0.6 + 0.2 * this.step); if (this.step === 3) { this.step = 9; this.#won(p); return; } } look = Math.sin(this.t * 2.2) * 0.7; tilt = 0.35; } else v = 0.75; }
@@ -124,7 +127,7 @@ export class LostChick extends Toy {
     if (this.guest !== undefined && ((this.guest -= dt) < 0 || p.speed > 1.2)) { this.#off(p); return; }
     c.pos.copy(tmp); c.v = 0; if ((c.t -= dt) < 0) { c.t = rnd(1, 4); c.look = rnd(-1, 1); c.turn = Math.random() < 0.3 ? rnd(-1.2, 1.2) : 0; if (Math.random() < 0.35) G.audio.peep(0.6); } let look = c.look, turn = p.speed > 2 ? 0 : c.turn, tilt = Math.sin(this.level.time * 0.8) > 0.6 ? 0.35 : 0; const run = smooth(3, 8, p.speed);
     // It has heard her before anybody else has
-    const M = this.mum, h = M.hen.pos; if (this.guest === undefined && M.called !== undefined && this.level.time - M.called < 2.4 && flat(p.pos, h) < HEAR) { const a = wrapAngle(toward(c.pos, h) - p.yaw); turn = clamp(a, -1.5, 1.5); look = clamp(a - turn, -1, 1); tilt = 0; if (this.answer !== M.called && this.level.time - M.called > 0.9) { this.answer = M.called; G.audio.peep(1.2); c.squash(); } }
+    const M = this.mum, h = M.hen.pos; if (this.guest === undefined && M.called !== undefined && this.level.time - M.called < 2.4 && flat(p.pos, h) < HEAR) { const a = wrapAngle(toward(c.pos, h) - p.yaw); turn = clamp(a, -1.5, 1.5); look = clamp(a - turn, -1, 1); tilt = 0; if (this.answer !== M.called && this.level.time - M.called > 0.9) { this.answer = M.called; G.audio.peep(1.2); c.squash(); if ((this.heard2 = (this.heard2 || 0) + 1) < 3) G.hud.hint('It has heard somebody. Go where it is looking', 5); } }
     c.yaw = p.yaw + (c.tn = damp(c.tn || 0, turn, 5, dt)); c.lean = damp(c.lean, clamp(this.slope * 0.75, -0.3, 0.7) * Math.cos(c.yaw - p.yaw), 8, dt); this.#draw(dt, { flap: p.grounded || p.host ? run * 0.25 : 0.9, look: look * (1 - run), tilt }, 0.02 + Math.max(0, this.slope) * 0.012); c.group.visible = p.model.group.visible;
     if (this.guest === undefined) this.#hens(p);
   }
@@ -143,8 +146,9 @@ export class LostChick extends Toy {
   get hens() { if (!this.all) { this.all = []; for (const t of this.level.toys) if (t !== this) for (const h of [...(Array.isArray(t.hens) ? t.hens : []), t.hen, ...(Array.isArray(t.birds) ? t.birds.slice(1) : [])]) if (h?.bones?.neck && h.pos && h.group && !this.all.some((o) => o.h === h)) this.all.push({ h, id: t.id === 'rooster' ? 'street' : t.id }); this.families.forEach((f, i) => i && this.all.push({ h: f.hen, id: i })); } return this.all; }
   /** She is standing next to a hen. If it is the right one, that is the end of the story. Otherwise it goes over and asks. */
   #hens(p) {
+    if (!this.tip && p.speed > 0.4 && this.hens.some((o) => o.h.group.visible && !this.tried.has(o.id) && flat(p.pos, o.h.pos) < 4.5)) { this.tip = true; this.game.hud.hint('Keep still beside a hen, and the chick will go and ask her', 5); }
     const M = this.mum, h = M.hen; if (!p.host && flat(p.pos, h.pos) < 5 && Math.abs(p.pos.y - h.pos.y) < 1.2 && p.speed < 6) { this.#home(p); return; }
-    if (p.host || !p.grounded || p.speed > 0.9 || this.level.time < this.next) return; let best = null, bd = 3; for (const o of this.hens) { const d = flat(p.pos, o.h.pos); if (o.h.group.visible && d < bd && Math.abs(p.pos.y - o.h.pos.y) < 0.6 && o.h.v < 1.2 && this.level.time - (this.seen.get(o.h) ?? -99) > 25) { bd = d; best = o; } } if (!best) return;
+    if (p.host || !p.grounded || p.speed > 0.9 || this.level.time < this.next) return; let best = null, bd = 3; for (const o of this.hens) { if (this.tried.has(o.id)) continue; const d = flat(p.pos, o.h.pos); if (o.h.group.visible && d < bd && Math.abs(p.pos.y - o.h.pos.y) < 0.6 && o.h.v < 1.2 && this.level.time - (this.seen.get(o.h) ?? -99) > 25) { bd = d; best = o; } } if (!best) return;
     this.state = 'ask'; this.with = best; this.t = 0; this.beat = 0; this.seen.set(best.h, this.level.time); const c = this.c, a = toward(p.pos, best.h.pos); c.vel.set(Math.sin(a) * 1.2, 1.2, Math.cos(a) * 1.2); this.game.audio.peep(1.2);
   }
   /** It hops down, runs up to her and cheeps. She looks at it, and that was a mistake. The hen belongs to somebody else, who has already moved her this frame: here she is only turned a little further. */
@@ -154,7 +158,7 @@ export class LostChick extends Toy {
     if (this.beat === 1) { if (this.t > 6 || h.v > 2.2 || flat(p.pos, c.pos) > 5) return back(); this.#walk(h.pos, d > 0.5 ? 1.5 : 0, dt); this.#draw(dt, { v: c.v, flap: 0.2 }); if (d < 0.52) { this.beat = 2; this.t = 0; G.audio.peep(1.4); } return; }
     // Face to face
     h.v = 0; const w = smooth(0, 0.3, this.t), t = this.t, to = toward(h.pos, c.pos), peck = Math.sin(clamp((t - 1.15) / 0.32) * Math.PI), out = smooth(2.1, 1.6, t) * w; h.group.rotation.y = h.group.rotation.y + wrapAngle(to - h.group.rotation.y) * out; h.group.position.x += Math.sin(to) * 0.16 * peck; h.group.position.z += Math.cos(to) * 0.16 * peck; const b = h.bones; b.neck.rotation.x = lerp(b.neck.rotation.x, lerp(-0.4, 0.85, peck), out); b.body.rotation.x = lerp(b.body.rotation.x, peck * 0.4, out); b.l.rotation.x *= 1 - out; b.r.rotation.x *= 1 - out;
-    if (t < 1.3) { c.v = 0; c.yaw = dampAngle(c.yaw, toward(c.pos, h.pos), 8, dt); this.#draw(dt, { look: 0, tilt: Math.sin(t * 5) * 0.3 }); if (t > 1.05 && this.beat === 2) { this.beat = 3; this.tried.add(this.with.id); if (['street', 1].includes(this.with.id)) G.note('chickno' + this.with.id); for (let i = 0; i < 4; i++) G.audio.tone({ f: 880 - i * 60, f1: 420, t: 0.08, g: 0.06, type: 'square', delay: i * 0.09 }); } return; }
+    if (t < 1.3) { c.v = 0; c.yaw = dampAngle(c.yaw, toward(c.pos, h.pos), 8, dt); this.#draw(dt, { look: 0, tilt: Math.sin(t * 5) * 0.3 }); if (t > 1.05 && this.beat === 2) { this.beat = 3; this.tried.add(this.with.id); if (['street', 1].includes(this.with.id)) G.note('chickno' + this.with.id); this.level.later(0.8, () => G.hud.hint(this.tried.size > 1 ? 'Not hers either. There must be more hens somewhere' : 'That is not its mother, and nobody here has lost one. Try the hens in another place', 5)); for (let i = 0; i < 4; i++) G.audio.tone({ f: 880 - i * 60, f1: 420, t: 0.08, g: 0.06, type: 'square', delay: i * 0.09 }); } return; }
     if (this.beat === 3) { this.beat = 4; c.squash(); G.audio.peep(1.6); G.particles.dust(c.pos, 2); } this.#walk(p.pos, flat(c.pos, p.pos) > 0.4 ? 3.6 : 0, dt); this.#draw(dt, { v: c.v, flap: 1 }); if (t > 2.2) back();
   }
   #home(p) { const c = this.c; this.state = 'home0'; this.t = 0; c.away = true; if (this.state && c.pos.y > this.level.heightAt(c.pos.x, c.pos.z) + 0.15) { const a = toward(p.pos, this.mum.hen.pos); c.vel.set(Math.sin(a) * 1.5, 1.5, Math.cos(a) * 1.5); this.beat = 0; } else this.beat = 1; this.game.audio.peep(1.6); }

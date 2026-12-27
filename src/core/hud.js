@@ -3,7 +3,9 @@ import { KEEPSAKES } from './pockets.js';
 import { AWARDS, AWARD_COUNT } from './awards.js';
 import { clamp, damp } from './util.js';
 import { FACES } from '../entities/cats.js';
-const $ = (id) => document.getElementById(id), v = new THREE.Vector3();
+const $ = (id) => document.getElementById(id), v = new THREE.Vector3(), RISE = 64; // how far a reward rises, as in style.css
+/** The middle of a reward and half its size, where it is just now. */
+const place = (o) => ({ x: o.offsetLeft, y: o.offsetTop, w: o.offsetWidth / 2, h: o.offsetHeight / 2 });
 
 /** The key of a page that a level adds to the menu, see menu.js. */
 const pages = (level) => (level.pages || []).filter((p) => p.code).map((p) => [p.code.replace('Key', ''), p.name]);
@@ -22,7 +24,7 @@ function papercut() {
 const edelweiss = () => '<svg viewBox="-34 -34 68 68" aria-hidden="true"><g fill="#fffdf4" stroke="#a3222a" stroke-width="2" stroke-linejoin="round">' + [[0, 28, 9], [22.5, 21, 9]].map(([o, l, n]) => Array.from({ length: n }, (_, i) => `<path transform="rotate(${o + (i * 360) / n})" d="M0-5C7-10 5-${l - 6} 0-${l}C-5-${l - 6}-7-10 0-5Z"/>`).join('')).join('') + '</g><g fill="#e2b04a" stroke="#8a5a14" stroke-width="1">' + Array.from({ length: 6 }, (_, i) => `<circle cx="${(Math.cos((i * Math.PI) / 3) * 5).toFixed(1)}" cy="${(Math.sin((i * Math.PI) / 3) * 5).toFixed(1)}" r="2.8"/>`).join('') + '<circle r="2.9"/></g></svg>';
 
 export class Hud {
-  constructor(game) { this.game = game; this.root = $('hud'); this.hintT = 0; this.senseT = 0; this.pool = []; this.medal = { list: [], t: 0 }; this.faces = {}; this.shown = 0; this.redrawT = 0; this.calm = matchMedia('(prefers-reduced-motion: reduce)').matches; this.set(0); this.frame('knot'); }
+  constructor(game) { this.game = game; this.root = $('hud'); this.hintT = 0; this.hintAge = 0; this.hints = []; this.senseT = 0; this.pool = []; this.medal = { list: [], t: 0 }; this.faces = {}; this.shown = 0; this.redrawT = 0; this.calm = matchMedia('(prefers-reduced-motion: reduce)').matches; this.set(0); this.frame('knot'); }
   /** The keys, for the first few seconds. */
   keys(level) { $('keys').innerHTML = [['W A S D', 'Move'], ['Shift', 'Sprint'], ['Space', 'Jump'], ['Click', 'Pounce and play'], ['C', 'Stalk'], ['F', 'Sense nearby fun'], ...pages(level), ['Tab', 'What is there to do?']].map(([k, t]) => `<div><kbd>${k}</kbd>${t}</div>`).join(''); this.task(null); }
   show(on) { this.root.classList.toggle('hidden', !on); if (!on) $('journal').classList.add('hidden'); }
@@ -63,12 +65,20 @@ export class Hud {
   }
   pop(points, label, pos) {
     v.copy(pos); v.y += 0.75; v.project(this.game.camera); const s = document.createElement('span'); if (points > 0) { const e = document.createElement('em'); e.textContent = '+' + Math.round(points); s.append(e); } s.append(label);
-    const n = $('pops').childElementCount; s.style.left = Math.min(80, Math.max(20, (v.x * 0.5 + 0.5) * 100)) + '%'; s.style.top = Math.min(74, Math.max(16, (-v.y * 0.5 + 0.5) * 100 - n * 4)) + '%'; $('pops').append(s); setTimeout(() => s.remove(), 1900);
+    /* The whole display is made larger or smaller to suit the window: everything here is measured in its own units, never in those of the window */ const box = $('pops'), H = this.tall || innerHeight, W = (innerWidth * H) / innerHeight, all = [...box.children]; let x = Math.min(0.8, Math.max(0.2, v.x * 0.5 + 0.5)) * W, y = Math.min(0.74, Math.max(0.16, -v.y * 0.5 + 0.5)) * H; box.append(s); setTimeout(() => s.remove(), 1900); const w = s.offsetWidth / 2, h = s.offsetHeight / 2;
+    /* Beside the round map and the quest under it, never behind them; below the message at the top, and below what has just risen from the same place */ const m = $('minimap'); y = Math.max(y, this.#under()); if (m?.offsetWidth && y < H * 0.52) { const min = m.offsetWidth + ($('task')?.classList.contains('on') ? 74 : 34) + w; if (x < min) x = Math.min(W * 0.62, min); }
+    for (const r of all.map(place).sort((p, q) => p.y - q.y)) if (Math.abs(r.x - x) < r.w + w && y - h < r.y + r.h + 6 && y + h > r.y - r.h - 6) y = r.y + r.h + 6 + h; s.style.left = x + 'px'; s.style.top = Math.min(y, H * 0.8) + 'px';
   }
+  /** As high as a reward may start, so that it does not rise into the message at the top. */
+  #under() { const h = $('hint'); return this.hintT > 0 ? h.offsetTop + h.offsetHeight + RISE + 18 : 0; }
   /** How to get out of whatever she is in: a talk, a seat, a ride. It is always in the same corner. Without a text it goes */
   way(text, key = 'Space') { const e = $('way'); if (text && this.wt !== text + key) { this.wt = text + key; e.innerHTML = `<kbd>${key}</kbd>`; e.append(text); } if (!!text !== this.wOn) { this.wOn = !!text; e.classList.toggle('on', !!text); } }
   prompt(text) { const p = $('prompt'); if (text) { if (this.pt !== text) { p.innerHTML = '<kbd>Click</kbd>'; p.append(text); } p.classList.add('on'); } else p.classList.remove('on'); this.pt = text || this.pt; }
-  hint(text, secs = 4) { const h = $('hint'); h.textContent = text; h.classList.add('on'); this.hintT = secs; }
+  /** One line at the top. A new one waits until the one before could be read; at most two are waiting, and not for long. */
+  hint(text, secs = 4) {
+    const h = $('hint'), up = this.hintT > 0, same = h.textContent === text; if (up && !same && this.hintAge < 2.8) { if (!this.hints.some((k) => k.text === text)) { this.hints.push({ text, secs, t: 7 }); if (this.hints.length > 2) this.hints.shift(); } return; }
+    if (!up || !same) this.hintAge = 0; h.textContent = text; h.classList.add('on'); this.hintT = secs; const y = this.#under(), low = h.offsetTop + h.offsetHeight + 8, w = h.offsetWidth / 2; for (const o of $('pops').children) { const r = place(o); if (r.y - r.h < low && Math.abs(r.x - h.offsetLeft) < r.w + w) o.style.top = y + 'px'; }
+  }
   banner(top, big, sub, secs = 4) { const b = $('banner'); b.innerHTML = '<p></p><h2></h2><p></p>'; b.children[0].textContent = top; b.children[1].textContent = big; b.children[2].textContent = sub; b.classList.add('on'); clearTimeout(this.bt); this.bt = setTimeout(() => b.classList.remove('on'), secs * 1000); }
   /** What the cat has with it, as a row of pictures beside the meter. `fresh` has just been found: it says what it is for a while. */
   pockets(list, fresh) {
@@ -120,10 +130,11 @@ export class Hud {
     const e = $('warmth'); e.classList.toggle('on', v !== null); $('frost').style.opacity = v === null ? 0 : Math.max(0, 0.75 - v) * 1.33; if (v === null) return; e.classList.toggle('low', v < 0.35); e.querySelector('i').style.width = v * 100 + '%'; e.querySelector('b').textContent = v > 0.66 ? 'Chilly' : v > 0.35 ? 'Cold' : 'Freezing!';
   }
   fade(on, color = '#fff') { const f = $('fade'); f.style.background = color; f.style.opacity = on ? 1 : 0; }
+  get listed() { return !$('journal').classList.contains('hidden'); }
   journal(on) {
-    const j = $('journal'), opens = on && j.classList.contains('hidden'); j.classList.toggle('hidden', !on); if (!on) return;
+    const j = $('journal'), opens = on && j.classList.contains('hidden'); j.classList.toggle('hidden', !on); if (!on) return; const pal = (a) => +this.game.level.toys.some((t) => t.id === a.id && t.buddy && !this.game.hides(a));
     j.classList.toggle('many', this.game.level.activities.length > 27);
-    j.innerHTML = `<h2>Things to play with<small>Achievements: ${this.game.awards.list.length} of ${AWARD_COUNT}, see the pause menu</small></h2><ul>` + this.game.level.activities.map((a) => { const hid = this.game.hides(a); return `<li class="${a.got >= a.cap ? 'full' : hid ? 'hid' : ''}"><b>${hid ? 'Not found yet' : a.name}</b><div class="bar"><i style="width:${(a.got / a.cap) * 100}%"></i></div><small>${a.got >= a.cap ? 'Completed' : hid ? a.secret || 'Behind a closed door' : this.game.buddies.hint(a.id) || a.hint}</small></li>`; }).join('') + '</ul>' + (this.game.pockets.list.length ? `<h2>What you have found</h2><ul class="kept">${this.kept(this.game.pockets.list)}</ul>` : '');
+    j.innerHTML = `<h2>Things to play with<small>Tab or a click closes this list. Achievements: ${this.game.awards.list.length} of ${AWARD_COUNT}, see the pause menu</small></h2><ul>` + [...this.game.level.activities].sort((a, b) => pal(b) - pal(a)).map((a) => { const hid = this.game.hides(a); return `<li class="${a.got >= a.cap ? 'full' : hid ? 'hid' : pal(a) ? 'buddy' : ''}"><b>${hid ? 'Not found yet' : a.name}</b><div class="bar"><i style="width:${(a.got / a.cap) * 100}%"></i></div><small>${a.got >= a.cap ? 'Completed' : hid ? a.secret || 'Behind a closed door' : this.game.buddies.hint(a.id) || a.hint}${pal(a) ? '. Could come along with you' : ''}</small></li>`; }).join('') + '</ul>' + (this.game.pockets.list.length ? `<h2>What you have found</h2><ul class="kept">${this.kept(this.game.pockets.list)}</ul>` : '');
     // A long list on a small screen: a little smaller, until all of it can be seen
     if (opens) { j.style.removeProperty('--ui'); for (let u = parseFloat(getComputedStyle(j).getPropertyValue('--ui')) || 1; u > 0.74 && j.scrollHeight > j.clientHeight + 1;) j.style.setProperty('--ui', (u -= 0.03).toFixed(2)); }
   }
@@ -132,17 +143,19 @@ export class Hud {
   update(dt) {
     // The meter is always there while playing. It is drawn afresh every second even if nothing has changed, so it cannot stay away
     if (this.game.state !== 'complete') this.root.classList.remove('hidden'); const was = this.shown; this.shown = Math.abs(this.full - was) < 1e-3 ? this.full : damp(was, this.full, 7, dt); if (this.shown !== was || this.lose || (this.redrawT -= dt) <= 0) { this.redrawT = 1; this.draw(); }
-    if (this.hintT > 0 && (this.hintT -= dt) <= 0) $('hint').classList.remove('on'); this.senseT -= dt; this.#medal(dt);
-    const { level, camera, player } = this.game, list = [];
-    if (this.senseT > 0) for (const t of level.toys) { const a = level.activities.find((k) => k.id === t.id); if (!a || this.game.hides(a)) continue; const m = t.markers().map((k) => ({ ...k, d: k.pos.distanceTo(player.pos) })).sort((x, y) => x.d - y.d)[0]; if (m) list.push({ ...m, cls: a.got >= a.cap ? 'done' : '' }); }
-    // On a big island only what is near, or else the nearest few
-    list.sort((a, b) => a.d - b.d); while (list.length > 4 && list.at(-1).d > 260) list.pop();
-    if (level.beacon) list.push({ ...level.beacon, d: level.beacon.pos.distanceTo(player.pos), cls: 'beacon' });
+    this.hintAge += dt; if (this.hintT > 0 && (this.hintT -= dt) <= 0) $('hint').classList.remove('on'); if (this.hints.length) { this.hints = this.hints.filter((k) => (k.t -= dt) > 0); if (this.hints.length && (this.hintT <= 0 || this.hintAge >= 2.8)) { const k = this.hints.shift(); this.hint(k.text, k.secs); } } this.senseT -= dt; this.#medal(dt);
+    const { level, camera, player } = this.game, list = [], pals = [];
+    if (this.senseT > 0) for (const t of level.toys) { const a = level.activities.find((k) => k.id === t.id); if (!a || this.game.hides(a)) continue; const l = t.markers().map((k) => ({ ...k, d: k.pos.distanceTo(player.pos) })), m = t.buddy ? l[0] : l.sort((x, y) => x.d - y.d)[0]; if (m) (t.buddy ? pals : list).push({ ...m, cls: t.buddy ? 'buddy' : a.got >= a.cap ? 'done' : '' }); }
+    // On a big island only what is near, or else the nearest few, and what is completed goes first. Whoever could still come along with her glows, however far away
+    list.sort((a, b) => (a.cls === 'done') - (b.cls === 'done') || a.d - b.d); while (list.length > 8 || (list.length > 4 && list.at(-1).d > 260)) list.pop(); list.push(...pals);
+    if (level.beacon && !this.open /* nothing in front of somebody who is talking to her */) list.push({ ...level.beacon, d: level.beacon.pos.distanceTo(player.pos), cls: 'beacon' });
     if (level.portal.isOpen) list.push({ pos: level.portal.center, label: 'Portal', d: level.portal.center.distanceTo(player.pos), cls: 'portal' });
     // What is outside the picture, or behind her, is at the edge on that side, with an arrow: the further round, the lower down
-    let i = 0; const put = (m, cls, x, y, turn) => { const e = (this.pool[i] ||= $('markers').appendChild(document.createElement('div'))); i++; const text = `${m.label}, ${Math.round(m.d)} m`; if (e.textContent !== text) e.textContent = text; e.className = `${m.cls || ''} ${cls}`; e.style.display = ''; e.style.left = x; e.style.top = y; if (turn !== undefined) e.style.setProperty('--turn', turn.toFixed(2) + 'rad'); }, sides = [[], []];
-    for (const m of list) { v.copy(m.pos); v.y += 0.5; v.applyMatrix4(camera.matrixWorldInverse); const a = Math.atan2(v.x, -v.z), ahead = v.z < 0; v.applyMatrix4(camera.projectionMatrix); if (ahead && Math.abs(v.x) < 0.97 && Math.abs(v.y) < 1) put(m, '', (v.x * 0.5 + 0.5) * 100 + '%', (-v.y * 0.5 + 0.5) * 100 + '%'); else if (m.cls !== 'done') sides[a > 0 ? 1 : 0].push({ m, a }); }
-    const H = this.tall || innerHeight; sides.forEach((l, s) => { l.length = Math.min(l.length, l.some((k) => k.m.cls) ? 5 : 4); l.sort((p, q) => Math.abs(p.a) - Math.abs(q.a)); let y = 0; for (const { m, a } of l) { y = Math.max(y + 40, H * (0.4 + 0.32 * clamp((Math.abs(a) - 0.6) / 2.5))); put(m, s ? 'edge right' : 'edge', s ? 'auto' : '20px', y + 'px', a); } });
+    let i = 0; const H = this.tall || innerHeight, W = (innerWidth * H) / innerHeight, taken = [], put = (m, cls, x, y, turn, up = 0) => { const e = (this.pool[i] ||= $('markers').appendChild(document.createElement('div'))); i++; const text = `${m.label}, ${Math.round(m.d)} m`; if (e.textContent !== text) e.textContent = text; e.className = `${m.cls || ''} ${cls}`; e.style.display = ''; e.style.left = x; e.style.top = y; e.style.setProperty('--up', up + 'px'); if (turn !== undefined) e.style.setProperty('--turn', turn.toFixed(2) + 'rad'); }, sides = [[], []];
+    // Labels do not lie on top of each other: one that would goes up, on a longer stalk
+    const lift = (m, x, y) => { const w = `${m.label}, ${Math.round(m.d)} m`.length * (m.cls === 'beacon' ? 5.8 : 4.2) + 14, h = m.cls === 'beacon' ? 40 : 32; let up = 0; for (let n = 0; n < 9; n++) { const o = taken.find((k) => Math.abs(k.x - x) < k.w + w && y - up - h < k.y && y - up > k.y - k.h); if (!o) break; up = y - (o.y - o.h) + 1; } if (up && y - up < h + 20) return -1; /* no room left up there */ taken.push({ x, y: y - up, w, h }); return Math.round(up); };
+    list.sort((a, b) => (a.cls && a.cls !== 'done' ? 0 : 1) - (b.cls && b.cls !== 'done' ? 0 : 1) || a.d - b.d); /* the important ones choose their place first */ const T = $('task'), hint = this.hintT > 0 && $('hint'), tr = list.length && this.tq ? { r: T.offsetLeft + T.offsetWidth, b: T.offsetTop + T.offsetHeight } : null, hr = list.length && hint ? { t: hint.offsetTop, b: hint.offsetTop + hint.offsetHeight, w: hint.offsetWidth } : null; /* measured once, before anything is put down */ for (const m of list) { v.copy(m.pos); v.y += 0.5; v.applyMatrix4(camera.matrixWorldInverse); const a = Math.atan2(v.x, -v.z), ahead = v.z < 0; v.applyMatrix4(camera.projectionMatrix); if (ahead && Math.abs(v.x) < 0.97 && Math.abs(v.y) < 1) { const w = `${m.label}, ${Math.round(m.d)} m`.length * (m.cls === 'beacon' ? 5.8 : 4.2) + 20; let x = clamp(v.x * 0.5 + 0.5, w / W, 1 - w / W) /* all of it inside the picture */, y = -v.y * 0.5 + 0.5; if (tr) { if (x * W - w < tr.r && y * H < tr.b + 34) x = (tr.r + w) / W; /* beside the quest and the map, not behind them */ } if (hr) { const low = (hr.b + 40) / H; if (y < low && y * H > hr.t && Math.abs(x - 0.5) * W < hr.w / 2 + 80) y = low; /* under the line at the top, not behind it */ } const up = lift(m, x * W, y * H); if (up >= 0) put(m, '', x * 100 + '%', y * 100 + '%', undefined, up); } else if (m.cls !== 'done') sides[a > 0 ? 1 : 0].push({ m, a }); }
+    sides.forEach((l, s) => { const last = (k) => (k.m.cls ? 0 : 1e6) + k.m.d; l.sort((p, q) => last(p) - last(q)); l.length = Math.min(l.length, l.some((k) => k.m.cls) ? 5 : 4); l.sort((p, q) => Math.abs(p.a) - Math.abs(q.a)); if (!l.length) return; let y = !s && tr ? tr.b - 14 : 0; /* on the left they begin under the quest */ const K = $('keys'), low = s || K.classList.contains('off') || !K.offsetHeight ? 1e9 : K.offsetTop - 24; for (const { m, a } of l) { y = Math.max(y + 40, Math.min(low, H * (0.4 + 0.32 * clamp((Math.abs(a) - 0.6) / 2.5)))); put(m, s ? 'edge right' : 'edge', s ? 'auto' : '20px', y + 'px', a); } });
     for (; i < this.pool.length; i++) this.pool[i].style.display = 'none';
   }
 }

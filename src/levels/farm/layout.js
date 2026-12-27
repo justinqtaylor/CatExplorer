@@ -14,6 +14,8 @@ export const PLACES = {
   plough: { x: 26, z: 50, hx: 17, hz: 14 },
   haystacks: [[-52, -14], [-61, -24], [-49, -31]],
   sheep: { x: -48, z: 50 },
+  /** Puffins live at the edge of the cliff. Each burrow: x, z, and which way its door looks. */
+  puffins: { x: -116.5, z: 8.5, burrows: [[-118.6, 4.2, 1.35], [-116.2, 6.6, 1.9], [-119.6, 8.4, 1.1], [-116.9, 10.6, 1.6], [-119.2, 13.0, 1.75], [-114.4, 12.9, 1.3]] },
   cows: { x: -88, z: -34 }, calf: { x: -42, z: -4 },
   bridgeZ: 8, pondZ: 48,
 };
@@ -75,5 +77,6 @@ export function cover(x, z, h, slope, paths) {
   g *= 1 - smooth(0.05, 0.6, path); g *= 1 - plough;
   g *= smooth(0.35, 0.9, h) * smooth(1.3, 0.75, slope);
   g *= lerp(0.55, 1, smooth(6, 14, Math.hypot(x - PLACES.circle.x, z - PLACES.circle.z)));
+  const pf = PLACES.puffins, far = Math.hypot(x - pf.x, (z - pf.z) * 0.8); if (far < 16) { let hole = 9; for (const b of pf.burrows) hole = Math.min(hole, Math.hypot(x - b[0], z - b[1])); g *= lerp(0.34, 1, smooth(7, 15, far)) * smooth(0.5, 1.3, hole); path = Math.max(path, 0.55 * smooth(1.5, 0.5, hole)); } // short turf, bare earth at the doors
   return [g, Math.max(path, trampled * 0.38), plough];
 }

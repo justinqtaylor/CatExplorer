@@ -111,7 +111,7 @@ class Beast {
     const { mesh, bones, skeleton } = instantiate(model, hide(name, env, paint)), f = new THREE.SkinnedMesh(model.shell, pelt(name, env, paint, fur)); f.bind(skeleton, mesh.bindMatrix); f.receiveShadow = true; f.boundingSphere = mesh.boundingSphere; mesh.add(f);
     this.b = bones; this.mesh = mesh; this.group = new THREE.Group(); this.group.add(mesh); this.spec = spec; this.rest = model.bones; const L = (n, s, sole, bend) => new Leg(model.bones, bones, [n, n + '2', n + '3'], [s * sole[0], sole[1], sole[2]], bend);
     this.legs = [L('fl', 1, spec.front, -1), L('fr', -1, spec.front, -1), L('bl', 1, spec.hind, 1), L('br', -1, spec.hind, 1)]; this.tails = Object.keys(bones).filter((n) => /^t\d/.test(n)).map((n) => bones[n]);
-    this.eyes = new Eyes(name, env, bones.head, model.bones.head.pos, spec.eyes); this.p = spec.poses.stand.slice(); this.t = Math.random() * 60; this.phase = Math.random(); this.v = 0; this.yaw = 0; this.spin = 0; this.aw = 1; this.chew = 0; this.gaze = { x: 0, y: 0, tx: 0, ty: 0, next: 1 }; this.blink = 2; this.ear = [0, 1].map(() => ({ next: Math.random() * 4, a: 0 })); this.lastY = null; this.vy = 0;
+    this.eyes = new Eyes(name, env, bones.head, model.bones.head.pos, spec.eyes); this.p = spec.poses.stand.slice(); this.t = Math.random() * 60; this.phase = Math.random(); this.v = 0; this.yaw = 0; this.spin = 0; this.aw = 1; this.chew = 0; this.gaze = { x: 0, y: 0, tx: 0, ty: 0, next: 1 }; this.blink = 2; this.ear = [0, 1].map(() => ({ next: Math.random() * 4, a: 0 })); this.lastY = null; this.vy = 0; this.feet = [0, 0, 0, 0]; /* how far in front of its place each foot is, for stance.js */
     this.M = [0, 1].map(() => ({ m: new THREE.Matrix4(), inv: new THREE.Matrix4(), q: new Q(), pitch: 0 })); this.q = Array.from({ length: 12 }, () => new Q());
   }
   /** Ease every number of the pose towards the one asked for. */
@@ -153,7 +153,7 @@ class Beast {
     const tuck = P[8], walk = [0.25, 0.75, 0, 0.5], diag = [0.5, 0, 0, 0.5], race = [0.12, 0, 0.62, 0.52], near = (a, c) => a + wrapAngle((c - a) * TAU) / TAU;
     this.legs.forEach((L, i) => {
       const hind = i > 1, M = this.M[hind ? 1 : 0], [x, , z] = L.sole, d = near(walk[i], diag[i]), off = lerp(lerp(walk[i], d, Math.min(1, trot + run)), near(d, race[i]), run) + 2, [dz, dy, toe] = this.stride(off, duty, travel, (lerp(0.05, hind ? 0.085 : 0.11, run) + trot * 0.025) * u, hind ? 0.7 : 1.35, run * 0.14 * u);
-      let X = x * (1 - go * 0.25), Y = dy * go + P[15] + (this.soles ? this.soles[i] / this.group.scale.y : 0), Z = z + P[hind ? 11 : 10] + dz * go, T = toe * go + P[hind ? 12 : 14];
+      let X = x * (1 - go * 0.25), Y = dy * go + P[15] + (this.soles ? this.soles[i] / this.group.scale.y : 0) + (hind ? Math.max(0, -P[12]) * (this.spec.heel || 0) : 0), Z = z + P[hind ? 11 : 10] + dz * go, T = toe * go + P[hind ? 12 : 14]; this.feet[i] = (Z - z) * this.group.scale.z;
       if (leap > 0.01) { v2.set(x, -0.33, hind ? -0.24 : 0.2).applyMatrix4(M.m); X = lerp(X, v2.x, leap); Y = lerp(Y, Math.max(0, v2.y), leap); Z = lerp(Z, v2.z, leap); T = lerp(T, hind ? 0.9 : 0.3, leap); }
       // Curled up, the legs shrink away inside the curl, where nobody can see them
       if (tuck > 0.01) { v2.set(x * 0.4, -0.055, hind ? -0.02 : 0.08).applyMatrix4(M.m); X = lerp(X, v2.x, tuck); Y = lerp(Y, 0.03, tuck); Z = lerp(Z, v2.z, tuck); } L.b[0].scale.setScalar(1 - tuck * 0.88);
@@ -220,7 +220,7 @@ const FOX = {
 /** Red fox. */
 export class Fox extends Beast {
   constructor({ env = null } = {}) {
-    super('fox', foxGeo(), env, FOX_PAINT, { length: 0.034, density: 230 }, { poses: FOX, rate: { stand: 7, sit: 6, sleep: 3.5, pounce: 12, play: 11, crouch: 8 }, front: [0.053, 0, 0.17], hind: [0.054, 0, -0.228], size: 1, stiff: 1, tilt: 0.07, trail: 1, leaps: true, reach: [1.35, 0.7, 0.75], sway: (t, i) => Math.sin(t * 1.3 - i * 0.55) * 0.07, eyes: { at: [0.0297, 0.607, 0.3505], r: 0.0132, turn: 0.7, tilt: 0.1, slant: 0.24, iris: [0.8, 0.3, 0.02], rim: [0.34, 0.09, 0.005], size: 0.8, pupil: [0.17, 0.52], lid: [0.4, 0.13, 0.03], open: 0.72, under: 0.55 } });
+    super('fox', foxGeo(), env, FOX_PAINT, { length: 0.034, density: 230 }, { poses: FOX, rate: { stand: 7, sit: 6, sleep: 3.5, pounce: 12, play: 11, crouch: 8 }, front: [0.053, 0, 0.17], hind: [0.054, 0, -0.228], size: 1, stiff: 1, tilt: 0.07, trail: 1, leaps: true, heel: 0.0155, reach: [1.35, 0.7, 0.75], sway: (t, i) => Math.sin(t * 1.3 - i * 0.55) * 0.07, eyes: { at: [0.0297, 0.607, 0.3505], r: 0.0132, turn: 0.7, tilt: 0.1, slant: 0.24, iris: [0.8, 0.3, 0.02], rim: [0.34, 0.09, 0.005], size: 0.8, pupil: [0.17, 0.52], lid: [0.4, 0.13, 0.03], open: 0.72, under: 0.55 } });
   }
 }
 

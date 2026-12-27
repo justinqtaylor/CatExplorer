@@ -67,6 +67,9 @@ export class Flamingos extends Toy {
     for (let i = 0; i < (low ? 1 : 2); i++) A.voice({ pitch: [300 * k, 345 * k, 285 * k], form1: [560, 820, 600], form2: [1350, 1500, 1200], t: low ? 0.16 : 0.19 + i * 0.05, g: v * (low ? 0.4 : 1 - i * 0.25), vib: 28, delay: i * 0.23, bus: A.air });
   }
 
+  /** Can the player see it? A word about birds that nobody sees only confuses */
+  #shown(b) { const q = tmp.copy(b.group.position), C = this.game.camera; if (q.distanceTo(C.position) > 60) return false; q.project(C); return q.z < 1 && Math.abs(q.x) < 0.95 && Math.abs(q.y) < 0.95; }
+
   // ---- What the cat does to them ----
   #listen(dt) {
     const p = this.cat, L = this.level, { far, b } = this.#near(p.pos), G = this.game, soaked = p.host === L.soak, ride = p.host && !p.host.free && !soaked; this.far = far; this.nearest = b; if (G.state !== 'play') return;
@@ -75,7 +78,7 @@ export class Flamingos extends Toy {
     if (soaked) r = 2.4 * smooth(34, 12, far); else if (ride) r = p.speed > 4 ? 0.8 * smooth(24, 8, far) : 0; else if (p.lunging && !p.sneak && far < 7) r = 4; else if (!quiet) r = p.speed > 5.2 ? 1.3 * smooth(38, 10, far) : (0.5 * smooth(17, 5, far) + 1.5 * smooth(4.5, 1.8, far)) * (wet ? 1.7 : 1); else if (!still) r = 0.32 * smooth(1.3, 0.6, far) + (wet ? 0.10 * smooth(9, 3, far) : 0);
     if (this.guest) r *= 0.55; this.fear = clamp(this.fear + (r > 0.02 ? r : -0.15) * dt, 0, 1.2); const was = this.mode; if (was === 'air') { this.sat = 0; return; }
     if (this.fear >= 1) { this.#rise(); return; } this.mode = this.fear > 0.62 ? 'leave' : this.fear > (was === 'calm' ? 0.28 : 0.12) ? (was === 'leave' && this.fear > 0.5 ? 'leave' : 'wary') : 'calm';
-    if (was === 'calm' && this.mode !== 'calm') { this.guest = false; [...this.list].sort((a, k) => flat(a.pos, p.pos) - flat(k.pos, p.pos)).forEach((k, i) => { k.wait = i * 0.24 + rnd(0, 0.15); k.act = 'look'; k.t = 99; }); this.honk(b, 0.7); if (this.told < 2) { this.told++; G.hud.hint('They have seen you. Wait until the heads go down again', 4); } }
+    if (was === 'calm' && this.mode !== 'calm') { this.guest = false; [...this.list].sort((a, k) => flat(a.pos, p.pos) - flat(k.pos, p.pos)).forEach((k, i) => { k.wait = i * 0.24 + rnd(0, 0.15); k.act = 'look'; k.t = 99; }); this.honk(b, 0.7); if (this.told < 2 && this.#shown(b)) { this.told++; G.hud.hint('They have seen you. Wait until the heads go down again', 4); } }
     else if (was !== 'calm' && this.mode === 'calm') for (const k of this.list) { k.act = 'stand'; k.t = rnd(0.3, 4); }
     if (this.mode === 'leave' && was !== 'leave') { const e = this.#along(p.pos); this.c = clamp(this.c + (this.c >= e ? 1 : -1) * 13, -REACH + 22, REACH - 22); this.honk(b); for (const k of this.list) { k.deep = rnd(0.24, WADE.hi); this.#aim(k); } }
     // Close by, and nobody has looked up

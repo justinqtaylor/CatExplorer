@@ -144,7 +144,8 @@ def flood(W, xs, power=1., z=.55, y=.12, colour=WARM, up=1., cone=1.15):
 def floodlamp(g, x, z=.55): g.box((x, .06, z), (.30, .12, .24), 'iron', (.16, .16, .17), b=.02); g.box((x, .125, z), (.24, .012, .18), 'paint', (1., .72, .42), emit=5.)
 
 def front(g, a, b, H, rows, tint, base=(.8, .55), roofs=None, near=True, corn=True, lit=.35, layer='plaster', quoin=None, seed=0, casec=None, doors=(), zone=None, floodp=1., floods=True, back=None):
-    """A plain old house: rows = (sill, height, width, step, arch) for each floor. roofs: dict for roof()"""
+    """A plain old house: rows = (sill, height, width, step, arch) for each floor. roofs: dict for roof(). near: with frames and sills; a number: only that far along it"""
+    nr = (lambda x: near) if isinstance(near, bool) else (lambda x: x < near)
     q = np.random.default_rng(seed + 11); W = Wall(g, a, b); L = W.L; holes = []; wins = []; cc = casec or tuple(min(1, c * 1.12) for c in tint)
     with W:
         for (sy, h, w, step, arch) in rows:
@@ -156,7 +157,7 @@ def front(g, a, b, H, rows, tint, base=(.8, .55), roofs=None, near=True, corn=Tr
         ht = base[0]; skin(g, L, 0, ht, [h for h in holes if h[2] < ht], 'old', tuple(c * base[1] for c in tint)); skin(g, L, ht, H, [(h[0], h[1], max(h[2], ht), h[3], h[4]) for h in holes if h[3] > ht], layer, tint, zone)
         e = [0., *[v for d in sorted(doors) if d[3] > ht for v in (d[0] - .17, d[1] + .17)], L]; [g.box(((a + b) / 2, ht, .02), (b - a, .07, .06), layer, cc, b=.02, skip='z') for a, b in zip(e[::2], e[1::2]) if b - a > .05]  # the plinth stops at every arch
         for (x, y, w, h, arch, on) in wins:
-            t = zone(x, y) if zone else tint; reveal(g, (x - w / 2, x + w / 2, y, y + h, arch), .2, layer, t); window(g, x, y, w, h, lit=(q.uniform(.45, 1.) if on else 0.), near=near, d=.17, panes=(2, 3 if h > 1.3 else 2)); near and not arch and casing(g, x, y, w, h, .13, cc, out=.03, hood=h > 1.6)
+            t = zone(x, y) if zone else tint; reveal(g, (x - w / 2, x + w / 2, y, y + h, arch), .2, layer, t); window(g, x, y, w, h, lit=(q.uniform(.45, 1.) if on else 0.), near=nr(x), d=.17, panes=(2, 3 if h > 1.3 else 2)); nr(x) and not arch and casing(g, x, y, w, h, .13, cc, out=.03, hood=h > 1.6)
         if corn: cornice(g, L, H - .44, CORN, layer, cc)
         if near and len(rows) > 1:
             for lo_, hi_ in zip(rows, rows[1:]): cornice(g, L, hi_[0] - .34 if hi_[0] - lo_[0] - lo_[1] > .7 else (lo_[0] + lo_[1] + hi_[0]) / 2 + .10, STRING_, layer, cc)
@@ -166,9 +167,9 @@ def front(g, a, b, H, rows, tint, base=(.8, .55), roofs=None, near=True, corn=Tr
         if quoin:
             for sx, x in ((1, 0), (-1, L)):
                 for i in range(int(H / .42)): w = .5 if i % 2 else .34; g.box((x + sx * w / 2, .3 + i * .42, .018), (w, .38, .036), layer, quoin, b=.01, skip='z')
-        if roofs: roof(g, L, H, near=near, seed=seed + 3, wall=tint, **roofs)
+        if roofs: roof(g, L, H, near=near is True, seed=seed + 3, wall=tint, **roofs)
         if floods:
-            n = max(1, int(round(L / 4.6))); xs = [(i + .5) * L / n for i in range(n)]; xs = [x for x in xs if not any(d[0] - .3 < x < d[1] + .3 for d in doors)]; flood(W, xs, floodp); [floodlamp(g, x) for x in xs if near]
+            n = max(1, int(round(L / 4.6))); xs = [(i + .5) * L / n for i in range(n)]; xs = [x for x in xs if not any(d[0] - .3 < x < d[1] + .3 for d in doors)]; flood(W, xs, floodp); [floodlamp(g, x) for x in xs if nr(x)]
         if near: pipe(g, .18, H)
     return W
 

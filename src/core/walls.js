@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 // What is really drawn of the houses, the furniture and the rocks, sorted into cells of one metre, so that the camera can keep out of it. The boxes that the cat bumps into only have roughly the same shape.
-// Left out: the ground (the terrain knows its own height), leaves, glass, small things, tree trunks (they would make the view jump all the time in a wood), and everything that has moved since the level was built.
+// Left out: the ground (the terrain knows its own height), leaves, glass, small things, tree trunks (they would make the view jump all the time in a wood), everything that has moved since the level was built, and what says noWall in its userData.
 
 const near = (o) => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
 
@@ -15,7 +15,7 @@ export class Walls {
   constructor(level, area) {
     const { x0: X0, z0: Z0, w: NX, d: NZ } = Object.assign(this, area), list = [], A = new THREE.Matrix4(), B = new THREE.Matrix4(), v = new THREE.Vector3(), c = new THREE.Vector3(); let cap = 0;
     level.scene.updateMatrixWorld(true); const visit = (o) => {
-      if (!o.visible || o === level.terrain.group) return; for (const k of o.children) visit(k); if (!counts(o)) return;
+      if (!o.visible || o.userData.noWall || o === level.terrain.group) return; for (const k of o.children) visit(k); if (!counts(o)) return;
       const g = o.geometry, n = Math.floor((g.index ? g.index.count : g.attributes.position.count) / 3); g.boundingSphere || g.computeBoundingSphere(); const many = o.isInstancedMesh; if (many && !o.userData.wall && (g.boundingSphere.radius > 2.5 || (n > 400 && n * o.count > 8000))) return; if (!many) { c.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld); const r = g.boundingSphere.radius * o.matrixWorld.getMaxScaleOnAxis(); if (c.x < X0 - r || c.z < Z0 - r || c.x > X0 + NX + r || c.z > Z0 + NZ + r) return; }
       cap += n * (many ? o.count : 1); list.push({ o, g, n, many, at: o.matrixWorld.clone() });
     }; visit(level.scene);

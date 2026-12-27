@@ -19,7 +19,7 @@ const LOOK = { who: 'shopper', tone: 'deep', old: 0.6, stout: 1.05, cut: 0.1, ha
 const NUMBERS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
 const SAY = {
   call: ['Good day, cat. Are you busy?', 'You again. Sit down a minute.'], bring: 'What have you got there?',
-  tell: ['You are looking at two boxes with nothing in them. That is the trouble.', 'I do my shopping on Grand Turk, and it comes over on the plane. That is ten minutes in the air, no more.', 'Today there was a donkey on the runway. So the pilot pulled up and flew once more round the whole island.', 'And on the way round, the cargo door came open. Nine things went out, one after the other, from one end of the island to the other.', 'I can walk as far as that gate. After that my knee has something to say about it.', 'But you go everywhere. And I have a bag here, sewn out of a flour sack, with a pocket on each side. That is how a donkey carries things.'],
+  tell: ['You are looking at two boxes with nothing in them. My shopping comes over from Grand Turk on the plane.', 'Today there was a donkey on the runway, so the pilot flew once more round the whole island. And on the way, the cargo door came open.', 'Nine things went out, from one end of the island to the other. I can walk as far as that gate. After that my knee has something to say about it.', 'But you go everywhere. And I have a bag here, sewn out of a flour sack, with a pocket on each side. That is how a donkey carries things.'],
   hold: 'Hold still.',
   tied: ['There. People have told me where they saw something come down. I have marked it for you, more or less.', 'Bring them one at a time or all together. I am not going anywhere.'],
   none: ['Nothing yet? No hurry. Most of it keeps.', 'Look around where people saw something fall. They were not close enough to say exactly where.', 'I have counted the boxes again. Still two.'],
@@ -118,7 +118,7 @@ export class Groceries extends Spot {
 
   // ---- The seat on the cooler ----
   markers() { return [{ pos: tmp2.copy(this.at).setY(this.at.y + 1.45).clone(), label: WHO }]; }
-  target(p) { return this.rest > 0 || p.pos.distanceTo(this.pos) > 1.9 ? null : { pos: this.pos, label: this.asked && !this.bag.length || this.over ? 'Sit with him' : 'Talk to him', range: 1.9, weight: -0.2, act: () => this.#sit(p) }; }
+  target(p) { return this.rest > 0 || p.pos.distanceTo(this.pos) > 2.6 ? null : { pos: this.pos, label: this.asked && !this.bag.length || this.over ? 'Sit with him' : 'Talk to him', range: 2.6, weight: -0.2, act: () => this.#sit(p) }; }
   #sit(p) { this.from = p.pos.clone(); this.t = 0; this.t1 = 0; this.began = false; this.ready = 0; p.attach(this); this.game.audio.jump(); this.game.hud.hush(); }
   control(dt, p, input, mv) {
     const t = (this.t += dt), u = smooth(0, 0.5, t), S = this.play; p.pos.lerpVectors(this.from, this.pos, u); p.pos.y += Math.sin(u * Math.PI) * 0.26; const busy = !!this.work; p.yaw = dampAngle(p.yaw, this.yaw + (busy ? 0.02 : -0.28), u < 1 ? 7 : 4, dt); p.hostSpeed = 0; p.pose = t < 0.5 ? 'rise' : t < 0.9 || busy ? 'stand' : 'sit'; p.happy = 1; this.on = t > 0.9 ? 1 : 0; p.gaze = busy ? this.pat[1] : this.g.facing(tmp2);

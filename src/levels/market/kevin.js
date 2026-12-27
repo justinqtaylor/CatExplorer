@@ -66,6 +66,7 @@ export class UnderTable extends Toy {
     const k = (this.k = this.game.kevin ||= new Kevin(this.game)); this.won = this.game.pockets.has('kevin'); if (!this.won) { k.held = true; k.group.visible = true; this.block = level.physics.addCylinder({ x: this.at(HIS).x, z: this.at(HIS).z, r: 0.45, bottom: M.y - 0.2, top: M.y + 0.6, tag: 'nocam' }); this.wait = 0; }
   }
   get stands() { return true; }
+  get buddy() { return !this.won; }
   markers() { return this.won ? [] : [{ pos: this.mid, label: this.game.noted('kev_near') ? 'The dog under the table' : 'Somebody under the table' }]; }
   target(p) {
     if (this.won || this.lead || this.rest > 0) return null; const a = p.pos.distanceTo(this.mouth), b = p.pos.distanceTo(this.at([0.2, 0.9], 0, tmp)); if (Math.min(a, b) > 1.25 || p.pos.y > M.y + 0.5) return null; const near = this.game.noted('kev_near'); return { pos: this.mid, label: near ? 'Creep back under the table' : this.met ? 'Creep under the table' : 'Look under the table', range: 2.2, weight: -0.2, act: () => this.#in(p) };

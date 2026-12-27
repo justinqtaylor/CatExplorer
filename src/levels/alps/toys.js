@@ -36,7 +36,8 @@ export class Icicles extends Toy {
   }
   #near(p, r) { let best = null, bd = r; for (const c of this.list) { if (c.state !== 'up') continue; const d = flat(p.pos, c.tip); if (d < bd && c.tip.y - p.pos.y < 2.5 && c.tip.y > p.pos.y - 0.4) { bd = d; best = c; } } return best; }
   markers() { return this.list.filter((c) => c.state === 'up').map((c) => ({ pos: c.tip, label: 'Icicles' })); }
-  target(p) { const c = this.#near(p, 1.5); return c && { pos: c.tip, label: 'Bat the icicles', range: 1.5, pounce: true, weight: 0.3 }; }
+  /** Not beside the door: in a storm there is one thing only that she wants there. */
+  target(p) { const L = this.level; if (L.weather.amount > 0.5 || L.hut.inside(p.pos) > 0.3 || p.pos.distanceTo(L.hut.front ||= L.hut.world(0, 0.75, 2.62)) < 1.9) return null; const c = this.#near(p, 1.5); return c && { pos: c.tip, label: 'Bat the icicles', range: 1.5, pounce: true, sight: true, weight: 0.3 }; }
   hit(c) { c.state = 'fall'; c.v = -0.4; c.spin = rnd(-2, 2); this.game.audio.ice(c.k); this.game.particles.sparkle(c.tip, 6, [1.6, 2.1, 2.8], 0.5); }
   update(dt) {
     const p = this.cat, P = this.game.particles; if (flat(p.pos, PLACES.hut) > 40) return;
@@ -132,12 +133,12 @@ export class Door extends Toy {
   constructor(level) { super(level, 'door'); const k = level.hut; this.k = k; this.pos = k.world(0, 0.75, 2.62); this.a = 0; this.v = 0; this.hold = 0; this.known = false; this.bell = k.doorBell; this.b = 0; this.bv = 0; }
   markers() { return this.known ? [] : [{ pos: this.pos, label: 'A door, with somebody behind it' }]; }
   target(p) { return !this.known && p.pos.distanceTo(this.pos) < 1.7 ? { pos: this.pos, label: 'Push the door', range: 1.7, weight: -0.6, act: () => { p.yaw = Math.atan2(this.pos.x - p.pos.x, this.pos.z - p.pos.z); p.swat(); this.push(); } } : null; }
-  push() { if (!this.known) { this.known = true; this.game.audio.thud(); this.earn(4, 'Closed doors are for other animals', this.pos); this.wait = 0.35; } this.hold = 2.2; }
+  push() { if (!this.known) { this.known = true; this.game.audio.thud(); this.earn(4, 'Closed doors are for other animals', this.pos); this.wait = 0.35; } this.hold = 4; }
   /** Urs, or the wind, pulls the bell cord. */
   ring(k = 1) { this.bv += 5 * k; }
   update(dt) {
     const p = this.cat, q = this.level.local(this.k, p.pos), z = q.z - 2.53, near = Math.abs(q.x) < 0.75 && Math.abs(z) < 0.95 && q.y < 1.6, going = -Math.sign(z) * (p.vel.x * Math.sin(this.k.yaw) + p.vel.z * Math.cos(this.k.yaw));
-    if (near && !p.host && (this.known ? going > 0.5 || Math.abs(z) < 0.4 : p.lunging || going > 6)) this.push(); this.hold -= dt; this.wait = (this.wait || 0) - dt; const open = this.hold > 0 && this.wait <= 0; if (open && this.a > -0.1 && !this.moving) { this.moving = true; this.game.audio.creak(); }
+    if (near && !p.host && (this.known ? going > 0.5 || Math.abs(z) < 0.4 : p.lunging || going > 6)) this.push(); if (this.known && !this.told && !p.host && this.hold < 0 && Math.abs(q.x) < 1.2 && z > 0.4 && z < 1.6 && q.y < 1.6 && p.speed < 0.4 && (this.stood = (this.stood || 0) + dt) > 0.9) { this.told = true; this.game.hud.hint('Just walk against the door. It opens', 4); } this.hold -= dt; this.wait = (this.wait || 0) - dt; const open = this.hold > 0 && this.wait <= 0; if (open && this.a > -0.1 && !this.moving) { this.moving = true; this.game.audio.creak(); }
     this.a = damp(this.a, open ? -1.85 : 0, open ? 4.2 : 2.6, dt); if (!open && this.moving && this.a > -0.06) { this.moving = false; if (p.pos.distanceTo(this.pos) < 25) this.game.audio.thud(); } this.k.leaf.rotation.y = this.a; this.k.doorCol.on = this.a > -0.5; if (this.bell) { this.bv += (-this.b * 40 - this.bv * 1.3) * dt; this.b += this.bv * dt; (this.bell.group || this.bell).rotation.x = this.b; }
   }
 }

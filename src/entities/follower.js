@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { clamp, damp, dampAngle } from '../core/util.js';
-import { Stance } from './stance.js';
+import { Stance, footing as sole } from './stance.js';
 
 const V = THREE.Vector3, tmp = new V(), eye = new V(), spot = new V(), probe = { pos: spot };
 export const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -16,7 +16,7 @@ export const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 export class Follower {
   constructor(game, group, stance, { size, r = 0.15, high = 0.3, gap = [0.95, 0.5, 0.68, 1.5], girth = 0.42, paw = [0.03, 0.026, 0.032, 0.12], air = 'pounce' }) {
     Object.assign(this, { game, group, size, r, high, gap, girth, paw, air }); group.rotation.order = 'YXZ'; this.stand = new Stance(game.level, ...stance);
-    this.pos = new V(); this.yaw = 0; this.v = 0; this.tilt = 0; this.off = new V(); this.seen = new V(); this.trail = []; this.s = 0; this.on = false; this.gone = 0; this.still = 0; this.step = 0; this.call = 0; group.visible = false; game.level.scene.add(group);
+    this.pos = new V(); this.yaw = 0; this.v = 0; this.tilt = 0; this.off = new V(); this.push = new V(); this.best = { goal: -1, s: 0 }; this.seen = new V(); this.trail = []; this.s = 0; this.on = false; this.gone = 0; this.still = 0; this.step = 0; this.call = 0; group.visible = false; game.level.scene.add(group);
   }
   /** Goes with the cat from here on. */
   follow(pos, yaw = 0) { this.on = true; this.bye = this.far = false; this.gone = 0; this.pos.copy(pos); this.yaw = yaw; this.restart(pos); }
@@ -26,11 +26,13 @@ export class Follower {
   leave() { this.on = this.loose = false; this.job = this.play = null; this.call = 0; this.bye = this.group.visible; }
   /** Comes running, from where it is if that is not far, or else from somewhere that cannot be seen. If she is in a lap it sits down beside it, on a donkey it runs after her, and as long as she is in the water or on a cart it waits. */
   come() { const p = this.game.player, seat = p.host && !p.host.chase ? this.beside(p) : null, near = this.group.visible && (!p.host || !!seat) && flat(this.pos, p.pos) < 25; this.on = true; this.bye = this.loose = false; this.play = null; this.low = undefined; this.off.set(0, 0, 0); this.far = !near; this.seen.set(0, 0, 0); this.gone = near ? 0 : 0.3; if (near) this.dash(seat); else this.group.visible = false; }
-  restart(p) { this.led = null; this.trail = [{ x: p.x, y: p.y, z: p.z, s: 0, air: false }]; this.s = 0; this.v = 0; this.skip = this.loose = false; this.off.set(0, 0, 0); this.still = 0; this.play = null; this.job = null; this.stand.reset(); }
+  restart(p) { this.led = null; this.trail = [{ x: p.x, y: p.y, z: p.z, s: 0, air: false }]; this.s = 0; this.v = 0; this.skip = this.loose = false; this.off.set(0, 0, 0); this.still = 0; this.play = null; this.job = null; this.best.goal = -1; this.stand.reset(); }
   /** Lets it do something of its own. `job(dt)` moves it and says how it looks, as { pose, speed, look, up, tilt, then }, or nothing when it is done: from there it goes with the cat again. */
   send(job) { this.pos.x += this.off.x; this.pos.z += this.off.z; this.pos.y = this.low ?? this.pos.y; this.off.set(0, 0, 0); this.play = null; this.pace = 0; this.job = job; this.loose = false; }
   /** The same for something short close by. The way she takes meanwhile is still written down, and when it is done it finds back to it. `far`: how far from her it may get before it drops everything. */
   roam(job, far = 7) { this.send(job); this.loose = true; this.leash = far; }
+  /** How far in front of its usual place each paw is right now, if its body can say so (a Beast in wild.js can). */
+  get toes() { return this.fox?.feet; }
   /** Its place, as it is drawn. */
   get x() { return this.pos.x + this.off.x; } get z() { return this.pos.z + this.off.z; }
 
@@ -84,13 +86,13 @@ export class Follower {
     const seat = p.host && !p.host.chase ? this.beside(p) : null, q = seat || p.host?.feet || p.pos; if (p.host && !seat && !p.host.feet) return false; const at = this.nook(q, 4.5, 14) || this.nook(q, 1.8, 4.5); if (!at) return false; this.far = false; this.pos.copy(at); this.low = undefined; this.yaw = Math.atan2(p.pos.x - at.x, p.pos.z - at.z); this.restart(at); this.group.visible = true; this.dash(seat); return true;
   }
   appear(p) {
-    this.far = false; const ph = this.game.level.physics, k = this.r / 0.15; let at = null; for (const [d, a] of [[0.8, 0], [0.75, 0.9], [0.75, -0.9], [0.6, 2.2], [0.6, -2.2], [0, 0]]) { const x = p.pos.x - Math.sin(p.yaw + a) * d * k, z = p.pos.z - Math.cos(p.yaw + a) * d * k, g = ph.ground(x, z, p.pos.y + 0.4); if (d && (Math.abs(g.y - p.pos.y) > 0.3 || ph.solid(x, g.y + 0.28, z, 0.06 * k) || (this.shares && !this.free(x, z)))) continue; at = tmp.set(x, d ? g.y : p.pos.y, z); break; }
+    this.far = false; const ph = this.game.level.physics, k = this.r / 0.15; let at = null, low = Infinity; for (const [d, a] of [[0.8, 0], [0.75, 0.9], [0.75, -0.9], [0.6, 2.2], [0.6, -2.2], [0, 0]]) { const x = p.pos.x - Math.sin(p.yaw + a) * d * k, z = p.pos.z - Math.cos(p.yaw + a) * d * k, y = d ? ph.ground(x, z, p.pos.y + 0.4).y : p.pos.y; if (d && (Math.abs(y - p.pos.y) > 0.3 || ph.solid(x, y + 0.28, z, 0.06 * k) || (this.shares && !this.free(x, z)))) continue; const bad = d ? this.stand.rough(x, y, z) * 10 + (this.stand.room(x, y, z, p.yaw, this.push) ? 1 : 0) : 9; if (bad < low) { low = bad; at = tmp.set(x, y, z); } if (bad < 0.4) break; } // the first that is level and has room for all of it
     this.pos.copy(at); this.yaw = p.yaw; this.restart(at); this.mark(p); this.group.visible = true; if (this.game.state === 'play') { this.game.particles.sparkle(this.pos.clone().setY(this.pos.y + 0.2), 8, undefined, 0.3); this.hello(0.6); }
   }
   /** Is nobody else who goes with her standing here? */
   free(x, z, more = 0) { return this.game.buddies.pack.every((o) => o === this || Math.hypot(o.x - x, o.z - z) > o.r + this.r + 0.12 + more); }
   /** Before it goes with anybody, and in every scene that somebody else plays with it: where `pos` is, looking along `yaw`. */
-  put(dt, yaw, how = {}) { this.yaw = yaw; const S = this.stand.update(dt, this.pos.x, this.pos.y, this.pos.z, yaw, { moved: 0.05, lying: how.lying }); this.group.position.set(this.pos.x, S.y + (how.up || 0), this.pos.z); this.group.rotation.set(S.pitch, yaw, S.roll); how.soles = S.soles; this.show(dt, how); }
+  put(dt, yaw, how = {}) { this.yaw = yaw; const S = this.stand.update(dt, this.pos.x, this.pos.y, this.pos.z, yaw, { moved: 0.05, lying: how.lying, feet: this.toes }); this.group.position.set(this.pos.x, S.y + (how.up || 0), this.pos.z); this.group.rotation.set(S.pitch, yaw, S.roll); how.soles = S.soles; this.show(dt, how); }
   /** One more point on the trail. While the cat sits in a lap or swings on a rope nothing is written down: whoever follows takes a jump to catch up. */
   mark(p) {
     const T = this.trail, l = T[T.length - 1], ride = p.host?.chase; let q = p.host?.feet || p.pos; if (p.host && !ride) { q = this.#led(p, l); if (!q) { this.skip = true; return; } this.skip = false; } else if (this.led) { this.led = false; this.skip = true; } if (ride && !p.host.feet && !p.host.air) { const y = this.game.level.heightAt(q.x, q.z); if (q.y - y > 0.5 && q.y - y < 3 && !this.wet(q.x, y, q.z)) q = { x: q.x, y, z: q.z }; } /* she is up on a roof, and they run on the road */ if (this.skip && !p.grounded) return; const d = Math.hypot(q.x - l.x, q.y - l.y, q.z - l.z), air = ride ? !!p.host.air : !p.grounded && !this.led;
@@ -116,14 +118,14 @@ export class Follower {
     if (this.on && this.gone > 0) { if (this.far && p.host && (this.gone -= dt) <= 0) { const calm = p.host.feet || flat(this.seen, p.pos) < 0.05; this.seen.copy(p.pos); if (!calm || !this.arrive(p)) { this.gone = 0.5; return; } } else if (p.grounded && !p.host && (this.gone -= dt) <= 0) { if (!this.far || !this.arrive(p)) this.appear(p); } else { g.visible = flat(this.pos, p.pos) < 40 && g.visible; return; } }
     if (this.job) {
       if (this.loose) { this.mark(p); if (this.gone > 0) { this.job = null; this.loose = false; return; } if (this.loose !== 'back' && (p.host || Math.abs(p.pos.y - this.pos.y) > 0.9 || flat(p.pos, this.pos) > this.leash)) this.back(); }
-      const J = this.job, j = J?.(dt); if (j) { const air = j.pose === this.air || j.free, S = this.stand; if (air) S.reset(); else S.update(dt, this.pos.x, this.pos.y, this.pos.z, this.yaw, { moved: 0.05, lying: j.lying }); this.low = this.pos.y; this.tilt = damp(this.tilt, (j.tilt || 0) + (air ? 0 : S.pitch), 9, dt); g.visible = true; g.position.set(this.pos.x, (air ? this.pos.y : S.y) + (j.up || 0), this.pos.z); g.rotation.set(this.tilt, this.yaw, (air ? 0 : S.roll) + (j.lean || 0)); j.soles = air ? null : S.soles; this.show(dt, j); j.then?.(); this.pace = j.speed || 0; return; }
+      const J = this.job, j = J?.(dt); if (j) { const air = j.pose === this.air || j.free, S = this.stand; if (air) S.reset(); else S.update(dt, this.pos.x, this.pos.y, this.pos.z, this.yaw, { moved: 0.05, lying: j.lying, feet: this.toes }); this.low = this.pos.y; this.tilt = damp(this.tilt, (j.tilt || 0) + (air ? 0 : S.pitch), 9, dt); g.visible = true; g.position.set(this.pos.x, (air ? this.pos.y : S.y) + (j.up || 0), this.pos.z); g.rotation.set(this.tilt, this.yaw, (air ? 0 : S.roll) + (j.lean || 0)); j.soles = air ? null : S.soles; this.show(dt, j); j.then?.(); this.pace = j.speed || 0; return; }
       if (this.bye) { g.visible = this.bye = false; this.job = null; return; } if (this.gone > 0) { this.job = null; this.loose = false; return; }
       if (!J || this.job !== J) { if (this.job) return; } else if (this.loose) { this.back(); if (this.job) return; } else { this.restart(this.pos); this.v = Math.min(this.pace, 5); const up = Math.abs(p.pos.y - this.pos.y); this.skip = up > 0.6 && up < 2.2; } // she may be standing on something by now: then it jumps
     }
     this.mark(p); if (this.gone > 0) return;
     const T = this.trail, end = T[T.length - 1].s, d = Math.hypot(p.pos.x - this.x, p.pos.z - this.z), nap = p.pose === 'sleep' || p.pose === 'loaf', K = this.gap, gap = p.host?.chase ? K[3] : p.host && this.led ? K[3] + 0.5 : p.speed > 0.4 ? K[0] : nap ? K[1] : K[2];
     // The furthest place on the ground that leaves the cat some room
-    let goal = this.s; for (let i = T.length - 1; i >= 0 && T[i].s > this.s; i--) if (!T[i].air && end - T[i].s >= gap) { goal = T[i].s; break; }
+    let goal = this.s; for (let i = T.length - 1; i >= 0 && T[i].s > this.s; i--) if (!T[i].air && end - T[i].s >= gap) { goal = T[i].s; break; } if (p.speed < 0.3 && !p.host) goal = this.#halt(goal, end - K[1]);
     let i = 1; while (i < T.length - 1 && T[i].s < this.s) i++; const seg = T[i], jump = !!seg && this.s < goal && (seg.air || seg.leap > 0), left = goal - this.s, want = left > 0.02 ? Math.max(jump ? 5 : 0.6, clamp(left * 3.4, 0, Math.max(9.8, p.speed * 1.25))) : 0;
     this.v = damp(this.v, want, want > this.v ? 9 : 14, dt); const was = tmp.copy(this.pos), sx = this.x, sz = this.z; let up = 0;
     if (left > 0) {
@@ -136,7 +138,7 @@ export class Follower {
     if (level && (od < R || comes)) {
       let side = Math.sign(by) || 1, ax = ox / od, az = oz / od, go = Math.min(R - od, 3.6 * dt); if (comes) { ax = fz; az = -fx; go = Math.min(R - Math.abs(by), Math.max(1.2, (1.25 * (R - Math.abs(by))) / Math.max(0.1, (on - R * 0.5) / p.speed)) * dt, 4.6 * dt); }
       for (const k of comes ? [side, -side] : [1]) { const x = this.off.x + ax * k * go, z = this.off.z + az * k * go; if (go > 0 && Math.hypot(x, z) < Math.max(R * 1.2, this.off.length() + 0.02) && !L.physics.solid(this.pos.x + x + ax * k * 0.1, this.pos.y + 0.3, this.pos.z + z + az * k * 0.1, 0.05)) { this.off.x = x; this.off.z = z; aside = go / Math.max(dt, 1e-3); break; } }
-    } else if (this.v > 0.5 || od > R * 2.38) this.off.multiplyScalar(Math.exp(-2 * dt));
+    } else if (this.v > 0.5 || (od > R * 2.38 && this.off.length() > R * 1.25)) this.off.multiplyScalar(Math.exp(-2 * dt));
     // And two of them do not stand in one place. Whoever is busy stays where he is, and between the others the small one goes further
     for (const o of G.buddies.pack) if (o !== this) {
       const q = o.group.position; let ax = this.x - q.x, az = this.z - q.z, l = Math.hypot(ax, az); const room = this.r + o.r + 0.22; if (l > room || Math.abs(q.y - this.pos.y) > 0.5) continue; if (l < 0.03) { const s = this.size < o.size ? 1 : -1; ax = Math.cos(this.yaw) * s; az = -Math.sin(this.yaw) * s; l = 1; }
@@ -148,17 +150,29 @@ export class Follower {
     // A little to one side of her way there may be a wall: out of it again
     const aw = this.off.lengthSq(); if (aw > 0.0025 && !jump && L.physics.resolve(spot.set(this.x, this.pos.y, this.z), this.r * 0.7, 0.4, 0.3)) { const k = 1 - Math.exp(-12 * dt), X = this.off.x + (spot.x - this.x) * k, Z = this.off.z + (spot.z - this.z) * k; if (X * X + Z * Z < aw + 0.004) { this.off.x = X; this.off.z = Z; } else this.off.multiplyScalar(1 - k); }
 
-    this.still = left <= 0.02 ? this.still + dt : 0; this.dodge = damp(this.dodge || 0, aside, 10, dt); const how = { pose: 'stand', speed: Math.max(this.v, this.dodge * 0.7), look: eye.set(p.pos.x, p.pos.y + 0.38, p.pos.z) }; if (this.still <= 0.35) this.play = null; else { how.speed = this.dodge > 0.15 ? this.dodge * 0.7 : 0; if (!this.play && d > 0.3) this.yaw = dampAngle(this.yaw, Math.atan2(p.pos.x - this.x, p.pos.z - this.z), 4, dt); } this.idle(dt, d, nap, how, G.state === 'play'); if (this.still > 0.4 && d > gap + 0.6 && G.state === 'play' && (this.asked = (this.asked || 0) + 1) % 15 === 0) this.#over(p); if (this.job) return; up = Math.max(up, how.up || 0);
+    const slip = jump || p.host || this.v > 1.2 ? 0 : this.#space(p, dt); this.still = left > 0.02 ? 0 : slip > 0.12 ? Math.min(this.still + dt, 0.6) : this.still + dt; this.dodge = damp(this.dodge || 0, aside, 10, dt); const how = { pose: 'stand', speed: Math.max(this.v, this.dodge * 0.7), look: eye.set(p.pos.x, p.pos.y + 0.38, p.pos.z) }; if (this.still <= 0.35) this.play = null; else { how.speed = this.dodge > 0.15 ? this.dodge * 0.7 : this.still < 0.9 ? slip : 0; if (!this.play && d > 0.3) this.yaw = dampAngle(this.yaw, Math.atan2(p.pos.x - this.x, p.pos.z - this.z), 4, dt); } this.idle(dt, d, nap, how, G.state === 'play'); if (this.still > 0.4 && d > gap + 0.6 && G.state === 'play' && (this.asked = (this.asked || 0) + 1) % 15 === 0) this.#over(p); if (this.job) return; up = Math.max(up, how.up || 0);
     if (jump || up > 0.02) how.pose = this.air; if (p.host?.id === 'belly' && this.v > 3) how.pose = 'sit'; // sliding along behind on its bottom
     if (G.state === 'play' && G.input.hit('meow') && d < 30) this.call = 0.55; if (this.call > 0 && (this.call -= dt) <= 0) { this.answer(d); if (this.job) return; }
 
     // Its paws are on the ground that can be seen, which is not the cat's: hers sink into the snow. In the air it goes the way she went
-    const x = this.x, z = this.z, S = this.stand, fly = jump || up > 0.02, open = Math.abs(this.pos.y - L.heightAt(x, z)) < 0.3; S.update(dt, x, this.pos.y, z, this.yaw, { moved: run, lying: how.lying }); const y = jump ? Math.max(this.pos.y, S.y - 0.02) : S.y;
+    const x = this.x, z = this.z, S = this.stand, fly = jump || up > 0.02, open = Math.abs(this.pos.y - L.heightAt(x, z)) < 0.3; S.update(dt, x, this.pos.y, z, this.yaw, { moved: run, lying: how.lying, ahead: fly ? 0 : Math.min(run * 3, 0.09), feet: this.toes }); const y = jump ? Math.max(this.pos.y, S.y - 0.02) : S.y;
     this.tilt = damp(this.tilt, jump ? clamp(-Math.atan2(dy, Math.max(run, 1e-3)), -0.7, 0.7) : up > 0.02 ? 0 : S.pitch, fly ? 9 : 24, dt); const drop = (this.low ?? y) - y; this.low = damp(this.low ?? y, y, 40, dt); if (!jump || Math.abs(this.low - y) > 0.5) this.low = y;
     // Off a step or a low wall: down it falls, it does not snap
     if (!jump && drop > 0.14 && drop < 1.5) { this.fall = (this.fall || 0) + drop; this.down = 0; } if (this.fall > 0) { this.down += 16 * dt; this.fall = Math.max(0, this.fall - this.down * dt); up = Math.max(up, this.fall); if (this.fall > 0.12) how.pose = this.air; }
     g.visible = true; g.position.set(x, this.low + up, z); g.rotation.set(this.tilt, this.yaw, fly ? 0 : S.roll); how.look = d < 14 ? how.look : null; how.soles = fly || this.fall > 0 ? null : S.soles; this.show(dt, how);
     if (open && !jump) this.print(x, z, this.v, dt);
+  }
+  /** She has stopped, and it is going to: a place along her way where all four paws find room, instead of half on a step or a ledge, if there is one close by. */
+  #halt(goal, last) {
+    const B = this.best, T = this.trail; if (B.goal !== goal) { B.goal = goal; let low = Infinity; const S = this.stand, bed = this.game.level.friend?.at, near = 0.55 + this.r * 1.15, bad = (q) => 12 * Math.max(0, S.rough(q.x, q.y, q.z) - 0.03) + (bed && flat(bed, q) < near && Math.abs(bed.y - q.y) < 0.5 ? 3 : 0); /* nor on top of the cat who is asleep */ for (let i = T.length - 1; i >= 0 && T[i].s >= this.s && T[i].s > goal - 2.5; i--) { const q = T[i]; if (q.air || q.s > Math.max(last, goal)) continue; const c = Math.abs(q.s - goal) + bad(q); if (c < low) { low = c; B.s = q.s; } } if (low === Infinity) B.s = goal; } return Math.max(this.s, B.s);
+  }
+  /** It is longer than the spot it stands on: nose and tail keep out of walls, furniture, people and the cat. Moves it aside, though not over an edge, and gives back how fast. */
+  #space(p, dt) {
+    const L = this.game.level, o = this.push, P = this.pos, x = this.x, z = this.z, m = this.r / 0.15, w = 0.11 + 0.08 * m; this.stand.room(x, P.y, z, this.yaw, o); if (Math.abs(p.pos.y - P.y) < 0.4) {
+      const s = Math.sin(this.yaw), c = Math.cos(this.yaw), S = Math.sin(p.yaw), C = Math.cos(p.yaw); let most = 0, a = 0, b = 0; for (const k of [0.18, 0, -0.14]) { const X = x + s * k * m - p.pos.x, Z = z + c * k * m - p.pos.z, t = clamp(X * S + Z * C, -0.18, 0.2), u = X - S * t, v = Z - C * t, d = Math.hypot(u, v) || 0.01; if (w - d > most) { most = w - d; a = (u / d) * most; b = (v / d) * most; } } o.x += a; o.z += b;
+    }
+    const H = this.stand.hang; if (H.n && Math.hypot(o.x, o.z) < 0.004) { const l = Math.hypot(H.x, H.z); if (l > 0.02) { o.x = (H.x / l) * 0.05; o.z = (H.z / l) * 0.05; } } // a step back from the edge
+    const n = Math.hypot(o.x, o.z), k = Math.min(1, 7 * dt), X = this.off.x + o.x * k, Z = this.off.z + o.z * k; if (n < 0.004 || Math.hypot(X, Z) > Math.max(this.girth * 1.2, this.off.length()) || Math.abs(sole(L, P.x + X, P.z + Z, P.y + 0.2) - sole(L, x, z, P.y + 0.2)) > 0.06 || L.physics.solid(P.x + X, P.y + this.high, P.z + Z, 0.03)) return 0; this.off.x = X; this.off.z = Z; return (n * k) / Math.max(dt, 1e-3);
   }
   /** Paw prints in the snow. */
   print(x, z, v, dt) { const S = this.game.level.trail, [a, w, l, far] = this.paw; if (S && v > 0.4 && (this.step -= v * dt) < 0) { this.step = far; this.odd = !this.odd; const k = this.odd ? a : -a; S.dent(x + Math.cos(this.yaw) * k, z - Math.sin(this.yaw) * k, w, l, this.yaw, 0.7); } }

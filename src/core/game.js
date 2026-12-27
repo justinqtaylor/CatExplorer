@@ -14,6 +14,7 @@ import { Progress } from './progress.js';
 import { AWARDS } from './awards.js';
 import { chip, fast } from './fast.js';
 import { wallsOf } from './walls.js';
+import { Tops } from './tops.js';
 import { Particles } from './particles.js';
 import { shared } from '../world/materials.js';
 import { Player, CameraRig } from '../entities/player.js';
@@ -78,7 +79,7 @@ export class Game {
     if (entry.photo && (this.settings.photo ?? (this.settings.quality === 'high' && fast(chip(this.renderer))))) { try { const P = await (entry.scans ? entry.scans() : import('../photo/index.js')); if (P.able(this.renderer)) { await P.enter(this); this.photo = P; } } catch (e) { console.warn('Photo graphics could not be loaded', e); } }
     shared.low = this.settings.quality === 'low'; this.progress = new Progress(entry.id); this.level = await entry.create(this); this.level.log = new QuestLog(this.level); this.dedication = this.chosen ? null : await entry.dedication?.(); this.level.id = entry.id; this.hud.frame(this.level.frame || 'knot'); this.goal = this.level.goal || 100; this.level.activities.forEach((a) => { a.got = Math.min(a.cap, this.progress.got[a.id] || 0); a.closed = a.got >= a.cap; }); this.#grown(); this.fulfillment = Math.min(this.goal, this.progress.points); this.hud.set(this.fulfillment, this.goal); this.scene = this.level.scene; this.particles = new Particles(this.scene);
     const shells = { high: 14, medium: 9, low: 0 }[this.settings.quality]; this.cats = Object.fromEntries(Object.keys(CATS).map((look) => [look, new CatModel({ shells, look })])); this.player = new Player(this, this.cats[this.who], ANY); this.pup = null; await this.level.build(step); this.level.pages = [new QuestPage(this.level), ...(this.level.pages || [])]; this.hud.keys(this.level); await this.buddies.load(); this.#be(this.who); this.player.spawn(this.level.spawn);
-    this.composer = null; this.applyQuality(); this.level.titleCamera(this.camera, 0); this.level.update(0.016); this.player.model.update(0.016, { pose: 'stand', speed: 0, grounded: true }); await step(0.93); this.rig.walls = wallsOf(this.level); await this.#warmUp(); this.#render(); this.clock.getDelta();
+    this.composer = null; this.applyQuality(); this.level.titleCamera(this.camera, 0); this.level.update(0.016); this.player.model.update(0.016, { pose: 'stand', speed: 0, grounded: true }); await step(0.93); this.rig.walls = wallsOf(this.level); this.level.tops = new Tops(this.rig.walls, this.level.rubble); await this.#warmUp(); this.#render(); this.clock.getDelta();
   }
 
   /** Which cat was played last, or is being played. */
@@ -132,7 +133,7 @@ export class Game {
   fulfill(id, points, label, pos) {
     const a = this.level.activities.find((k) => k.id === id), got = Math.min(points, a.cap - a.got); if (got <= 0) { this.hud.goal(a); if (!a.told) { a.told = true; this.hud.hint('This is completed. Press F to find something new', 4); } else this.hud.pop(0, label, pos); return 0; }
     a.got += got; this.bonus += got * (this.player.gifts.joy - 1); const more = Math.floor(this.bonus + 1e-6); this.bonus -= more; this.hud.pop(got + more, label, pos); this.hud.goal(a); if (a.got >= a.cap) this.level.log.full(a); if (this.fulfillment >= this.goal) { this.remember(); return got; }
-    this.fulfillment = Math.min(this.goal, this.fulfillment + got + more); this.hud.set(this.fulfillment, this.goal); this.hud.pulse(); this.audio.gain(Math.floor(this.fulfillment / 10)); this.remember(); if (this.fulfillment >= this.goal) this.#portal(); return got;
+    this.fulfillment = Math.min(this.goal, this.fulfillment + got + more); if (this.fulfillment >= 10 && !this.said.count('meter')) { this.said.add('meter'); this.hud.hint('Whatever she enjoys fills the meter below. Once it is full, a portal opens', 6); } this.hud.set(this.fulfillment, this.goal); this.hud.pulse(); this.audio.gain(Math.floor(this.fulfillment / 10)); this.remember(); if (this.fulfillment >= this.goal) this.#portal(); return got;
   }
   /** Points slip away again. They go back to things that can be done more than once (`again`), so a level can always be finished. Returns how many went. */
   drain(points) {
@@ -162,6 +163,12 @@ export class Game {
   #wayOut() { const { input, hud, player } = this, f = this.state === 'play' && !player.host && hud.leave; if (f && input.pressed.has('jump')) { input.pressed.delete('jump'); hud.leave = null; f(); } input.asked = false; }
   #way(dt) { const { input, hud } = this, h = this.player.host, x = [h?.exit || 'Get up'].flat(), text = this.state !== 'play' ? null : h ? (input.asked ? (hud.open ? 'Leave' : x.at(-1)) : null) : hud.leave ? 'Leave' : null; this.wayT = text ? 0.3 : (this.wayT || 0) - dt; if (text || this.wayT <= 0) hud.way(text, x.length > 1 ? x[0] : undefined); }
 
+  /** The list of what there is to do. Held down, Tab shows it as long as it is held; after a tap it stays until the next one, or until she does something else. */
+  #tab(dt) {
+    const { input, hud } = this, down = input.is('journal'), P = input.pressed; if (input.hit('journal')) { this.tabT = this.tabR = 0; hud.journal(!hud.listed); return; } if (!hud.listed) return; if (down) this.tabT += dt;
+    if ((!down && this.tabT > 0.4) || ['act', 'jump', 'stalk', 'up', 'down', 'left', 'right'].some((a) => P.has(a))) { hud.journal(false); P.delete('act'); P.delete('jump'); } else if ((this.tabR += dt) > 0.5) { this.tabR = 0; hud.journal(true); }
+  }
+
   /** One tick of the whole game. Split out so tests can step time directly. */
   frame(dt, draw = true) {
     if (this.state === 'loading') return; const { input, player, level } = this; input.poll(dt); if (this.state === 'play') { const p = input.pressed.has('pause') ? {} : level.pages?.find((k) => input.hit(k.id)); if (p) this.pause(p.id, !!p.id); } else if (this.state === 'pause') for (const a of input.pads) this.menu.pad(a);
@@ -172,8 +179,8 @@ export class Game {
     else {
       const target = this.state === 'play' ? level.bestTarget(player) : null;
       if (this.state === 'play') {
-        this.playT += dt; if (this.playT > 16) this.hud.hideKeys(); if (input.hit('act') && !player.host) { if (!target) { player.stalking || player.speed > 5 ? player.lunge(null) : player.swat(); } else if (target.pounce) player.lunge(target.pos); else target.act(); }
-        if (input.hit('meow')) { this.audio.meow(); } if (input.hit('sense')) { this.hud.sense(); this.audio.trill(); } if (input.hit('journal')) this.jOpen = true; this.hud.journal(input.is('journal'));
+        this.playT += dt; if (this.playT > 16) this.hud.hideKeys(); this.#tab(dt); if (input.hit('act') && !player.host) { if (!target) { player.stalking || player.speed > 5 ? player.lunge(null) : player.swat(); } else if (target.pounce) player.lunge(target.pos); else target.act(); }
+        if (input.hit('meow')) { this.audio.meow(); } if (input.hit('sense')) { this.hud.sense(); this.audio.trill(); }
         this.hud.prompt(target?.label); const L = player.model.lookT, at = target?.pos || player.gaze; if (at) { const dx = at.x - player.pos.x, dz = at.z - player.pos.z, a = Math.atan2(dx, dz) - player.yaw; L.yaw = Math.atan2(Math.sin(a), Math.cos(a)); L.pitch = -Math.atan2(at.y - player.pos.y - 0.5, Math.hypot(dx, dz)); if (Math.abs(L.yaw) > 2) L.yaw = 0; } else L.yaw = L.pitch = 0;
         if (this.pending > 0 && (this.pending -= dt) <= 0) this.#openPortal();
       }
@@ -182,7 +189,7 @@ export class Game {
       // The bell on the collar rings at a trot
       if (this.outfit.on('collar') && player.grounded && !player.host && player.speed > 2 && (this.ring = (this.ring || 0) - dt * player.speed) < 0) { this.ring = 2.2; this.audio.jingle(0.35); }
       entered = level.update(dt);
-      if (this.state === 'cutscene') { this.cut.t += dt; const t = this.cut.t, c = level.portal.center, k = smooth(0, 1.6, t) * (1 - smooth(5.2, 6.6, t)), a = 0.5 + t * 0.05, e = new THREE.Vector3(c.x + Math.sin(a) * 11, c.y + 2.6, c.z + Math.cos(a) * 11); this.camera.position.lerpVectors(this.cut.from, e, k); this.camera.position.y += Math.sin(k * Math.PI) * 14; this.camera.lookAt(new THREE.Vector3().lerpVectors(this.cut.look, c, smooth(0, 0.8, k))); if (t > 6.6) { this.state = 'play'; this.input.enabled = true; this.input.held.clear(); } }
+      if (this.state === 'cutscene') { this.cut.t += dt; const t = this.cut.t, c = level.portal.center, k = smooth(0, 1.6, t) * (1 - smooth(5.2, 6.6, t)), a = 0.5 + t * 0.05, e = new THREE.Vector3(c.x + Math.sin(a) * 11, c.y + 2.6, c.z + Math.cos(a) * 11); this.camera.position.lerpVectors(this.cut.from, e, k); this.camera.position.y += Math.sin(k * Math.PI) * 14; this.camera.lookAt(new THREE.Vector3().lerpVectors(this.cut.look, c, smooth(0, 0.8, k))); if (t > 6.6) { this.state = 'play'; this.input.enabled = true; this.input.held.clear(); this.hud.hint('It stays open. Play on here as long as you like', 6); } }
       else this.rig.update(dt, input, player, level.physics, this.settings);
       level.log.update(dt); if (entered && this.state === 'play') this.complete(); this.hud.update(dt);
     }

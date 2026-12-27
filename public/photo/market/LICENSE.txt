@@ -11,6 +11,8 @@ What is in this folder and where it comes from
    The fir boughs are put together from the twigs of the model fir_tree_01.
    The plates, the glass balls, the gingerbread, the cheese, the toys, the labels, the signs, the knitted wool, the iron and the
    prints in the snow are our own.
+   The walls of the old rooms under the hut with the honey (u*.avif, mu*.avif) are also scans from Poly Haven, CC0:
+   old_stone_wall, medieval_red_brick, rough_plaster_03. Everything else down there (tomb.bin) is our own.
 
 2. The outlines of the houses inside world.bin and world_m.bin
    Map data (c) OpenStreetMap contributors, https://www.openstreetmap.org/copyright, Open Database License (ODbL).

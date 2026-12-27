@@ -1,10 +1,10 @@
 # Level 4: The Christmas Market
 
-**Status: built.** The portal of Salt Cay leads here. To open it directly while testing, double-click `Play Level 4 (testing).bat`. One small, packed market is finished, with seven stalls where the cat has something to do. The rest of the square is background.
+**Status: built.** The portal of Salt Cay leads here. To open it directly while testing, double-click `Play Level 4 (testing).bat`. The packed market in front of the tower is finished, with seven stalls where the cat has something to do. South of it, up to the fronts of the houses, lies the open part of the square: two games, a merry-go-round that has stopped for the night, and three rows of closed huts to walk around and climb.
 
 A night in December in Sibiu, in Transylvania, Romania. It has snowed, the lanes between the huts have been trodden to brown slush, and the wet stones show every lamp a second time. The market stands on Piața Mare, the Great Square: wooden huts side by side, smoke from a chestnut pan, people with red mugs in their hands. Above the roofs stands the Council Tower, and the attic windows look down like half-closed eyes.
 
-The other levels are big and open. This one is **small and full**. She never sees an empty plain: every lane bends, and behind each bend the next lit counter is already in sight.
+The other levels are big and open. This one is **full in the middle and quiet around it**. Between the open stalls every lane bends, and behind each bend the next lit counter is already in sight. Whoever has had enough of that turns around at the entrance: there the lanes are wide, nobody sells anything, and she can run.
 
 ## The twist: small favors
 
@@ -23,7 +23,7 @@ The mountain made the cat go indoors, and the sea gave and took. Here **the mark
 
 - **Nothing is explained in advance.** The people say what is missing. A marker shows the way only while she is carrying something.
 - **What has been given stays.** From then on the bell really rings when a batch is done, the wooden sheep wears its coat, Ion wears the mitten, the plate with her paw prints stands on the shelf, the tree is lit. All of it is remembered from one visit to the next, and "Give everything back" in the pause menu clears it.
-- **Nobody has to.** Everything is open from the beginning. The goal is 100 of 218 points, and every stall can be played without the others.
+- **Nobody has to.** Everything is open from the beginning. The goal is 140 of 313 points, and every stall can be played without the others.
 
 ## The map
 
@@ -43,13 +43,22 @@ One meter in the game is one meter on the square. The outlines of the houses fol
  z = -17            cozonac (53)              wine (60)
  z = -14        wreaths (51)      START (57)       rugs (62)
  z =  -9              chocolate (53)   dried fruit (60)
+ z =  -8                                                merry-go-round (71)
+ z =  -2   closed huts, first row (45, 50, 54)
+ z =   1                                  tin cans (63)   Ana (68)
+ z =   5   closed huts, second row (42, 47, 52)                 Mihai (75)
+ z =  11      closed huts, third row (51, 56)          the slide (66 to 78)
+ z =  14 to 22                 house fronts, with a gate (67)
 ```
+
+Seven more closed huts stand behind the open ones, three in the east (72) and four in the west (43).
 
 | | Measure |
 |---|---|
 | The square | about 142 × 93 m, as in reality |
 | The market | about 25 × 42 m, in front of the Council Tower |
-| Huts | 21 open ones (7 with something to do, 14 more with goods and a seller), 15 closed ones on the rest of the square |
+| The open part | about 40 × 25 m, south of it, and a way of 2 m around the back of the market on both sides |
+| Huts | 21 open ones (7 with something to do, 14 more with goods and a seller), the one with the tin cans, and 15 closed ones to walk around and climb |
 | The two lanes | 38 m and 29 m long. Both leave the entrance, one goes straight to the tower, the other round the back of a block of huts, and they meet again under the tree |
 | Between two counters | 2.6 to 3.6 m |
 | A hut | 2.6 to 3.2 m wide, 2.0 to 2.3 m deep, ridge at 3.2 m, counter at 0.96 m |
@@ -77,6 +86,41 @@ Nobody has a name in the game until they have said it themselves.
 
 **The other cat** sleeps on a lambskin beside Baba Reghina, as she does in every level, and there is room for two (10 points).
 
+## The open part
+
+### Two games
+
+| | Who | What the cat does there |
+|---|---|---|
+| **The tin cans** (15 points) | **Doru**, in the stall with the striped cloth. *Doboară conservele* means: knock down the cans | She sits on the counter, a rag ball swings from left to right in front of her, and a click pushes it off. Three balls, and all the cans have to be off their feet. Three rounds: a small tower, a large one, three groups beside each other. If some are left he stacks them again, and after a miss the ball swings a little slower |
+| **Out of the air** (15 points) | **Ana** and her brother **Mihai**, behind two walls of snow | They throw ten snowballs, high, in turns. A shadow on the ground shows where each one comes down. Five caught is a good round, and three good rounds are enough for the whole evening. She is free all the while: whoever runs away has stopped playing |
+
+After the last round there is a thank-you, and later only the question whether she would like to play once more, without points.
+
+The two children have also polished **a slide of ice** into the snow (66 to 78). She has next to no hold on it, and when she goes a good part of it in one go, they call over to her. There is nothing to win there.
+
+### Behind the closed huts
+
+Fifteen huts have their shutters down, with a lock, snow on the counter and here and there a note. All of them can be walked around. Most have a crate, a counter or a stack of firewood beside them to climb up by, and the others can be reached with a jump from the roof next door. Nine small things are hidden there and on the open square (3 points each, 27 in all). Each is found by going there. Nobody asks for them, except for one: the red ball that Mihai has kicked onto a roof. She pushes it down, and then the children have it back.
+
+<details><summary>Where the nine are</summary>
+
+| | Where |
+|---|---|
+| A light in a closed window | Second row, the back of the hut on the right (51, 7) |
+| A bowl of milk and a crate with a blanket | Between the third row and the house (51, 12) |
+| Five sleeping sparrows | Under the lamp behind a hut in the west (41, -23) |
+| A saddle | On the merry-go-round |
+| Icicles that ring | Under the counter of the last hut (56, 10) |
+| A warm grating | At the foot of the house in the south (72, 19) |
+| The best view | On the roof of the first hut (45, -2) |
+| A wooden sheep | In the big heap of snow (77, 6) |
+| The red ball | On the roof of the middle hut in the first row (50, -1) |
+
+</details>
+
+The code: `src/levels/market/wide/`.
+
 ## Things to have a go at
 
 Eight small scenes at the stalls ("Worth a try", 28 points). The first time it works (2 points), the second time it could not go better (4 in all). Nothing is left to chance, and nothing can go wrong for good. There were stats, a die, experience and levels here for a while. They are gone since 27 December 2026, because they got in the way of playing.
@@ -94,6 +138,26 @@ Eight small scenes at the stalls ("Worth a try", 28 points). The first time it w
 
 One achievement belongs to it: *It did blink*, for the windows in the roof. The code: `src/levels/market/tries.js` and `tries2.js`.
 
+## Under the counters
+
+She can jump over every counter. **Seven huts** have something on the side where nobody looks (18 points, `src/levels/market/under/finds.js`): a mouse asleep in a basket, last winter's ornaments, a warm brick under a blanket, somebody's supper, a tin with old coins, a strip of rug for her claws, and the glass ball that Ilinca misses.
+
+**Under the honey.** In the hut with the honey an old iron lever sticks out of the floor, half behind a crate. A paw on it opens a trapdoor, and it stays open. Eleven steps go down to a passage, a room with a brick vault and a stone coffin, and through a gap in the wall to a small last room. Nothing gives this away before she has found the lever.
+
+| Down there (20 points) | |
+|---|---|
+| The loose stone in the passage | A bronze coin behind it |
+| The end of the coffin | *D M*, two letters that can still be read |
+| The niche | Just wide enough for a cat |
+| The lamp on the floor | A blanket. Somebody looks after this place |
+| The clay bird | It rattles |
+| The mouse | It comes out when she keeps still, and shows the gap in the wall |
+| **The brick in the last room** | A cat stepped on it while the clay was soft. She lays her paw in the print. Achievement: *Paw to paw* |
+
+When she comes back up, the beekeeper tells her who fills the lamps. Buddies come along. The coffin is closed and stays closed.
+
+**What is true:** Roman coins have been found in Sibiu, and Cedonia, a Roman place, is thought to have been close by, though nobody has proved where. The shape follows real tombs on the lower Danube: Silistra (3.3 by 2.6 m, stone walls, brick vault) and Mangalia (steps, a passage under slabs, a low door closed with one stone). *D M*, *dis manibus*, stands on thousands of Roman gravestones, and Roman bricks with the prints of cats and dogs are in many museums. **What is made up:** this tomb. None is known under the square. The rest of the inscription cannot be read, on purpose, so that nothing is passed off as a real one.
+
 ## How things end
 
 - **Every quest and every stall has an end.** Whoever has asked her for something says thank you when it is done (`done` in `lines.js` and `words.js`, noted as `thx_...`), Smaranda and Bade Ion have something to eat for her as well, and then she hops down. On later visits there is only a word, or the question whether she would like one more round. Nobody goes on asking.
@@ -102,7 +166,7 @@ One achievement belongs to it: *It did blink*, for the windows in the roof. The 
 
 ## Quests
 
-People ask her for something, and she takes it on or says "Not now". Nothing is lost by that: they ask again when she comes back, and all quests hang on the **notice board** at the way in as well (left of the lane, *Anunțuri*). Whoever just begins with something has taken it on. Several can be open at once, she follows one of them, and all of it is on the page **Quests** (Q).
+People ask her for something, and she takes it on or says "Not now". Nothing is lost by that: they ask again when she comes back, and all quests hang on the **notice board** at the way in as well (left of the lane, *Anunțuri*). Whoever just begins with something has taken it on. Several can be open at once, she follows one of them, and all of it is on the page **Quests** (Q). Whoever comes in for the first time is shown the way to it.
 
 W and S (or the wheel) go through the answers, a click takes one, and walking off to the side closes it.
 
@@ -117,6 +181,7 @@ W and S (or the wheel) go through the answers, a click takes one, and walking of
 | The rind behind the dog | Bade Ion |
 | The spinning top | Matei |
 | Under the table | Viorica, at the candles |
+| A ball on the roof | Ana and Mihai, on the snow |
 
 The code: `quests/quests.js` (all of them, and what is asked), `quests/board.js`, `quests/giver.js` (somebody in one of the other huts who asks for something), `quests/words.js`. Between the lines of a conversation there can be a question with answers, see `Stall` in `stalls.js`. The notes of the level keep `q_...` (taken on) and `board` (she has read it).
 
@@ -166,11 +231,12 @@ There are two sets of files: Photo loads the large one (`world.bin`, `s*`, `l_*`
 
 | | Photo | High, Medium, Low |
 |---|---|---|
-| Huts, goods, houses, ground | 5.7 MB | 4.9 MB |
-| Scanned surfaces, shoe prints | 4.8 MB | 1.9 MB |
-| Light | 1.2 MB | 0.6 MB |
+| Huts, goods, houses, ground | 7.9 MB | 6.9 MB |
+| Scanned surfaces, shoe prints | 5.1 MB | 2.0 MB |
+| Light | 1.7 MB | 0.8 MB |
 | People | 5.6 MB | 4.5 MB |
-| **Together** | **17.3 MB** | **11.9 MB** |
+| **Together** | **20.3 MB** | **14.2 MB** |
+| of that the open part, which comes last (`world2*.bin`, `*near2`, `*ground2`, `*ground3`, `*tracks2`) | 2.4 MB | 1.8 MB |
 
 On top of that come 1.6 MB that every level needs: the code and the cat.
 
@@ -191,7 +257,7 @@ The code is in `src/levels/market/`, the people in `src/entities/stallholder.js`
 
 ## What was squeezed, changed or left out
 
-- **The number of huts.** In reality about 120, here 36, and only the 21 in front of the tower are open.
+- **The number of huts.** In reality about 120, here 37. The 21 in front of the tower and the one with the tin cans are open.
 - **The lanes** are narrower than the real ones, and they bend. The real market stands in straight rows.
 - **A potter's wheel at the market.** Horezu pottery is sold there. That somebody throws pots on the spot is made up.
 - **The small tree** and the custom that its lamps go on last are made up.
@@ -214,6 +280,8 @@ The code is in `src/levels/market/`, the people in `src/entities/stallholder.js`
 12. Nobody loses Kevin. A bad moment costs time, never the dog.
 13. The rockets go up behind the roofs. Nothing burns at the market, and nobody there is startled but him.
 14. Two buddies, not three. More than that and she walks in a crowd.
+15. The wide part is a file of its own and comes last. On a slow line the level starts without it, with the old edge of the square, and as soon as it has arrived the way is open.
+16. The merry-go-round stands still. It is night, and a cat gets the saddle to herself.
 
 ## Still to decide
 

@@ -191,7 +191,8 @@ export class Tower extends Toy {
   }
   #treasure() { this.state = 'lifting'; this.t = 0; this.cat.swat(); this.game.audio.creak(); setTimeout(() => this.game.audio.creak(), 350); }
   update(dt) {
-    const p = this.cat, A = this.game.audio, h = this.door.hinge;
+    const p = this.cat, A = this.game.audio, h = this.door.hinge, L = this.level;
+    /* With the key in her mouth, a golden mark shows where it belongs */ if (this.state === 'shut' && L.hasKey && !L.beacon) L.beacon = this.flag ||= { pos: this.door.pos.clone().setY(this.door.pos.y + 1), label: 'The round tower' }; else if (this.state !== 'shut' && L.beacon && L.beacon === this.flag) L.beacon = null;
     if (this.state === 'turning') {
       this.t += dt; if (this.key) this.key.rotation.x = smooth(0.3, 0.8, this.t) * -1.6; if (this.t > 0.9 && !this.go) { this.go = true; this.door.col.on = false; A.creak(); setTimeout(() => A.creak(), 500); setTimeout(() => A.creak(), 1000); this.game.particles.dust(this.door.pos, 18, [0.5, 0.47, 0.42]); this.level.towerOpen = this.level.found.tower = true; this.level.journal(); this.game.hud.banner('Unlocked', 'The Round Tower', 'Something is scurrying about in there', 4); }
       this.swing = smooth(0.9, 2.8, this.t); h.rotation.y = this.swing * 1.95; if (this.t > 2.9) this.state = 'open';

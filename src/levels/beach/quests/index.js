@@ -41,7 +41,7 @@ export class Quests extends Toy {
   /** The cat has found out about it. */
   finish(id, label, pos) {
     if (this.is(id, 2)) return false; const G = this.game; G.note('q2' + id); this.earn(8, label, pos); G.audio.gain(6); G.particles.sparkle(new V().copy(pos || this.cat.pos).setY((pos || this.cat.pos).y + 0.6), 24); if (this.is(id, 1)) this.level.log.moved(NAME(id)); else this.level.log.began(NAME(id));
-    this.level.later(3.2, () => { if (G.state !== 'play') return; if (this.done) G.award('errands'); G.hud.hint(this.is(id, 1) ? 'Mr. Lightbourne will want to hear about this' : 'The old man by the road would like to hear about this', 5); }); return true;
+    this.level.later(3.2, () => { if (G.state !== 'play') return; if (this.done) G.award('errands'); const e = this.level.elder?.pos, p = this.cat.pos, far = e && Math.hypot(e.x - p.x, e.z - p.z) > 300; G.hud.hint((this.is(id, 1) ? 'Mr. Lightbourne will want to hear about this' : 'The old man by the road would like to hear about this') + (far ? '. The map can take you back: press B, and pick Balfour Town' : ''), far ? 7 : 5); }); return true;
   }
 }
 

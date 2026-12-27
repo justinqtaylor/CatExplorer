@@ -22,7 +22,9 @@ export class Wood extends Toy {
   }
   /** Points for something that only happens once. */
   once(key, points, label, pos) { if (this.paid[key]) return false; this.paid[key] = true; this.earn(points, label, pos); return true; }
-  markers() { const G = PLACES.glade, H = this.level.heightAt; return [...(this.den.out || this.fox.old ? [] : [{ pos: this.fox.pos.clone().setY(this.fox.pos.y + 0.8), label: 'A fox, looking for help' }]), ...(this.open ? [] : [{ pos: new V(G.x, H(G.x, G.z) + 1, G.z), label: 'Something is shining in there' }]), ...(this.hollow.robbed ? [] : [{ pos: this.hollow.pos, label: 'A hollow tree' }])]; }
+  /** Somebody in here could still go with her */
+  get buddy() { return !this.den.out && !this.fox.old && !this.game.pockets.has('pup'); }
+  markers() { const G = PLACES.glade, H = this.level.heightAt; return [...(this.den.out || this.fox.old ? [] : [{ pos: this.fox.pos.clone().setY(this.fox.pos.y + 0.8), label: 'A fox, looking for help' }]), ...(this.open ? [] : [this.cat.pos.distanceTo(this.box) < 14 ? { pos: this.box, label: 'A parcel under the tree' } : { pos: new V(G.x, H(G.x, G.z) + 1, G.z), label: 'Something is shining in there' }]), ...(this.hollow.robbed ? [] : [{ pos: this.hollow.pos, label: 'A hollow tree' }])]; }
 
   /** A Christmas tree with real candles, a long way from anybody. */
   #fir() {
@@ -62,18 +64,19 @@ export class Wood extends Toy {
 
   target(p) {
     const H = this.den.target(p) || this.hollow.target(p); if (H) return H; const F = this.fox;
-    if (!this.open && flat(p.pos, this.box) < 1.25) return { pos: this.box, label: 'Unwrap the parcel', range: 1.25, weight: -0.6, act: () => this.#unwrap(p) };
+    if (!this.open && flat(p.pos, this.box) < 2) return { pos: this.box, label: 'Unwrap the parcel', range: 2, weight: -0.6, act: () => this.#unwrap(p) };
     if (flat(p.pos, this.mark) < 1.3) return { pos: this.mark, label: 'Look at the carving', range: 1.3, act: () => { this.game.hud.banner('Cut into the bark, long ago', 'J \u2665 C', 'Somebody was very happy here', 4.5); this.game.particles.hearts(tmp.copy(this.mark), 6); this.game.audio.gain(3); this.once('mark', 2, 'Everlasting', this.mark); this.level.secrets.find('carving'); } };
     if (F.home && (this.den.out || F.old) && p.pos.distanceTo(F.pos) < 1.5) return { pos: tmp.copy(F.pos).setY(F.pos.y + 0.45).clone(), label: 'Touch noses with the fox', range: 1.5, act: () => { p.yaw = Math.atan2(F.pos.x - p.pos.x, F.pos.z - p.pos.z); F.dull = 0; this.game.audio.trill(); this.game.particles.hearts(tmp.copy(F.pos).setY(F.pos.y + 0.75), 4); p.happy = 2; if (!this.once('nose', 3, 'A cold, polite nose', F.pos)) this.game.hud.pop(0, 'Sniff', F.pos); } };
     return null;
   }
   update(dt) {
     const p = this.cat, L = this.level, d = flat(p.pos, PLACES.wood); this.t += dt; if (this.open && this.open < 1) { this.open = Math.min(1, this.open + dt * 1.6); const u = this.open, g = this.lid; g.position.set(this.box.x + u * 0.55, this.box.y - 0.03 + Math.sin(u * Math.PI) * 0.7 - u * 0.19, this.box.z - u * 0.4); g.rotation.set(u * 5.6, 0.6 + u, u * 0.35); }
+    if (!this.safe && (this.den.out || this.fox.old)) { this.safe = true; this.activity.hint = 'South-west of the hut. The pup is safe. There is still an owl, and a hollow tree'; }
     this.fox.update(dt, p); this.den.update(dt, p); this.hollow.update(dt, p); const near = d < 70; this.owl.group.visible = near; if (!near) return;
     const fl = 0.9 + 0.12 * Math.sin(this.t * 9) * Math.sin(this.t * 5.3); this.shine.material.opacity = fl * lerp(0.62, 1, L.weather.amount); this.topGlow.material.opacity = 0.28 + 0.2 * L.weather.amount + 0.05 * Math.sin(this.t * 2); this.fir.top.rotation.y += dt * 0.08;
     // Whoever looks away first has lost
     const o = this.owlAt, od = flat(p.pos, o), still = od < 5.5 && p.speed < 0.25 && !p.host && this.game.state === 'play'; const face = still ? Math.abs(wrapAngle(Math.atan2(o.x - p.pos.x, o.z - p.pos.z) - p.yaw)) < 0.9 : false; this.stare = face ? this.stare + dt : 0; this.hootT = Math.max(0, (this.hootT || 0) - dt);
-    if (od < 9 && !this.greeted) { this.greeted = true; this.hootT = 1.6; this.#hoot(); L.later(1.4, () => this.game.hud.hint('An owl! Look at it and keep quite still. Whoever blinks first has lost', 5)); } if (this.stare > 3.2 && !this.won) { this.won = true; this.hootT = 1.8; this.#hoot(); this.once('owl', 3, 'The owl blinked first', o); }
+    if (od < (p.speed > 4 ? 4.5 : 9) && !this.greeted && L.weather.phase !== 'storm') { this.greeted = true; this.hootT = 1.6; this.#hoot(); L.later(1.4, () => this.game.hud.hint('An owl! Look at it and keep quite still. Whoever blinks first has lost', 5)); } if (this.stare > 3.2 && !this.won) { this.won = true; this.hootT = 1.8; this.#hoot(); this.once('owl', 3, 'The owl blinked first', o); }
     if (still && face) p.gaze = o; else if (p.gaze === o) p.gaze = null; this.owl.update(dt, { look: od < 14 ? tmp.copy(p.pos).setY(p.pos.y + 0.4) : null, hoot: clamp(this.hootT) }); if (od < 30 && Math.random() < dt * 0.05) { this.hootT = 1.6; this.#hoot(0.4); }
   }
   #hoot(g = 1) { const A = this.game.audio; for (const [t, f, l] of [[0, 392, 0.32], [0.62, 370, 0.5]]) { A.tone({ f, f1: f * 0.94, t: l, g: 0.09 * g, delay: t, wet: 1, a: 0.06 }); A.tone({ f: f * 2, f1: f * 1.9, t: l, g: 0.012 * g, delay: t, wet: 1, a: 0.06 }); } }

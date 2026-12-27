@@ -58,7 +58,7 @@ export function buildBarn(level, M) {
   const lin = (ww, hh, x, y, z, ry) => { const g = new THREE.PlaneGeometry(ww, hh), uv = g.attributes.uv; for (let i = 0; i < 4; i++) uv.setXY(i, uv.getX(i) * ww * 0.5, uv.getY(i) * hh * 0.5); k.add(M.stoneIn, g, x, y, z, 0, ry); };
   lin(13, H, 0, H / 2, -d + t + 0.012, 0); lin(9, H, -w + t + 0.012, H / 2, 0, Math.PI / 2); lin(3.8, H, w - t - 0.012, H / 2, -2.6, -Math.PI / 2); lin(3.8, H, w - t - 0.012, H / 2, 2.6, -Math.PI / 2);
   lin(4.2, H, -4.4, H / 2, d - t - 0.012, Math.PI); lin(4.2, H, 4.4, H / 2, d - t - 0.012, Math.PI);
-  k.add(M.floorIn, boxGeo(13, 0.06, 9.9, 0.4), 0, 0.0, 0);
+  k.add(M.floorIn, boxGeo(13, 0.06, 9.9, 0.4), 0, 0.0, 0); k.solid(13, 9.9, 0, 0, 0.03, -0.5);
   // Door frame and doors folded back against the wall
   for (const s of [-1, 1]) { k.box(M.wood, 0.18, 3.3, 0.6, s * 2.3, 0, d - 0.25, { solid: false }); k.box(M.red, 2.2, 3.1, 0.09, s * 3.5, 0.08, d + 0.09, { solid: false }); for (const y of [0.5, 2.6]) k.box(M.wood, 2.1, 0.16, 0.05, s * 3.5, y, d + 0.15, { solid: false }); k.beam(M.wood, [s * 2.55, 0.65, d + 0.15], [s * 4.45, 2.6, d + 0.15], 0.14, 0.05); }
   k.box(M.wood, 4.9, 0.28, 0.62, 0, 3.12, d - 0.25, { solid: false });

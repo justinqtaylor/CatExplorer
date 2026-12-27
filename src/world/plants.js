@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { rng, TAU, lerp } from '../core/util.js';
 import { leafTexture } from './textures.js';
-import { swayMaterial } from './materials.js';
+import { seeThrough, swayMaterial } from './materials.js';
 
 const V = THREE.Vector3, UP = new V(0, 1, 0);
 
@@ -69,7 +69,7 @@ export function bushGeometry(seed, { w = 1, h = 1, cards = 70, size = 0.7 }) {
 }
 
 export function leafMaterial(tex, key, sway = 0.02, glow = 1.6) {
-  return swayMaterial(new THREE.MeshStandardMaterial({ map: tex, alphaTest: 0.42, alphaToCoverage: true, side: THREE.DoubleSide, roughness: 0.75, envMapIntensity: 0.75 }), sway, key, true, glow);
+  return seeThrough(swayMaterial(new THREE.MeshStandardMaterial({ map: tex, alphaTest: 0.42, alphaToCoverage: true, side: THREE.DoubleSide, roughness: 0.75, envMapIntensity: 0.75 }), sway, key, true, glow));
 }
 
 export const LEAVES = () => ({

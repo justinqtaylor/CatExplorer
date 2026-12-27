@@ -5,6 +5,7 @@ import { Toy } from '../toy.js';
 import { AT, POND, ROAD, SEA, brineAt, inLand, outAt, roadZ, siteAt, whole } from './layout.js';
 import { coastAt } from './island.js';
 import { site } from './sites.js';
+import { wind } from './far.js';
 
 // The baby donkeys. They live beside their mothers, and they are the ones that carry a cat: she says where, they do the running.
 
@@ -42,7 +43,7 @@ export class Foals extends Toy {
   control(dt, p, input, mv) {
     const a = this.rider, G = this.game; this.t += dt; const u = smooth(0, UP, this.t); if (u < 1) this.#go(a, dt, 0, null); else {
       this.jump = input.hit('jump') ? 0.16 : this.jump - dt; const go = mv.mag > 0.1, home = this.#shore(a, dt); if (!home) { this.#go(a, dt, go ? (input.is('stalk') ? 1.5 : input.is('sprint') ? GALLOP : CANTER) * mv.mag : 0, go ? Math.atan2(mv.x, mv.z) : null, this.jump > 0); if (a.up) this.jump = 0; }
-      if (this.edge > 0 && go && !(this.said > 0)) { this.said = 8; G.hud.hint(this.level.text.far, 3); } this.still = a.v < 0.2 ? this.still + dt : 0; if (this.still > 2.6 && this.told < 5 && this.still - dt <= 2.6) { this.told++; G.hud.hint('Click to get off', 3.5); }
+      if (this.edge > 0 && go && !(this.said > 0)) { this.said = 8; G.hud.hint(this.level.text.far, 3); } this.still = a.v < 0.2 ? this.still + dt : 0;
       this.leave = input.hit('act') ? 0.6 : (this.leave || 0) - dt; if (this.t > UP + 0.25 && this.leave > 0 && !a.up) { this.leave = 0; this.#off(a, p); return false; }
     }
     this.#seat(a, this.feet); p.pos.copy(this.feet); if (u < 1) { p.pos.lerpVectors(this.from, this.feet, u); p.pos.y += Math.sin(u * Math.PI) * 0.32; } this.feet.y -= BACK; p.yaw += wrapAngle(a.yaw - p.yaw) * (1 - Math.exp(-13 * dt)); p.speed = u < 1 ? 0 : a.v; p.hostSpeed = 0; p.happy = Math.max(p.happy, 0.4); p.vel.set(Math.sin(a.yaw) * a.v, 0, Math.cos(a.yaw) * a.v); p.pose = u < 1 ? 'rise' : a.up || a.v > 5 ? 'stalk' : a.v > 0.6 || this.still < 1.2 ? 'loaf' : 'sit'; return true;
@@ -163,7 +164,13 @@ export class Foals extends Toy {
   }
   #call(a) { this.donkeys.bray(a, 1.62, 4); }
 
+  /** A long way to go on foot, and one of them close by: that is worth a word. */
+  #quicker(dt, p) {
+    const G = this.game, to = this.level.beacon?.pos; if (p.host || G.state !== 'play' || !(p.speed > 2) || (this.offers || 0) > 2 || !to || flat(to, p.pos) < (this.offers ? 450 : 350)) return; this.walked = (this.walked || 0) + dt; if (this.walked < (this.offers ? 14 : 3)) return; const a = this.list.filter((k) => k.state !== 'ride' && flat(k.pos, p.pos) < 55).sort((k, n) => flat(k.pos, p.pos) - flat(n.pos, p.pos))[0]; if (!a) return;
+    this.walked = -150; this.offers = (this.offers || 0) + 1; G.hud.hint(`That is a long way. A baby donkey would be quicker. There is one close by, to the ${wind(p.pos, a.pos)}`, 6.5);
+  }
   update(dt) {
+    this.#quicker(dt, this.cat);
     const c = this.cat, F = this.folk; this.rest = Math.max(0, this.rest - dt); this.edge = (this.edge || 0) - dt; this.said = (this.said || 0) - dt; if (this.rider && c.host !== this) this.released(c); // taken off by something else
     for (const a of this.list) {
       const D = flat(a.pos, c.pos); a.group.visible = D < 420; if (D > 420 && a.mom.stays && !this.away(a)) continue;

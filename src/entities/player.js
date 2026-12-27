@@ -111,7 +111,9 @@ export class Player {
   sync(dt) {
     const g = this.model.group; g.position.copy(this.pos); g.rotation.y = this.yaw;
     let slope = 0; const down = this.host ? !!this.host.stands : this.grounded; // whether her paws are on the ground
-    if (down) { const d = 0.3, s = Math.sin(this.yaw) * d, c = Math.cos(this.yaw) * d, ph = this.game.level.physics, a = ph.ground(this.pos.x + s, this.pos.z + c, this.pos.y + 0.35).y, b = ph.ground(this.pos.x - s, this.pos.z - c, this.pos.y + 0.35).y; if (Math.abs(a - b) < 0.62) slope = -Math.atan2(a - b, 2 * d); }
+    if (down) { const d = 0.3, s = Math.sin(this.yaw) * d, c = Math.cos(this.yaw) * d, ph = this.game.level.physics, a = ph.ground(this.pos.x + s, this.pos.z + c, this.pos.y + 0.35).y, b = ph.ground(this.pos.x - s, this.pos.z - c, this.pos.y + 0.35).y; let up = a - b;
+      if ((this.host ? this.hostSpeed || 0 : this.speed) < 0.3) { const y = this.pos.y, side = (h, m) => (Math.abs(h - 2 * m) < 0.1 || Math.abs(h) < Math.abs(2 * m) ? h : 2 * m); up = side(a - y, ph.ground(this.pos.x + s / 2, this.pos.z + c / 2, y + 0.35).y - y) - side(b - y, ph.ground(this.pos.x - s / 2, this.pos.z - c / 2, y + 0.35).y - y); } /* standing still in front of a crate or a step is not a hillside: what lies between counts as well */
+      if (Math.abs(up) < 0.62) slope = -Math.atan2(up, 2 * d); }
     this.slope = slope;
     this.tuck = this.#tucked(dt); g.position.x -= Math.sin(this.yaw) * this.tuck; g.position.z -= Math.cos(this.yaw) * this.tuck;
     if (dt > 0) this.model.update(dt, { pose: this.pose, speed: this.host ? this.hostSpeed || 0 : this.sliding ? 0 : this.speed, grounded: down, slope: this.slope, lean: -this.turn * smooth(3, 8, this.speed) * 0.22, turn: this.turn, wiggle: this.wiggle, happy: this.happy > 0 });

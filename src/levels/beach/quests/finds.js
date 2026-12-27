@@ -29,7 +29,7 @@ class Find extends Spot {
   ground(x, z, y = 1e4) { return this.level.physics.ground(x, z, y).y; }
   markers() { return this.here ? [{ pos: this.pos, label: NAMES[this.kind] }] : []; }
   /** Whether she could reach it from where she is. */
-  close(p, r = 1) { return !p.host && p.grounded && this.rest <= 0 && Math.abs(p.pos.y - this.o.position.y) < 0.6 && flat(p.pos, this.o.position) < r; }
+  close(p, r = 1.3) { return !p.host && p.grounded && this.rest <= 0 && Math.abs(p.pos.y - this.o.position.y) < 0.6 && flat(p.pos, this.o.position) < r; }
   offer(label, act, range = 1.5) { return { pos: this.pos, label, range, act }; }
   target(p) { return this.here && this.close(p) ? this.offer('Take it', () => this.take(p)) : null; }
   update(dt) {
@@ -60,7 +60,7 @@ class Peas extends Find {
   }
   get pos() { return this.lie; }
   #slope(P) { const e = 0.4, H = this.level.heightAt; return [(H(P.x + e, P.z) - H(P.x - e, P.z)) / (2 * e), (H(P.x, P.z + e) - H(P.x, P.z - e)) / (2 * e)]; }
-  close(p, r = 1) { return !p.host && this.rest <= 0 && Math.abs(p.pos.y - this.lie.y) < 0.7 && flat(p.pos, this.lie) < r; }
+  close(p, r = 1.3) { return !p.host && this.rest <= 0 && Math.abs(p.pos.y - this.lie.y) < 0.7 && flat(p.pos, this.lie) < r; }
   target(p) {
     if (!this.here) return null; if (this.rolls) return this.close(p, 1.25) ? this.offer('Stop it', () => { p.yaw = toward(p.pos, this.lie); p.swat(); this.v.set(0, 0, 0); this.rolls = false; this.caught = true; this.rest = 0.45; this.game.audio.tone({ f: 900, f1: 520, t: 0.08, g: 0.1, type: 'triangle' }); p.happy = 2; }, 1.8) : null; if (!p.grounded || !this.close(p)) return null;
     return this.offer('Take it', () => (this.caught ? this.take(p) : this.#off(p)));
@@ -95,7 +95,7 @@ class Milk extends Find {
   constructor(level, q) { super(level, q, 'milk', 898, 420, { sees: 160 }); const [x, z] = coastAt(898, 420); this.c = { x, z }; this.sea = seaward(x, z); this.u = 4; this.w = 0; this.roll = 0; this.o.rotation.order = 'YXZ'; }
   get floats() { return !this.out; }
   target(p) {
-    if (!this.here || p.host || !p.grounded || this.rest > 0) return null; if (this.out) return this.close(p) ? this.offer('Take it', () => this.take(p)) : null; const d = flat(p.pos, this.o.position); return d < 1.15 && Math.abs(p.pos.y - this.o.position.y) < 0.6 ? this.offer('Hook it', () => this.#hook(p), 1.7) : null;
+    if (!this.here || p.host || !p.grounded || this.rest > 0) return null; if (this.out) return this.close(p) ? this.offer('Take it', () => this.take(p)) : null; const d = flat(p.pos, this.o.position); return d < 1.6 && Math.abs(p.pos.y - this.o.position.y) < 0.8 ? this.offer('Hook it', () => this.#hook(p), 2) : null;
   }
   /** Up on the sand with it, further than this wave and the next one come, if it is not too far for one paw. */
   #hook(p) { const T = this.level.tide, x = this.c.x; p.yaw = toward(p.pos, this.o.position); p.model.startSwat(); this.rest = 0.7; this.out = { y: this.o.position.y, vy: 2.3, to: Math.max(this.u - 4.5, Math.min(this.u - 1.6, edgeAt(Math.max(T.reach(x), T.reach(x, 1))) - 0.7)) }; this.game.audio.hiss({ f0: 1900, f1: 3000, t: 0.16, g: 0.1, q: 0.8 }); this.game.particles.splash(tmp.copy(this.o.position), 9); p.happy = 2; }
@@ -194,7 +194,7 @@ class Beans extends Find {
     const lump = new THREE.IcosahedronGeometry(0.011, 2), lp = lump.attributes.position; for (let i = 0; i < lp.count; i++) { const k = 0.55 + 0.9 * noise2(lp.getX(i) * 130 + lp.getY(i) * 90 + 5, lp.getZ(i) * 130 - lp.getY(i) * 60 + 5); lp.setXYZ(i, lp.getX(i) * k, lp.getY(i) * k, lp.getZ(i) * k); } lump.computeVertexNormals(); const clods = new THREE.InstancedMesh(lump, new THREE.MeshStandardMaterial({ map: sandGrain(), color: 0xfff3df, roughness: 0.98, envMap: level.env, envMapIntensity: 0.6 }), 110), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(); for (let i = 0; i < 110; i++) { const a = R() * TAU, d = 0.3 + R() ** 1.6 * 0.9, x = this.at.x + Math.cos(a) * d, z = this.at.z + Math.sin(a) * d, s = 0.25 + R() ** 2 * 1.2; clods.setMatrixAt(i, M.compose(tmp.set(x, H(x, z) + (d < 0.5 ? 0.045 : 0.004), z), Q.setFromEuler(E.set(R() * 3, R() * 3, 0)), tmp2.set(s, s * 0.7, s))); } clods.receiveShadow = true; clods.frustumCulled = false; this.add(clods);
   }
   get pos() { return (this.mid ||= new V()).copy(this.at).setY(this.at.y + 0.05); }
-  close(p, r = 1) { return !p.host && p.grounded && this.rest <= 0 && Math.abs(p.pos.y - this.at.y) < 0.6 && flat(p.pos, this.at) < r; }
+  close(p, r = 1.3) { return !p.host && p.grounded && this.rest <= 0 && Math.abs(p.pos.y - this.at.y) < 0.6 && flat(p.pos, this.at) < r; }
   target(p) { return this.here && this.close(p) ? (this.paws < 5 ? this.offer('Dig', () => this.#dig(p)) : this.offer('Take it', () => this.take(p))) : null; }
   /** Every click is one paw full of sand. */
   #dig(p) { const a = toward(p.pos, this.at); this.digs = true; this.from2 = p.pos.clone(); this.spot = new V(this.at.x - Math.sin(a) * 0.42, 0, this.at.z - Math.cos(a) * 0.42); this.turn = a; this.td = 0; this.stroke = 0; p.attach(this); this.#paw(p); }

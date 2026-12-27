@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 import { clamp, lerp } from '../core/util.js';
 
+/** Everything built inside `make` gets cells that are `k` times as large: for figures that only stand in for a while. Small parts stay as they are, or they would fall apart. */
+let coarse = 1; export const rough = (k, make) => { coarse = k; try { return make(); } finally { coarse = 1; } };
+
 /**
  * Turns a list of soft shapes (tapered capsules tied to bones) into one smooth, skinned animal mesh.
  * Shapes are blended as a signed distance field, then meshed with surface nets.
@@ -8,6 +11,7 @@ import { clamp, lerp } from '../core/util.js';
  * prim: { a:[x,y,z], b?:[x,y,z], r, r2?, bone, sq?:[sx,sy,sz], k? }   sq squashes the shape per axis.
  */
 export function buildCreature({ prims, bones, cell, k = 0.03, color, displace, skinSoft = 0.014 }) {
+  if (cell > 0.006) cell *= coarse;
   const names = Object.keys(bones), P = prims.map((p) => {
     const s = p.sq || [1, 1, 1], b = p.b || p.a, a2 = p.a.map((v, i) => v / s[i]), d = b.map((v, i) => v / s[i] - a2[i]), l = d[0] ** 2 + d[1] ** 2 + d[2] ** 2, dr = (p.r2 ?? p.r) - p.r;
     // steep: how fast the distance to this shape can change along the way, at most
@@ -149,7 +153,7 @@ export function furMaterial({ length, density, curl = 0 }) {
 // ---- Finer creatures: animals that are looked at from close by ----
 
 /** Grid lines from a to b whose spacing follows `step(t)`, so cells can be small on a face and large on a back. */
-export function gridLines(a, b, step) { const out = [a]; while (out[out.length - 1] < b) out.push(out[out.length - 1] + step(out[out.length - 1])); return new Float32Array(out); }
+export function gridLines(a, b, step) { const out = [a]; while (out[out.length - 1] < b) out.push(out[out.length - 1] + step(out[out.length - 1]) * coarse); return new Float32Array(out); }
 
 /**
  * Like buildCreature, with a grid of uneven spacing (`grid`: the lines along x, y and z) and hollows (`carve`: balls taken out, such as eye sockets).

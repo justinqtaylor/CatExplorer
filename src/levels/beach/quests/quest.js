@@ -6,7 +6,7 @@ import { Toy } from '../../toy.js';
 const V = THREE.Vector3;
 /** In the order he thinks of them: near and far take turns. [name, x, z, what the mark says, how near is there] */
 export const PLACES = [
-  ['gun', 572, -96, 'The old gun', 9], ['look', 648, 2150, 'The lookout', 9], ['wheel', -2300, 487, 'The windmill', 14], ['hawk', 903, 214, 'The nest', 16], ['cow', -392, 1092, 'A brown cow', 12],
+  ['gun', 572, -96, 'The old gun', 2.4], ['look', 648, 2150.4, 'The iron pot', 2], ['wheel', -2300, 487, 'The windmill', 14], ['hawk', 903, 214, 'The nest', 16], ['cow', -392, 1092, 'A brown cow', 12],
   ['bones', 1000, 2460, 'Whale House Bay', 14], ['bowl', -935, 1473, 'The windward shore', 26], ['canal', 1284, 2654, 'The canal', 14], ['wells', -2942, 262, 'The south wells', 16],
 ];
 

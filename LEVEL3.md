@@ -58,7 +58,11 @@ In front of the Brown House two people sit on the edge of the wall and look out 
 
 **Pirates Hideaway** in the South District has its upstairs apartment open, up the green stair and past the screen door: dark boards, a sloping white ceiling with beams, a shelf of spice jars over the stove, a ceiling fan with a chain, and a door that is good for looking out of. It is a living room with a couch, a small kitchen and a dining table with a patchwork cloth. On one wall is a big painting of two cats, a brown one and a ginger one, on a white wall in a garden, and next to it a tall mirror in which the cat really sees herself. In the corner is a shelf with carved figures, which she reaches by way of a chair and the table. Behind the plank door on the left is a small bedroom, and a back door leads to a stair behind the house. After four photographs.
 
+**The little store** stands across the lane from Pirates Hideaway, white boards with a blue door. The door is open. Inside are rows of cans and boxes on shelves at the back and on the right, a tall counter on the left, a refrigerator, and a teal doorway with strings of beads that leads to a back room. After two photographs. All the brands are invented, and so is the woman behind the counter.
+
 In the yard a hen lives with five chicks in a hollow of the bush in front of the green stair. She takes them out to scratch along the house and runs back when a cat comes too fast, but a cat that crawls in and lies still is let in. In the shade under the steps the hermit crabs gather. The rooster and the black hen that go up to the screen door live there too.
+
+**The Coral Reef Bar & Grill** stands at the foot of the long breakwater on North Side, after two photographs: a house where people order at a window, a high porch on posts with a purple panel toward the sea, a lower one of concrete beside it with an orange awning, and two kayaks on the beach. A cat orders like everybody else, from the bench below the window. She can sit beside a guest and beg, but only the moment in which the guest looks down counts. Another guest has lost a room key between the boards of the floor: under the porch, where only a cat fits, there is the key, and four other things that have dropped through over the years. The blue rail goes all the way round. She stays on it by herself as long as she does not turn off, and at a corner she waits a moment. By way of a crate and the water tank she gets onto the roof, and the fox pup and Kevin come along.
 
 ## Further out
 
@@ -160,6 +164,8 @@ Between the town, the airport and the two ends of the island there was a lot of 
 - **A plover on the sand** (two places). It runs off and lets one wing hang, to lead the cat away from its eggs. Far enough off it can fly after all. The three eggs lie where it started. If she then lies still a little way off, it comes home. The next time she comes by they have hatched.
 - **Least terns** (two places). They nest on the bare ground and come down on whoever is too near. She can bat at them, and one of them loses a feather. When she keeps still they settle, and one brings a fish.
 - **Ten small turtles** on the beach in the north-east. They come out of the sand and crawl to the sea, and ghost crabs are after them. A crab lets go when the cat comes close. All ten without a nip are an achievement. A crab only holds them up: every one of them gets to the water.
+- **Side by side.** A spotted eagle ray glides along under the rocks of the bay in the far south, on the windward side. She chirps at it, and it swims off along the rocks, now slowly, now fast. Whoever is still beside it at the other end sees it jump right out of the water, twice. It needs water: at low tide the bay is empty, and while the two of them are on their way the tide waits. If she stops it waits for her, and goes on from there.
+- **Behind the cows.** The white egrets walk with the cattle because the hooves stir up grasshoppers. So can a cat, if she pounces before the bird gets there. After six, one of the egrets changes sides and walks along beside her for a while, picking up what *she* stirs up. The herd moves with her across the island, so this can happen anywhere (`open/heels.js`).
 - **A barrel with a flag** (two places), washed up. She stands on it and leans forward and back to roll it along the beach. There are marks at 6, 14 and 24 meters.
 - **Land crabs** (two places) in holes beside the ponds. A leaf sticks out of a hole and somebody pulls at the other end. Click when it comes loose. Pulling at the wrong moment loses it.
 - **The dry tree** (three places) with orange butterflies round it. On its lowest branch hang twelve dead leaves, and one of them is a butterfly that looks like a leaf. It opens its wings a crack now and then.
@@ -188,8 +194,12 @@ The code is in `src/levels/beach/open/`, one file each. The two small birds are 
 | The horns, the stumps, dominoes and a drum, the hat maker, the shells, the bucket, the sloop, the salt on a rope | Always | See "On the way" |
 | A chick on its own, two empty boxes | Always | See "Two quests" |
 | Nests without a nest, empty beaches, out in the scrub, company on the way | Always | See "Out in the empty country". Four entries in the list |
+| Behind the cows | Always | See "Out in the empty country". Wherever the herd is |
 | The spice shelf, the ceiling fan, the mirror, the carved shelf, the screen door | Always | Upstairs in Pirates Hideaway |
 | The yard of Pirates Hideaway | Always | The bush by the green stair, and under its steps |
+| The window, a guest's lunch, a kayak | Always | At the Coral Reef Bar & Grill, see above |
+| The lost key, the blue rail, the lattice, menus and salt on the empty tables | Always | On its porch and under it, see above |
+| The little store | Always | Across the lane from Pirates Hideaway. A newspaper on the counter, loose cans, beads in a doorway, the top shelf, the floor in front of the refrigerator and the basket of a bicycle. The woman at the counter has a quest, "A mouse in the flour", and a dish for her afterwards |
 | Royal terns | Always | They rest at the low end of the sea wall with their bills into the wind. Too close, and all of them go up at once |
 | Conch fritters | Always | A laughing gull guards them on the dock, but it cannot look everywhere at once |
 | Ride a baby donkey | Always | See above. The sights on the way pay extra |
@@ -212,9 +222,9 @@ The code is in `src/levels/beach/open/`, one file each. The two small birds are 
 
 Without points, just to be seen: two pairs of oystercatchers at the edge of the water, pelicans that plunge, an osprey with a nest on an old windmill, and cattle with their egrets.
 
-The goal is 400 points, about a third of what there is. (It was 150 until the island had grown so much. Whoever had the portal open by then keeps it, see `before` in the level.) Everything together is worth 1272, or 1296 for a cat that comes with the fox pup. What can be done at any tide is worth 1230, so nobody has to wait for the sea.
+The goal is 400 points, about a third of what there is. (It was 150 until the island had grown so much. Whoever had the portal open by then keeps it, see `before` in the level.) Everything together is worth 1318, or 1342 for a cat that comes with the fox pup. What can be done at any tide is worth 1276, so nobody has to wait for the sea.
 
-When the cat first comes near the White House, St. John's Church, Pirates Hideaway, the Salt Raker House, Little Bluff Lookout, the Town Salina, the airport or the power station, the name appears with one sentence about the place.
+When the cat first comes near the White House, St. John's Church, Pirates Hideaway, the Coral Reef Bar & Grill, the Salt Raker House, Little Bluff Lookout, the Town Salina, the airport or the power station, the name appears with one sentence about the place.
 
 ## What is true to the place
 
@@ -238,8 +248,9 @@ When the cat first comes near the White House, St. John's Church, Pirates Hideaw
 - **On the way.** The straw work, the goatskin drum, the saw and the concertina, cricket, model sloops with races between them, and conch pearls, about one in ten thousand shells, all belong to these islands. That boats blew a conch horn when they came in is true as well. Horns that stand on posts and are sounded by the wind are invented. So are the places of all these things. Dominoes and salt growing on ropes are known from elsewhere, but nothing was found about them for Salt Cay.
 - **The two quests.** The chick, the man with the boxes and all the brands are invented. What he has bought is what such boxes usually hold on these islands: nearly everything in the kitchen comes by boat or plane. GDT and SLX on the boxes are the real codes of the two airports.
 - **Out in the empty country.** Where each of these things is was made up. Most young turtles come out at night and most land crabs in the evening; here they do it by day. Small animals are larger than life, so that they can be seen. No source was found for this one leafwing on Salt Cay itself, only for the Turks Islands, and none for so many yellow butterflies at once. In life many young turtles are lost, and here none is.
+- **The eagle ray** is a common sight in the shallows of these islands and really does jump. That one comes into this very bay was made up.
 - **The seasons are mixed.** Humpback whales pass from January to April. Young turtles, nesting birds and land crabs belong to the summer.
-- **Left out:** the Methodist church, and the smaller herons and stilts. The inside of the church is closed. The only real names on signs are those of the Salt Raker House and Pirates Hideaway, and there are no names of real people.
+- **Left out:** the Methodist church, and the smaller herons and stilts. The inside of the church is closed. The only real names on signs are those of the Salt Raker House, Pirates Hideaway, the Coral Reef Bar & Grill and the little store, and nobody in the game has the name of a real person.
 
 ## Still to decide
 

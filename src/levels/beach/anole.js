@@ -20,7 +20,7 @@ const ROCKS = [[0, 0, 0.98, 104, 0.44, 0.07], [-1.18, 0.62, 0.50, 111, 0.72, 0.1
 const SHY = [[2.7, 6.5], [1.35, 4], [0.45, 1.8], [0, 0]], CELL = 0.04, HALF = 2.2, NEAR = 2.6;
 
 /** A grasshopper, 4 cm long, green and straw-colored. It sits on y = 0 and looks toward +z. */
-function hopperGeo() {
+export function hopperGeo() {
   const parts = [], put = (g, col) => { const A = g.attributes.position, c = []; for (let i = 0; i < A.count; i++) c.push(...col(A.getX(i), A.getY(i), A.getZ(i))); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.deleteAttribute('uv'); parts.push(g.index ? g.toNonIndexed() : g); }, GREEN = [0.36, 0.38, 0.07], STRAW = [0.55, 0.42, 0.17], DARK = [0.06, 0.05, 0.025], blend = (a, b, t) => a.map((v, i) => lerp(v, b[i], clamp(t)));
   const body = new THREE.LatheGeometry([[0.0001, -0.019], [0.0018, -0.017], [0.0030, -0.010], [0.0037, 0], [0.0040, 0.007], [0.0042, 0.012], [0.0040, 0.0165], [0.0030, 0.0195], [0.0012, 0.0210], [0.0001, 0.0212]].map(([x, y]) => new THREE.Vector2(x, y)), 12).rotateX(Math.PI / 2).scale(0.92, 1.12, 1).translate(0, 0.0078, 0); put(body, (x, y, z) => { const ring = z < 0.004 ? 0.75 + 0.25 * Math.sin(z * 2600) : z < 0.0125 && z > 0.0105 ? 0.6 : 1; return blend(GREEN, STRAW, smooth(0.0085, 0.0040, y)).map((v) => v * ring); });
   for (const s of [1, -1]) {
@@ -77,7 +77,9 @@ export class ShyAnole extends Toy {
     if (p.host || flat(p.pos, this.c) > 9) return null; if (this.has) return flat(p.pos, this.c) < NEAR + 0.6 ? { pos: tmp.copy(p.pos).setY(p.pos.y + 0.2).clone(), label: 'Put the grasshopper down', range: 1, act: () => this.#drop(this.has, p) } : null; if (p.model.held) return null;
     let best = null, bs = 1.25; for (const f of this.fruit) { if (f.state !== 'pad' && f.state !== 'ground' || f === this.eats) continue; const d = flat(f.pos, p.pos); if (d < bs && f.pos.y - p.pos.y < 0.95) { bs = d; best = f; } } if (!best) return null; const pad = best.state === 'pad'; return { pos: best.pos, label: pad ? 'Bat at the grasshopper' : 'Pick up the grasshopper', range: 1.3, act: () => (pad ? this.#bat(best, p) : this.#take(best, p)) };
   }
-  markers() { const d = flat(this.cat.pos, this.c), I = this.ig; return this.activity && !I.on && d < 500 ? [{ pos: tmp.copy(I.group.visible ? I.pos : this.mouth).setY(this.c.y + 0.9).clone(), label: 'A silver key anole' }] : []; }
+  /** Could it still be won over? Then it glows on the maps and among the labels. */
+  get buddy() { return !this.won && !this.ig.on; }
+  markers() { const I = this.ig; return this.activity && !I.on ? [{ pos: tmp.copy(I.group.visible && I.mode === 'free' ? I.pos : this.mouth).setY(this.c.y + 0.9).clone(), label: 'A shy lizard' }] : []; }
 
   #place(at, yaw) { const I = this.ig; I.pos.copy(at); I.yaw = yaw; I.v = 0; }
   #go(state) { this.state = state; this.t = 0; }
@@ -87,7 +89,7 @@ export class ShyAnole extends Toy {
   #walk(q, v, dt) { const I = this.ig, P = I.pos, d = Math.hypot(q.x - P.x, q.z - P.z); if (d < 0.03) { I.v *= Math.exp(-9 * dt); return true; } const to = Math.atan2(q.x - P.x, q.z - P.z), off = Math.abs(wrapAngle(to - I.yaw)), k = clamp(1.3 - off * 0.8, 0.12, 1); I.yaw = dampAngle(I.yaw, to, 12, dt); I.v += (v * k - I.v) * (1 - Math.exp(-12 * dt)); const s = Math.min(I.v * dt, d); P.x += ((q.x - P.x) / d) * s; P.z += ((q.z - P.z) / d) * s; return false; }
 
   update(dt) {
-    const p = this.cat, I = this.ig, G = this.game, c = this.c, far = flat(p.pos, c); if (far > 75) { if (this.has) this.#back(this.has); if (!I.on && I.mode === 'free') I.group.visible = false; return; } if (!this.ripe && this.level.flora?.sets.length) this.#grow(); this.#fruits(dt, far);
+    const p = this.cat, I = this.ig, G = this.game, c = this.c, far = flat(p.pos, c); if (this.buddy) this.#tell(dt, far); if (far > 75) { if (this.has) this.#back(this.has); if (!I.on && I.mode === 'free') I.group.visible = false; return; } if (!this.ripe && this.level.flora?.sets.length) this.#grow(); this.#fruits(dt, far);
     if (this.state === 'join') { if (I.mode === 'ride' && G.state === 'play') { this.#go('sun'); this.#won(); } return; } if (I.on || I.mode !== 'free' || G.state === 'title' || G.state === 'choose') { this.away = true; return; } if (this.away) { this.away = false; this.#go('sun'); this.#place(this.home, this.lie); }
     const h = this.how, HID = ['flee', 'in', 'under', 'peek'], d = flat(p.pos, I.pos), play = G.state === 'play', calm = this.n > 2, n = this.n; this.t += dt; h.v = h.flat = h.gape = h.curl = h.cling = h.bend = 0; h.doze = false; h.nod = 0; h.look = 0; h.tilt = 0.1; h.dark = HID.includes(this.state) ? 1 : !calm && d < 4 ? 0.3 : 0; if (I.nodT >= 0 && (I.nodT += dt) > LONG) I.nodT = -1; this.rest -= dt;
     const see = d < 9, to = Math.atan2(p.pos.x - I.pos.x, p.pos.z - I.pos.z), side = wrapAngle(to - I.yaw); if (see) h.look = clamp(side / 1.05, -1.1, 1.1); const scared = !calm && this.#scared(p, d), hide = () => { const f = this.eats; if (this.state === 'eat' && this.bite > 0) { f.state = 'fall'; f.v.set(0, 0, 0); } this.bite = -1; this.#go('flee'); this.eats = null; };
@@ -110,6 +112,8 @@ export class ShyAnole extends Toy {
     }
     h.v = Math.max(h.v, I.v); I.pos.y += (this.floor(I.pos.x, I.pos.z) - I.pos.y) * (1 - Math.exp(-24 * dt)); if (I.nodT >= 0) { h.nod = nod(I.nodT); h.fan = fan(I.nodT); } else h.fan = 0; I.stand(dt, h, this.floor); if (this.state === 'eat' && this.bite > 0) { const J = I.body.b.jaw; J.updateWorldMatrix(true, false); J.localToWorld(this.eats.pos.set(0, -0.008, 0.037)); J.getWorldQuaternion(this.eats.m.quaternion); this.eats.m.rotateY(Math.PI / 2); }
   }
+  /** Once she has been on the island for a while: where there is somebody who could go with her. */
+  #tell(dt, far) { const G = this.game, L = this.level; if (this.told || G.state !== 'play' || this.cat.host || G.hud.open) return; if (this.seen || far < 40 || ['an_tip', 'an_on', 'an0'].some((k) => G.noted(k))) { this.told = 1; return; } this.wait = (this.wait || 0) + dt; if (this.wait < 100) return; this.told = 1; G.note('an_tip'); G.hud.hint('On the big stone on Little Bluff sits somebody who might come along with you. It glows on the map', 8); }
   /** Where it stands to eat: on the same ground as the fruit, and not up on a stone next to it. */
   #beside(f) { const I = this.ig, a0 = Math.atan2(I.pos.x - f.pos.x, I.pos.z - f.pos.z); let best = null, bs = 1e9; for (let i = 0; i < 12; i++) { const a = a0 + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.52, x = f.pos.x + Math.sin(a) * 0.062, z = f.pos.z + Math.cos(a) * 0.062, h = [0, 0.09].reduce((m, q) => Math.max(m, Math.abs(this.floor(x + Math.sin(a) * q, z + Math.cos(a) * q) - f.pos.y + 0.007)), 0), s = Math.max(0, h - 0.03) * 20 + Math.abs(a - a0) * 0.1; if (s < bs) { bs = s; best = new V(x, 0, z); } } return best; }
   /** Half in its crack, u says how far. */

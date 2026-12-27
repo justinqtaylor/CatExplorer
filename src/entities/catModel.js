@@ -11,6 +11,7 @@ const FRONT = { root: [0.05, 0.29, 0.11], mid: [0.054, 0.185, 0.082], ankle: [0.
 const HIND = { root: [0.05, 0.3, -0.17], mid: [0.06, 0.19, -0.125], ankle: [0.056, 0.105, -0.222], foot: [0.056, 0.02, -0.192] };
 const BODY = [0, 0.3, -0.03], HIPS = [0, 0.3, -0.1], CHEST = [0, 0.3, 0.04], NECK = [0, 0.335, 0.16], HEAD = [0, 0.435, 0.255];
 const TAIL_N = 7, TAIL_L = 0.055, TAIL0 = [0, 0.33, -0.235];
+const QA = new THREE.Quaternion(), QB = new THREE.Quaternion(), QC = new THREE.Quaternion(), EU = new THREE.Euler();
 
 const mir = (p, s) => [p[0] * s, p[1], p[2]];
 
@@ -297,6 +298,9 @@ const POSES = {
   pounce: [0.30, -0.03, -0.10, 0.12, -0.10, 0.05, 0.00, 0.20, 0.05, 0.17, 0.36, -1.5, 0.08, -0.34, 1.0],
   hang:   [0.34, -0.06, -1.32, 0.10, -0.05, 0.30, 0.30, -0.70, 0.12, 0.72, 0.06, -2.4, 0.10, -0.12, 0.7],
   scratch:[0.33, -0.05, -0.95, 0.00, -0.05, 0.55, 0.10, 0.10, 0.10, 0.52, 0.24, -1.6, 0.02, -0.13, 0],
+  // Up on her hind legs with both paws on something as high as her chest, and with her nose down to what lies there
+  ledge:  [0.32, -0.05, -0.82, 0.00, -0.05, 0.42, 0.10, 0.05, 0.10, 0.425, 0.255, -1.5, 0.02, -0.14, 0],
+  nibble: [0.32, -0.02, -0.76, 0.00, 0.02, 0.95, 0.30, 0.05, 0.10, 0.425, 0.255, -1.5, 0.02, -0.14, 0],
 };
 
 export class CatModel {
@@ -322,7 +326,7 @@ export class CatModel {
     this.legs = [new Leg(HIND, 1, 'h', false), new Leg(FRONT, 1, 'f', true), new Leg(HIND, -1, 'h', false), new Leg(FRONT, -1, 'f', true)];
     this.p = POSES.stand.slice();
     this.phase = 0; this.time = 0; this.blink = 2; this.look = { yaw: 0, pitch: 0 }; this.lookT = { yaw: 0, pitch: 0 };
-    this.swat = 0; this.swatSide = 1; this.press = null; /* the height at which a paw rests on something, instead of a tap in the air */ this.gait = 0; this.turn = 0; this.curl = 0; this.wiggle = 0; this.squash = 0; this.tuck = 0;
+    this.swat = 0; this.swatSide = 1; this.press = null; /* the height at which a paw rests on something, instead of a tap in the air */ this.palm = null; /* how far in front of her it is laid down flat, instead of being held up */ this.gait = 0; this.turn = 0; this.curl = 0; this.wiggle = 0; this.squash = 0; this.tuck = 0;
     this.eyesClosed = 0; this.purr = 0;
     this.worn = {}; // what it has on, by name, see core/outfit.js
   }
@@ -439,7 +443,7 @@ export class CatModel {
       if (s.pose === 'fall' || s.pose === 'rise') y += Math.sin(t * 6 + i * 2) * 0.008;
       if (f && L.side === this.swatSide && this.swat > 0) {
         const u = 1 - this.swat, k = Math.sin(Math.min(1, u * 1.25) * Math.PI);
-        y = lerp(y, this.press ?? 0.27 - u * 0.12, k); z = lerp(z, 0.36, k); pitch = lerp(pitch, -1.5, k); L.out = -Math.sin(u * TAU) * 0.55 * k;
+        y = lerp(y, this.press ?? 0.27 - u * 0.12, k); z = lerp(z, this.palm ?? 0.36, k); pitch = lerp(pitch, this.palm ? 0 : -1.5, k); L.out = this.palm ? 0 : -Math.sin(u * TAU) * 0.55 * k;
       }
       L.y = y; L.z = z; L.pitch = pitch; L.solve(b, f ? pc : phh);
     });
@@ -458,6 +462,14 @@ export class CatModel {
       const tip = i / (TAIL_N - 1), down = s.pose === 'sit' ? 0.12 : 0;
       b['tail' + i].rotation.set((i === 0 ? ta - ba - ha : tc * (s.pose === 'stand' || s.pose === 'walk' ? (i > 4 ? -1.5 : 1.35) : 1) + down) + Math.sin(lag * 1.3) * 0.03,
         Math.sin(lag) * sway * (0.5 + tip) - this.turn * 0.12 + (s.pose === 'sit' ? 0.3 : 0) + this.curl * 0.42 + this.tuck * 0.34, 0);
+    }
+    // Sitting or lying with her paws tucked in, she rests her tail on the ground: it comes down behind her and then lies there, and does not go through the floor
+    const still = s.grounded && (s.pose === 'sit' || s.pose === 'loaf'); this.lies = damp(this.lies || 0, still ? 1 : 0, 6, dt); if (this.lies > 0.01) {
+      const h = b.hips.rotation, dy = TAIL0[1] - HIPS[1], dz = TAIL0[2] - HIPS[2], G0 = 0.021; let y = phh.y + dy * Math.cos(phh.a) - dz * Math.sin(phh.a), yaw = h.y, pitch = ta; QA.setFromEuler(EU.set(ba + h.x, 0, 0)).multiply(QB.setFromEuler(EU.set(0, h.y, 0)));
+      for (let i = 0; i < TAIL_N; i++) {
+        const o = b['tail' + i], g = G0 + (i === TAIL_N - 1 ? 0.012 + 0.01 * Math.sin(t * 1.7) : 0), flat = Math.asin(clamp((g - y) / TAIL_L, -0.7, 0.7)); yaw += o.rotation.y; pitch = i ? pitch + tc : ta; if (s.pose === 'sit' || pitch < flat) pitch = flat;
+        y += Math.sin(pitch) * TAIL_L; QB.setFromEuler(EU.set(pitch, yaw, 0, 'YXZ')); QC.copy(QA).invert().multiply(QB); QA.copy(QB); o.quaternion.slerp(QC, this.lies);
+      }
     }
 
     // Eyes and ears

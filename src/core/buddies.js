@@ -1,10 +1,12 @@
+import { shared } from '../world/materials.js';
+
 // The buddies: everybody the cat has won over for good, and who of them comes along today. She chooses on the pause screen, and the choice is kept with the other settings.
 // Two can come along at a time. Whoever is called third takes the place of the one who has been along the longest. What two of them do with each other is in entities/pairs.js.
 //
 // To add one:
 //  1. pockets.js, KEEPSAKES: a find with the same short name, and its picture `i-<name>` in index.html. Whoever has the find has the buddy, so all it takes to win it is game.keep('<name>')
 //  2. BUDDIES, right here: one entry, and what it does with each of the others: entities/pairs.js
-//  3. a class for it, like Pup in entities/pup.js, which gets the walking from entities/follower.js. The game keeps the one there is as game.<name>, and calls: join() at the start of a level, come() when it is called in the middle of one, leave() when it is sent home, update(dt). `on` says whether it goes with the cat
+//  3. a class for it, like Pup in entities/pup.js, with a `group`, and a Stance as `stand` if it walks on its own feet: entities/follower.js gives it the walking. The game keeps the one there is as game.<name>, and calls: join() at the start of a level, come() when it is called in the middle of one, leave() when it is sent home, update(dt). `on` says whether it goes with the cat
 
 /**
  * `line` stands next to its picture on the pause screen. `load` brings its class.
@@ -46,7 +48,11 @@ export class Buddies {
   /** Makes them all while the level loads, those at home too, so that nothing has to be fetched later on. */
   async load() { this.game.settings.crew = this.crew; await this.#pairs(); for (const k of this.list) { const b = (this.game[k] ||= new (await BUDDIES[k].load())(this.game)); if (this.along(k)) b.join(); } }
   async #pairs() { if (this.list.length) this.pairs ||= new (await import('../entities/pairs.js')).Pairs(this.game); }
-  update(dt) { for (let i = 0; i < this.all.length; i++) this.game[this.all[i]]?.update(dt); this.pairs?.update(dt); if (this.tell && this.game.state === 'play' && (this.tell.t -= dt) < 0) { this.game.hud.hint(this.tell.text, 5); this.tell = null; } }
+  update(dt) {
+    let n = 0; const P = shared.uPals.value; for (let i = 0; i < this.all.length; i++) { const b = this.game[this.all[i]]; if (!b) continue; b.update(dt); if (b.stand && b.group.visible && n < P.length) { const p = b.group.position; P[n++].set(p.x, p.y, p.z, 1); } } // whoever walks on its own feet presses the grass down
+    while (n < P.length) P[n++].w = 0;
+    this.pairs?.update(dt); if (this.tell && this.game.state === 'play' && (this.tell.t -= dt) < 0) { this.game.hud.hint(this.tell.text, 5); this.tell = null; }
+  }
   /** Something has made a loud noise, 0 to 1. Some of them mind. */
   noise(loud = 1) { for (const k of this.all) this.game[k]?.startle?.(loud); }
 

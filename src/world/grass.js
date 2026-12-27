@@ -4,7 +4,7 @@ import { shared, patch, GLSL_FIELD, GLSL_GRASS, GLSL_WIND, FOLIAGE_NORMAL, trans
 
 /**
  * Endless-looking grass: a fixed set of blades that wraps around the camera. Every blade reads its
- * height and length from the terrain data, bends in the wind and parts around the cat.
+ * height and length from the terrain data, bends in the wind and parts around the cat and her buddies.
  */
 export function makeGrass({ count, tile, width, segments = 3, inner = 0 }) {
   const R = rng(tile * 7 + 1), g = new THREE.InstancedBufferGeometry(), pos = [], idx = [];
@@ -26,7 +26,7 @@ export function makeGrass({ count, tile, width, segments = 3, inner = 0 }) {
   const mat = patch(new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.78, envMapIntensity: 0.8 }), {
     key: 'grass' + tile,
     uniforms: { ...shared, uCenter: center },
-    vertHead: `attribute vec4 aOff; attribute vec4 aRnd; uniform vec2 uCenter; uniform vec3 uCat; uniform sampler2D uNoise; varying vec3 vCol; varying vec2 vBl; ${GLSL_FIELD}${GLSL_GRASS}${GLSL_WIND}`,
+    vertHead: `attribute vec4 aOff; attribute vec4 aRnd; uniform vec2 uCenter; uniform vec3 uCat; uniform vec4 uPals[2]; uniform sampler2D uNoise; varying vec3 vCol; varying vec2 vBl; ${GLSL_FIELD}${GLSL_GRASS}${GLSL_WIND}`,
     vertReplace: {
       beginnormal_vertex: 'vec3 objectNormal = vec3(0.,1.,0.);',
       begin_vertex: `
@@ -44,6 +44,8 @@ export function makeGrass({ count, tile, width, segments = 3, inner = 0 }) {
         vec2 away = base - uCat.xz; float ad = length(away);
         float press = smoothstep(.55, .12, ad) * smoothstep(.6, .1, abs(uCat.y - fd.r));
         lean += away/max(ad,.05)*press*1.5; len *= 1.-press*.45;
+        // and round whoever is with her, who is smaller, so it has to lie flatter there
+        for (int i = 0; i < 2; i++) if (uPals[i].w > 0.) { away = base - uPals[i].xz; ad = length(away); press = smoothstep(.6, .16, ad) * smoothstep(.6, .1, abs(uPals[i].y - fd.r)) * uPals[i].w; lean += away/max(ad,.05)*press*1.4; len *= 1.-press*.66; }
         float yy = position.y;
         vec3 transformed = vec3(base.x + dir.x*position.x*wd + lean.x*yy*yy*len, fd.r + yy*len*(1.-dot(lean,lean)*.12) - .01, base.y + dir.y*position.x*wd + lean.y*yy*yy*len);
         vec3 tint = grassTint(base, uNoise);

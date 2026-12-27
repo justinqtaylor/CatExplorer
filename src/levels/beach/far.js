@@ -83,7 +83,7 @@ export class Kite extends Toy {
 
 const WINDS = ['north', 'northeast', 'east', 'southeast', 'south', 'southwest', 'west', 'northwest'];
 /** In which direction b is, seen from a. */
-const wind = (a, b) => WINDS[Math.round(Math.atan2(b.z - a.z, b.x - a.x) / (TAU / 8) + 8) % 8];
+export const wind = (a, b) => WINDS[Math.round(Math.atan2(b.z - a.z, b.x - a.x) / (TAU / 8) + 8) % 8];
 
 // ---- The lookout ----
 /** A whaler's pot of cast iron, two sides flattened so that a pair of them stood close together over the fire. It has the seam of the mold, two lugs under the rim, and a hundred and fifty years of rust and knocks. */
@@ -138,6 +138,7 @@ export class Lookout extends Toy {
   target(p) { return this.rest <= 0 && p.pos.distanceTo(this.pos) < 2.3 ? { pos: this.pos, label: 'Climb into the pot', range: 2.3, weight: 0.1, act: () => { this.t = 0; this.paid = 0; this.from = p.pos.clone(); p.attach(this); this.game.audio.jump(); } } : null; }
   control(dt, p, input, mv) {
     const t = (this.t += dt), u = smooth(0, 0.55, t), G = this.game; p.pos.lerpVectors(this.from, this.pos, u); p.pos.y += Math.sin(u * Math.PI) * 0.62; p.yaw = dampAngle(p.yaw, this.yaw, 7, dt); p.pose = t < 0.55 ? 'rise' : t < 9 || this.paid === 2 ? 'sit' : 'loaf'; p.hostSpeed = 0; p.speed = 0; p.grounded = true; p.happy = 1; p.model.purr = damp(p.model.purr || 0, t > 1.5 ? 1 : 0, 2, dt); if (t > 0.5 && !this.in) { this.in = true; G.audio.tone({ f: 196, f1: 188, t: 0.9, g: 0.05, type: 'triangle', wet: 1 }); G.audio.tone({ f: 523, t: 0.5, g: 0.02, wet: 1 }); }
+    if (t < 4.5 && G.rig.idle > 0.4) { const r = G.rig; r.yaw = dampAngle(r.yaw, this.yaw + Math.PI, 1.8, dt); r.pitch = damp(r.pitch, 0.2, 1.8, dt); } /* the view turns to where she looks: out over the water, not at the wall */
     if (t > 2.5 && !this.paid) { this.paid = 1; this.sits++; this.earn(this.sits === 1 ? 6 : 2, this.sits === 1 ? 'It fits exactly' : 'Still fits', p.pos); G.hud.hint('Watch the water. Space to climb out', 5); }
     if (t > 6 && this.paid === 1) { this.paid = 2; this.level.afar.call(); this.blew = 0; } const w = this.level.afar.whale; if (this.paid === 2 && w.state === 'blow' && w.blew > this.blew) { if (!this.blew) G.hud.hint(`A spout, out to the ${wind(p.pos, w)}`, 6); this.blew = w.blew; } if (w.state === 'down') this.blew = 0; if (this.paid === 2 && this.level.afar.whale.seen > 0.5 && this.level.afar.whale.state === 'down') { this.paid = 3; }
     if (t > 0.9 && (mv.mag > 0.4 || input.hit('jump') || input.hit('act'))) { p.yaw = this.yaw + 0.4; p.vel.set(Math.sin(p.yaw) * 2.4, 4.6, Math.cos(p.yaw) * 2.4); return false; } return true;

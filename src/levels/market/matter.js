@@ -3,7 +3,7 @@ import { LIGHT, GLSL_WAY } from './light.js';
 
 // How the market is drawn. Its light is already known for every wall and every plate, so this only has to know what things are made of: scanned surfaces, a tint, how much they shine, and the snow that lies on them.
 
-export const LOOK = { uTc: { value: null }, uTn: { value: null }, uMean: { value: Array.from({ length: 29 }, () => new THREE.Vector3(1, 1, 1)) }, uCube: { value: null }, uCubeK: { value: 0 }, uMirror: { value: null }, uTracks: { value: null }, uMirrorK: { value: 0 }, uPx: { value: new THREE.Vector2(1, 1) }, uTime: { value: 0 }, uEmit: { value: 1 }, uSee: { value: new THREE.Vector3() } };
+export const LOOK = { uTc: { value: null }, uTn: { value: null }, uMean: { value: Array.from({ length: 29 }, () => new THREE.Vector3(1, 1, 1)) }, uCube: { value: null }, uCubeK: { value: 0 }, uMirror: { value: null }, uMirrorK: { value: 0 }, uPx: { value: new THREE.Vector2(1, 1) }, uTime: { value: 0 }, uEmit: { value: 1 }, uSee: { value: new THREE.Vector3() }, uIce: { value: new THREE.Vector4(0, 0, 1, 0) }, uIceW: { value: 0 } };
 const HEAD = /* glsl */`
 precision highp sampler2DArray; uniform sampler2DArray uTc, uTn; uniform vec3 uMean[29]; uniform samplerCube uCube; uniform float uCubeK, uTime, uEmit; varying vec3 vP; ${GLSL_WAY}
 mat3 frameOf(vec3 N, vec3 p, vec2 u){ vec3 a = dFdx(p), b = dFdy(p); vec2 c = dFdx(u), d = dFdy(u); vec3 x = cross(b, N), y = cross(N, a), T = x*c.x + y*d.x, B = x*c.y + y*d.y; float k = inversesqrt(max(max(dot(T,T), dot(B,B)), 1e-20)); return mat3(T*k, B*k, N); }
@@ -65,12 +65,16 @@ void main(){
   #ifdef LEAF
     if (!gl_FrontFacing) N = -N;
   #endif
-  float L = float(vLay); vec4 c = texture(uTc, vec3(vU, L)), r = texture(uTn, vec3(vU, L));
+  float L = float(vLay); vec2 U = vU;
+  #ifndef LEAF
+    if (vLay == 2) { vec3 q = abs(vN); U = (q.y > .45*length(vN) ? vP.xz : q.x > q.z ? vP.zy : vP.xy)/2.2; } // snow lies as it fell, whatever is under it
+  #endif
+  vec4 c = texture(uTc, vec3(U, L)), r = texture(uTn, vec3(U, L));
   #ifdef LEAF
     float a = clamp((r.b-.42)/max(fwidth(r.b), .02) + .5, 0., 1.); if (a < .02 || thin() < hash(floor(gl_FragCoord.xy))*.96 + .02) discard;
   #endif
   vec3 al = vTint*c.rgb/uMean[vLay]; float gloss = vMore.x, ro = clamp(.94 - gloss*.9, .05, 1.);
-  mat3 T = frameOf(N, vP, vU);
+  mat3 T = frameOf(N, vP, U);
   #ifdef WALLS
     // An old wall: lime wash that has dried unevenly, patches of newer plaster, streaks where the rain runs down, a damp foot and here and there a crack
     if (vLay == 8 || vLay == 9) { vec2 p = abs(N.y) > .7 ? vP.xz : vec2(abs(N.x) > abs(N.z) ? vP.z : vP.x, vP.y); float big = noise(p*.55), mid = noise(p*2.1 + 5.), run = noise(vec2(p.x*7., p.y*.55))*.6 + noise(vec2(p.x*1.9, p.y*.25) + 3.)*.4, far = smoothstep(26., 8., dist); vec2 wv = vec2(noise(p*5.3), noise(p*5.3 + 11.)) - .5, wf = vec2(noise(p*21.), noise(p*21. + 5.)) - .5; float q = noise(p*.47 + 17. + wv*.13 + wf*.03) + (mid - .5)*.05;
@@ -108,7 +112,7 @@ void main(){
 
 // The ground: dark cobbles in large squares, with bands of lighter, smaller stones between them, trodden snow, and wet stones in which the lamps stand on their heads
 const GROUND = HEAD + /* glsl */`
-varying vec3 vN; varying vec4 vMore; varying vec2 vU1; uniform sampler2D uLight, uMirror, uTracks; uniform float uMirrorK; uniform vec2 uPx;
+varying vec3 vN; varying vec4 vMore; varying vec2 vU1; uniform sampler2D uLight, uMirror, uTracks; uniform float uMirrorK; uniform vec2 uPx; uniform vec4 uIce; uniform float uIceW;
 #ifdef LEAF
   uniform vec3 uSee;
   /** Boughs between the camera and the cat step aside, and so do those right in front of the lens */
@@ -137,25 +141,31 @@ void main(){
   // Snow stays longest between the stones
   float f = noise(g*3.1)*.6 + noise(g*9.7)*.4, raw = clamp((cover*1.22 + (f-.5)*.95 + (noise(g*31.)-.5)*.16 - h*.34 - tr*.42*(1.-smoothstep(.55, 1., cover)) - .02)/.62, 0., 1.), k = raw*raw*(3. - 2.*raw), old = clamp(max(1. - smoothstep(.35, .95, raw), tread*1.15 - .25 + (f-.5)*.5 + (1.-smoothstep(.3, .8, cover))*.6), 0., 1.);
   vec4 s2 = texture(uTn, vec3(g/2.2, 2.)), s3 = texture(uTn, vec3(g/1.6, 3.)); vec3 sc = mix(vec3(1.), texture(uTc, vec3(g/1.6, 3.)).rgb/uMean[3], old*.9); vec2 sn = mix((s2.rg-.5)*1.1, (s3.rg-.5)*1.7, old); sn += tn*3.4*smoothstep(.2, .6, cover); float hole = 1.; if (heap > 0.) { vec3 t1 = texture(uTn, vec3(g/.62, 3.)).rgb, t2 = texture(uTn, vec3(g.yx/.27 + .37, 3.)).rgb; sn += heap*((t1.rg - .5)*3.4 + (t2.rg - .5)*1.6); hole = mix(1., .73 + .42*(t1.b*.6 + t2.b*.4), heap); } vec3 ns = normalize(vec3(N.x + sn.x, N.y, N.z + sn.y));
+  // The slide: snow that so many soles have polished until it is ice. Gray and deep, with fine scratches along it, and somewhere the stones show through
+  float ice = 0.;
+  #ifdef TRACKS
+    if (uIceW > 0.) { vec2 d = uIce.zw - uIce.xy, q = g - uIce.xy; float len = length(d); d /= len; float s = dot(q, d), t = dot(q, vec2(-d.y, d.x)), W = uIceW*.5*(1. + .12*sin(s*1.9)) + (f - .5)*.30; ice = smoothstep(W, W - .09, abs(t))*smoothstep(-.1, .25, s + (f - .5)*.5)*smoothstep(-.1, .25, len - s + (f - .5)*.5);
+      if (ice > 0.) { float cloud = noise(g*1.3)*.6 + noise(g*4.7)*.4, cut = smoothstep(.72, .86, noise(vec2(s*.55, t*38.)))*.5 + smoothstep(.76, .88, noise(vec2(s*.9 + 9., t*71.)))*.35, see = smoothstep(.60, .35, cloud)*.55; vec3 deep = mix(vec3(.185,.230,.265), vec3(.44,.52,.58), smoothstep(.35, .75, cloud)); al = mix(al, mix(deep, al*vec3(.62,.74,.82), see) + cut*vec3(.17,.19,.20), ice); n = normalize(mix(n, N + vec3(-d.y, 0., d.x)*(noise(vec2(s*.55, t*38.)) - .5)*.10 + vec3(noise(g*2.3) - .5, 0., noise(g*2.3 + 5.) - .5)*.05, ice)); k *= 1. - ice; cover *= 1. - ice; h = mix(h, .5, ice); } }
+  #endif
   // Melted snow stands in the joints
-  float water = (1.-k)*smoothstep(.16, .60, wet*.76 + (noise(g*.9 + 7.)-.5)*.75 + (noise(g*.31)-.5)*.5 - h*.75), damp = (1.-k)*clamp(wet*1.3 + .25, 0., 1.);
-  al *= mix(1., .42, damp); n = normalize(mix(n, N, water*.93)); float ro = mix(mix(.75, .34, damp), .055, water);
+  float water = (1.-k)*smoothstep(.16, .60, wet*.76 + (noise(g*.9 + 7.)-.5)*.75 + (noise(g*.31)-.5)*.5 - h*.75)*(1. - ice), damp = (1.-k)*clamp(wet*1.3 + .25, 0., 1.)*(1. - ice);
+  al *= mix(1., .42, damp); n = normalize(mix(n, N, water*.93)); float ro = mix(mix(mix(.75, .34, damp), .055, water), .13, ice);
   // Brown slush where hundreds of boots have been: thin, wet, and most of it between the stones
-  float sl = (1.-k)*clamp(wet*1.4 - .2, 0., 1.)*smoothstep(.46, .62, noise(g*.62 + 3.)*.50 + noise(g*2.7)*.30 + noise(g*9.1)*.20 + cover*.45 - h*.17 - tr*.10);
+  float sl = (1.-k)*(1. - ice)*clamp(wet*1.4 - .2, 0., 1.)*smoothstep(.46, .62, noise(g*.62 + 3.)*.50 + noise(g*2.7)*.30 + noise(g*9.1)*.20 + cover*.45 - h*.17 - tr*.10);
   vec3 l = texture(uLight, vU1).rgb; l *= l*KLIT; vec4 w = wayAt(vP + vec3(0., .25, 0.)); float wl = length(w.xyz), m = min(wl/2.6, 1.); vec3 way = w.xyz/max(wl, 1e-4), nn = normalize(mix(n, ns, max(k, sl*.8)));
-  l *= clamp((1. + dot(w.xyz, nn))/max(1. + dot(w.xyz, N), .5), .3, 2.); l *= mix(.55 + .45*h, 1., max(k, water)); l *= standIn(vP, N, way, m); l += glowAt(vP, nn);
+  l *= clamp((1. + dot(w.xyz, nn))/max(1. + dot(w.xyz, N), .5), .3, 2.); l *= mix(.55 + .45*h, 1., max(k, max(water, ice))); l *= standIn(vP, N, way, m); l += glowAt(vP, nn);
   vec3 col = al*l; vec3 snow = snowy(l, ns, v, way, m, 1.-old)*mix(vec3(1.), sc*vec3(.60,.565,.53), old)*hole*(1.-.34*tr*smoothstep(.15, .6, cover));
   float nv = clamp(dot(n, v), 0., 1.), F = .025 + .975*pow(1.-nv, 5.)*(1.-ro*.75); vec3 far = shine(n, v, way, m, l, ro, vec3(.03), clamp(dot(l, vec3(3.)), 0., 1.));
   if (uMirrorK > .5) { vec2 q = gl_FragCoord.xy/uPx; vec4 vn = viewMatrix*vec4(n.x-N.x, 0., n.z-N.z, 0.); q += vec2(vn.x, vn.y)*vec2(.10, .20)*mix(1., .55, water)*min(1., 3./dist); q.x = 1.-q.x; vec3 a = vec3(0.); float blur = 1.4 + ro*5., up = exp2(blur)*.95/float(textureSize(uMirror, 0).y); for (int i = -4; i < 5; i++) { float e = float(i)/2.6; a += textureLod(uMirror, q + vec2(0., float(i)*up), blur).rgb*exp(-e*e)*.2175; } // wet stones draw every lamp out into a streak, so the samples have to touch each other
     far = far*.45 + a*F*1.75*mix(1., .75 + .25*h, 1.-water); }
-  col = mix(col, l*sc*vec3(.205,.165,.128)*(.72 + .5*noise(g*27.)), sl*.86); col += far*(1.-k)*mix(.15, 1., damp)*(1. - .62*sl); col = mix(col, snow, k); gl_FragColor = vec4(hazed(col, dist), 1.); }`;
+  col = mix(col, l*sc*vec3(.205,.165,.128)*(.72 + .5*noise(g*27.)), sl*.86); col += far*(1.-k)*mix(.15, 1., max(damp, ice))*(1. - .62*sl); col = mix(col, snow, k); gl_FragColor = vec4(hazed(col, dist), 1.); }`;
 
 /** A material for one part of the world: d.dots says that its light sits in its corners, d.leaf that its pictures have holes */
 export function material(part, W, { deep = false } = {}) {
-  const dots = !part.map, ground = part.name === 'ground' || part.name === 'field', leaf = part.name === 'green' || part.name === 'farf', defines = { KLIT: part.K.toFixed(4), UVK: W.uvk.toFixed(1), EMK: W.emk.toFixed(1) }; if (dots) defines.DOTS = 1; if (ground) defines.GROUND = 1; if (leaf) { defines.LEAF = 1; defines.SWAY = 1; } if (deep) defines.DEEP = 1; if (part.name === 'house' || part.name === 'far') defines.WALLS = 1; if (part.name === 'ground' && LOOK.uTracks.value) defines.TRACKS = 1;
-  const m = new THREE.ShaderMaterial({ defines, uniforms: { ...LIGHT, ...LOOK, uLight: { value: part.map } }, vertexShader: VS, fragmentShader: ground ? GROUND : FS, side: leaf ? THREE.DoubleSide : THREE.FrontSide }); if (leaf) m.alphaToCoverage = true; return m;
+  const dots = !part.map, ground = !!part.flat, leaf = /^(green|farf)/.test(part.name), defines = { KLIT: part.K.toFixed(4), UVK: W.uvk.toFixed(1), EMK: W.emk.toFixed(1) }; if (dots) defines.DOTS = 1; if (ground) defines.GROUND = 1; if (leaf) { defines.LEAF = 1; defines.SWAY = 1; } if (deep) defines.DEEP = 1; if (part.name === 'house' || part.name === 'far') defines.WALLS = 1; if (part.tracks) defines.TRACKS = 1;
+  const m = new THREE.ShaderMaterial({ defines, uniforms: { ...LIGHT, ...LOOK, uTracks: { value: part.tracks || null }, uLight: { value: part.map } }, vertexShader: VS, fragmentShader: ground ? GROUND : FS, side: leaf ? THREE.DoubleSide : THREE.FrontSide }); if (leaf) m.alphaToCoverage = true; return m;
 }
-export function dress(W) { LOOK.uTc.value = W.color; LOOK.uTn.value = W.relief; LOOK.uTracks.value = W.tracks; W.mean.forEach((m, i) => LOOK.uMean.value[i].fromArray(m)); }
+export function dress(W) { LOOK.uTc.value = W.color; LOOK.uTn.value = W.relief; W.mean.forEach((m, i) => LOOK.uMean.value[i].fromArray(m)); }
 /** A thing that the cat can move, made of the same stuff as the market but lit by the grids: a standard material with one layer of the stack */
 /** worn: clothes, whose corners carry a tint and how much of the sky they see */
 export function stuff(layer, { color = 0xffffff, gloss = 0.3, scale = 1, relief = 0.6, worn = false } = {}) {

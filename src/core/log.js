@@ -14,6 +14,8 @@
 //     act: 'groceries',               the activity that is the same thing. It is not listed twice then
 //     watch: true,                    the log sees by itself when it begins and ends, and nothing has to be called
 //     quiet: true,                    she does not follow it before she says so
+//     first: true,                    it only shows her where to begin: whatever she comes across herself is followed instead
+//     buddy: true,                    at the end of it somebody goes along with her: it glows in the list
 //     offer: () => true,              somebody has asked for it, but she has not taken it on yet. Then it is in the list as well, with a button that calls  take()
 //   });
 // and calls  level.log.began(id)  when it begins,  level.log.moved(id)  when there is something new about it, and  level.log.ended(id)  when it is done.
@@ -47,18 +49,21 @@ export class QuestLog {
 
   /** The one she follows. It is kept with the settings, because it is a choice and not something that has happened. */
   get followed() { const q = this.game.settings.quest && this.get(this.game.settings.quest); return this.open(q) ? q : null; }
-  follow(id) { const G = this.game; if (id) G.settings.quest = id; else delete G.settings.quest; G.save(); }
+  follow(id) { const G = this.game; if (id !== this.back?.q) this.back = null; if (id) G.settings.quest = id; else delete G.settings.quest; G.save(); }
 
-  began(id) { const G = this.game, q = this.get(id); if (!q) return; G.settings.quests = [...(G.settings.quests || []).filter((k) => k !== id), id]; G.save(); if ((!this.followed || this.followed.play) && !q.quiet) this.follow(id); G.hud.quest('New quest', q.title); }
+  began(id) { const G = this.game, q = this.get(id); if (!q) return; G.settings.quests = [...(G.settings.quests || []).filter((k) => k !== id), id]; G.save(); if ((!this.followed || this.followed.play || this.followed.first) && !q.quiet) this.follow(id); else if (!q.quiet && this.#off(this.followed) > 400 && this.#off(q) < Math.min(400, this.#off(this.followed) / 2)) { this.back = { id: this.followed.id, q: id, far: this.#off(q) + 250 }; this.follow(id); } G.hud.quest('New quest', q.title); }
+  /** How far away the place of a quest is. Something that has begun right here goes before something far away: that one comes back when this is done, or when she has left it behind */
+  #off(q) { const p = this.game.player.pos, m = this.marks(q)[0]; return m ? Math.hypot(m.x - p.x, m.z - p.z) : 1e9; }
   /** Of the one she follows, the line under the small map changes by itself, see update(). */
   moved(id) { const q = this.get(id); if (this.open(q) && q !== this.followed) this.game.hud.quest('One step further', q.title); }
-  ended(id) { const G = this.game, q = this.get(id); if (!q) return; if (G.settings.quest === id) { const next = this.active.find((k) => k.id !== id); this.follow(next?.id); } G.hud.quest('Quest completed', q.title); }
+  ended(id) { const G = this.game, q = this.get(id); if (!q) return; if (G.settings.quest === id) { const was = this.back && this.get(this.back.id), next = this.open(was) ? was : this.active.find((k) => k.id !== id); this.follow(next?.id); } G.hud.quest('Quest completed', q.title); }
   /** Something to play with has given everything it has. Called by the game, once. */
   full(a) { const g = this.goals.find((k) => k.play === a), G = this.game; if (!g || a.closed) return; a.closed = true; if (G.settings.quest === g.id) this.follow(null); if (this.#same(g)) return; const l = this.level.activities; G.hud.notice({ icon: 'done', small: `Completed, ${l.filter((k) => k.got >= k.cap).length} of ${l.length}`, big: a.name, gain: 5 }); }
 
   /** Marks the place of the quest she follows, unless something more important is marked. The mark goes away where the thing itself can be seen, and inside a circle that has to be searched. */
   update(dt) {
     if (this.game.state === 'play' && (this.t = (this.t || 0) - dt) < 0) { this.t = 0.7; const first = !this.was; this.was ||= new Map(); for (const q of this.list) if (q.watch) { const now = q.done() ? 2 : q.begun() ? 1 : 0, was = this.was.get(q.id) ?? now; this.was.set(q.id, now); if (first || now === was) continue; if (was === 0) this.began(q.id); if (now === 2) this.ended(q.id); } }
+    const B = this.back; if (B && this.followed?.id === B.q && this.#off(this.followed) > B.far) { const was = this.get(B.id); this.back = null; if (this.open(was)) this.follow(was.id); }
     const L = this.level, q = this.followed; this.game.hud.task(q && { title: q.title, next: q.next(), count: q.count?.() }); const mine = !!L.beacon?.quest, p = this.game.player.pos, m = q && this.marks(q)[0]; if (!m) { if (mine) L.beacon = null; return; }
     const d = Math.hypot(p.x - m.x, p.z - m.z), near = m.r || m.near || 6; if (d <= near * (mine ? 1 : 1.25)) { if (mine) L.beacon = null; return; } if (L.beacon && !mine) return;
     const b = this.mark; if (b.quest !== q.id || b.x !== m.x || b.z !== m.z || b.y !== m.y) { b.quest = q.id; b.x = m.x; b.y = m.y; b.z = m.z; b.pos.set(m.x, m.y ?? L.heightAt(m.x, m.z) + 1.4, m.z); b.r = m.r; } b.label = m.label || q.title; L.beacon = b;

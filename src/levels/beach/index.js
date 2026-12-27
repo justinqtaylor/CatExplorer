@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Physics } from '../../core/physics.js';
 import { damp, lerp, smooth } from '../../core/util.js';
+import { aim } from '../../core/aim.js';
 import { skyEnvironment } from '../../world/sky.js';
 import { photo } from '../../photo/state.js';
 import { folk } from '../../photo/folk.js';
@@ -36,14 +37,17 @@ import { Carts } from './carts.js';
 import { Afar } from './afar.js';
 import { MiniMap } from './minimap.js';
 import { HIDE_ACTIVITIES, hideToys } from './hidetoys.js';
+import { STORE_ACTIVITIES, storeToys } from './storetoys.js';
 import { MapPage } from './bigmap.js';
 import { ownQuests } from './quests/own.js';
 import { Blowhole, HOLE_ACTIVITY } from './blowhole.js';
+import { SPIT_ACTIVITY, SpitPool } from './spitpool.js';
 import { FAR_ACTIVITIES, Kite, Lookout, LostFoal, Places } from './far.js';
 import { AIRPORT_ACTIVITIES, buildAirport } from './airport.js';
 import { POWER_ACTIVITIES, buildPower } from './power.js';
 import { ISLE_ACTIVITIES, isleToys } from './isle/index.js';
 import { OPEN_ACTIVITIES, openToys } from './open/index.js';
+import { REEF_ACTIVITIES, reefToys } from './reeftoys.js';
 import { Letter } from './letter.js';
 import { BeachMusic } from './music.js';
 import { QUEST_ACTIVITY, Quests, questToys } from './quests/index.js';
@@ -56,7 +60,7 @@ const Town = Object.values(import.meta.glob('./town.js', { eager: true }))[0] ||
 /** Level 3: Salt Cay in the Turks and Caicos Islands. A small flat island with salt ponds, and a sea that goes out, uncovers things, and takes them back. See LEVEL3.md. */
 export class BeachLevel {
   constructor(game) {
-    this.game = game; this.name = 'Salt Cay'; this.tagline = 'Salt ponds, white sand and turquoise water'; this.scene = new THREE.Scene(); this.time = 0; this.shared = shared; this.height = height; this.goal = 400; this.before = 150; this.found = { cave: false }; this.beacon = null; this.spawn = PLACES.spawn; this.dust = [0.90, 0.84, 0.72]; this.timers = []; this.copies = () => this.town?.homes.village.copies() || []; this.walled = [{ x0: -915, z0: -60, w: 1070, d: 200 }, ...['airport', 'power'].map((id) => { const s = site(id); return { x0: Math.floor(s.x) - 90, z0: Math.floor(s.z) - 90, w: 180, d: 180 }; }), { x0: -1500, z0: 90, w: 70, d: 64 }]; this.tide = new Tide(); this.toys = []; this.fades = [];
+    this.game = game; this.name = 'Salt Cay'; this.tagline = 'Salt ponds, white sand and turquoise water'; this.scene = new THREE.Scene(); this.time = 0; this.shared = shared; this.height = height; this.goal = 400; this.before = 150; this.found = { cave: false }; this.beacon = null; this.spawn = PLACES.spawn; this.dust = [0.90, 0.84, 0.72]; this.timers = []; this.copies = () => this.town?.homes.village.copies() || []; this.walled = [{ x0: -915, z0: -60, w: 1070, d: 200 }, ...['airport', 'power'].map((id) => { const s = site(id); return { x0: Math.floor(s.x) - 90, z0: Math.floor(s.z) - 90, w: 180, d: 180 }; }), { x0: -1504, z0: 90, w: 74, d: 64 }]; this.tide = new Tide(); this.toys = []; this.fades = [];
     this.text = { lead: 'You are a cat on Salt Cay, one of the Turks and Caicos Islands. People raked salt here for three hundred years. Now it is quiet, and most of it is yours.', portal: 'Look for the old stone doorway on the grass south of the church', time: 'Time on the island', stay: 'Stay on the island', far: 'From here on it is all water, or all scrub.' };
     this.score = BeachMusic; const level = this; this.activities = [
       { id: 'elder', get name() { return level.elder.name; }, get hint() { return level.elder.hint; }, cap: 70 }, ...(Town.TOWN_ACTIVITIES ? [{ ...QUEST_ACTIVITY, name: 'What he would like to know', get hint() { return level.quests.hint; } }, CHICK_ACTIVITY, GROCERY_ACTIVITY] : []),
@@ -67,7 +71,7 @@ export class BeachLevel {
       { id: 'whale', name: 'Whales', hint: 'Watch the deep water off the west coast. They blow first, and then they jump', cap: 20, again: true },
       { id: 'flamingos', name: 'Flamingos', hint: 'In the shallow bay at the far south end. Go slowly', cap: 24, again: true },
       { id: 'terns', name: 'Royal terns', hint: 'They rest at the low end of the sea wall, in front of the Brown House', cap: 9, again: true },
-      { id: 'chips', name: 'Conch fritters', hint: 'On the dock. They belong to a gull', cap: 20, again: true }, ...(Town.TOWN_ACTIVITIES || []), ...(Town.TOWN_ACTIVITIES ? [...INDOOR_ACTIVITIES, ...HIDE_ACTIVITIES] : []), ...AIRPORT_ACTIVITIES, ...POWER_ACTIVITIES, ...FAR_ACTIVITIES, HOLE_ACTIVITY, ...(Town.TOWN_ACTIVITIES ? [...ISLE_ACTIVITIES, ...OPEN_ACTIVITIES] : []),
+      { id: 'chips', name: 'Conch fritters', hint: 'On the dock. They belong to a gull', cap: 20, again: true }, ...(Town.TOWN_ACTIVITIES || []), ...(Town.TOWN_ACTIVITIES ? [...INDOOR_ACTIVITIES, ...HIDE_ACTIVITIES, ...STORE_ACTIVITIES] : []), ...AIRPORT_ACTIVITIES, ...POWER_ACTIVITIES, ...FAR_ACTIVITIES, HOLE_ACTIVITY, SPIT_ACTIVITY, ...(Town.TOWN_ACTIVITIES ? [...REEF_ACTIVITIES, ...ISLE_ACTIVITIES, ...OPEN_ACTIVITIES] : []),
       { id: 'wall', name: 'The sea wall', hint: 'In front of the Brown House, where the waves end', cap: 14, again: true }, { id: 'rug', name: 'The long hall', hint: 'Upstairs in the Brown House. The boards are polished', cap: 16, again: true },
       { id: 'quilt', name: 'The four-poster', hint: 'Upstairs in the Brown House. Somebody has made the bed', cap: 10, again: true }, { id: 'nest', name: 'Under the Brown House', hint: 'Look among the old things down there', cap: 12, again: true }, { id: 'hammock', name: 'A hammock', hint: 'In the shade by the Brown House', cap: 14, again: true }, { id: 'friend', name: 'A nap together', hint: 'In the shade of the parked golf cart', cap: 10, again: true },
       { id: 'pools', name: 'Rock pools', hint: 'On the flat rocks, while the sea is out', cap: 22, again: true }, { id: 'turtle', name: 'Somebody small', hint: 'In the sea cave. It would like some company', cap: 20, behind: 'cave', secret: 'When the sea goes out, it leaves a door open' },
@@ -82,6 +86,7 @@ export class BeachLevel {
   /** Do something in a while, in game time. */
   later(secs, f) { this.timers.push({ t: secs, f }); }
   async build(step) {
+    folk.quick = photo.on || this.game.settings.quality === 'high';
     const { game, scene } = this, q = game.settings.quality;
     await step(0.05); shared.uNoise.value = makeNoiseTexture(game.renderer); const S = makeSurfaces(game.renderer, q === 'high' ? 1024 : 512); shared.uSun.value.set(-0.46, 0.74, -0.50).normalize(); this.sunDir = shared.uSun.value; scene.fog = new THREE.FogExp2(0xffffff, 0.00055); scene.fog.color.copy(sea.uHaze.value);
     this.sky = makeBeachSky(); scene.add(this.sky); this.env = skyEnvironment(game.renderer, this.sky); scene.environment = this.env; scene.environmentIntensity = 0.46; // the rest is light that comes back from the white sand
@@ -91,7 +96,7 @@ export class BeachLevel {
     await step(0.46); if (Town.buildTown) this.town = Town.buildTown(this); this.places = this.town ? [buildAirport(this, this.town.mats), buildPower(this, this.town.mats)] : [];
     await step(0.58); this.salina = buildSalina(this, q); buildNature(this, q);
     await step(0.75); this.soak = new Soak(this); const c = this.cart || (() => { const s = site('cart'); return { x: s.x, z: s.z, y: this.heightAt(s.x, s.z) + 0.02, yaw: 0.3 }; })(); this.friend = new Friend(this, new THREE.Vector3(c.x, c.y, c.z), c.yaw);
-    this.glass = new SeaGlass(this); this.buoy = new Buoy(this); this.afar = new Afar(this); this.toys = [this.glass, (this.mosaic = new Mosaic(this)), new Ponds(this), new Waders(this), (this.flamingos = new Flamingos(this)), new Dig(this), new Crabs(this), new Hermits(this), (this.lizards = new Lizards(this)), ...(this.activities.some((a) => a.id === 'hunt') ? [new Hunt(this, this.lizards)] : []), new Fritters(this), new Hammock(this), new Pools(this), new Turtle(this), new Oysters(this), (this.anole = new ShyAnole(this)), new Terns(this), (this.elder = new Elder(this)), (this.wall = new SeaWall(this)), ...(this.town ? [new HallRug(this, this.town.brown.hall), new Covers(this, this.town.brown.bed), new Nest(this, this.town.brown.nest)] : []), (this.carts = new Carts(this)), this.friend, (this.letter = new Letter(this)), ...(this.town?.toys || []), ...indoorToys(this, this.town?.house?.rooms), ...hideToys(this, this.town?.hide), ...this.places.flatMap((k) => k.toys), new Kite(this), new LostFoal(this), new Blowhole(this), (this.lookout = new Lookout(this)), new Places(this), ...(this.town ? [new Quests(this), ...questToys(this), ...isleToys(this), ...openToys(this)] : [])]; ownQuests(this); this.chart = new MiniMap(this); this.pages = [new MapPage(this)]; this.#signs();
+    this.glass = new SeaGlass(this); this.buoy = new Buoy(this); this.afar = new Afar(this); this.toys = [this.glass, (this.mosaic = new Mosaic(this)), new Ponds(this), new Waders(this), (this.flamingos = new Flamingos(this)), new Dig(this), new Crabs(this), new Hermits(this), (this.lizards = new Lizards(this)), ...(this.activities.some((a) => a.id === 'hunt') ? [new Hunt(this, this.lizards)] : []), new Fritters(this), new Hammock(this), new Pools(this), new Turtle(this), new Oysters(this), (this.anole = new ShyAnole(this)), new Terns(this), (this.elder = new Elder(this)), (this.wall = new SeaWall(this)), ...(this.town ? [new HallRug(this, this.town.brown.hall), new Covers(this, this.town.brown.bed), new Nest(this, this.town.brown.nest)] : []), (this.carts = new Carts(this)), this.friend, (this.letter = new Letter(this)), ...(this.town?.toys || []), ...indoorToys(this, this.town?.house?.rooms), ...hideToys(this, this.town?.hide), ...reefToys(this, this.town?.reef), ...storeToys(this, this.town?.store), ...this.places.flatMap((k) => k.toys), new Kite(this), new LostFoal(this), new Blowhole(this), new SpitPool(this), (this.lookout = new Lookout(this)), new Places(this), ...(this.town ? [new Quests(this), ...questToys(this), ...isleToys(this), ...openToys(this)] : [])]; ownQuests(this); this.chart = new MiniMap(this); this.pages = [new MapPage(this)]; this.#signs();
     if (import.meta.env.DEV) addEventListener('keydown', (e) => { if (e.code === 'KeyN' && game.level === this && game.state === 'play') { this.tide.held = false; this.tide.next(); game.hud.hint(`Testing: the tide is now "${this.tide.phase}"`, 2.5); } if (e.code === 'KeyL' && game.level === this && game.state === 'play') { this.letter.come(); game.hud.hint('Testing: the letter from Urs has arrived', 2.5); } });
     await step(0.9); if (photo.on) this.under = new photo.Under(this);
   }
@@ -99,7 +104,7 @@ export class BeachLevel {
   near(at) { const T = this.terrain; this.see(at); T.update(true); return !T.asked.size && !T.parts.length; }
   /** What the sea is about to do. Gulls and the buoy say it every time, words only at first. */
   #signs() {
-    const { game, tide } = this, A = game.audio, say = (id, text) => { this.said ||= {}; if ((this.said[id] = (this.said[id] || 0) + 1) < 3 && game.state === 'play' && outAt(game.player.pos.x, game.player.pos.z) > -60) game.hud.hint(text, 5); }, gulls = (n) => { for (let i = 0; i < n; i++) this.later(i * 0.5 + Math.random() * 0.25, () => { for (let k = 0; k < 4; k++) A.voice({ pitch: [820, 1040, 760], form1: [1300, 1600, 1200], form2: [2700, 2900, 2400], t: 0.2, g: 0.045 * smooth(-110, -35, outAt(game.player.pos.x, game.player.pos.z)), delay: k * 0.24, bus: A.air }); }); };
+    const { game, tide } = this, A = game.audio, say = (id, text) => { this.said ||= {}; if (game.hud.open) return; if ((this.said[id] = (this.said[id] || 0) + 1) < 3 && game.state === 'play' && outAt(game.player.pos.x, game.player.pos.z) > -60) game.hud.hint(text, 5); }, gulls = (n) => { for (let i = 0; i < n; i++) this.later(i * 0.5 + Math.random() * 0.25, () => { for (let k = 0; k < 4; k++) A.voice({ pitch: [820, 1040, 760], form1: [1300, 1600, 1200], form2: [2700, 2900, 2400], t: 0.2, g: 0.045 * smooth(-110, -35, outAt(game.player.pos.x, game.player.pos.z)), delay: k * 0.24, bus: A.air }); }); };
     tide.when('out', () => { gulls(2); say('out', 'The sea is going out'); }); tide.when('low', () => say('low', 'Low tide. Go and see what it has left behind'));
     tide.when('in', () => { gulls(4); const p = game.player.pos; say('in', outAt(p.x, p.z) > 8 && !this.sheltered(p.x, p.z) ? 'The sea is coming back. Better start walking' : 'The sea is coming back'); });
   }
@@ -107,14 +112,14 @@ export class BeachLevel {
   #landmarks(dt, p) {
     if (this.game.state !== 'play' || this.game.playT < 6 || (this.quiet = (this.quiet || 0) - dt) > 0 || this.found.cave !== this.caveTold) { this.caveTold = this.found.cave; return; }
     const near = (q, id, d) => { const s = site(id), dx = Math.max(0, Math.abs(q.x - s.x) - s.hw), dz = Math.max(0, Math.abs(q.z - s.z) - s.hd); return Math.hypot(dx, dz) < d; };
-    this.marks ||= [['White House', 'A salt trader\u2019s house, built of limestone in the 1820s', (q) => near(q, 'whitehouse', 4)], ['St. John\u2019s Church', 'Built in the 1790s, one of the oldest churches in these islands', (q) => near(q, 'church', 3.4)], ['Pirates Hideaway', 'A holiday house. The apartment upstairs is open', (q) => near(q, 'hideaway', 3)], ['Salt Raker House', 'Salt rakers stood in the brine and raked the salt by hand. Until 1834 many of them were enslaved people', (q) => near(q, 'raker', 2)], ['Little Bluff Lookout', 'The cannon up here is from the late 1700s', (q) => bluffAt(q.x, q.z).L > 3 && q.y > SEA + 5.6], ['Taylor\u2019s Hill', 'The highest place on the island. Whalers once kept watch from here', (q) => Math.hypot(q.x - this.lookout.pos.x, q.z - this.lookout.pos.z) < 9], ['Town Salina', 'Salt was raked here from the 1600s to the 1960s, at first by enslaved people', (q) => salinaAt(q.x, q.z) > 0.5], ...this.places.flatMap((k) => k.marks)];
+    this.marks ||= [['White House', 'A salt trader\u2019s house, built of limestone in the 1820s', (q) => near(q, 'whitehouse', 4)], ['St. John\u2019s Church', 'Built in the 1790s, one of the oldest churches in these islands', (q) => near(q, 'church', 3.4)], ['Pirates Hideaway', 'A holiday house. The apartment upstairs is open', (q) => near(q, 'hideaway', 3)], ['Coral Reef Bar & Grill', 'You order at the window and eat on the porch', (q) => near(q, 'reefunder', 9) || near(q, 'reefside', 7)], ['Salt Raker House', 'Salt rakers stood in the brine and raked the salt by hand. Until 1834 many of them were enslaved people', (q) => near(q, 'raker', 2)], ['Little Bluff Lookout', 'The cannon up here is from the late 1700s', (q) => bluffAt(q.x, q.z).L > 3 && q.y > SEA + 5.6], ['Taylor\u2019s Hill', 'The highest place on the island. Whalers once kept watch from here', (q) => Math.hypot(q.x - this.lookout.pos.x, q.z - this.lookout.pos.z) < 9], ['Town Salina', 'Salt was raked here from the 1600s to the 1960s, at first by enslaved people', (q) => salinaAt(q.x, q.z) > 0.5], ...this.places.flatMap((k) => k.marks)];
     const m = this.marks.find((k) => k[2](p.pos)); if (!m) return; this.marks.splice(this.marks.indexOf(m), 1); this.quiet = 7; this.game.hud.banner('Salt Cay', m[0], m[1], 5.5);
   }
   arrive(p, other, model) { this.friend.arrive(other, model); this.paws = null; }
   airPass(cam) { return photo.on ? photo.pass(cam) : null; }
   /** Before each picture: what stands in the sea, for the water to show, and what is seen in the mirror. */
-  below(renderer, cam) { this.under?.draw(renderer, cam); this.mirror?.draw(renderer, cam); }
-  setQuality(q) { const size = Math.min(photo.on ? photo.shadows : 4096, { high: 4096, medium: 2048, low: 1024 }[q]), sh = this.sun.shadow; if (sh.mapSize.x !== size) { sh.mapSize.set(size, size); sh.map?.dispose(); sh.map = null; } }
+  below(renderer, cam) { this.air?.draw(cam); this.under?.draw(renderer, cam); this.mirror?.draw(renderer, cam); }
+  setQuality(q) { const size = Math.min(photo.on ? photo.shadows : 4096, { high: 4096, medium: 2048, low: 1024 }[q]), sh = this.sun.shadow; if (sh.mapSize.x !== size) { sh.mapSize.set(size, size); sh.bias = -0.41 / size; /* no more than it takes: shadows begin at the feet, or everybody floats */ sh.map?.dispose(); sh.map = null; } }
   /** The sea is the edge of this level. Only if somebody gets past that, by whatever way, the end of the ground is. */
   hold(p) { if (inLand(p.x, p.z, 4)) return false; p.x = Math.min(LAND.x0 + LAND.w - 4, Math.max(LAND.x0 + 4, p.x)); p.z = Math.min(LAND.z0 + LAND.d - 4, Math.max(LAND.z0 + 4, p.z)); return true; }
   /** The waves do not reach in here, only the tide does. */
@@ -140,7 +145,7 @@ export class BeachLevel {
   indoors(p) { return Math.max(this.cave.k, this.room(p.pos || p)); }
   footing(p) { return (p?.surface && this.town?.footing?.(p)) || 'sand'; }
   openPortal() { this.portal.open(); }
-  bestTarget(p) { let best = null, bs = Infinity; if (p.host) return null; for (const t of this.toys) { const g = t.target(p); if (!g) continue; const dx = g.pos.x - p.pos.x, dz = g.pos.z - p.pos.z, d = p.pos.distanceTo(g.pos), f = d > 0.3 ? (dx * Math.sin(p.yaw) + dz * Math.cos(p.yaw)) / (Math.hypot(dx, dz) || 1) : 1, s = d * (1.6 - f * 0.6) + (g.weight || 0); if (s < bs) { bs = s; best = g; } } return best; }
+  bestTarget(p) { return p.host ? null : aim(this, p); }
 
   /** The very first picture, behind the loading screen, has everything in it, seen or not, and all of it throws a shadow. Otherwise the graphics card meets a shape or a shadow for the first time in the middle of a run, and stumbles. */
   #whole(on) {
@@ -162,5 +167,5 @@ export class BeachLevel {
   }
   ambience(p) { const d = Math.max(0, this.tide.edge < outAt(p.pos.x, p.pos.z) ? 0 : this.tide.edge - outAt(p.pos.x, p.pos.z)), b = this.tide.beat(p.pos.x); return { sea: lerp(0.35, 1.5, smooth(60, 3, d)) * (0.75 + 0.5 * smooth(0.35, 0, b.g) + 0.2 * smooth(0.8, 1, b.g)), stream: 0, height: 0.18, wind: 0, birds: 0, indoor: Math.max(this.cave.k * 0.5, this.room(p.pos) * 0.8), clock: 0, fire: 0 }; }
   titleCamera(cam, t) { const a = Math.sin(t * 0.04) * 0.28; cam.position.set(2 + Math.sin(a) * 10, SEA + 5.6 + Math.sin(t * 0.08) * 0.6, -36 + Math.cos(a) * 3); cam.lookAt(24 + Math.sin(t * 0.05) * 3, SEA + 3.8, 8); }
-  dispose() { this.terrain.dispose(); this.chart.dispose(); this.under?.dispose(); }
+  dispose() { this.air?.dispose(); this.terrain.dispose(); this.chart.dispose(); this.under?.dispose(); }
 }

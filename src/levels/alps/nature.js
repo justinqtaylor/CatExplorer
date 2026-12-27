@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { rng, noise2, fbm, voronoi, lerp, smooth, clamp, TAU } from '../../core/util.js';
-import { shared, patch, translucency, FOLIAGE_NORMAL, GLSL_WIND, GLSL_BUMP } from '../../world/materials.js';
+import { shared, patch, seeThrough, translucency, FOLIAGE_NORMAL, GLSL_WIND, GLSL_BUMP } from '../../world/materials.js';
 
 // Trees, rocks, snow and ice of the mountain. Every shape stands on the origin (icicles hang from it) and can be instanced with scatter().
 
@@ -454,11 +454,11 @@ export function treeMaterials(env) {
     normal_fragment_maps: 'normal = normalize(mix(normal, nonPerturbedNormal, wS*.8));',
   } });
   // Green needles, bark and rime are mixed here, so that the frost follows single needles and there can be more of it on the upper side, on the tips and to windward
-  const needles = natural(std({ map: needleTexture(), alphaTest: CUT, alphaToCoverage: true, side: THREE.DoubleSide, roughness: 0.75, envMapIntensity: 0.85 }), 'needles', { moves: true, flutter: 0.0035, vertHead: 'attribute float aRime; varying float vRime;', fragHead: 'varying float vRime;' + NEEDLE,
+  const needles = seeThrough(natural(std({ map: needleTexture(), alphaTest: CUT, alphaToCoverage: true, side: THREE.DoubleSide, roughness: 0.75, envMapIntensity: 0.85 }), 'needles', { moves: true, flutter: 0.0035, vertHead: 'attribute float aRime; varying float vRime;', fragHead: 'varying float vRime;' + NEEDLE,
     vert: { begin_vertex: sway(0.0035) + '\n vRime = aRime;' }, fragReplace: { normal_fragment_begin: FOLIAGE_NORMAL, lights_fragment_maps: DULL, map_fragment: 'vec4 nT = texture2D(map, vMapUv); diffuseColor.a *= nT.a;', color_fragment: `
       float spr = step(vMapUv.y, .4375), nF = texture2D(uNoise, vWP.xz*.43 + vWP.y*vec2(.17,.29)).g*.45 + texture2D(uNoise, vWP.xz*2.3 + vWP.y*vec2(1.3,.7)).g*.55;
       diffuseColor.rgb = needle(nT, vRime + (gl_FrontFacing ? .20 : -.16)*spr + dot(vWN, vec3(-.62,.10,.30))*.20 + (nF-.5)*1.15, step(.75, vMapUv.y), vColor) * mix(1., gl_FrontFacing ? 1. : .62, spr);` },
-    frag: { lights_fragment_end: translucency(1.5) } });
+    frag: { lights_fragment_end: translucency(1.5) } }));
   // Far away the cards hang all round the tree like shingles, over a dark core (uv.y above 1). The rime is worked out per corner, so thousands of them cost no more than plain cones
   const far = natural(std({ map: needleTexture(), alphaTest: CUT, alphaToCoverage: true, side: THREE.DoubleSide, roughness: 0.9, envMapIntensity: 0.85 }), 'far', { vertHead: 'varying float vRime;', fragHead: 'varying float vRime;' + NEEDLE,
     vert: { begin_vertex: sway() + '\n vRime = color.g + color.b*.36 + dot(vWN, vec3(-.62,.35,.30))*.16 + (sin(natM[3].x*1.7 + position.y*1.9 + position.x*2.3) + sin(natM[3].z*2.3 - position.y*3.1 + position.z*2.9))*.17;' },

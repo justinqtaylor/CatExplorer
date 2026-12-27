@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Physics } from '../../core/physics.js';
 import { rng, clamp, damp, dampAngle, lerp, noise2, smooth, distToPath, TAU } from '../../core/util.js';
+import { aim } from '../../core/aim.js';
 import { Terrain } from '../../world/terrain.js';
 import { skyEnvironment } from '../../world/sky.js';
 import { makeNoiseTexture, makeSurfaces } from '../../world/synth.js';
@@ -91,7 +92,7 @@ export class AlpsLevel {
   /** See air.js. The lowest setting does without. */
   airPass(camera, q) { this.air = q === 'low' ? null : new AirPass(camera); return this.air; }
 
-  setQuality(q) { const size = { high: 4096, medium: 2048, low: 1024 }[q], sh = this.sun.shadow; if (sh.mapSize.x !== size) { sh.mapSize.set(size, size); sh.map?.dispose(); sh.map = null; } if (this.weather) this.weather.snow.geometry.setDrawRange(0, Math.round(this.weather.count * { high: 1, medium: 0.7, low: 0.45 }[q])); this.woods?.forEach((g) => { g.visible = true; }); }
+  setQuality(q) { const size = { high: 4096, medium: 2048, low: 1024 }[q], sh = this.sun.shadow; if (sh.mapSize.x !== size) { sh.mapSize.set(size, size); sh.bias = -0.41 / size; /* no more than it takes: shadows begin at the feet, or everybody floats */ sh.map?.dispose(); sh.map = null; } if (this.weather) this.weather.snow.geometry.setDrawRange(0, Math.round(this.weather.count * { high: 1, medium: 0.7, low: 0.45 }[q])); this.woods?.forEach((g) => { g.visible = true; }); }
 
   /** Trees and rocks. The banks of snow round the rocks are in the ground itself, see layout.js. */
   #nature(q) {
@@ -137,8 +138,7 @@ export class AlpsLevel {
   /** If the cat is under the snow, the picture goes white for a moment while the camera passes through the roof, both ways. */
   openPortal() { this.portal.open(); if (this.urs.part) this.later(16, () => { if (!this.game.past.has('bye')) this.game.hud.hint('There is still a light in the hut. Somebody may want to say goodbye', 6); }); if (this.cave.k < 0.5) return; const H = this.game.hud; for (const [t, on] of [[0, true], [0.7, false], [5.1, true], [6.7, false]]) if (t) this.later(t, () => H.fade(on, '#dfe9f5')); else H.fade(on, '#dfe9f5'); }
   bestTarget(p) {
-    let best = null, bs = Infinity; if (p.host) return p.host === this.urs ? this.urs.chin : null; const talk = this.colony.prompt() || this.urs.prompt(); if (talk) return talk;
-    for (const t of this.toys) { const g = t.target(p); if (!g) continue; const dx = g.pos.x - p.pos.x, dz = g.pos.z - p.pos.z, d = p.pos.distanceTo(g.pos), f = d > 0.3 ? (dx * Math.sin(p.yaw) + dz * Math.cos(p.yaw)) / (Math.hypot(dx, dz) || 1) : 1, s = d * (1.6 - f * 0.6) + (g.weight || 0); if (s < bs) { bs = s; best = g; } } return best;
+    if (p.host) return p.host === this.urs ? this.urs.chin : null; const talk = this.colony.prompt() || this.urs.prompt(); return talk || aim(this, p);
   }
 
   update(dt) {

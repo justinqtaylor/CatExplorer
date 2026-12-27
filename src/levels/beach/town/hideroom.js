@@ -126,7 +126,7 @@ function picture(S, url, g, o = {}) {
 /** The place of something on the white wall: z along it, seen from the room its right side is the side of the road. */
 const onEnd = (S, z, y = 0) => spot(S, x1 - 0.014, z, -HALF, F + y);
 /** A box with round edges and enough points in it that its cloth can wrinkle. */
-function puff(w, h, d, r, { n = 0.05, belly = 0, seed = 0, rough = 0 } = {}) {
+export function puff(w, h, d, r, { n = 0.05, belly = 0, seed = 0, rough = 0 } = {}) {
   r = Math.min(r, w / 2.02, h / 2.02, d / 2.02); const g = new THREE.BoxGeometry(w, h, d, Math.ceil(w / n), Math.max(4, Math.ceil(h / n)), Math.ceil(d / n)), p = g.attributes.position, N = g.attributes.normal, v = new V(), q = new V(), m = [w / 2 - r, h / 2 - r, d / 2 - r];
   for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); q.set(clamp(v.x, -m[0], m[0]), clamp(v.y, -m[1], m[1]), clamp(v.z, -m[2], m[2])); v.sub(q).normalize(); const u = (2 * q.x) / w, t = (2 * q.z) / d, f = noise2(q.x * 6 + seed * 3.1, q.z * 6 + q.y * 5) * rough, out = r + f + belly * (1 - u * u) * (1 - t * t) * Math.abs(v.y); p.setXYZ(i, q.x + v.x * out, q.y + v.y * out, q.z + v.z * out); N.setXYZ(i, v.x - u * belly * 2 * Math.abs(v.y), v.y, v.z - t * belly * 2 * Math.abs(v.y)); } return g.toNonIndexed();
 }

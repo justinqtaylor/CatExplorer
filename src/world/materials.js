@@ -5,6 +5,7 @@ export const shared = {
   uTime: { value: 0 },
   uSun: { value: new THREE.Vector3(-0.56, 0.44, 0.6).normalize() },
   uCat: { value: new THREE.Vector3() },
+  uPals: { value: [new THREE.Vector4(), new THREE.Vector4()] }, // the animals that come along with her: where they are, and 1 if they are there. See core/buddies.js
   uNoise: { value: null },
   uField: { value: null },       // terrain data: height, grass length, path, ploughed
   uFieldSize: { value: 400 },
@@ -141,6 +142,18 @@ export function rockMaterial(opts = {}) {
       normal_fragment_maps: 'normal = bumpN(-vViewPosition, normal, rockH*.045);',
     },
   });
+}
+
+/** Leaves that hang between the camera and the cat thin out toward the line of sight, so that she can always be seen in and behind a bush. For materials with an alpha test; comes last, after `patch`. */
+export function seeThrough(mat) {
+  const f = mat._shape || mat.onBeforeCompile, own = Object.hasOwn(mat, '_shape') || Object.hasOwn(mat, '_key'), key = (own ? mat._key?.call(mat) || '' : mat.customProgramCacheKey()) + '|see'; /* photo/light.js keeps the material's own ones under these names */ mat.onBeforeCompile = function (s, r) {
+    f.call(this, s, r); s.uniforms.uCat = shared.uCat; const at = s.fragmentShader.includes('#include <color_fragment>') ? '#include <color_fragment>' : '#include <alphatest_fragment>'; s.fragmentShader = 'uniform vec3 uCat;\n' + s.fragmentShader.replace(at, `#ifndef DEPTH_PACKING
+      { vec3 sC = (viewMatrix*vec4(uCat.x, uCat.y + .28, uCat.z, 1.)).xyz, sP = -vViewPosition; float sL = dot(sC, sC), sT = dot(sP, sC)/max(sL, .01);
+        if (sT > 0. && sT < .98 && sL < 100.) diffuseColor.a *= max(smoothstep(.05 + .22*sT, .22 + .60*sT, length(sP - sC*sT)), smoothstep(.88, .98, sT)); }
+      #endif
+      ${at}`);
+  };
+  mat.customProgramCacheKey = () => key; return mat;
 }
 
 /** Make any material sway in the wind. Height above the object's origin controls how far it moves. */

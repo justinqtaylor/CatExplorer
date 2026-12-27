@@ -28,7 +28,7 @@ export function makeNight() {
 export class Snowfall {
   constructor(n, roofs) {
     const g = quad(new THREE.InstancedBufferGeometry()), a = new Float32Array(n * 4); for (let i = 0; i < n * 4; i++) a[i] = Math.random(); g.setAttribute('seed', new THREE.InstancedBufferAttribute(a, 4)); g.instanceCount = n; this.n = n; this.t = 0;
-    const list = roofs.slice(0, 20), R = list.map((r) => new THREE.Vector4(r.x, r.z, r.hx + 0.1, r.hz + 0.1)), S = list.map((r) => new THREE.Vector4(Math.cos(r.yaw), Math.sin(r.yaw), r.y1, 0));
+    this.roofs = roofs; this.wait = 0; const list = roofs.slice(0, 20), R = list.map(() => new THREE.Vector4()), S = list.map(() => new THREE.Vector4());
     this.mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { ...LIGHT, uT: { value: 0 }, uEye: { value: new THREE.Vector3() }, uH: { value: 900 }, uR: { value: R }, uS: { value: S }, uWind: { value: new THREE.Vector2(0.35, 0.12) } },
       vertexShader: /* glsl */`attribute vec4 seed; uniform float uT, uH; uniform vec3 uEye; uniform vec2 uWind; uniform vec4 uR[${list.length}], uS[${list.length}]; varying vec2 vU; varying vec4 vC; ${GLSL_WAY}
         void main(){ const vec3 B = vec3(26., 13., 26.); float sp = .75 + seed.w*.55; vec3 p = seed.xyz*B; p.y -= uT*sp; p.xz += uWind*uT*(.6 + seed.w*.8) + vec2(sin(uT*.9 + seed.x*40.), cos(uT*.7 + seed.z*40.))*.22; p = mod(p - uEye + B*.5, B) + uEye - B*.5; p.y += 2.2;
@@ -38,7 +38,11 @@ export class Snowfall {
       fragmentShader: 'varying vec2 vU; varying vec4 vC; void main(){ float d = dot(vU, vU); if (d > 1.) discard; gl_FragColor = vec4(vC.rgb, vC.a*(1.-d*d)); }' });
     this.mesh = new THREE.Mesh(g, this.mat); this.mesh.frustumCulled = false; this.mesh.renderOrder = 5;
   }
-  update(dt, cam) { this.t += dt; const u = this.mat.uniforms; u.uT.value = this.t; u.uEye.value.copy(cam.position); }
+  /** Only the 20 roofs nearest to the camera are looked at */
+  update(dt, cam) {
+    if ((this.wait -= dt) < 0) { const c = cam.position, d = (r) => Math.hypot(r.x - c.x, r.z - c.z), R = this.mat.uniforms.uR.value, S = this.mat.uniforms.uS.value; this.wait = 0.4; this.roofs.map((r) => [d(r), r]).sort((a, b) => a[0] - b[0]).slice(0, R.length).forEach(([, r], i) => { R[i].set(r.x, r.z, r.hx + 0.1, r.hz + 0.1); S[i].set(Math.cos(r.yaw), Math.sin(r.yaw), r.y1, 0); }); }
+    this.t += dt; const u = this.mat.uniforms; u.uT.value = this.t; u.uEye.value.copy(cam.position);
+  }
 }
 
 const R = new THREE.Vector3(), N = new THREE.Vector3(), P = new THREE.Vector3(), Q = new THREE.Vector4(), C = new THREE.Vector4(), PL = new THREE.Plane(), T = new THREE.Vector3();

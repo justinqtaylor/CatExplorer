@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Physics } from '../../core/physics.js';
 import { rng, clamp, damp, dampAngle, lerp, noise2, smooth, TAU } from '../../core/util.js';
+import { aim } from '../../core/aim.js';
 import { Terrain } from '../../world/terrain.js';
 import { makeSky, skyEnvironment, makeRainbow } from '../../world/sky.js';
 import { makeWater } from '../../world/water.js';
@@ -19,6 +20,7 @@ import { buildTower, TOWER } from './tower.js';
 import * as Toys from './toys.js';
 import * as House from './housetoys.js';
 import { Babies } from './babies.js';
+import { Puffins } from './puffins.js';
 
 const FOG = 0.0021;
 
@@ -39,7 +41,7 @@ export class FarmLevel {
       { id: 'shelves', name: 'Things on shelves', hint: 'Nudge the crockery until gravity takes over', cap: 18, behind: 'house' },
       { id: 'high', name: 'High places', hint: 'Beams, rafters, ridges and dressers', cap: 16 }, { id: 'dog', name: 'The dog\u2019s tail', hint: 'Find the dog asleep, then pounce', cap: 16 },
       { id: 'tower', name: 'The round tower', hint: '', cap: 15 }, { id: 'rats', name: 'Rats', hint: 'In the tower. Worth more than mice', cap: 36, behind: 'tower' },
-      { id: 'babies', name: 'Baby animals', hint: 'Stand still and let them come to you', cap: 20 }, { id: 'friend', name: 'A nap together', hint: 'In the round white bed, out in the sun', cap: 8 },
+      { id: 'puffins', name: 'Puffins', hint: 'On the cliff by the sea, between the round tower and the cows', cap: 20 }, { id: 'babies', name: 'Baby animals', hint: 'Stand still and let them come to you', cap: 20 }, { id: 'friend', name: 'A nap together', hint: 'In the round white bed, out in the sun', cap: 8 },
     ];
   }
 
@@ -69,7 +71,7 @@ export class FarmLevel {
     this.portal = new Portal(game, scene, { pos: circle.pos });
     this.rainbow = makeRainbow(); this.#placeRainbow(circle.pos); scene.add(this.rainbow);
     this.#livestock();
-    this.toys = [Toys.Mice, Toys.Rope, Toys.Hay, Toys.Butterflies, Toys.Yarn, Toys.Sheep, Toys.Fish, Toys.Pots, Toys.Scratch, Toys.Box, Toys.Nap, Toys.Crows, House.Doors, House.Lap, House.Shelves, House.Heights, House.DogTail, House.Tower, Toys.Rats, Babies].map((T) => new T(this)); this.journal();
+    this.toys = [Toys.Mice, Toys.Rope, Toys.Hay, Toys.Butterflies, Toys.Yarn, Toys.Sheep, Toys.Fish, Toys.Pots, Toys.Scratch, Toys.Box, Toys.Nap, Toys.Crows, House.Doors, House.Lap, House.Shelves, House.Heights, House.DogTail, House.Tower, Toys.Rats, Babies, Puffins].map((T) => new T(this)); this.journal();
     { const c = this.cottage, at = c.world(3.3, 0, 4.3); at.y = this.physics.ground(at.x, at.z, 1e4).y; this.friend = new Friend(this, at, c.yaw + 0.5); this.toys.push(this.friend); }
     this.#scarecrow(M); this.#ribbons();
     await step(0.9);
@@ -80,7 +82,7 @@ export class FarmLevel {
 
   setQuality(q, early) {
     const part = { high: 1, medium: 0.7, low: 0.35 }[q]; for (const [m, n] of this.flowers) m.count = Math.ceil(n * part);
-    const size = { high: 4096, medium: 2048, low: 1024 }[q], sh = this.sun.shadow; if (sh.mapSize.x !== size) { sh.mapSize.set(size, size); sh.map?.dispose(); sh.map = null; }
+    const size = { high: 4096, medium: 2048, low: 1024 }[q], sh = this.sun.shadow; if (sh.mapSize.x !== size) { sh.mapSize.set(size, size); sh.bias = -0.41 / size; /* no more than it takes: shadows begin at the feet, or everybody floats */ sh.map?.dispose(); sh.map = null; }
     if (!early && this.grass) { const k = { high: 1, medium: 0.6, low: 0.28 }[q]; this.grass.forEach((g, i) => { g.geometry.instanceCount = Math.round(this.grassCount[i] * k); }); }
   }
 
@@ -123,9 +125,7 @@ export class FarmLevel {
 
   /** Best thing to do from where the cat is standing: nearest, favouring what it is facing. */
   bestTarget(p) {
-    let best = null, bs = Infinity; if (p.host) return null;
-    for (const t of this.toys) { const g = t.target(p); if (!g) continue; const dx = g.pos.x - p.pos.x, dz = g.pos.z - p.pos.z, d = p.pos.distanceTo(g.pos), f = d > 0.3 ? (dx * Math.sin(p.yaw) + dz * Math.cos(p.yaw)) / (Math.hypot(dx, dz) || 1) : 1; const s = d * (1.6 - f * 0.6) + (g.weight || 0); if (s < bs) { bs = s; best = g; } }
-    return best;
+    return p.host ? null : aim(this, p);
   }
 
   update(dt) {

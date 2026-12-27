@@ -23,17 +23,20 @@ const MADE = [
   { id: 'cart', x: 2.6, z: 32.6, yaw: 0, hw: 1.2, hd: 1.8, y: 2.2 },
   { id: 'cottageB', x: 10, z: 57.5, yaw: 0, hw: 5.4, hd: 5, y: 2 },
   { id: 'cottageC', x: 131, z: 64, yaw: 0, hw: 5.4, hd: 5, y: 2 },
-  { id: 'cottageD', x: 90, z: -2, yaw: 0, hw: 5.2, hd: 5, y: 2.2 },
+  // The Coral Reef Bar & Grill at the foot of the north jetty, see town/reef.js: the house with the lower porch, then the high porch, where the sand lies a little lower, the shelter beside it and the kayaks on the beach
+  { id: 'reefhouse', x: 91.3, z: -3.75, yaw: 0, hw: 5.6, hd: 4.9, y: 2.2 }, { id: 'reefside', x: 87.3, z: -13.4, yaw: 0, hw: 4.6, hd: 5.2, y: 2.2 }, { id: 'reefunder', x: 94.9, z: -15.2, yaw: 0, hw: 2.9, hd: 6.4, y: 1.75 }, { id: 'reefnook', x: 101.4, z: -17.4, yaw: 0, hw: 2, hd: 2.2, y: 2.2 }, { id: 'reefboats', x: 94.2, z: -25.7, yaw: 0, hw: 2.1, hd: 1.9, flat: false }, { id: 'reefsand', x: 101.6, z: -9.9, yaw: 0, hw: 2, hd: 1.6, flat: false },
   { id: 'mill', x: -805.8, z: 116, yaw: 0, hw: 1.2, hd: 1.6, y: 1.72 }, // the restored windmill, on the bank beside the causeway
   { id: 'cannon', x: 572, z: -94, yaw: 0, hw: 1.7, hd: 1.9, y: 7.45 }, // top of Little Bluff
   { id: 'anole', x: 604, z: -47, yaw: 0, hw: 4.6, hd: 4.6, flat: false, pears: [[-3.1, 1.7, 0, 1.45, 0.4], [2.9, -2.3, 1, 1.35, 2.1], [1.6, 3.5, 0, 1.2, 4.0]] }, // the big stone beside the path up Little Bluff, see anole.js. Its cactus: [x, z, shape, size, turn]
   { id: 'light', x: 580, z: -87, yaw: 0, hw: 1.5, hd: 1.5, y: 7.5 }, // what is left of the light tower
   { id: 'power', x: -1800, z: 116, yaw: 0, hw: 14, hd: 13, y: 2.2 }, // the power station, inside its fence
   { id: 'solar', x: -1792, z: 204, yaw: 0, hw: 13, hd: 10, y: 2.2 }, // its solar panels, across the road
+  { id: 'spit', x: -1599.3, z: 901.6, yaw: 0, hw: 4.4, hd: 4.4, flat: false }, { id: 'spitway', x: -1593.6, z: 900.2, yaw: 0, hw: 4, hd: 3, flat: false }, // the pool the sea left behind on the spit of sand, and its way down to the water, see spitpool.js
   { id: 'lookout', x: 648, z: 2150, yaw: -0.83, hw: 5, hd: 4.6, flat: false }, // the ruin on top of Taylor's Hill, and the way it looks: nothing grows there
   { id: 'view', x: 636, z: 2161, yaw: -0.83, hw: 8, hd: 13, flat: false },
   { id: 'hideaway', x: -1463, z: 122, yaw: Math.PI, w: 5.3, d: 3.7, hw: 7.5, hd: 6.7, y: 2.15, own: 1, // Pirates Hideaway, see town/hideaway.js. Its plants count from the same place: [x, z, kind, size], the hedge from x to x, z to z, how high, and the hollow in it on the side of the house: from x to x, how high, how deep
     hedge: [0.1, 4.7, 5.5, 6.2, 1.75], hollow: [0.2, 1.4, 0.6, 0.52], tree: [6.0, 4.5], shrubs: [[-3.4, 2.1, 1, 0.5], [-1.5, 3.6, 0, 0.42], [6.7, 2.3, 1, 0.6], [6.6, -4.4, 0, 0.8], [-6.9, 3.0, 0, 0.45], [-7.0, -6.2, 1, 0.8]] },
+  { id: 'store', x: -1492, z: 130, yaw: Math.PI, hw: 6.5, hd: 5, y: 2.15 }, { id: 'storeyard', x: -1491.5, z: 121, yaw: 0, hw: 7, hd: 4, flat: false }, // the little grocery store across the lane, see town/store.js, and open sand between it and the road
   { id: 'blowhole', x: 1985, z: 2972, yaw: 0, hw: 2.6, hd: 2.6, flat: false },
   // Open ground at both ends of the island, where the donkeys wait, see stops.js
   { id: 'stopnorth', x: 1980, z: 2897, yaw: 0.8, hw: 8, hd: 8, flat: false }, { id: 'stopsouth', x: -3321, z: 105, yaw: 0.3, hw: 9, hd: 7, flat: false }, { id: 'stopbluff', x: 581, z: -60, yaw: 0, hw: 5, hd: 5.5, flat: false }, { id: 'stopwell', x: -441, z: 1050, yaw: 0, hw: 5.5, hd: 6, flat: false }, { id: 'stophide', x: -1453, z: 101, yaw: 0, hw: 6.5, hd: 4.5, flat: false },

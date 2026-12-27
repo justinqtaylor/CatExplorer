@@ -13,7 +13,7 @@ const BASE = import.meta.env.BASE_URL + 'photo/people/', LOAD = new GLTFLoader()
 /** Who there is, and which pictures they wear. open: one can look into the collar and the sleeves, so the cloth has an inside too. ahead: how far they sit in front of the sculpted one, for arms that would not reach the wheel. */
 const crew = (who, more) => ({ head: who + '_head', body: who + '_body', open: true, ...more }), polo = { body_n: 'polo' }, dress = { hair: 'hair', body_n: 'dress' }, straw = { hat_n: 'straw' };
 const WHO = { elder: { head: 'elder_head', body: 'elder_body', hat: 'straw' }, sitterA: { head: 'sitterA_head', body: 'sitterA_body', hair: 'hair' }, sitterB: { head: 'sitterB_head', body: 'sitterB_body', hair: 'hair' },
-  weaver: crew('weaver', { hat: 'weaver_hat', ...dress, ...straw }), shopper: crew('shopper', polo), cart0: crew('cart0', polo), cart1: crew('cart1', polo), cart1b: crew('cart1b', { hat: 'cart1b_hat', ...dress, ...straw }), cart2: crew('cart2', dress), cart3: crew('cart3', { hat: 'cart3_hat', ...polo, ...straw }), pilot: crew('pilot', { ahead: 0.075 }), fire: crew('fire', { ahead: 0.085 }) };
+  weaver: crew('weaver', { hat: 'weaver_hat', ...dress, ...straw }), shopper: crew('shopper', polo), keeper: crew('keeper', dress), cart0: crew('cart0', polo), cart1: crew('cart1', polo), cart1b: crew('cart1b', { hat: 'cart1b_hat', ...dress, ...straw }), cart2: crew('cart2', dress), cart3: crew('cart3', { hat: 'cart3_hat', ...polo, ...straw }), pilot: crew('pilot', { ahead: 0.075 }), fire: crew('fire', { ahead: 0.085 }) };
 
 // ---- Loading
 const rest = () => new Promise((ok) => setTimeout(ok, 60)); // one picture at a time goes to the graphics card, with some frames between

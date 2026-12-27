@@ -11,7 +11,7 @@ import { TownKit, boxGeo } from './town/parts.js';
 
 const V = THREE.Vector3, tmp = new V(), CRATE = 0.42, SIDE = 0.55;
 /** Before he tells the next piece: this many seconds away from him, and at some point this many metres. */
-const AWAY = 25, FAR = 16;
+const AWAY = 25, FAR = 16, MEET = 'b_meet';
 /** A thin old man with a white beard, a straw hat and a walking stick. */
 const LOOK = { who: 'elder', tone: 'deep', old: 1, stout: 0.8, stoop: 0.16, hair: { tint: [0.66, 0.65, 0.63], cut: 0.085, side: 0.034 }, beard: [0.62, 0.61, 0.59], brow: [0.42, 0.41, 0.40], hat: 'straw', hatColor: 0xefd6a2, band: 0x2c3440, top: { color: '#c9dbe6', print: 'stripes' }, bottom: { color: '#8d7a5c', print: '' }, cut: 0.1, size: 1.14, stick: true };
 
@@ -38,6 +38,9 @@ export class Elder extends Toy {
     this.g = new Islander(level.env, LOOK, 'rest'); this.g.group.position.copy(this.at); level.scene.add(this.g.group); const k = new TownKit(null, { x: S.x, y, z: S.z }); chair(k, { ...level.town.mats.c, ...(photo.on && { pine: level.town.mats.wood(0xb3a58d, 1), ply: level.town.mats.wood(0x978a75, 1) }) }); /* a crate that has stood outside for fifty years */ k.finish(level.scene); this.seat = k.group;
     ph.addCylinder({ x: S.x, z: S.z + 0.02, r: 0.3, top: y + 1.5, bottom: y, tag: 'nocam' }); this.box = ph.addBox({ x: S.x + SIDE, z: S.z - 0.05, hx: 0.25, hz: 0.27, top: y + CRATE + 0.01, bottom: y, tag: 'nocam' }); this.box.foot = 'hard'; this.pos = new V(S.x + SIDE, y + CRATE + 0.01, S.z - 0.03); this.yaw = 0.12;
     this.view = { yaw: 0.34, pitch: 0.12, dist: 2.9, dip: 0.3, look: new V(S.x + 0.27, y + 0.6, S.z) }; this.pat = [new V(), new V()];
+    // The first thing on the island for whoever has never met him. Most of what there is to look for begins with him
+    this.stir = 0; level.log.add({ watch: true, first: true, id: 'meet', act: 'elder', title: 'Somebody by the road', from: 'Next to the Brown House', about: 'An old man sits in a blue chair by the road, next to the Brown House, with an empty crate beside him. He looks as if he has been there for a long time, and as if he knows the island.',
+      begun: () => this.stir > 3.5 || this.heard > 0 || this.game.noted(MEET), done: () => this.heard > 0, next: () => (this.known ? 'Sit with Mr. Lightbourne until he has told his story' : 'Go to the old man next to the Brown House, and sit with him'), marks: () => [{ x: S.x + 0.3, z: S.z, y: y + 1.5, near: 5, label: this.name }] });
   }
   get name() { return this.known ? 'Mr. Lightbourne' : 'The old man by the road'; }
   get heard() { return ORDER.filter((k) => this.game.past.has(k)).length; }
@@ -102,6 +105,7 @@ export class Elder extends Toy {
 
   update(dt) {
     const p = this.cat, G = this.game, d = Math.hypot(p.pos.x - this.at.x, p.pos.z - this.at.z), live = G.state === 'play'; this.talk -= dt; this.tip -= dt; this.rest = Math.max(0, (this.rest || 0) - dt); this.wave = Math.max(0, this.wave - dt); this.g.group.visible = d < 90; this.seat.visible = d < 90;
+    if (live && this.stir < 4 && (this.stir += dt) > 3.5 && !this.heard) G.note(MEET);
     if (live && p.host !== this) { this.out += dt; this.trip += dt; if (d > FAR) { this.far = true; this.hailed = false; } } if (d > 60) return;
     // He raises a hand when she comes along the road, and says something if she is on foot
     if (live && !this.hailed && this.ready && d < 7.5 && p.host !== this) { this.hailed = true; this.wave = 2.6; if (!p.host && !this.level.busy) this.speak(this.pick('call')); }

@@ -7,7 +7,7 @@ import { clamp, lerp, noise2, rng, smooth, TAU } from '../../../core/util.js';
 
 const V = THREE.Vector3, S = 1024, v = new V(), PI = Math.PI;
 /** Where the labels are in the picture: x, y, width, height, counted from the top left. */
-const AT = {
+export const AT = {
   peas: [0, 0, 512, 200], beans: [0, 200, 512, 200], milk: [0, 400, 512, 212], beef: [0, 612, 512, 128],
   crackF: [512, 0, 256, 176], crackS: [768, 0, 84, 176], crackT: [512, 176, 256, 84], teaF: [512, 260, 208, 116], teaS: [720, 260, 104, 116], teaT: [824, 260, 200, 104],
   sugar: [512, 376, 220, 300], sugarS: [732, 376, 100, 300], rice: [512, 676, 240, 348], bread: [752, 676, 272, 190], white: [860, 20, 40, 40], brown: [920, 20, 40, 40], kraft: [860, 80, 40, 40], crust: [752, 880, 272, 144], grain: [832, 376, 192, 192], lid: [0, 740, 256, 256], side: [256, 740, 256, 256],
@@ -15,7 +15,7 @@ const AT = {
 export const NAMES = { peas: 'Pigeon peas', beef: 'Corned beef', milk: 'Milk powder', sugar: 'Sugar', crack: 'Crackers', bread: 'A loaf of bread', tea: 'Tea', beans: 'Red beans', rice: 'Rice' };
 
 // ---- The labels ----
-let picture = null; function labels() {
+let picture = null; export function labels() {
   if (picture) return picture; const c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'), R = rng(5), in_ = (k, f) => { const [x, y, w, h] = AT[k]; g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.translate(x, y); f(w, h); g.restore(); };
   const fill = (col, x, y, w, h) => { g.fillStyle = col; g.fillRect(x, y, w, h); }, dot = (col, x, y, r, r2 = r, a = 0) => { g.fillStyle = col; g.beginPath(); g.ellipse(x, y, r, r2, a, 0, TAU); g.fill(); }, line = (col, w, ...p) => { g.strokeStyle = col; g.lineWidth = w; g.lineCap = g.lineJoin = 'round'; g.beginPath(); p.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke(); };
   const write = (t, x, y, size, col, { f = 'Georgia, serif', w = 'bold', max, edge, bend = 0, gap = 0 } = {}) => { g.font = `${w} ${size}px ${f}`; g.textAlign = 'center'; g.textBaseline = 'middle'; const one = (s, a, b) => { if (edge) { g.strokeStyle = edge; g.lineWidth = size * 0.16; g.lineJoin = 'round'; g.strokeText(s, a, b, max); } g.fillStyle = col; g.fillText(s, a, b, max); }; if (!bend && !gap) return one(t, x, y); const W = [...t].map((s) => g.measureText(s).width + gap), T = W.reduce((a, b) => a + b, 0); let q = -T / 2; [...t].forEach((s, i) => { const m = q + W[i] / 2; g.save(); g.translate(x + m, y + bend * (m / (T / 2)) ** 2); g.rotate((2 * bend * m) / (T / 2) ** 2); one(s, 0, 0); g.restore(); q += W[i]; }); };

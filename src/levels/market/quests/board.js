@@ -6,7 +6,7 @@ import { stuff } from '../matter.js';
 import { spot } from '../stalls.js';
 import { mesh, patch } from '../tries.js';
 
-const V = THREE.Vector3, PI = Math.PI, AT = { x: 55.0, z: -18.62, yaw: 0.3 }, W = 0.98, H = 0.78, Y = 1.12;
+const V = THREE.Vector3, PI = Math.PI, AT = { x: 55.0, z: -18.62, yaw: 0.3 }, W = 0.98, H = 0.78, Y = 1.12, NEW = 'm_new';
 /** A sheet of paper with a few lines in somebody's hand. n: which one */
 function sheets(n) {
   const c = document.createElement('canvas'); c.width = c.height = 1024; const x = c.getContext('2d'), R = (i, k) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5; return v - Math.floor(v); }, s = 256; for (let i = 0; i < n; i++) {
@@ -33,6 +33,9 @@ export class Board extends Toy {
   constructor(level) {
     super(level, 'board'); const y = level.heightAt(AT.x, AT.z), M = { ...AT, y: 0 }; this.rest = 0; this.o = makeBoard(12); this.o.position.set(AT.x, y, AT.z); this.o.rotation.y = AT.yaw; const dark = patch(1.3, 0.5, 0.45); dark.position.set(AT.x, y + 0.012, AT.z); dark.rotation.y = AT.yaw; level.scene.add(this.o, dark);
     level.physics.addBox({ x: AT.x, z: AT.z, hx: W / 2 + 0.06, hz: 0.05, yaw: AT.yaw, top: y + 1.86, bottom: 0, tag: 'nocam' }); this.seat = spot(M, 0.22, 0, 0.92); this.seat.y = level.heightAt(this.seat.x, this.seat.z); this.yaw = AT.yaw + PI; this.out = AT.yaw; this.head = spot(M, 0, Y + y, 0.02); this.view = { yaw: AT.yaw + 0.1, pitch: 0.05, dist: 2.0, dip: 0.12, look: spot(M, 0.03, Y + y - 0.1, 0.1) };
+    // Where to begin, for whoever has just come in: everything else hangs on it. Not for a cat that has already taken something on
+    const G = this.game, N = () => G.noted('board'); this.stir = 0; level.log.add({ watch: true, first: true, id: 'notices', title: 'What is needed tonight', from: 'At the way in, next to the chimney cakes', about: 'Whoever needs something and cannot leave the stall has pinned a note to the board. All of it is written down in one place there.',
+      begun: () => N() || G.noted(NEW), done: N, next: () => 'Sit down in front of the notice board and read what is on it', marks: () => [{ x: this.seat.x, z: this.seat.z, y: y + 1.6, near: 2, label: 'The notice board' }] });
   }
   markers() { return [{ pos: this.head, label: 'A notice board' }]; }
   target(p) { return this.rest > 0 || p.pos.distanceTo(this.seat) > 1.35 ? null : { pos: this.seat, label: 'Read the notices', range: 1.35, weight: 0.1, act: () => { this.from = p.pos.clone(); this.t = 0; this.read = false; this.level.errand.rest(p); p.attach(this); this.game.hud.hush(); } }; }
@@ -41,5 +44,5 @@ export class Board extends Toy {
     if (!this.read && t > 1.7) { this.read = true; const G = this.game, L = this.level.log; G.note('board'); G.pause('quests'); const q = L.offered[0]; if (q) G.menu.show('quests', { quest: q }); return true; } if (this.read && input.hit('act')) { this.t = 1; this.read = false; } return !(t > 0.8 && (mv.mag > 0.4 || input.hit('jump')));
   }
   released(p) { this.rest = 0.6; p.gaze = null; p.hostSpeed = 0; }
-  update(dt) { this.rest = Math.max(0, this.rest - dt); }
+  update(dt) { const G = this.game; this.rest = Math.max(0, this.rest - dt); if (this.stir < 4 && G.state === 'play' && (this.stir += dt) > 3.5 && !G.noted('board') && !this.level.quests.list.some((q) => q.begun())) G.note(NEW); }
 }

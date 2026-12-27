@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { buildCreature, buildFine, gridLines, instantiate } from '../world/creature.js';
+import { buildCreature, buildFine, gridLines, instantiate, rough } from '../world/creature.js';
 import { patch, GLSL_BUMP } from '../world/materials.js';
 import { canvasTexture } from '../world/textures.js';
 import { noise2, lerp, damp, clamp, smooth, rng, TAU } from '../core/util.js';
@@ -15,7 +15,8 @@ const SH = [0.176, 0.93, -0.058], EL = [0.318, 0.712, -0.02], WR = [0.35, 0.6, 0
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), dir = (a, b) => { const l = dist(a, b); return b.map((v, i) => (v - a[i]) / l); }, vec = (a) => `vec3(${a.map((v) => v.toFixed(4)).join(',')})`;
 const L1 = dist(SH, EL), L2 = dist(EL, WR), UA = dir(SH, EL), FA = dir(EL, WR), neg = (a) => [-a[0], a[1], a[2]], along = (a, d, t) => a.map((v, i) => v + d[i] * t);
 const BONES = { base: { pos: [0, 0.48, -0.08] }, spine: { parent: 'base', pos: [0, 0.54, -0.085] }, chest: { parent: 'spine', pos: CHEST.toArray() }, upL: { parent: 'chest', pos: SH }, loL: { parent: 'upL', pos: EL }, upR: { parent: 'chest', pos: neg(SH) }, loR: { parent: 'upR', pos: neg(EL) } };
-const arm = (o) => both(o).map((p, i) => ({ ...p, bone: o.bone + (i ? 'R' : 'L') })), once = new Map(), cached = (key, make) => { if (!once.has(key)) once.set(key, make()); return once.get(key); };
+const arm = (o) => both(o).map((p, i) => ({ ...p, bone: o.bone + (i ? 'R' : 'L') })), once = new Map(), cached = (key, make) => { if (quick) key += ' quick'; if (!once.has(key)) once.set(key, quick ? rough(1.8, make) : make()); return once.get(key); };
+let quick = false; // a real model is on its way, see photo/folk.js: until then a coarser figure will do, and it is ready much sooner
 /** Metres along the upper arm from the shoulder. */
 const down = (x, y, z) => (Math.abs(x) - SH[0]) * UA[0] + (y - SH[1]) * UA[1] + (z - SH[2]) * UA[2];
 
@@ -197,7 +198,7 @@ export const PET = 2.2;
  */
 export class Islander {
   constructor(env, look, pose = 'sit') {
-    const L = (this.L = { tone: 'brown', old: 0, stout: 1, size: 1.12, stoop: 0, ...look }), f = !!L.woman, k = L.stout < 0.9 ? (f ? 0.74 : 0.8) : f ? 1 : 1.17; this.group = new THREE.Group(); this.group.scale.setScalar(L.size); this.man = new THREE.Group(); this.group.add(this.man); this.t = Math.random() * 20; this.stroke = 0; this.look = { x: 0, y: 0 }; this.eye = { x: 0, y: 0, dx: 0, dy: 0, next: 1 }; this.blink = 2; this.first = true;
+    quick = folk.quick && !!look.who; const L = (this.L = { tone: 'brown', old: 0, stout: 1, size: 1.12, stoop: 0, ...look }), f = !!L.woman, k = L.stout < 0.9 ? (f ? 0.74 : 0.8) : f ? 1 : 1.17; this.group = new THREE.Group(); this.group.scale.setScalar(L.size); this.man = new THREE.Group(); this.group.add(this.man); this.t = Math.random() * 20; this.stroke = 0; this.look = { x: 0, y: 0 }; this.eye = { x: 0, y: 0, dx: 0, dy: 0, next: 1 }; this.blink = 2; this.first = true;
     const add = (o, to = this.man) => { o.castShadow = o.receiveShadow = true; to.add(o); return o; }, palm = skin(env, false, 0);
     const body = instantiate(cached('top' + f + L.stout, () => topGeo(f, L.stout)), cotton(env, { trim: f && L.trim, ...L.top, ...(f ? {} : { placket: true }) })); trim(body.mesh.geometry, (x, y) => y > 0.53 || Math.abs(x) > 0.25); add(body.mesh); this.bones = body.bones; if (!f) { const c = add(new THREE.Mesh(cached('collar', collarGeo), cotton(env, { ...L.top })), this.bones.chest); c.position.copy(CHEST).negate(); } this.body = body.mesh;
     const ag = cached('arms' + L.tone + k, () => armsGeo(L.tone, k, f ? 0.115 : 0.148)).geo, arms = add(new THREE.SkinnedMesh(ag, palm)); arms.bind(body.skeleton, body.mesh.bindMatrix); arms.boundingSphere = body.mesh.boundingSphere;
