@@ -46,22 +46,23 @@ Don't edit `public/cat` in the site repo; the next push replaces it. The work ha
 | Space | Jump |
 | Click or E | Paw, pounce, play |
 | C or right click | Stalk quietly |
-| F | Sense nearby fun. In levels without quests, Q does the same |
+| F | Sense nearby fun. What is behind the cat gets an arrow at the edge of the screen |
 | Tab | List of things to play with |
 | M | Meow |
-| Q | Quests, on Salt Cay |
+| Q | Quests, and everything else there is to do |
 | B | Map, on Salt Cay. Drag it, scroll to look closer, and click a donkey's head to go there |
+| X | Her abilities, at the Christmas market |
 | Esc | Pause menu: levels, cats, what they wear, who comes along, finds, achievements, settings |
 
 Gamepads work too.
 
 ## What is remembered
 
-- **Levels:** any level you have reached can be picked from the title screen or the pause menu. The game opens with the one you played last. The link under the list unlocks all levels with a code (`CODE` in `src/core/game.js`).
+- **Levels:** any level you have reached can be picked from the title screen or the pause menu. The game opens with the one you played last. The link under the list unlocks all levels with a code (`CODE` in `src/core/menu.js`).
 - **Points:** the fulfillment of each level and how far every thing in the Tab list has got, so she can stop and go on another day. A level that was finished opens its portal again. "Start it again" in the pause menu starts that level at 0. (`src/core/progress.js`)
 - **Things you found:** the gold collar, the penguin card, the Santa hat, the fox pup, the wooden cat and the rest stay with you in every level. The list is in `src/core/pockets.js`.
-- **The menu** has one page for each kind of thing (`src/core/menu.js`). A level can add pages of its own with a key that opens them, as Salt Cay does with the map and the quests.
-- **Quests** (Salt Cay): which ones have begun and which one she follows. The list is in `src/levels/beach/log.js`, which also says how to add one.
+- **The menu** has one page for each kind of thing (`src/core/menu.js`). A level can add pages of its own with a key that opens them, as Salt Cay does with the map.
+- **Quests** (Q): every goal of a level, in two lists, to do and completed. The cat can follow one of them, and then the way to it is marked. The list is in `src/core/log.js`, which also says how to add a quest. When something is completed, a notice says so.
 - **Buddies:** the pause menu shows who has joined you, so far the fox pup and the silver key anole, and lets you choose who comes along. The list is in `src/core/buddies.js`; a new friend needs one entry there.
 - **What she wears:** the pause menu has a switch for everything to wear that has been found, and shows the cat with it on. The list is in `src/core/outfit.js`, which also says how to add something.
 - **Achievements:** listed in the pause menu, and announced in the top right corner when one is earned. Each is given once. The list is in `src/core/awards.js`; `game.award('name')` gives one.
@@ -95,7 +96,7 @@ Closing the page once a level has begun asks first, because Cmd+W is so close to
 | `src/levels/toy.js` | What every toy and every lap has in common |
 | `src/levels/knock.js`, `crockery.js` | Things that can be pushed off a shelf, and the pots, cups and books themselves. Used by the cottage and the hut |
 | `src/photo/` | The Photo setting of Level 3: textures, calculated light, realistic people, scanned things. Its files are in `public/photo/` |
-| `tools/` | How those files were made. Not needed to play or to publish |
+| `tools/` | How those files were made. Not needed to play or to publish. `tools/check` plays every level for a moment and says what is wrong |
 | `src/core/music.js` | The soundtrack: three original tunes in the style of Irish slow airs, written as text you can edit |
 | `src/levels/index.js` | Level order, and the picture of each level |
 | `scripts/`, `.githooks/` | Publishing to the website |

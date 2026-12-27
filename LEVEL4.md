@@ -23,7 +23,7 @@ The mountain made the cat go indoors, and the sea gave and took. Here **the mark
 
 - **Nothing is explained in advance.** The people say what is missing. A marker shows the way only while she is carrying something.
 - **What has been given stays.** From then on the bell really rings when a batch is done, the wooden sheep wears its coat, Ion wears the mitten, the plate with her paw prints stands on the shelf, the tree is lit. All of it is remembered from one visit to the next, and "Give everything back" in the pause menu clears it.
-- **Nobody has to.** Everything is open from the beginning. The goal is 100 of 175 points, and every stall can be played without the others.
+- **Nobody has to.** Everything is open from the beginning. The goal is 100 of 203 points, and every stall can be played without the others.
 
 ## The map
 
@@ -77,6 +77,42 @@ Nobody has a name in the game until they have said it themselves.
 
 **The other cat** sleeps on a lambskin beside Baba Reghina, as she does in every level, and there is room for two (10 points).
 
+## Stats and the die
+
+Level 4 is the first one with stats, after the old rule books. She arrives as a **level 4 cat explorer** with **4 points** to assign. At 50 and at 100 points of fulfillment she reaches level 5 and 6 and gets one more point each time.
+
+| | What it means for a cat | Where it counts here |
+|---|---|---|
+| **Strength** | Pushing, pulling and holding on | The sled, the clay |
+| **Dexterity** | Paws, balance and not being heard | The counter with the mugs, the top on the rim. Cali brings 2 |
+| **Constitution** | Cold, noise and staying awake | The heat at the fire |
+| **Intelligence** | Working out how a thing is done | The box |
+| **Wisdom** | Noticing, and knowing when to wait | The dog, the roofs. Tabby brings 2 |
+| **Charisma** | Getting people to do what she wants | The grill |
+
+- **The page** comes up on the first arrival and is a page of its own in the menu after that. Everything starts at 10. A point raises an ability by 2, and no ability takes more than three. The points belong to the player and stay when she changes cats. They can be taken back and assigned again at any time.
+- **The check**: a twenty-sided die plus the bonus (what the ability has above 10) against a number, mostly 12. Below it: it did not work. From there on: it worked. 5 or more above it, or a 20: it could not have gone better. A 1 never works, and something small goes wrong. Without a point it works 9 times in 20, with three points 15 times in 20.
+- **Failing shuts nothing off.** She can try again at once, and every time it did not work the number drops by 2.
+- The prompt names the ability and the bonus before she clicks. The roll takes about a second and a half, a click makes it shorter.
+
+| | Ability | It did not work | It worked | It could not have gone better |
+|---|---|---|---|---|
+| **Look hungry** at the grill (51, -24) | Charisma 12 | He waves her off with the tongs. On a 1 she gets the smoke in her face | A piece that has split | A whole *mic* on a plate |
+| **Walk along the counter** with the hot wine (60, -17) | Dexterity 12 | Her tail sweeps a mug into the snow. He puts a new one there | One mug rocks. She may stay in the warm corner beside the kettle | He notices her only when she lies there, and strokes her |
+| **Push the sled** that has frozen to the stones (57, -19) | Strength 12 | Her paws slip. On a 1 she lies flat | It slides two and a half meters | She rides on it all the way to Nea Costel, who has been waiting for the chestnuts. It stays there |
+| **Sit right in the heat** at the fire (56, -27) | Constitution 12 | Back into the snow. On a 1 a chestnut bursts in the pan | A peeled chestnut | The best one, from the very bottom |
+| **Open the carved box** on Matei's counter (52, -39) | Intelligence 12 | The lid rattles. On a 1 the whole box turns | First the end, then the lid: a wooden mouse | There is a drawer in the bottom that even Matei did not know about, and a cat in it. She stands beside the box from then on |
+| **Knead the clay** at Toma's feet (58, -32) | Strength 12 | It springs back. On a 1 bits of it fly | It gets soft. Later a small cup stands there | He makes a bird to whistle on out of it, plays it, and keeps it on the board |
+| **Watch the dog** (66, -35) | Wisdom 12 | Not even Bade Ion can tell | A ring shows how long he will snore, or listen, until she has the rind | He is dreaming, his feet run, and for 26 seconds nothing wakes him |
+| **Look up at the roofs** (57, -35) | Wisdom 13 | Snow. On a 1 it falls on her head | A light goes past behind one of the windows | Both windows blink, slowly, and she blinks back. Nea Costel has something to say about it |
+| **The top on the rim** (part of the game with the top, once a round, after 5 seconds) | Dexterity 12 | It falls, as it always did | It comes back from the rim | It comes back and spins faster |
+
+Each of the first eight gives 2 points for "worked" and 4 for "could not have gone better", once. Together they count for 28 at most ("Put to the test"). What could be done before the stats can still be done without them, and gives what it always gave.
+
+Two achievements belong to it: *A natural twenty*, and *It did blink* for the windows in the roof.
+
+The code: `src/core/stats.js` (points, check, page), `src/core/die.js` (the die), `src/levels/market/tries.js` and `tries2.js` (the eight places). A level says `this.stats = true` to have all of this, and `game.stats.check({ ability, need, what }, (r) => ...)` lets the die decide something anywhere.
+
 ## What could still come
 
 These huts already stand there with their goods and a seller. What the cat could do at them:
@@ -85,9 +121,7 @@ These huts already stand there with their goods and a seller. What the cat could
 |---|---|
 | *Lumânări*, candles | A lantern on the ground throws her shadow on a white wall. The nearer she goes, the bigger it gets, until it is as tall as a house |
 | *Căciuli*, fur hats | She curls up on the shelf between the hats. When a customer reaches out, she keeps her eyes shut and her tail in |
-| *Vin fiert*, mulled wine | People leave their mugs on the edge of the tables. For once a cat pushes them **away** from the edge |
 | *Cozonac secuiesc*, cake from the spit | The cakes stand upright to cool, like a small town of towers. She weaves through without tipping one |
-| *Mici*, the grill | A string of sausages has two ends, and a stray dog has the other one |
 
 And farther off, in the background today: the carol singers with the paper star, the goat dance, the ice rink, the carousel, painting behind glass, the stairs up into the Council Tower, and through the arch the Bridge of Lies.
 
@@ -141,6 +175,8 @@ The code is in `src/levels/market/`, the people in `src/entities/stallholder.js`
 6. Glass balls do not break here. The cat taps, she does not smash.
 7. The lamps are warm but not yellow: the picture is balanced slightly cool, as a camera would do it.
 8. The people call out to her once, and then not again for two and a half minutes.
+9. The die decides only what is extra. Nothing that a story or a favor needs depends on it.
+10. The sled stands in the lane on purpose: it is the first thing she meets, and with it the first roll. The visitors walk around it, wherever it is.
 
 ## Still to decide
 

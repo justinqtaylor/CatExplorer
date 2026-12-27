@@ -66,7 +66,7 @@ It is a big island. From the Brown House to the White House is almost a kilomete
 
 - **The Salt Raker House**, a small ruin on the main street with its name painted by the door. She can climb the leaning timber, walk along what is left of the roof, sit on the gable, and find out that the tub of the old washing machine is exactly her size.
 - **The power station** in the south, with a warm engine to lie on and a patch of light to chase.
-- **The airport**, with an open suitcase, a check-in counter that is much too tidy, and a small plane whose pilot has a free seat for one round over the island.
+- **The airport**, with an open suitcase, a check-in counter that is much too tidy, a scale, and a small plane whose pilot has a free seat for one round over the island.
 - **The flamingos** stand in the shallow bay at the far south end and walk in and out with the tide. Whoever runs sees them fly. Whoever creeps up and sits still on one of the flat rocks has them feeding all around her, and that is an achievement.
 - **The lookout** on Taylor's Hill, where the whalers kept watch. An old iron pot stands up there. From inside it she sees far out, and a whale comes up before long.
 - **The lost foal** cries beside the track below the hill. Its mother is a long way off. It follows, it can be ridden, and the mother answers from the direction where she is.
@@ -90,6 +90,28 @@ Smaller things that belong to life on these islands, in places where there was n
 
 Mr. Lightbourne has something to say about four of these, and about the anole, once she has been there. The code is in `src/levels/beach/isle/`, one file each, and the hat is `src/entities/strawhat.js`.
 
+## Two quests
+
+Both stand in the quest list, and the map shows circles to search in, never the exact spot. What has been done is kept.
+
+**A lost chick.** By the parked golf cart near the Brown House a black and pale chick sits in an empty crate and cries. A cat that comes slowly and lies down next to it wins it over. After that it rides on her back, through jumps, rides, fast travel and doors. If the lizard or somebody else already has that seat, it takes the next one, over her hips or on her head. If it cannot keep up it waits, and the map shows where. Somewhere in Balfour Town is its mother. Several hens there could be, and looking closely tells which: one of them does not peck but walks up and down and calls, and her chicks have the same down as this one. A wrong hen chases it off, nobody gets hurt, and it climbs back on. With the right one it stays, and it is still there the next time. That is an achievement.
+
+**Groceries from Grand Turk.** A man sits next to the airport terminal with two empty boxes. The door of the plane was not shut, and what he had bought fell out over the island. He ties an old flour sack with two pockets on the cat's back, and she looks for nine things:
+
+- a tin of corned beef on the roof of a house north of the airport. A drum and a water tank are the way up
+- a tin of milk powder that the waves roll up and down the beach at North Bay
+- a bag of sugar behind the windward beach. It has burst, and the hermit crabs were there first
+- a box of tea in a ring of prickly pears. Whoever runs gets thorns
+- a bag of rice on the bank of the salina, which has to be turned over
+- a tin of pigeon peas that rolls away down the path when she touches it
+- a box of crackers that a donkey has found as well. It has to put the box down first
+- a tin of beans in a small crater of its own, to dig out
+- a loaf of bread on the south cliff, with a gull and three turnstones. One has its head in the wrapper
+
+She can bring them one by one or all at once, and he puts them into the box. For the last one there is the luggage tag to keep, and an achievement. The bag is only on her back as long as the quest lasts. The labels are made up.
+
+The code is in `src/levels/beach/quests/`: `chick.js`, `groceries.js` with the man, `finds.js` with the nine places, `things.js` with what lies there. The bag is `src/entities/saddlebag.js`.
+
 ## The map
 
 A small round map lies in the corner of the screen, only on this level. It turns with the camera, and it can be switched off in the settings.
@@ -98,9 +120,9 @@ A small round map lies in the corner of the screen, only on this level. It turns
 
 ## Quests
 
-**Q** opens the list. It says who has asked, what it is about and what to do next. One quest at a time can be followed: then it is marked on the ground and on both maps, and a line under the small map says what comes next. In the list are the things Mr. Lightbourne would like to know, and what she has begun by herself: the foal without its mother, the double six, the shy lizard, the five conch horns and the glass window. None of them can fail, and none has to be done.
+**Q** opens the list, in this level and in all the others. It has two halves, what is still to do and what is completed, and besides the quests it holds everything there is to play with. A quest says who has asked, what it is about and what to do next. One thing at a time can be followed: then it is marked on the ground and on both maps, and a line under the small map says what comes next. The quests here are the things Mr. Lightbourne would like to know, and what she has begun by herself: the foal without its mother, the double six, the shy lizard, the five conch horns and the glass window. None of them can fail, and none has to be done.
 
-The list is `src/levels/beach/log.js`, its page `questpage.js`, and the ones she comes across by herself are in `quests/own.js`.
+The list is `src/core/log.js`, its page `src/core/questpage.js`, and the ones she comes across by herself are in `quests/own.js`.
 
 ## The Photo setting
 
@@ -148,6 +170,7 @@ From then on he is a buddy like the fox pup. He rides on her back through every 
 | The lookout, the kite, the lost foal, the blowhole, every place on the map | Always | See above |
 | The Salt Raker House | Always | See above |
 | The horns, the stumps, dominoes and a drum, the hat maker, the shells, the bucket, the sloop, the salt on a rope | Always | See "On the way" |
+| A chick on its own, two empty boxes | Always | See "Two quests" |
 | The spice shelf, the ceiling fan, the mirror, the carved shelf, the screen door | Always | Upstairs in Pirates Hideaway |
 | The yard of Pirates Hideaway | Always | The bush by the green stair, and under its steps |
 | Royal terns | Always | They rest at the low end of the sea wall with their bills into the wind. Too close, and all of them go up at once |
@@ -158,7 +181,7 @@ From then on he is a buddy like the fox pup. He rides on her back through every 
 | The sea wall | Always | See above |
 | The long hall, the four-poster, the nest | Always | In and under the Brown House, see above |
 | The warm window, the piano, the rocking chair, the sea chest | Always | Upstairs in the White House, see above |
-| The seat beside the pilot, the suitcase, the check-in counter | Always | At the airport. The plane is not always there |
+| The seat beside the pilot, the suitcase, the check-in counter, the luggage scale | Always | At the airport. The plane is not always there |
 | A warm place, a patch of light | Always | At the power station |
 | Washing day | Always | Clothes lines behind the houses, to jump at |
 | High places | Always | The top of the White House, the boat loft, Little Bluff |
@@ -172,7 +195,7 @@ From then on he is a buddy like the fox pup. He rides on her back through every 
 
 Without points, just to be seen: two pairs of oystercatchers at the edge of the water, pelicans that plunge, an osprey with a nest on an old windmill, and cattle with their egrets.
 
-The goal is 150 points. Everything together is worth 1127, or 1151 for a cat that comes with the fox pup. What can be done at any tide is worth 1085, so nobody has to wait for the sea.
+The goal is 150 points. Everything together is worth 1173, or 1197 for a cat that comes with the fox pup. What can be done at any tide is worth 1131, so nobody has to wait for the sea.
 
 When the cat first comes near the White House, St. John's Church, Pirates Hideaway, the Salt Raker House, Little Bluff Lookout, the Town Salina, the airport or the power station, the name appears with one sentence about the place.
 
@@ -195,12 +218,13 @@ When the cat first comes near the White House, St. John's Church, Pirates Hideaw
 - **The sea cave** in Little Bluff and the blowhole at North East Point are invented. So are the back wall and the inside of the Salt Raker House, and what happens at the nine places he asks about: the shot from the gun, the skeleton, the bowl, the well behind the ponds, and how the windmill looks.
 - **The lizards.** The silver key anole lives on Salt Cay: it is in the list of the islands' reptiles from 2026, and people photographed it there in 2025. The one in the game is about twice as big as a real one, so that it can be seen. The small **curly-tailed lizards** that run around in the sand are native to these islands too, but the same list says that they have disappeared from Salt Cay itself.
 - **On the way.** The straw work, the goatskin drum, the saw and the concertina, cricket, model sloops with races between them, and conch pearls, about one in ten thousand shells, all belong to these islands. That boats blew a conch horn when they came in is true as well. Horns that stand on posts and are sounded by the wind are invented. So are the places of all these things. Dominoes and salt growing on ropes are known from elsewhere, but nothing was found about them for Salt Cay.
+- **The two quests.** The chick, the man with the boxes and all the brands are invented. What he has bought is what such boxes usually hold on these islands: nearly everything in the kitchen comes by boat or plane. GDT and SLX on the boxes are the real codes of the two airports.
 - **The seasons are mixed.** Humpback whales pass from January to April.
 - **Left out:** the Methodist church, and the smaller herons and stilts. The inside of the church is closed. The only real names on signs are those of the Salt Raker House and Pirates Hideaway, and there are no names of real people.
 
 ## Still to decide
 
-1. **Is the list too long?** There are 60 entries now, 61 with the fox pup. It fits on a small screen because it stands in columns now and shows only the names of the finds. What they are is in the pause menu.
+1. **Is the list too long?** There are 62 entries now, 63 with the fox pup. It fits on a small screen because it stands in columns now and shows only the names of the finds. What they are is in the pause menu.
 2. **How strict the water is.** It costs only time. Should a soaking also cost a few points, like the storm on the mountain?
 3. **Anything you know about the island that is wrong here.** That is worth more than any photograph.
 
