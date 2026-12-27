@@ -165,7 +165,14 @@ export class Soak {
   /** Out of the water again: a quick shake from the paws up. */
   #paws(dt, p) { if (!(this.shiver > 0)) return; const G = p.model.group; this.shiver -= dt; if (p.host || this.shiver <= 0) { this.shiver = 0; if (p.host !== this) G.rotation.z = 0; return; } const k = Math.sin((this.shiver / 0.75) * Math.PI); G.rotation.z = Math.sin(this.shiver * 48) * 0.09 * k; if (Math.random() < dt * 40) this.game.particles.splash(this.tmp.copy(p.pos).setY(p.pos.y + 0.05), 1); }
   catch(p) {
-    this.state = 'dash'; this.t = 0; this.stuck = 0; this.n++; this.v = Math.max(5, p.speed); p.attach(this); p.happy = 0; const A = this.game.audio, at = this.tmp.set(p.pos.x, this.level.tide.y + SEA + 0.05, p.pos.z); A.splash(); this.game.particles.splash(at, 60); this.level.water.ripple(p.pos.x, p.pos.z, 1.6); this.level.later(0.25, () => A.meow(1.1)); if (this.n < 3) this.game.hud.hint('Cats do not do water!', 2.4); this.way = this.level.wayHome(p.pos); this.last = p.pos.clone(); this.lastT = 0;
+    this.state = 'dash'; this.t = 0; this.stuck = 0; this.n++; this.v = Math.max(5, p.speed); p.attach(this); p.happy = 0; const A = this.game.audio, at = this.tmp.set(p.pos.x, this.level.tide.y + SEA + 0.05, p.pos.z); A.splash(); this.game.particles.splash(at, 60); this.level.water.ripple(p.pos.x, p.pos.z, 1.6); this.level.later(0.25, () => A.meow(1.1)); if (this.n < 3) this.game.hud.hint('Cats do not do water!', 2.4); this.way = this.level.wayHome(p.pos); this.last = p.pos.clone(); this.lastT = 0; this.carried = false;
+    // In again right after she got out, and in the same place? Then this is no place for a cat, and she is taken further away from it
+    this.again = this.left && this.level.time - this.leftT < 6 && this.left.distanceTo(p.pos) < 9 ? this.again + 1 : 0; if (this.again > 1) this.#carry(p);
+  }
+  /** Where paws do not get her out: the picture goes pale for a moment, and she is on firm ground. */
+  #carry(p) {
+    if (this.carried) return; this.carried = true; const L = this.level, hud = this.game.hud, s = this.way.safe || this.way[this.way.length - 1]; hud.fade(true, '#e9dcc8');
+    L.later(0.35, () => { hud.fade(false, '#e9dcc8'); if (p.host !== this) return; p.pos.set(s.x, L.physics.ground(s.x, s.z, 1e4).y, s.z); this.game.rig.snap(p); this.way = [s]; this.state = 'shake'; this.t = 0; });
   }
   control(dt, p) {
     const L = this.level, ph = L.physics; this.t += dt;
@@ -175,13 +182,12 @@ export class Soak {
       const g = ph.ground(p.pos.x, p.pos.z, p.pos.y + 0.5 + high).y, h = L.heightAt(p.pos.x, p.pos.z) - SEA, w = (L.sheltered(p.pos.x, p.pos.z) ? L.tide.y : L.tide.surf(p.pos.x, p.pos.z, h)) + SEA; const swim = Math.max(g, w - 0.27); p.pos.y = damp(p.pos.y, swim + (w - g < 0.3 ? Math.abs(Math.sin(this.t * 11)) * 0.16 : 0), 14, dt); p.pose = w - g > 0.3 ? 'walk' : 'run'; p.hostSpeed = w - g > 0.3 ? 5 : 8.5; p.grounded = false;
       if (w > g && Math.random() < dt * 34) this.game.particles.splash(this.tmp.set(p.pos.x, Math.max(g, w), p.pos.z), 4); if ((this.pat = (this.pat || 0) - dt) < 0 && w > g) { this.pat = 0.22; this.game.audio.hiss({ f0: 1100, f1: 2800, t: 0.14, g: 0.13, q: 0.6 }); }
       // Dry enough here, and on foot? Then shake
-      const dry = g - SEA > L.tide.reach(p.pos.x) + (L.tide.phase === 'in' ? 0.34 : 0.18) && this.way.length === 1; this.lastT += dt; if (this.lastT > 0.6) { if (p.pos.distanceTo(this.last) < 1.2) this.stuck++; this.last.copy(p.pos); this.lastT = 0; }
-      if (this.stuck > 1) { this.stuck = 0; const s = this.way[this.way.length - 1]; this.game.hud.fade(true, '#e9dcc8'); L.later(0.35, () => { p.pos.set(s.x, ph.ground(s.x, s.z, 1e4).y, s.z); this.game.rig.snap(p); this.game.hud.fade(false, '#e9dcc8'); }); this.lastT = -1; }
-      if ((dry && far < 40) || this.t > 14) { this.state = 'shake'; this.t = 0; p.pos.y = g; } return true;
+      const T = L.tide, safe = Math.max(T.reach(p.pos.x), T.reach(p.pos.x, 1)) + (T.phase === 'in' ? 0.34 : 0.18), dry = (g - SEA > safe || outAt(p.pos.x, p.pos.z) < -25.5) && this.way.length === 1 && far < (this.way.clear ?? Infinity) && (g > SEA + h + 0.05 || L.terrain.slopeAt(p.pos.x, p.pos.z) < 0.85); this.lastT += dt; if (this.lastT > 0.6) { if (p.pos.distanceTo(this.last) < 1.2) this.stuck++; this.last.copy(p.pos); this.lastT = 0; }
+      if (dry && far < 40 && !this.carried) { this.state = 'shake'; this.t = 0; p.pos.y = g; } else if (this.stuck > 1 || this.t > 13) this.#carry(p); return true;
     }
     const t = this.t; p.pose = 'stand'; p.hostSpeed = 0; p.grounded = true; p.pos.y = damp(p.pos.y, ph.ground(p.pos.x, p.pos.z, p.pos.y + 0.4).y, 18, dt); const k = smooth(0.25, 0.45, t) * smooth(1.35, 1.1, t), G = p.model.group; G.rotation.z = Math.sin(t * 46) * 0.2 * k;
     if (k > 0.3) { for (let i = 0; i < 3; i++) { const a = Math.random() * 6.28, s = 1.4 + Math.random() * 1.8; this.game.particles.emit({ x: p.pos.x, y: p.pos.y + 0.3, z: p.pos.z, vx: Math.cos(a) * s, vy: 0.8 + Math.random() * 1.6, vz: Math.sin(a) * s, g: -9, life: 0.6, size: 0.035 + Math.random() * 0.03, r: 0.9, gr: 0.95, b: 1, a: 0.8 }); } if (!this.shook) { this.shook = true; this.game.audio.rustle(0.3); } }
-    if (t > 1.45) { this.shook = false; G.rotation.z = 0; p.vel.set(0, 0, 0); p.safe.copy(p.pos); this.ease = 1.5; p.wet = 1.6; return false; } return true;
+    if (t > 1.45) { this.shook = false; G.rotation.z = 0; p.vel.set(0, 0, 0); p.safe.copy(p.pos); this.ease = 1.5; p.wet = 1.6; (this.left ||= new V()).copy(p.pos); this.leftT = this.level.time; return false; } return true;
   }
   released(p) { p.model.group.rotation.z = 0; p.grounded = true; }
 }

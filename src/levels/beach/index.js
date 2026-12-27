@@ -113,7 +113,15 @@ export class BeachLevel {
     if (this.sheltered(p.x, p.z)) { const s = tunnelAt(p.x, p.z).s; if (s < 2) for (let i = Math.min(1, Math.floor(s)); i >= 0; i--) out.push({ x: TUNNEL[i][0], z: TUNNEL[i][1] }); else for (let i = Math.ceil(s); i < TUNNEL.length; i++) out.push({ x: TUNNEL[i][0], z: TUNNEL[i][1] }); q = { ...out[out.length - 1] }; }
     // Under Little Bluff there is only rock: first along it to the beach beside it
     if (q.x > BX + 50 && q.x < BX + 125 && q.z < BZ - 12) { const side = q.x > BX + 100 ? 128 : 44; q = { x: BX + side, z: Math.min(q.z, BZ - 30) }; out.push({ ...q }); }
-    for (let i = 1; i < 90 && outAt(q.x, q.z) > -10; i++) { const [a, b] = seaward(q.x, q.z); q.x -= a * 2; q.z -= b * 2; if (i % 6 === 0) out.push({ ...q }); } out.push(q); return out;
+    const go = () => { const [a, b] = seaward(q.x, q.z); q.x -= a * 2; q.z -= b * 2; }; for (let i = 1; i < 90; i++) { const u = outAt(q.x, q.z); if (u < -30 || (u <= -10 && this.firm(q))) break; go(); if (i % 6 === 0) out.push({ ...q }); } out.push({ ...q });
+    // Where she can be put down if she cannot get there on foot: nothing may stand there either
+    for (let i = 0; i < 20 && !(this.firm(q) && this.physics.ground(q.x, q.z, 1e4).y - this.heightAt(q.x, q.z) < 0.1); i++) go(); out.safe = q; out.clear = this.#clear(p, out); return out;
+  }
+  /** Ground to stand on: level enough, and higher than any wave gets, or so far inland that none gets there. */
+  firm(q) { return this.heightAt(q.x, q.z) - SEA > (outAt(q.x, q.z) < -26 ? 0.4 : 1.7) && this.terrain.slopeAt(q.x, q.z) < 0.7; }
+  /** How much of the end of this way a cat could walk by herself, in metres. What comes before that has a face in it that she cannot get up. */
+  #clear(p, way) {
+    const line = [{ x: p.x, z: p.z }, ...way], H = (x, z) => this.heightAt(x, z), last = []; let sum = 0; for (let i = line.length - 1; i > 0; i--) { const a = line[i], b = line[i - 1], l = Math.hypot(b.x - a.x, b.z - a.z), n = Math.max(1, Math.round(l / 0.5)); for (let k = 0; k < n; k++) { last.push(H(a.x + (b.x - a.x) * k / n, a.z + (b.z - a.z) * k / n)); const m = last.length - 1; if (m > 2 && last[m - 3] - last[m] > 1.4) return Math.max(1.5, sum - 1.5); sum += l / n; } } return Infinity;
   }
   /** How far inside a building: 0 outdoors, 1 in the middle of a room. */
   room(at) { let k = Math.max(this.town?.indoors?.(at) || 0, this.town?.house?.rooms?.indoors(at) || 0); for (const q of this.places) k = Math.max(k, q.indoors(at)); return k; }
