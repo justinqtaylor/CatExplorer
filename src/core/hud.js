@@ -5,7 +5,9 @@ import { damp } from './util.js';
 import { FACES } from '../entities/cats.js';
 const $ = (id) => document.getElementById(id), v = new THREE.Vector3();
 
-export const CONTROLS = [['W A S D', 'Move'], ['Mouse', 'Look around (scroll to zoom)'], ['Shift', 'Sprint'], ['Space', 'Jump'], ['Click or E', 'Paw, pounce, play'], ['C or right click', 'Stalk quietly'], ['Q', 'Sense nearby fun'], ['M', 'Meow'], ['Tab', 'List of things to play with'], ['Esc', 'Pause, or change cats']];
+/** The key of a page that a level adds to the menu, see menu.js. */
+const pages = (level) => (level.pages || []).filter((p) => p.code).map((p) => [p.code.replace('Key', ''), p.name]);
+export const controls = (level) => [['W A S D', 'Move'], ['Mouse', 'Look around (scroll to zoom)'], ['Shift', 'Sprint'], ['Space', 'Jump'], ['Click or E', 'Paw, pounce, play'], ['C or right click', 'Stalk quietly'], ['F', 'Sense nearby fun'], ['M', 'Meow'], ...pages(level), ['Tab', 'List of things to play with'], ['Esc', 'Pause, or change cats']];
 
 /** The face on the meter gets happier in four steps. */
 const MOUTH = ['M27 47q5-3 10 0', 'M26 45q3 2 6-1q3 3 6 1', 'M25 44q3.5 4 7 0q3.5 4 7 0', 'M24 43q4 6 8 1q4 5 8-1'];
@@ -20,7 +22,9 @@ function papercut() {
 const edelweiss = () => '<svg viewBox="-34 -34 68 68" aria-hidden="true"><g fill="#fffdf4" stroke="#a3222a" stroke-width="2" stroke-linejoin="round">' + [[0, 28, 9], [22.5, 21, 9]].map(([o, l, n]) => Array.from({ length: n }, (_, i) => `<path transform="rotate(${o + (i * 360) / n})" d="M0-5C7-10 5-${l - 6} 0-${l}C-5-${l - 6}-7-10 0-5Z"/>`).join('')).join('') + '</g><g fill="#e2b04a" stroke="#8a5a14" stroke-width="1">' + Array.from({ length: 6 }, (_, i) => `<circle cx="${(Math.cos((i * Math.PI) / 3) * 5).toFixed(1)}" cy="${(Math.sin((i * Math.PI) / 3) * 5).toFixed(1)}" r="2.8"/>`).join('') + '<circle r="2.9"/></g></svg>';
 
 export class Hud {
-  constructor(game) { this.game = game; this.root = $('hud'); this.hintT = 0; this.senseT = 0; this.pool = []; this.medal = { list: [], t: 0 }; this.faces = {}; this.shown = 0; this.redrawT = 0; this.calm = matchMedia('(prefers-reduced-motion: reduce)').matches; this.set(0); this.frame('knot'); $('keys').innerHTML = [['W A S D', 'Move'], ['Shift', 'Sprint'], ['Space', 'Jump'], ['Click', 'Pounce and play'], ['C', 'Stalk'], ['Q', 'Sense nearby fun'], ['Tab', 'What is there to do?']].map(([k, t]) => `<div><kbd>${k}</kbd>${t}</div>`).join(''); }
+  constructor(game) { this.game = game; this.root = $('hud'); this.hintT = 0; this.senseT = 0; this.pool = []; this.medal = { list: [], t: 0 }; this.faces = {}; this.shown = 0; this.redrawT = 0; this.calm = matchMedia('(prefers-reduced-motion: reduce)').matches; this.set(0); this.frame('knot'); }
+  /** The keys, for the first few seconds. */
+  keys(level) { $('keys').innerHTML = [['W A S D', 'Move'], ['Shift', 'Sprint'], ['Space', 'Jump'], ['Click', 'Pounce and play'], ['C', 'Stalk'], ['F', 'Sense nearby fun'], ...pages(level), ['Tab', 'What is there to do?']].map(([k, t]) => `<div><kbd>${k}</kbd>${t}</div>`).join(''); this.task(null); }
   show(on) { this.root.classList.toggle('hidden', !on); if (!on) $('journal').classList.add('hidden'); }
   /** Dresses the speech box to suit the level: Celtic knotwork, or a Swiss papercut. */
   frame(style) {
@@ -68,11 +72,20 @@ export class Hud {
   kept(list) { return list.map((k) => `<li><svg aria-hidden="true"><use href="#i-${k}"/></svg><span><b>${KEEPSAKES[k].name}</b><small>${this.game.buddies.home(k) ? 'Stays home for now' : KEEPSAKES[k].about}</small></span></li>`).join(''); }
   /** All achievements for the pause screen, the ones still to come in grey. */
   medals(have) { return Object.entries(AWARDS).map(([k, a]) => { const got = have.has(k), veil = !got && a.secret; return `<li class="${got ? '' : 'not'}"><svg aria-hidden="true"><use href="#i-medal"/></svg><span><b>${veil ? 'Not found yet' : a.name}</b><small>${veil || a.about}</small></span></li>`; }).join(''); }
-  /** An achievement has been earned. The notice waits until nothing else is going on. */
-  award(id) { this.medal.list.push(id); }
+  /** An achievement has been earned. */
+  award(id) { this.medal.list.push({ icon: 'medal', small: `Achievement, ${this.game.awards.list.length} of ${AWARD_COUNT}`, big: AWARDS[id].name, gain: 8 }); }
+  /** Something about a quest: `kind` is 'New quest' or 'Quest finished'. */
+  quest(kind, title) { this.notice({ icon: 'quest', small: kind, big: title, gain: 5 }); }
+  /** A notice in the corner: { icon, small, big }. It waits until nothing else is going on. */
+  notice(o) { this.medal.list.push(o); }
+  /** The quest she follows, in a few words under the small map: { title, next, count }, or nothing. */
+  task(q) {
+    const e = $('task'), key = q ? [q.title, q.next, ...(q.count || [])].join('|') : ''; if (key === this.tq) return; const more = this.tq && q; this.tq = key; e.classList.toggle('on', !!q); if (!q) return;
+    e.innerHTML = '<b></b><span></span>'; e.firstChild.textContent = q.title + (q.count ? `, ${q.count[0]} of ${q.count[1]}` : ''); e.lastChild.textContent = q.next; e.classList.remove('fresh'); if (more) { void e.offsetWidth; e.classList.add('fresh'); }
+  }
   #medal(dt) {
     const M = this.medal, e = $('award'); if (M.t > 0) { if ((M.t -= dt) < 0.6) e.classList.remove('on'); return; } if (!M.list.length || this.game.state !== 'play' || !$('journal').classList.contains('hidden')) return;
-    const a = AWARDS[M.list.shift()]; e.querySelector('b').textContent = a.name; e.querySelector('small').textContent = `Achievement, ${this.game.awards.list.length - M.list.length} of ${AWARD_COUNT}`; e.classList.add('on'); M.t = 6.2; this.game.audio.gain(8);
+    const a = M.list.shift(); e.querySelector('use').setAttribute('href', '#i-' + a.icon); e.querySelector('b').textContent = a.big; e.querySelector('small').textContent = a.small; e.classList.add('on'); M.t = 6.2; if (a.gain) this.game.audio.gain(a.gain);
   }
   /** Big announcement card. `art` is a picture to show in place of the icon, and `read` is what screen readers say if the words are in the picture. Pass null to close it. */
   found(card) { const e = $('found'); e.classList.toggle('on', !!card); this.root.classList.toggle('showing', !!card); if (!card) return; $('hint').classList.remove('on'); $('banner').classList.remove('on'); this.hush(); e.querySelector('use').setAttribute('href', '#i-' + card.icon); e.querySelector('.pass')?.remove(); e.classList.toggle('wide', !!card.art); if (card.art) e.querySelector('.prize').insertAdjacentHTML('beforeend', card.art); e.querySelector('h2').textContent = card.title; e.querySelector('p').textContent = card.text; $('sayLive').textContent = `${card.title} ${card.read || card.text}`; }
@@ -116,6 +129,8 @@ export class Hud {
     if (this.hintT > 0 && (this.hintT -= dt) <= 0) $('hint').classList.remove('on'); this.senseT -= dt; this.#medal(dt);
     const { level, camera, player } = this.game, list = [];
     if (this.senseT > 0) for (const t of level.toys) { const a = level.activities.find((k) => k.id === t.id); if (!a || this.game.hides(a)) continue; const m = t.markers().map((k) => ({ ...k, d: k.pos.distanceTo(player.pos) })).sort((x, y) => x.d - y.d)[0]; if (m) list.push({ ...m, cls: a.got >= a.cap ? 'done' : '' }); }
+    // On a big island only what is near, or else the nearest few
+    list.sort((a, b) => a.d - b.d); while (list.length > 4 && list.at(-1).d > 260) list.pop();
     if (level.beacon) list.push({ ...level.beacon, d: level.beacon.pos.distanceTo(player.pos), cls: 'beacon' });
     if (level.portal.isOpen) list.push({ pos: level.portal.center, label: 'Portal', d: level.portal.center.distanceTo(player.pos), cls: 'portal' });
     let i = 0; for (const m of list) { v.copy(m.pos); v.y += 0.5; v.project(camera); if (v.z > 1) continue; const e = (this.pool[i] ||= $('markers').appendChild(document.createElement('div'))); i++; const text = `${m.label}, ${Math.round(m.d)} m`; if (e.textContent !== text) e.textContent = text; e.className = m.cls || ''; e.style.display = ''; e.style.left = (v.x * 0.5 + 0.5) * 100 + '%'; e.style.top = (-v.y * 0.5 + 0.5) * 100 + '%'; }

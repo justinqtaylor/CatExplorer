@@ -36,7 +36,7 @@ const MADE = [
     hedge: [0.1, 4.7, 5.5, 6.2, 1.75], hollow: [0.2, 1.4, 0.6, 0.52], tree: [6.0, 4.5], shrubs: [[-3.4, 2.1, 1, 0.5], [-1.5, 3.6, 0, 0.42], [6.7, 2.3, 1, 0.6], [6.6, -4.4, 0, 0.8], [-6.9, 3.0, 0, 0.45], [-7.0, -6.2, 1, 0.8]] },
   { id: 'blowhole', x: 1985, z: 2972, yaw: 0, hw: 2.6, hd: 2.6, flat: false },
   // Open ground at both ends of the island, where the donkeys wait, see stops.js
-  { id: 'stopnorth', x: 1980, z: 2897, yaw: 0.8, hw: 8, hd: 8, flat: false }, { id: 'stopsouth', x: -3321, z: 105, yaw: 0.3, hw: 9, hd: 7, flat: false },
+  { id: 'stopnorth', x: 1980, z: 2897, yaw: 0.8, hw: 8, hd: 8, flat: false }, { id: 'stopsouth', x: -3321, z: 105, yaw: 0.3, hw: 9, hd: 7, flat: false }, { id: 'stopbluff', x: 581, z: -60, yaw: 0, hw: 5, hd: 5.5, flat: false }, { id: 'stopwell', x: -441, z: 1050, yaw: 0, hw: 5.5, hd: 6, flat: false }, { id: 'stophide', x: -1453, z: 101, yaw: 0, hw: 6.5, hd: 4.5, flat: false },
   // Places that Mr. Lightbourne wonders about, see quests/
   { id: 'nestpole', x: 905, z: 215, yaw: 0, hw: 5, hd: 5, flat: false }, // the tall pole with the nest, and open sand round it
   { id: 'oldmill', x: -2300, z: 486.6, yaw: 0, hw: 2.6, hd: 2.8, flat: false },

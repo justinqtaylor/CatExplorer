@@ -36,7 +36,9 @@ import { Carts } from './carts.js';
 import { Afar } from './afar.js';
 import { MiniMap } from './minimap.js';
 import { HIDE_ACTIVITIES, hideToys } from './hidetoys.js';
-import { STOPS } from './stops.js';
+import { MapPage } from './bigmap.js';
+import { QuestPage } from './questpage.js';
+import { ownQuests } from './quests/own.js';
 import { Blowhole, HOLE_ACTIVITY } from './blowhole.js';
 import { FAR_ACTIVITIES, Kite, Lookout, LostFoal, Places } from './far.js';
 import { AIRPORT_ACTIVITIES, buildAirport } from './airport.js';
@@ -44,6 +46,7 @@ import { POWER_ACTIVITIES, buildPower } from './power.js';
 import { ISLE_ACTIVITIES, isleToys } from './isle/index.js';
 import { Letter } from './letter.js';
 import { BeachMusic } from './music.js';
+import { QuestLog } from './log.js';
 import { QUEST_ACTIVITY, Quests, questToys } from './quests/index.js';
 
 // The buildings, and the animals that belong to them, come from town.js. The level also runs without that file.
@@ -87,12 +90,10 @@ export class BeachLevel {
     await step(0.46); if (Town.buildTown) this.town = Town.buildTown(this); this.places = this.town ? [buildAirport(this, this.town.mats), buildPower(this, this.town.mats)] : [];
     await step(0.58); this.salina = buildSalina(this, q); buildNature(this, q);
     await step(0.75); this.soak = new Soak(this); const c = this.cart || (() => { const s = site('cart'); return { x: s.x, z: s.z, y: this.heightAt(s.x, s.z) + 0.02, yaw: 0.3 }; })(); this.friend = new Friend(this, new THREE.Vector3(c.x, c.y, c.z), c.yaw);
-    this.glass = new SeaGlass(this); this.buoy = new Buoy(this); this.afar = new Afar(this); this.toys = [this.glass, (this.mosaic = new Mosaic(this)), new Ponds(this), new Waders(this), (this.flamingos = new Flamingos(this)), new Dig(this), new Crabs(this), new Hermits(this), (this.lizards = new Lizards(this)), ...(this.activities.some((a) => a.id === 'hunt') ? [new Hunt(this, this.lizards)] : []), new Fritters(this), new Hammock(this), new Pools(this), new Turtle(this), new Oysters(this), (this.anole = new ShyAnole(this)), new Terns(this), (this.elder = new Elder(this)), (this.wall = new SeaWall(this)), ...(this.town ? [new HallRug(this, this.town.brown.hall), new Covers(this, this.town.brown.bed), new Nest(this, this.town.brown.nest)] : []), (this.carts = new Carts(this)), this.friend, (this.letter = new Letter(this)), ...(this.town?.toys || []), ...indoorToys(this, this.town?.house?.rooms), ...hideToys(this, this.town?.hide), ...this.places.flatMap((k) => k.toys), new Kite(this), new LostFoal(this), new Blowhole(this), (this.lookout = new Lookout(this)), new Places(this), ...(this.town ? [new Quests(this), ...questToys(this), ...isleToys(this)] : [])]; this.chart = new MiniMap(this); this.#signs();
+    this.log = new QuestLog(this); this.glass = new SeaGlass(this); this.buoy = new Buoy(this); this.afar = new Afar(this); this.toys = [this.glass, (this.mosaic = new Mosaic(this)), new Ponds(this), new Waders(this), (this.flamingos = new Flamingos(this)), new Dig(this), new Crabs(this), new Hermits(this), (this.lizards = new Lizards(this)), ...(this.activities.some((a) => a.id === 'hunt') ? [new Hunt(this, this.lizards)] : []), new Fritters(this), new Hammock(this), new Pools(this), new Turtle(this), new Oysters(this), (this.anole = new ShyAnole(this)), new Terns(this), (this.elder = new Elder(this)), (this.wall = new SeaWall(this)), ...(this.town ? [new HallRug(this, this.town.brown.hall), new Covers(this, this.town.brown.bed), new Nest(this, this.town.brown.nest)] : []), (this.carts = new Carts(this)), this.friend, (this.letter = new Letter(this)), ...(this.town?.toys || []), ...indoorToys(this, this.town?.house?.rooms), ...hideToys(this, this.town?.hide), ...this.places.flatMap((k) => k.toys), new Kite(this), new LostFoal(this), new Blowhole(this), (this.lookout = new Lookout(this)), new Places(this), ...(this.town ? [new Quests(this), ...questToys(this), ...isleToys(this)] : [])]; ownQuests(this); this.chart = new MiniMap(this); this.pages = [new MapPage(this), new QuestPage(this)]; this.#signs();
     if (import.meta.env.DEV) addEventListener('keydown', (e) => { if (e.code === 'KeyN' && game.level === this && game.state === 'play') { this.tide.held = false; this.tide.next(); game.hud.hint(`Testing: the tide is now "${this.tide.phase}"`, 2.5); } if (e.code === 'KeyL' && game.level === this && game.state === 'play') { this.letter.come(); game.hud.hint('Testing: the letter from Urs has arrived', 2.5); } });
     await step(0.9); if (photo.on) this.under = new photo.Under(this);
   }
-  /** The places that the pause menu can take her to. */
-  get stops() { return STOPS; }
   /** Brings the ground around a place up to its full detail. True when it is all there. */
   near(at) { const T = this.terrain; this.see(at); T.update(true); return !T.asked.size && !T.parts.length; }
   /** What the sea is about to do. Gulls and the buoy say it every time, words only at first. */
@@ -149,7 +150,7 @@ export class BeachLevel {
     if (this.all) this.#whole(false); this.time += dt; const p = this.game.player, cam = this.game.camera, t = this.time; shared.uTime.value = t; shared.uCat.value.copy(p.pos); for (const k of this.timers) if ((k.t -= dt) <= 0) { k.done = true; k.f(); } if (this.timers.some((k) => k.done)) this.timers = this.timers.filter((k) => !k.done);
     const f = this.sun.target.position, px = 76 / this.sun.shadow.mapSize.x; cam.getWorldDirection(this.fd ||= new THREE.Vector3()); f.set(p.pos.x + this.fd.x * 14, p.pos.y, p.pos.z + this.fd.z * 14); if (this.game.state === 'title') f.set(20, SEA + 2, 0);
     this.sm ||= new THREE.Matrix4().lookAt(this.sunDir, new THREE.Vector3(), new THREE.Vector3(0, 1, 0)); this.si ||= this.sm.clone().invert(); f.applyMatrix4(this.si); f.x = Math.round(f.x / px) * px; f.y = Math.round(f.y / px) * px; f.applyMatrix4(this.sm); this.sun.position.copy(f).addScaledVector(this.sunDir, 120); if (photo.on) photo.followSun(this.sun);
-    if (this.game.state === 'play' && this.tide.held && this.game.playT > 1) this.tide.held = false; this.tide.update(dt, t); if ((this.lodT = (this.lodT || 0) - dt) < 0) { this.lodT = 0.2; this.see(cam.position); } this.terrain.update(); this.flora.update(cam, p.pos); this.cave.update(dt, p); this.soak.update(dt); this.toys.forEach((k) => k.update(dt)); this.boats.update(dt); this.buoy.update(dt); this.afar.update(dt); this.chart.update(dt); this.town?.update(dt); this.places.forEach((k) => k.update(dt)); folk.update(dt, this.game); this.#landmarks(dt, p); if (!this.found.cave && this.cave.k > 0.6 && this.game.state === 'play') { this.found.cave = true; this.game.hud.banner('Found', 'The sea cave', 'It has a dry way out at the back', 5); this.game.audio.gain(4); } this.#prints(dt, p);
+    if (this.game.state === 'play' && this.tide.held && this.game.playT > 1) this.tide.held = false; this.tide.update(dt, t); if ((this.lodT = (this.lodT || 0) - dt) < 0) { this.lodT = 0.2; this.see(cam.position); } this.terrain.update(); this.flora.update(cam, p.pos); this.cave.update(dt, p); this.soak.update(dt); this.toys.forEach((k) => k.update(dt)); this.boats.update(dt); this.buoy.update(dt); this.afar.update(dt); this.log.update(dt); this.chart.update(dt); this.town?.update(dt); this.places.forEach((k) => k.update(dt)); folk.update(dt, this.game); this.#landmarks(dt, p); if (!this.found.cave && this.cave.k > 0.6 && this.game.state === 'play') { this.found.cave = true; this.game.hud.banner('Found', 'The sea cave', 'It has a dry way out at the back', 5); this.game.audio.gain(4); } this.#prints(dt, p);
     const room = this.room(p.pos); this.eye = damp(this.eye ?? 0, this.game.state === 'title' ? 0 : Math.max(this.cave.k, room * 0.38), 2.2, dt); this.game.renderer.toneMappingExposure = photo.on ? (this.seen = damp(this.seen ?? photo.exposure(cam, p.pos), photo.exposure(cam, p.pos), 1.4, dt)) : lerp(0.72, 1.4, this.eye); p.model.skylight(this.env, 1 - Math.max(this.cave.k * 0.75, room * 0.6)); const out = this.portal.update(dt, p); if (!this.shown) { this.shown = true; this.#whole(true); } return out;
   }
   /** A print under every paw as it comes down. */

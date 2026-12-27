@@ -46,19 +46,22 @@ Don't edit `public/cat` in the site repo; the next push replaces it. The work ha
 | Space | Jump |
 | Click or E | Paw, pounce, play |
 | C or right click | Stalk quietly |
-| Q | Sense nearby fun |
+| F | Sense nearby fun. In levels without quests, Q does the same |
 | Tab | List of things to play with |
 | M | Meow |
-| B | Big map, on Salt Cay |
-| Esc | Pause, change cats, pick a level, go straight to three places on Salt Cay, settings |
+| Q | Quests, on Salt Cay |
+| B | Map, on Salt Cay. Drag it, scroll to look closer, and click a donkey's head to go there |
+| Esc | Pause menu: levels, cats, what they wear, who comes along, finds, achievements, settings |
 
 Gamepads work too.
 
 ## What is remembered
 
 - **Levels:** any level you have reached can be picked from the title screen or the pause menu. The game opens with the one you played last. The link under the list unlocks all levels with a code (`CODE` in `src/core/game.js`).
-- **Points:** the fulfillment of each level and how far every thing in the Tab list has got, so she can stop and go on another day. A level that was finished opens its portal again. "Restart level" in the pause menu starts that level at 0. (`src/core/progress.js`)
+- **Points:** the fulfillment of each level and how far every thing in the Tab list has got, so she can stop and go on another day. A level that was finished opens its portal again. "Start it again" in the pause menu starts that level at 0. (`src/core/progress.js`)
 - **Things you found:** the gold collar, the penguin card, the Santa hat, the fox pup, the wooden cat and the rest stay with you in every level. The list is in `src/core/pockets.js`.
+- **The menu** has one page for each kind of thing (`src/core/menu.js`). A level can add pages of its own with a key that opens them, as Salt Cay does with the map and the quests.
+- **Quests** (Salt Cay): which ones have begun and which one she follows. The list is in `src/levels/beach/log.js`, which also says how to add one.
 - **Buddies:** the pause menu shows who has joined you, so far the fox pup and the silver key anole, and lets you choose who comes along. The list is in `src/core/buddies.js`; a new friend needs one entry there.
 - **What she wears:** the pause menu has a switch for everything to wear that has been found, and shows the cat with it on. The list is in `src/core/outfit.js`, which also says how to add something.
 - **Achievements:** listed in the pause menu, and announced in the top right corner when one is earned. Each is given once. The list is in `src/core/awards.js`; `game.award('name')` gives one.

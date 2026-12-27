@@ -64,7 +64,7 @@ export class Elder extends Toy {
   }
   #tell(dt) {
     const S = this.play; if (!S) return; if (S.line) { S.age += dt; return; } if ((S.wait -= dt) > 0) return;
-    if (S.i >= S.list.length) { this.play = null; if (S.tale) this.#heard(S.tale); if (!S.last) this.#offer(); else if (this.marked) { this.marked = false; this.tip = 7; this.game.hud.hint('It is marked on the map. Hold B to see where. Press Space to hop down', 7); } return; } S.full = this.speak(S.list[S.i++], S.i < S.list.length ? 'Continue' : 'Done'); S.line = true; S.age = 0;
+    if (S.i >= S.list.length) { this.play = null; if (S.tale) this.#heard(S.tale); if (!S.last) this.#offer(); else if (this.marked) { this.marked = false; this.tip = 7; this.game.hud.hint('It is marked on the map. Press B to see where. Press Space to hop down', 7); } return; } S.full = this.speak(S.list[S.i++], S.i < S.list.length ? 'Continue' : 'Done'); S.line = true; S.age = 0;
   }
   #shut(more) { const S = this.play; if (S) { S.line = false; S.wait = more ? 0 : 0.3; } this.talk = 0; this.game.audio.hushSpeech(); if (more) this.game.hud.linger(); else this.game.hud.hush(); }
   /** He asks where she is going, and she may choose. */
@@ -98,7 +98,7 @@ export class Elder extends Toy {
   back = 0.3;
   #off(p) { p.yaw = 0.5; p.vel.set(Math.sin(0.5) * 2.4, 3.2, Math.cos(0.5) * 2.4); return false; }
   /** A piece she has not heard to the end is told again next time. */
-  released(p) { p.model.purr = 0; this.on = 0; this.rest = 1; if (this.ask) { this.ask = null; this.#shut(); this.game.hud.hush(); } if (this.marked || this.tip > 0) { this.marked = false; this.tip = 0; this.game.hud.hint('It is marked on the map. Hold B to see where it is', 6); } if (this.play) { const S = this.play, last = S.line && S.i >= S.list.length && S.age >= S.full; if (S.line) this.#shut(); this.play = null; if (last && S.tale) this.#heard(S.tale); } }
+  released(p) { p.model.purr = 0; this.on = 0; this.rest = 1; if (this.ask) { this.ask = null; this.#shut(); this.game.hud.hush(); } if (this.marked || this.tip > 0) { this.marked = false; this.tip = 0; this.game.hud.hint('It is marked on the map. Press B to see where it is', 6); } if (this.play) { const S = this.play, last = S.line && S.i >= S.list.length && S.age >= S.full; if (S.line) this.#shut(); this.play = null; if (last && S.tale) this.#heard(S.tale); } }
 
   update(dt) {
     const p = this.cat, G = this.game, d = Math.hypot(p.pos.x - this.at.x, p.pos.z - this.at.z), live = G.state === 'play'; this.talk -= dt; this.tip -= dt; this.rest = Math.max(0, (this.rest || 0) - dt); this.wave = Math.max(0, this.wave - dt); this.g.group.visible = d < 90; this.seat.visible = d < 90;

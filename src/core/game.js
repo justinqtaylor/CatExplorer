@@ -7,10 +7,11 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { Input } from './input.js';
 import { Audio } from './audio.js';
 import { dedicate } from './dedication.js';
-import { Hud, CONTROLS } from './hud.js';
+import { Hud } from './hud.js';
+import { Menu, levelList } from './menu.js';
 import { Pockets, REMEMBERED, Tally } from './pockets.js';
 import { Progress } from './progress.js';
-import { AWARDS, AWARD_COUNT } from './awards.js';
+import { AWARDS } from './awards.js';
 import { chip, fast } from './fast.js';
 import { wallsOf } from './walls.js';
 import { Particles } from './particles.js';
@@ -26,8 +27,6 @@ import { smooth } from './util.js';
 
 /** Stands in for the controls while a dialogue is open. */
 const STILL = { move: { x: 0, y: 0 }, is: () => false, hit: () => false };
-/** Typed under the list of levels, this opens all of them. */
-const CODE = 'CAP';
 const SAVE = 'catexplorer.settings', GO = 'catexplorer.go', screen = document.getElementById('screen');
 const Grade = {
   uniforms: { tDiffuse: { value: null }, uV: { value: 0.3 } }, vertexShader: 'varying vec2 vU; void main(){ vU=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
@@ -40,12 +39,12 @@ export class Game {
     this.canvas = canvas; this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false });
     const r = this.renderer; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 0.82; setAnisotropy(r.capabilities.getMaxAnisotropy());
     this.camera = new THREE.PerspectiveCamera(54, 1, 0.08, 3600); this.rig = new CameraRig(this.camera); this.input = new Input(canvas); this.audio = new Audio(); this.audio.volume = this.settings.volume; this.audio.music = this.settings.music;
-    this.hud = new Hud(this); this.buddies = new Buddies(this); this.outfit = new Outfit(this); this.state = 'loading'; this.fulfillment = 0; this.levelIndex = 0; this.pockets = new Pockets(); this.past = new Pockets('catexplorer_past', REMEMBERED); this.said = new Tally('catexplorer_said'); this.reached = new Pockets('catexplorer_levels', Object.fromEntries(LEVELS.map((l) => [l.id, l]))); this.reached.add(LEVELS[0].id); this.awards = new Pockets('catexplorer_awards', AWARDS); for (const k in AWARDS) if (this.pockets.has(AWARDS[k].keep)) this.awards.add(k); this.hud.pockets(this.pockets.list); this.titleT = 0; this.clock = new THREE.Clock(); this.fps = []; this.scene = null;
+    this.hud = new Hud(this); this.buddies = new Buddies(this); this.outfit = new Outfit(this); this.menu = new Menu(this, screen); this.state = 'loading'; this.fulfillment = 0; this.levelIndex = 0; this.pockets = new Pockets(); this.past = new Pockets('catexplorer_past', REMEMBERED); this.said = new Tally('catexplorer_said'); this.reached = new Pockets('catexplorer_levels', Object.fromEntries(LEVELS.map((l) => [l.id, l]))); this.reached.add(LEVELS[0].id); this.awards = new Pockets('catexplorer_awards', AWARDS); for (const k in AWARDS) if (this.pockets.has(AWARDS[k].keep)) this.awards.add(k); this.hud.pockets(this.pockets.list); this.titleT = 0; this.clock = new THREE.Clock(); this.fps = []; this.scene = null;
     addEventListener('resize', () => this.resize()); this.input.onLockLost = () => { if (this.state === 'play') this.pause(); };
     // Cmd+W or Ctrl+W closes the page, and W is the key to walk with, so once a level has begun the browser asks first, on the pause screen too. The words in that question are the browser's own
     addEventListener('beforeunload', (e) => { if (this.leaving || ['loading', 'title', 'choose'].includes(this.state)) return; e.preventDefault(); e.returnValue = 'Your cat is still playing'; if (this.state === 'play') this.pause(); });
     addEventListener('pagehide', () => this.remember());
-    addEventListener('keydown', (e) => { if (this.state === 'dialog' && (e.code === 'Enter' || e.code === 'Escape')) this.closeFound(); else if (e.code === 'Escape' && this.state === 'play' && !this.input.locked) this.pause(); }); document.addEventListener('visibilitychange', () => { if (document.hidden && this.state === 'play') this.pause(); });
+    addEventListener('keydown', (e) => { if (this.state === 'dialog' && (e.code === 'Enter' || e.code === 'Escape')) this.closeFound(); else if (this.state === 'pause') this.menu.key(e); else if (e.code === 'Escape' && this.state === 'play' && !this.input.locked) this.pause(); }); document.addEventListener('visibilitychange', () => { if (document.hidden && this.state === 'play') this.pause(); });
   }
   save() { localStorage.setItem(SAVE, JSON.stringify(this.settings)); }
   /** Something for the cat to keep, for good or until it is used. See pockets.js. */
@@ -76,7 +75,7 @@ export class Game {
     const step = async (k) => { bar.style.width = k * 100 + '%'; await new Promise((ok) => setTimeout(ok, 30)); };
     if (entry.photo && (this.settings.photo ?? (this.settings.quality === 'high' && fast(chip(this.renderer))))) { try { const P = await (entry.scans ? entry.scans() : import('../photo/index.js')); if (P.able(this.renderer)) { await P.enter(this); this.photo = P; } } catch (e) { console.warn('Photo graphics could not be loaded', e); } }
     shared.low = this.settings.quality === 'low'; this.progress = new Progress(entry.id); this.level = await entry.create(this); this.dedication = this.chosen ? null : await entry.dedication?.(); this.level.id = entry.id; this.hud.frame(this.level.frame || 'knot'); this.goal = this.level.goal || 100; this.level.activities.forEach((a) => { a.got = Math.min(a.cap, this.progress.got[a.id] || 0); }); this.fulfillment = Math.min(this.goal, this.progress.points); this.hud.set(this.fulfillment, this.goal); this.scene = this.level.scene; this.particles = new Particles(this.scene);
-    const shells = { high: 14, medium: 9, low: 0 }[this.settings.quality]; this.cats = Object.fromEntries(Object.keys(CATS).map((look) => [look, new CatModel({ shells, look })])); this.player = new Player(this, this.cats[this.who], ANY); this.pup = null; await this.level.build(step); await this.buddies.load(); this.#be(this.who); this.player.spawn(this.level.spawn);
+    const shells = { high: 14, medium: 9, low: 0 }[this.settings.quality]; this.cats = Object.fromEntries(Object.keys(CATS).map((look) => [look, new CatModel({ shells, look })])); this.player = new Player(this, this.cats[this.who], ANY); this.pup = null; await this.level.build(step); this.hud.keys(this.level); await this.buddies.load(); this.#be(this.who); this.player.spawn(this.level.spawn);
     this.composer = null; this.applyQuality(); this.level.titleCamera(this.camera, 0); this.level.update(0.016); this.player.model.update(0.016, { pose: 'stand', speed: 0, grounded: true }); await step(0.93); this.rig.walls = wallsOf(this.level); await this.#warmUp(); this.#render(); this.clock.getDelta();
   }
 
@@ -108,38 +107,18 @@ export class Game {
   #render() { const s = this.renderer.shadowMap; s.autoUpdate = this.settings.quality !== 'low'; if (!s.autoUpdate) s.needsUpdate = (this.odd = !this.odd); this.level.below?.(this.renderer, this.camera); this.composer.render(); }
 
   title() {
-    this.state = 'title'; screen.className = 'title'; screen.innerHTML = `<div><h1>CatExplorer</h1><p class="lead"></p><button id="go">${this.fulfillment ? 'Keep exploring' : 'Start exploring'}</button><div class="levels"></div></div>`; screen.querySelector('.lead').textContent = this.level.text.lead; const b = document.getElementById('go'); b.onclick = () => this.begin(); this.#levels((id) => (id === this.level.id ? this.begin() : this.go(id))); b.focus({ preventScroll: true });
-  }
-  /** Fills in the list of levels. The ones that have not been reached yet keep their names to themselves. */
-  #levels(pick) {
-    screen.querySelector('.levels').innerHTML = LEVELS.map((l, i) => { const here = l.id === this.level.id, open = here || this.reached.has(l.id), n = Math.floor(here ? this.fulfillment : new Progress(l.id).points); return `<button data-level="${l.id}" class="${here ? 'on' : ''}" ${open ? '' : 'disabled'} ${here ? 'aria-current="true"' : ''}><img src="${l.picture}" alt="">${open ? '' : '<svg aria-hidden="true"><use href="#i-lock"/></svg>'}<span><small>Level ${i + 1}${open && n ? `, ${n} points` : ''}</small><b>${open ? l.name : 'Not reached yet'}</b></span></button>`; }).join('');
-    for (const b of screen.querySelectorAll('[data-level]')) b.onclick = () => pick(b.dataset.level, b); this.#code(pick);
-  }
-  /** Under the list, as long as anything in it is locked: a link that turns into a field for the code. */
-  #code(pick) {
-    screen.querySelector('.code')?.remove(); if (LEVELS.every((l) => l.id === this.level.id || this.reached.has(l.id))) return;
-    const f = document.createElement('form'); f.className = 'code'; f.innerHTML = '<button type="button" class="link">Unlock all levels with a code</button>'; screen.querySelector('.levels').after(f);
-    f.firstChild.onclick = () => {
-      f.innerHTML = '<label for="code">Code</label><input id="code" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false"><button>Unlock</button><span role="status"></span>'; const i = f.querySelector('input'); i.focus({ preventScroll: true }); i.oninput = () => { f.lastChild.textContent = ''; };
-      f.onsubmit = (e) => { e.preventDefault(); if (i.value.trim().toUpperCase() !== CODE) { f.lastChild.textContent = 'That is not the code'; i.select(); return; } for (const l of LEVELS) this.reached.add(l.id); this.audio.ctx && this.audio.gain(5); this.#levels(pick); };
-    };
+    this.state = 'title'; screen.className = 'title'; screen.innerHTML = `<div><h1>CatExplorer</h1><p class="lead"></p><button id="go">${this.fulfillment ? 'Keep exploring' : 'Start exploring'}</button><div class="levels"></div></div>`; screen.querySelector('.lead').textContent = this.level.text.lead; const b = document.getElementById('go'); b.onclick = () => this.begin(); levelList(this, screen, (id) => (id === this.level.id ? this.begin() : this.go(id))); b.focus({ preventScroll: true });
   }
   begin() {
     this.audio.start(this.level.score); if (this.dedication) { const d = this.dedication; this.dedication = null; dedicate(screen, d, () => this.begin()); return; }
     if (!this.chosen) { this.#choose(); return; }
     this.reached.add(this.level.id); this.settings.level = this.level.id; this.save(); this.hud.fade(true, '#1b2917'); setTimeout(() => { screen.innerHTML = ''; screen.className = ''; this.chooser = null; this.player.spawn(this.level.spawn); this.rig.snap(this.player); this.playT = 0; this.hud.show(true); this.hud.fade(false, '#1b2917'); this.resume(); this.hud.banner('Level ' + (this.levelIndex + 1), this.level.name, this.level.tagline, 4.5); this.audio.trill(); if (this.fulfillment >= this.goal) { this.level.openPortal(); this.hud.hint('The portal is still open', 5); } }, 700); this.input.lock();
   }
-  resume() { screen.innerHTML = ''; screen.className = ''; this.input.enabled = true; this.input.held.clear(); this.input.endFrame(); this.state = 'play'; this.buddies.settle(); this.audio.ctx?.resume(); this.input.lock(); if (this.swapped) { this.swapped = false; this.audio.meow(); this.particles.sparkle(this.player.pos.clone().setY(this.player.pos.y + 0.3), 16); this.player.happy = 2; } }
-  pause() {
-    this.level.chart?.show(false);
-    this.state = 'pause'; this.input.enabled = false; this.input.unlock(); this.audio.ctx?.suspend(); this.hud.journal(false); const s = this.settings; screen.className = 'dim';
-    screen.innerHTML = `<div class="card"><h2>Paused</h2><button id="res">Keep playing</button><button id="again" class="quiet">Restart level</button>${this.level.stops ? `<h3>Go straight to</h3><div class="stops">${this.level.stops.map((o, i) => { const here = Math.hypot(this.player.pos.x - o.x, this.player.pos.z - o.z) < 90; return `<button data-stop="${i}" ${here ? 'disabled' : ''}>${this.level.chart.icon(o.x, o.z)}<span><small>${o.where}</small><b>${o.name}</b><small>${here ? 'You are here' : ''}</small></span></button>`; }).join('')}</div>` : ''}<h3>Your cat</h3><div class="cats">${Object.entries(CATS).map(([k, c]) => `<button data-cat="${k}">${this.hud.portrait(k)}<span><b>${c.name}</b><small>${c.gift}</small></span></button>`).join('')}</div>${this.outfit.rows()}${this.buddies.rows()}<h3>Levels</h3><div class="levels"></div>${this.pockets.list.length ? `<h3>What you have found</h3><ul class="kept" id="finds">${this.hud.kept(this.pockets.list)}</ul>` : ''}<h3>Achievements, ${this.awards.list.length} of ${AWARD_COUNT}</h3><ul class="kept">${this.hud.medals(this.awards)}</ul><p class="small">Finds, achievements and points are kept for next time. <button id="empty" class="link">Give everything back</button></p><h3>Settings</h3><div class="set"><label for="q">Graphics</label><select id="q">${[...(ALL[this.levelIndex].photo ? ['photo'] : []), 'high', 'medium', 'low'].map((k) => `<option value="${k}" ${k === (this.photo ? 'photo' : s.quality) ? 'selected' : ''}>${k === 'photo' ? 'Photo, for fast computers' : k[0].toUpperCase() + k.slice(1)}</option>`).join('')}</select><p id="qload" class="small" hidden>The level loads again for this. Your points are kept. <button class="link">Load it now</button></p><label for="vol">Volume</label><input id="vol" type="range" min="0" max="1" step=".05" value="${s.volume}"><label for="sen">Mouse sensitivity</label><input id="sen" type="range" min=".3" max="2.5" step=".1" value="${s.sens}"><label for="mus">Music</label><input id="mus" type="checkbox" ${s.music ? 'checked' : ''}><label for="inv">Invert vertical look</label><input id="inv" type="checkbox" ${s.invert ? 'checked' : ''}>${this.level.chart ? `<label for="map">Map in the corner</label><input id="map" type="checkbox" ${s.map !== false ? 'checked' : ''}>` : ''}</div><h3>Controls</h3><dl class="controls">${CONTROLS.flatMap((c) => (c[0] === 'Tab' && this.level.chart ? [['B', 'Map of the whole island, as long as you hold it'], c] : [c])).map(([k, t]) => `<dt><kbd>${k}</kbd></dt><dd>${t}</dd>`).join('')}</dl>${this.level.credit ? `<p class="small">${this.level.credit}</p>` : ''}</div>`;
-    const $ = (i) => document.getElementById(i), on = (i, e, f) => $(i).addEventListener(e, f); const cats = [...screen.querySelectorAll('[data-cat]')], mark = () => cats.forEach((b) => { const me = b.dataset.cat === this.who; b.classList.toggle('on', me); b.setAttribute('aria-pressed', me); }); mark(); for (const b of cats) b.onclick = () => { if (this.swap(b.dataset.cat)) { mark(); this.swapped = true; } }; this.outfit.wire(screen); this.buddies.wire(screen, () => { $('finds').innerHTML = this.hud.kept(this.pockets.list); });
-    for (const b of screen.querySelectorAll('[data-stop]')) b.onclick = () => this.travel(this.level.stops[b.dataset.stop]);
-    this.#levels((id) => (id === this.level.id ? this.resume() : this.go(id))); this.remember();
-    on('res', 'click', () => this.resume()); on('again', 'click', (e) => { const b = e.target; if (!b.sure && this.fulfillment) { b.sure = true; b.textContent = 'Start again at 0 points?'; return; } this.go(this.level.id, true); }); on('empty', 'click', (e) => { const b = e.target; if (!b.sure) { b.sure = true; b.textContent = 'Really? Every find, achievement and point in every level goes. Click again to do it'; return; } for (const k of [this.pockets, this.past, this.said, this.awards]) k.empty(); this.buddies.forget(); this.outfit.forget(); for (const l of [...ALL, { id: 'mosaic' }]) new Progress(l.id).forget(); this.go(this.level.id, true); });
-    on('q', 'change', (e) => { const k = e.target.value, photo = k === 'photo'; s.auto = false; s.photo = photo; if (!photo) s.quality = k; else s.quality = 'high'; const load = photo !== !!this.photo; $('qload').hidden = !load; if (!load) { this.photoRatio = 0; this.applyQuality(); } this.save(); }); $('qload').querySelector('button').onclick = () => this.go(this.level.id); on('vol', 'input', (e) => { s.volume = +e.target.value; this.audio.setVolume(s.volume); this.save(); }); on('sen', 'input', (e) => { s.sens = +e.target.value; this.save(); }); on('mus', 'change', (e) => { s.music = e.target.checked; this.audio.setMusic(s.music); this.save(); }); on('inv', 'change', (e) => { s.invert = e.target.checked; this.save(); }); if (this.level.chart) on('map', 'change', (e) => { s.map = e.target.checked; this.save(); }); $('res').focus({ preventScroll: true });
-  }
+  resume() { this.menu.close(); this.input.enabled = true; this.input.held.clear(); this.input.endFrame(); this.state = 'play'; this.buddies.settle(); this.audio.ctx?.resume(); this.input.lock(); if (this.swapped) { this.swapped = false; this.audio.meow(); this.particles.sparkle(this.player.pos.clone().setY(this.player.pos.y + 0.3), 16); this.player.happy = 2; } }
+  /** Stops the game and opens the menu, at one of its pages. See menu.js. */
+  pause(page, keyed) { this.state = 'pause'; this.input.enabled = false; this.input.unlock(); this.audio.ctx?.suspend(); this.hud.journal(false); this.remember(); this.menu.open(page, keyed); }
+  /** Everything goes back: finds, achievements and points, in every level. */
+  forget() { for (const k of [this.pockets, this.past, this.said, this.awards]) k.empty(); this.buddies.forget(); this.outfit.forget(); delete this.settings.quest; delete this.settings.quests; this.save(); for (const l of [...ALL, { id: 'mosaic' }]) new Progress(l.id).forget(); this.go(this.level.id, true); }
 
   /** To another part of the same level: the picture goes pale, the ground over there is made, and there she is. `s`: { x, z, yaw }. */
   async travel(s) {
@@ -149,7 +128,7 @@ export class Game {
 
   /** Called by toys. Returns the points actually earned. */
   fulfill(id, points, label, pos) {
-    const a = this.level.activities.find((k) => k.id === id), got = Math.min(points, a.cap - a.got); if (got <= 0) { if (!a.told) { a.told = true; this.hud.hint(`You have had your fill of this. Press Q to sense something new.`, 4); } else this.hud.pop(0, label, pos); return 0; }
+    const a = this.level.activities.find((k) => k.id === id), got = Math.min(points, a.cap - a.got); if (got <= 0) { if (!a.told) { a.told = true; this.hud.hint(`You have had your fill of this. Press F to sense something new.`, 4); } else this.hud.pop(0, label, pos); return 0; }
     a.got += got; this.bonus += got * (this.player.gifts.joy - 1); const more = Math.floor(this.bonus + 1e-6); this.bonus -= more; this.hud.pop(got + more, label, pos); if (this.fulfillment >= this.goal) { this.remember(); return got; }
     this.fulfillment = Math.min(this.goal, this.fulfillment + got + more); this.hud.set(this.fulfillment, this.goal); this.hud.pulse(); this.audio.gain(Math.floor(this.fulfillment / 10)); this.remember(); if (this.fulfillment >= this.goal) this.#portal(); return got;
   }
@@ -177,7 +156,7 @@ export class Game {
 
   /** One tick of the whole game. Split out so tests can step time directly. */
   frame(dt, draw = true) {
-    if (this.state === 'loading') return; const { input, player, level } = this; input.poll(dt); if (input.pressed.has('pause') && this.state === 'play') { this.pause(); }
+    if (this.state === 'loading') return; const { input, player, level } = this; input.poll(dt); if (this.state === 'play') { const p = input.pressed.has('pause') ? {} : level.pages?.find((k) => input.hit(k.id)); if (p) this.pause(p.id, !!p.id); } else if (this.state === 'pause') for (const a of input.pads) this.menu.pad(a);
     if (this.state === 'pause') { input.endFrame(); if (draw) { this.outfit.mirror.draw(dt); this.#render(); } return; }
     let entered = false;
     if (this.state === 'choose') { this.chooser.update(dt); level.update(dt); }
@@ -186,7 +165,7 @@ export class Game {
       const target = this.state === 'play' ? level.bestTarget(player) : null;
       if (this.state === 'play') {
         this.playT += dt; if (this.playT > 16) this.hud.hideKeys(); if (input.hit('act') && !player.host) { if (!target) { player.stalking || player.speed > 5 ? player.lunge(null) : player.swat(); } else if (target.pounce) player.lunge(target.pos); else target.act(); }
-        if (input.hit('meow')) { this.audio.meow(); } if (input.hit('sense')) { this.hud.sense(); this.audio.trill(); } if (input.hit('journal')) this.jOpen = true; this.hud.journal(input.is('journal')); this.level.chart?.show(input.is('map') && !input.is('journal'));
+        if (input.hit('meow')) { this.audio.meow(); } if (input.hit('sense') || input.hit('quests')) { this.hud.sense(); this.audio.trill(); } if (input.hit('journal')) this.jOpen = true; this.hud.journal(input.is('journal'));
         this.hud.prompt(target?.label); const L = player.model.lookT, at = target?.pos || player.gaze; if (at) { const dx = at.x - player.pos.x, dz = at.z - player.pos.z, a = Math.atan2(dx, dz) - player.yaw; L.yaw = Math.atan2(Math.sin(a), Math.cos(a)); L.pitch = -Math.atan2(at.y - player.pos.y - 0.5, Math.hypot(dx, dz)); if (Math.abs(L.yaw) > 2) L.yaw = 0; } else L.yaw = L.pitch = 0;
         if (this.pending > 0 && (this.pending -= dt) <= 0) this.#openPortal();
       }

@@ -10,6 +10,7 @@ import { FIELD } from './plane.js';
 import { sandMaterial } from './ground.js';
 import { site } from './sites.js';
 import { NAMES } from './minimap.js';
+import { STOPS, isOpen } from './stops.js';
 
 // Things to do a long way from the village: a kite over Long Bay, the old lookout on Taylor's Hill, and seeing every place that is on the map.
 
@@ -18,7 +19,7 @@ const V = THREE.Vector3, tmp = new V(), tmp2 = new V(), rnd = (a, b) => a + (b -
 const WIND = new V(-0.613, 0, -0.79), DOWN = Math.atan2(WIND.x, WIND.z);
 
 export const FAR_ACTIVITIES = [
-  { id: 'places', name: 'Every place on the map', hint: 'Hold B to see where they are. A ring means that you have not been there', cap: NAMES.length * 2 },
+  { id: 'places', name: 'Every place on the map', hint: 'Press B to see where they are. A ring means that you have not been there', cap: NAMES.length * 2 },
   { id: 'kite', name: 'The kite', hint: 'Over Long Bay, on the far side of the island. Its tail comes down to the sand now and then', cap: 20, again: true },
   { id: 'lookout', name: 'The lookout', hint: 'On Taylor\u2019s Hill, where the whalers kept watch. There is something up there to sit in', cap: 12, again: true },
   { id: 'foal', name: 'The lost foal', hint: 'Somebody small is crying beside the track below Taylor\u2019s Hill', cap: 16 },
@@ -152,7 +153,7 @@ export class LostFoal extends Toy {
   markers() { return this.foal ? [{ pos: this.foal.pos, label: 'A lost foal' }] : []; }
   update(dt) {
     const a = this.foal; if (!a || this.game.state !== 'play') return; const G = this.game, p = this.cat, F = this.herd.foals, D = this.herd.donkeys, m = a.mom, d = flat(p.pos, a.pos), far = flat(a.pos, m.pos), up = F.rider === a, along = up || (a.knows && d < 26);
-    if (!this.told && d < 24) { this.told = 1; G.hud.hint('A baby donkey, all by itself. It is crying for its mother', 5); }
+    if (!this.told && d < 24) { this.told = 1; G.note('foal0'); G.hud.hint('A baby donkey, all by itself. It is crying for its mother', 5); }
     if (far < 13) { F.found(); G.note('foal'); this.earn(12, 'Back with its mother', m.pos); G.audio.gain(6); D.bray(m); G.particles.sparkle(tmp.copy(m.pos).setY(m.pos.y + 1.2), 18, [2.4, 1.9, 1], 0.6); if (up) this.level.later(2, () => F.rider === a && G.hud.hint('There she is. Click to get off', 5)); return; }
     if (along && this.told < 2) { this.told = 2; this.earn(4, 'It trusts you', a.pos); this.ask = 2.5; } if (!along || (this.ask -= dt) > 0) return;
     // It calls, and she answers
@@ -162,9 +163,10 @@ export class LostFoal extends Toy {
 
 // ---- Every place on the map ----
 export class Places extends Toy {
-  constructor(level) { super(level, 'places'); this.been = new Set(NAMES.map((_, i) => i).filter((i) => this.game.noted('at' + i))); this.t = 1; level.been = this.been; }
+  constructor(level) { super(level, 'places'); this.been = new Set(NAMES.map((_, i) => i).filter((i) => this.game.noted('at' + i))); this.t = 1; level.been = this.been; this.open = new Set(STOPS.filter((s) => isOpen(s, this.game))); }
   update(dt) {
     if ((this.t -= dt) > 0) return; this.t = 0.5; const p = this.cat, G = this.game; if (G.state !== 'play' || G.playT < 8 || (p.host && p.host.id === 'flight')) return;
+    for (const s of STOPS) if (!this.open.has(s) && isOpen(s, G)) { this.open.add(s); G.hud.notice({ icon: 'donkey', small: 'From now on the map can take you here', big: s.name }); }
     const { x: X, z: Z } = p.pos; for (const [i, [name, x, z, , r, kind]] of NAMES.entries()) { if (this.been.has(i) || (kind === 'salt' ? !(X > -1270 && X < 0 && Z > roadZ(X) + 22 && Z < 940 && basinAt(X, Z) > 4) : kind === 'field' ? flat(p.pos, FIELD) > 95 : Math.hypot(X - x, Z - z) > r)) continue; this.been.add(i); G.note('at' + i); this.earn(2, name, p.pos); if (this.been.size === NAMES.length) { G.award('places'); G.audio.gain(6); } return; }
   }
 }

@@ -1,9 +1,9 @@
-const MAP = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', Space: 'jump', ShiftLeft: 'sprint', ShiftRight: 'sprint', KeyC: 'stalk', KeyE: 'act', KeyM: 'meow', KeyQ: 'sense', KeyB: 'map', Tab: 'journal' };
+const MAP = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', Space: 'jump', ShiftLeft: 'sprint', ShiftRight: 'sprint', KeyC: 'stalk', KeyE: 'act', KeyM: 'meow', KeyF: 'sense', KeyQ: 'quests', KeyB: 'map', Tab: 'journal' };
 
 /** Keyboard, mouse and gamepad merged into one set of actions. */
 export class Input {
   constructor(el) {
-    this.el = el; this.held = new Set(); this.pressed = new Set(); this.lookX = 0; this.lookY = 0; this.zoom = 0; this.pad = {}; this.move = { x: 0, y: 0 }; this.pace = 0; this.fresh = 0;
+    this.el = el; this.held = new Set(); this.pressed = new Set(); this.lookX = 0; this.lookY = 0; this.zoom = 0; this.pad = {}; this.pads = []; this.move = { x: 0, y: 0 }; this.pace = 0; this.fresh = 0;
     this.locked = false; this.dragging = false; this.enabled = false; this.onLockLost = null;
     addEventListener('keydown', (e) => {
       const a = MAP[e.code]; if (!a || !this.enabled) return;
@@ -43,12 +43,12 @@ export class Input {
     if (g) {
       const dz = (v) => (Math.abs(v) < 0.16 ? 0 : v); m.x += dz(g.axes[0]); m.y -= dz(g.axes[1]);
       this.lookX += dz(g.axes[2]) * dt * 1100; this.lookY += dz(g.axes[3]) * dt * 750;
-      const B = { 0: 'jump', 2: 'act', 7: 'act', 1: 'stalk', 6: 'stalk', 5: 'sprint', 10: 'sprint', 3: 'meow', 4: 'sense', 8: 'journal', 9: 'pause', 12: 'map' };
+      const B = { 0: 'jump', 2: 'act', 7: 'act', 1: 'stalk', 6: 'stalk', 5: 'sprint', 10: 'sprint', 3: 'meow', 4: 'sense', 8: 'journal', 9: 'pause', 12: 'map', 13: 'quests' };
       const now = {}; for (const b in B) now[B[b]] ||= g.buttons[b]?.pressed;
-      for (const a in now) { if (now[a] && !this.pad[a]) { if (this.enabled || a === 'pause') this.pressed.add(a); this.held.add(a); } else if (!now[a] && this.pad[a]) this.held.delete(a); }
+      for (const a in now) { if (now[a] && !this.pad[a]) { this.pads.push(a); if (this.enabled || a === 'pause') this.pressed.add(a); this.held.add(a); } else if (!now[a] && this.pad[a]) this.held.delete(a); }
       this.pad = now; this.gamepad = true;
     }
     const l = Math.hypot(m.x, m.y); if (l > 1) { m.x /= l; m.y /= l; }
   }
-  endFrame() { this.pressed.clear(); this.lookX = this.lookY = this.zoom = 0; }
+  endFrame() { this.pressed.clear(); this.pads.length = 0; this.lookX = this.lookY = this.zoom = 0; }
 }

@@ -62,7 +62,7 @@ In the yard a hen lives with five chicks in a hollow of the bush in front of the
 
 ## Further out
 
-It is a big island. From the Brown House to the White House is almost a kilometer, to the airport one and a half, to either end three and a half. Golf carts and foals make it shorter, and the pause menu takes her straight to three places: North East Point, Balfour Town and the south end. Donkeys always wait there, a foal among them. Nothing far away is needed to open the portal.
+It is a big island. From the Brown House to the White House is almost a kilometer, to the airport one and a half, to either end three and a half. Golf carts and foals make it shorter, and the map takes her straight to places she knows: North East Point, Balfour Town and the south end from the beginning, and Taylor's Hill, Little Bluff, the airport, the watering hole and Pirates Hideaway once she has found her own way there. Donkeys always wait there, a foal among them (`src/levels/beach/stops.js`). Nothing far away is needed to open the portal.
 
 - **The Salt Raker House**, a small ruin on the main street with its name painted by the door. She can climb the leaning timber, walk along what is left of the roof, sit on the gable, and find out that the tub of the old washing machine is exactly her size.
 - **The power station** in the south, with a warm engine to lie on and a patch of light to chase.
@@ -92,7 +92,15 @@ Mr. Lightbourne has something to say about four of these, and about the anole, o
 
 ## The map
 
-A small round map lies in the corner of the screen, only on this level. It turns with the camera, and it can be switched off in the pause menu. Hold **B** for the big one, with the names of the places. A ring means that the cat has not been there yet, a donkey's head is a place that the pause menu can take her to, and a gold dot with a red heart is something Mr. Lightbourne would like to know.
+A small round map lies in the corner of the screen, only on this level. It turns with the camera, and it can be switched off in the settings.
+
+**B** opens the big one, and the game stands still meanwhile. It shows where she is, with the names of the places. Drag it to move it, scroll to look closer. A gold dot is a place where she has been, a white one a place where she has not. A donkey's head is a place it can take her to: click it, or pick the place from the list beside it. A gold dot with a red heart, or a gold circle to search in, belongs to a quest.
+
+## Quests
+
+**Q** opens the list. It says who has asked, what it is about and what to do next. One quest at a time can be followed: then it is marked on the ground and on both maps, and a line under the small map says what comes next. In the list are the things Mr. Lightbourne would like to know, and what she has begun by herself: the foal without its mother, the double six, the shy lizard, the five conch horns and the glass window. None of them can fail, and none has to be done.
+
+The list is `src/levels/beach/log.js`, its page `questpage.js`, and the ones she comes across by herself are in `quests/own.js`.
 
 ## The Photo setting
 
