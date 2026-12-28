@@ -187,7 +187,7 @@ export class Tower extends Toy {
     if (this.state === 'open' && p.grounded && p.pos.distanceTo(this.cp) < 1.35) return { pos: this.cp, label: 'Open the chest', range: 1.35, weight: -1, act: () => this.#treasure() }; return null;
   }
   #unlock() {
-    const p = this.cat, key = p.model.held; this.state = 'turning'; this.t = 0; p.yaw = Math.atan2(this.door.pos.x - p.pos.x, this.door.pos.z + 1 - p.pos.z); p.swat(); p.model.carry(null); this.game.lose('key'); this.key = key; if (key) { key.position.set(1.02, 0.79, -0.13); key.rotation.set(0, -Math.PI / 2, 0); this.door.hinge.add(key); } this.game.audio.hiss({ f0: 2600, t: 0.05, g: 0.12 }); this.game.audio.tone({ f: 900, f1: 500, t: 0.09, g: 0.12, type: 'square', delay: 0.55 }); this.level.activities.find((a) => a.id === 'doors') && this.game.fulfill('doors', 5, 'It fits!', this.door.pos);
+    const p = this.cat, key = p.model.held; this.state = 'turning'; this.t = 0; p.yaw = Math.atan2(this.door.pos.x - p.pos.x, this.door.pos.z + 1 - p.pos.z); p.swat(); p.model.carry(null); this.game.lose('key'); this.key = key; if (key) { key.position.set(0.99, 0.79, -0.06); key.rotation.set(0, -Math.PI / 2, 0); this.door.hinge.add(key); } this.game.audio.hiss({ f0: 2600, t: 0.05, g: 0.12 }); this.game.audio.tone({ f: 900, f1: 500, t: 0.09, g: 0.12, type: 'square', delay: 0.55 }); this.level.activities.find((a) => a.id === 'doors') && this.game.fulfill('doors', 5, 'It fits!', this.door.pos);
   }
   #treasure() { this.state = 'lifting'; this.t = 0; this.cat.swat(); this.game.audio.creak(); setTimeout(() => this.game.audio.creak(), 350); }
   update(dt) {

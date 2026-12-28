@@ -10,6 +10,8 @@ export const TOWER = { r: 2.75, r0: 3.6, r1: 2.65, h: 23, g: 0.5, floor: 5.45, s
 const T = TOWER, polar = (a, r) => [Math.cos(a) * r, Math.sin(a) * r], outer = (y) => lerp(T.r0, T.r1, clamp(y / T.h));
 const SLITS = [{ a: 2.33, half: 0.075, y0: 8.1, y1: 9.5 }, { a: 1.1, half: 0.05, y0: 3.4, y1: 4.5 }, { a: 3.6, half: 0.05, y0: 2.2, y1: 3.3 }];
 
+/** How far out the stones around the door stand */
+const FRONT = T.r0 + 0.1;
 /** Curved wall between two radii with rectangular holes cut right through. */
 function ringWall(k, outMat, inMat, inTop) {
   const holes = [{ a: T.door.a, half: T.door.half, y0: T.g - 0.02, y1: T.g + T.door.h }, ...SLITS], N = 64, norm = (a) => ((a % TAU) + TAU) % TAU;
@@ -22,7 +24,7 @@ function ringWall(k, outMat, inMat, inTop) {
     quad(out, [P(b, outer(y0), y0), P(a, outer(y0), y0), P(a, outer(y1), y1), P(b, outer(y1), y1)], [[b * 1.6, y0 * 0.5], [a * 1.6, y0 * 0.5], [a * 1.6, y1 * 0.5], [b * 1.6, y1 * 0.5]], [on(b), on(a), on(a), on(b)]);
     if (y0 >= T.g - 0.03 && y1 <= inTop + 0.01) quad(inn, [P(a, T.r, y0), P(b, T.r, y0), P(b, T.r, y1), P(a, T.r, y1)], [[a * 1.35, y0 * 0.5], [b * 1.35, y0 * 0.5], [b * 1.35, y1 * 0.5], [a * 1.35, y1 * 0.5]], [In(a), In(b), In(b), In(a)]);
   }
-  for (const h of holes) { const P = (q, r, y) => [Math.cos(q) * r, y, Math.sin(q) * r], a = h.a - h.half, b = h.a + h.half, ro = (y) => outer(y) + 0.005, side = (q, s) => { const n = [-Math.sin(q) * s, 0, Math.cos(q) * s], pts = [P(q, T.r, h.y0), P(q, ro(h.y0), h.y0), P(q, ro(h.y1), h.y1), P(q, T.r, h.y1)], uv = [[0, h.y0 / 2], [0.42, h.y0 / 2], [0.42, h.y1 / 2], [0, h.y1 / 2]]; if (s > 0) { pts.reverse(); uv.reverse(); } quad(out, pts, uv, [n, n, n, n]); }; side(a, 1); side(b, -1);
+  for (const h of holes) { const P = (q, r, y) => [Math.cos(q) * r, y, Math.sin(q) * r], a = h.a - h.half, b = h.a + h.half, ro = (y) => outer(y) + 0.005, side = (q, s) => { const n = [-Math.sin(q) * s, 0, Math.cos(q) * s], pts = [P(q, T.r, h.y0), P(q, ro(h.y0), h.y0), P(q, ro(h.y1), h.y1), P(q, T.r, h.y1)], uv = [[0, h.y0 / 2], [0.42, h.y0 / 2], [0.42, h.y1 / 2], [0, h.y1 / 2]]; if (s < 0) { pts.reverse(); uv.reverse(); } quad(out, pts, uv, [n, n, n, n]); }; side(a, 1); side(b, -1);
     for (const [y, s] of [[h.y0, 1], [h.y1, -1]]) { const n = [0, s, 0], pts = [P(a, T.r, y), P(b, T.r, y), P(b, ro(y), y), P(a, ro(y), y)], uv = [[0, 0], [0.4, 0], [0.4, 0.4], [0, 0.4]]; if (s < 0) { pts.reverse(); uv.reverse(); } quad(out, pts, uv, [n, n, n, n]); } }
   for (const [o, m] of [[out, outMat], [inn, inMat]]) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(o.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(o.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(o.u, 2)); k.add(m, g); }
 }
@@ -36,8 +38,8 @@ export function buildTower(level, M) {
   const D = T.door, N = 24, th = 0.95; for (let i = 0; i < N; i++) { const a = D.a + (i / N) * TAU, [px, pz] = polar(a, T.r + th / 2 - 0.02), gap = i === 0; k.solid(2 * (T.r + th) * Math.tan(Math.PI / N) + 0.04, th, px, pz, T.h, gap ? T.g + D.h : -2, Math.PI / 2 - a); if (gap) for (const s of [-1, 1]) { const [qx, qz] = polar(a + s * (D.half + 0.105), T.r + th / 2 - 0.02); k.solid(0.28, th, qx, qz, T.g + D.h, -2, Math.PI / 2 - a); } }
   k.cylinder(0, 0, T.r1 + 0.1, T.h + 2, top);
 
-  // Doorway: cut stone surround and step
-  const cut = (w, h, d, r, off, yy) => { const [px, pz] = polar(D.a, r); k.box(M.rock, w, h, d, px + off, yy, pz, { solid: false }); }; for (const s of [-1, 1]) cut(0.24, D.h + 0.05, 0.16, T.r0 + 0.02, s * (Math.sin(D.half) * T.r0 + 0.1), T.g - 0.1); cut(1.75, 0.3, 0.2, T.r0 + 0.02, 0, T.g + D.h - 0.02); { const [px, pz] = polar(D.a, T.r0 + 0.3); k.box(M.slate, 1.5, 0.12, 0.9, px, T.g - 0.05, pz); } { const [px, pz] = polar(D.a, T.r + 0.4); k.box(M.flag, 1.1, 0.08, 1.0, px, T.g - 0.04, pz, { solid: false }); }
+  // Doorway: cut stone surround and step. The stones reach back into the round wall, so that nothing can be seen between them and it
+  const cut = (w, h, d, r, off, yy) => { const [px, pz] = polar(D.a, r); k.box(M.rock, w, h, d, px + off, yy, pz, { solid: false }); }; for (const s of [-1, 1]) cut(0.24, D.h + 0.1, 0.36, FRONT - 0.18, s * (Math.sin(D.half) * T.r0 + 0.1), T.g - 0.1); cut(1.75, 0.3, 0.42, FRONT - 0.19, 0, T.g + D.h - 0.02); { const [px, pz] = polar(D.a, T.r0 + 0.3); k.box(M.slate, 1.5, 0.12, 0.9, px, T.g - 0.05, pz); } { const [px, pz] = polar(D.a, T.r + 0.4); k.box(M.flag, 1.1, 0.08, 1.0, px, T.g - 0.04, pz, { solid: false }); }
   const floorG = new THREE.CircleGeometry(T.r + 0.02, 48), fu = floorG.attributes.uv; for (let i = 0; i < fu.count; i++) fu.setXY(i, fu.getX(i) * 2.75, fu.getY(i) * 2.75); k.add(M.flag, floorG, 0, T.g + 0.03, 0, -Math.PI / 2); k.cylinder(0, 0, T.r, T.g + 0.03, T.g - 0.5);
   // Winding stair: oak treads let into the wall, low enough to trot up
   const mid = 2.24; for (let i = 0; i < T.steps; i++) { const a = T.a0 + i * T.da, h = T.g + (i + 1) * T.rise, [px, pz] = polar(a, mid); k.box(M.woodIn, 1.02, 0.1, 0.74, px, h - 0.1, pz, { ry: -a, solid: false }); k.solid(1.02, 0.8, px, pz, h, h - 0.1, -a, 'nocam'); const [bx, bz] = polar(a, 1.86), [cx, cz] = polar(a, T.r); k.beam(M.woodIn, [cx, h - 0.5, cz], [bx, h - 0.1, bz], 0.08); }
@@ -70,12 +72,12 @@ function chapel(level, k, M, x, z, y) {
   const cx = 4.4, cz = -5.4, cy = level.heightAt(x + cx, z + cz) - y + 0.5; k.box(M.rock, 1.1, 0.5, 0.9, cx, cy - 0.15, cz); k.box(M.rock, 0.42, 2.7, 0.3, cx, cy + 0.3, cz); k.box(M.rock, 1.5, 0.4, 0.28, cx, cy + 1.95, cz, { solid: false }); k.add(M.rock, new THREE.TorusGeometry(0.48, 0.09, 10, 32), cx, cy + 2.15, cz);
 }
 
-/** Studded oak door on its own hinge, so it can swing. */
+/** Studded oak door on its own hinge, so it can swing. It hangs at the front between the stones, and turns outward on its front edge: any deeper in the wall it would have to go through them. */
 function door(level, k, M) {
-  const D = T.door, w = Math.sin(D.half) * T.r0 * 2 - 0.02, h = D.h, hinge = new THREE.Group(), leaf = new Kit(null), [px, pz] = polar(D.a, T.r + 0.5);
-  leaf.box(M.woodIn, w, h, 0.09, w / 2, 0, 0, { solid: false }); for (const y of [0.3, 1.05, 1.75]) { leaf.box(M.black, w * 0.86, 0.075, 0.02, w * 0.43, y, -0.055, { solid: false }); for (let i = 0; i < 5; i++) leaf.add(M.metal, new THREE.SphereGeometry(0.02, 8, 6), w * (0.08 + i * 0.18), y + 0.037, -0.065); }
-  leaf.box(M.brass, 0.13, 0.2, 0.02, w - 0.17, 0.72, -0.055, { solid: false }); leaf.add(M.black, new THREE.CylinderGeometry(0.018, 0.018, 0.012, 12), w - 0.17, 0.85, -0.066, Math.PI / 2); leaf.box(M.black, 0.012, 0.05, 0.012, w - 0.17, 0.79, -0.062, { solid: false }); leaf.add(M.black, new THREE.TorusGeometry(0.055, 0.01, 6, 20), w - 0.17, 1.02, -0.07); leaf.finish(hinge);
-  hinge.position.copy(k.world(px - w / 2, T.g + 0.02, pz)); level.scene.add(hinge); const col = k.solid(w, 0.16, px, pz, T.g + h, T.g - 0.5); level.towerDoor = { hinge, col, pos: k.world(px, T.g + 0.75, pz - 0.75), out: k.world(px, T.g, pz - 1.9) };
+  const D = T.door, w = Math.sin(D.half) * T.r0 * 2 - 0.05, up = 0.08, h = D.h - 0.025 - up, hinge = new THREE.Group(), leaf = new Kit(null), [px, pz] = polar(D.a, T.r + 0.5), [, front] = polar(D.a, FRONT);
+  leaf.box(M.wood, w, h, 0.09, w / 2, 0, 0, { solid: false }); for (const y of [0.3, 1.05, 1.75]) { leaf.box(M.black, w * 0.86, 0.075, 0.02, w * 0.43, y, -0.055, { solid: false }); for (let i = 0; i < 5; i++) leaf.add(M.metal, new THREE.SphereGeometry(0.02, 8, 6), w * (0.08 + i * 0.18), y + 0.037, -0.065); }
+  leaf.box(M.brass, 0.13, 0.2, 0.02, w - 0.17, 0.72, -0.055, { solid: false }); leaf.add(M.black, new THREE.CylinderGeometry(0.018, 0.018, 0.012, 12), w - 0.17, 0.85, -0.066, Math.PI / 2); leaf.box(M.black, 0.012, 0.05, 0.012, w - 0.17, 0.79, -0.062, { solid: false }); leaf.add(M.black, new THREE.TorusGeometry(0.055, 0.01, 6, 20), w - 0.17, 1.02, -0.07); leaf.finish(hinge); for (const m of hinge.children) m.position.z += 0.07;
+  hinge.position.copy(k.world(px - w / 2, T.g + up, front)); level.scene.add(hinge); const col = k.solid(w, 0.16, px, front + 0.07, T.g + h, T.g - 0.5); level.towerDoor = { hinge, col, pos: k.world(px, T.g + 0.75, pz - 0.75), out: k.world(px, T.g, pz - 1.9) };
 }
 
 /** Decorated page: a great initial in a border of knots. */
