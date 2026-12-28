@@ -188,6 +188,9 @@ export class Game {
     if ((!down && this.tabT > 0.4) || ['act', 'jump', 'stalk', 'up', 'down', 'left', 'right'].some((a) => P.has(a))) { hud.journal(false); P.delete('act'); P.delete('jump'); } else if ((this.tabR += dt) > 0.5) { this.tabR = 0; hud.journal(true); }
   }
 
+  /** The spell she has learned from the old woman at the market, see entities/thread.js. Nothing of it is loaded before it is cast for the first time. */
+  async spell() { if (!this.pockets.has('thread')) return; if (!this.thread) { const { Thread } = await (this.spool ||= import('../entities/thread.js')); this.thread ||= new Thread(this); } this.thread.cast(); }
+
   /** One tick of the whole game. Split out so tests can step time directly. */
   frame(dt, draw = true) {
     if (this.state === 'loading') return; const { input, player, level } = this; input.poll(dt); if (this.state === 'play') { const p = input.pressed.has('pause') ? {} : level.pages?.find((k) => input.hit(k.id)); if (p) this.pause(p.id, !!p.id); } else if (this.state === 'pause') for (const a of input.pads) this.menu.pad(a);
@@ -200,7 +203,7 @@ export class Game {
       const target = this.state === 'play' ? level.bestTarget(player) : null;
       if (this.state === 'play') {
         this.playT += dt; if (this.playT > 16) this.hud.hideKeys(); this.#tab(dt); if (input.hit('act') && !player.host) { if (!target) { player.stalking || player.speed > 5 ? player.lunge(null) : player.swat(); } else if (target.pounce) player.lunge(target.pos); else target.act(); }
-        if (input.hit('meow')) { this.audio.meow(); } if (input.hit('sense')) { this.hud.sense(); this.audio.trill(); }
+        if (input.hit('meow')) { this.audio.meow(); } if (input.hit('sense')) { this.hud.sense(); this.audio.trill(); } if (input.hit('spell')) this.spell();
         this.hud.prompt(target?.label); const L = player.model.lookT, at = target?.pos || player.gaze; if (at) { const dx = at.x - player.pos.x, dz = at.z - player.pos.z, a = Math.atan2(dx, dz) - player.yaw; L.yaw = Math.atan2(Math.sin(a), Math.cos(a)); L.pitch = -Math.atan2(at.y - player.pos.y - 0.5, Math.hypot(dx, dz)); if (Math.abs(L.yaw) > 2) L.yaw = 0; } else L.yaw = L.pitch = 0;
         if (this.pending > 0 && (this.pending -= dt) <= 0) this.#openPortal();
       }
@@ -213,7 +216,7 @@ export class Game {
       else this.rig.update(dt, input, player, level.physics, this.settings);
       level.log.update(dt); if (entered && this.state === 'play') this.complete(); this.hud.update(dt);
     }
-    this.buddies.update(dt); this.particles.update(dt); this.audio.update(dt, { ...level.ambience(player), purr: player.model.purr || (player.happy > 0 ? 0.35 : 0), joy: this.fulfillment / this.goal }); input.endFrame(); if (draw) this.#render(); if (this.state === 'play') this.#watch(dt);
+    this.thread?.update(dt); this.buddies.update(dt); this.particles.update(dt); this.audio.update(dt, { ...level.ambience(player), purr: player.model.purr || (player.happy > 0 ? 0.35 : 0), joy: this.fulfillment / this.goal }); input.endFrame(); if (draw) this.#render(); if (this.state === 'play') this.#watch(dt);
   }
   /** Step graphics down if this computer cannot keep up, unless the player chose a setting. */
 #watch(dt) {

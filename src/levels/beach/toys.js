@@ -26,6 +26,10 @@ export const GLASS = [
 ];
 /** How far above the tide the biggest wave does not reach any more. */
 export const DRY = RUN * BIG + 0.05;
+/** The beach below the school, see sites.js. Nowhere else does the sea leave as much glass. 1 in the middle of it, 0 elsewhere. */
+export const schoolBeach = (x, z) => (z < 0 && x > -790 && x < -520 ? Math.exp(-(((x + 655) / 58) ** 2)) : 0);
+/** Glass that has been lying on the sand for a while: the side of a square of beach, how far off a square is filled, and how far off a piece is there to be seen. */
+const CELL = 20, FILL = 56, SHOW = 38;
 
 /**
  * Every wave leaves a few pieces of glass in the wet sand, the best ones furthest down, and one of the next waves takes them away again.
@@ -33,7 +37,7 @@ export const DRY = RUN * BIG + 0.05;
  */
 export class SeaGlass extends Toy {
   constructor(level) {
-    super(level, 'glass'); this.list = []; this.got = {}; this.kept = []; this.dry = { blue: 0, red: 0 };
+    super(level, 'glass'); this.list = []; this.cells = new Map(); this.lying = []; this.look = 0; this.got = {}; this.kept = []; this.dry = { blue: 0, red: 0 };
     // Frosted by the sand: a pale, matt skin with fine pits, and light that gets through where the piece is thin
     const mat = (hex) => patch(new THREE.MeshStandardMaterial({ color: hex, roughness: 0.78, envMapIntensity: 0.8 }), { key: 'seaglass', uniforms: { uNoise: shared.uNoise }, vertHead: 'varying vec3 vG;', vert: { begin_vertex: 'vG = position;' }, fragHead: 'varying vec3 vG; uniform sampler2D uNoise; float gThin;',
       frag: { color_fragment: 'vec4 gn = texture2D(uNoise, vG.xz*.33 + vG.y*.21), gf = texture2D(uNoise, vG.xz*1.7 + vG.y); gThin = smoothstep(.35, 1.05, length(vG.xz)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.80,.84,.83), .12 + .10*smoothstep(.2,.8,gn.g) + .05*gf.b); diffuseColor.rgb *= .92 + .14*gn.r;', emissivemap_fragment: 'totalEmissiveRadiance += diffuseColor.rgb*(.10 + .45*gThin);' } });
@@ -46,20 +50,39 @@ export class SeaGlass extends Toy {
   }
   /** Can the sea put something down here? Only on open sand: no rocks, no dock, no walls. */
   ok(x, z, h) { return Math.abs(this.level.terrain.heightAt(x, z) - SEA - h) < 0.2 && sandy(x, z) && POOLS.every(([a, b, r]) => Math.hypot(a - x, b - z) > r * 1.9) && !this.level.rocks?.some((r) => Math.hypot(r.x - x, r.z - z) < r.s * 1.5) && this.level.physics.ground(x, z, 1e4).col === null; }
+  /** One piece on the sand, ready to be seen. */
+  #piece(g, x, y, z, s) { const m = new THREE.Mesh(this.shapes[Math.floor(rnd(0, 5))], g.mat); m.scale.setScalar(s); m.position.set(x, y + s * 0.18, z); m.rotation.set(rnd(-0.3, 0.3), rnd(0, TAU), rnd(-0.3, 0.3)); m.castShadow = m.receiveShadow = true; return m; }
+  /** A square of beach: the glass older tides have left on it, a piece here and there, close together below the school. It stays where it is until she takes it. */
+  #strew(i, j) {
+    const out = [], x0 = i * CELL, z0 = j * CELL, k = schoolBeach(x0 + CELL / 2, z0 + CELL / 2), want = CELL * CELL * (0.0075 * (0.4 + 1.2 * Math.random()) + 0.05 * k), n = Math.floor(want + Math.random());
+    for (let c = 0; c < n; c++) {
+      const x = x0 + Math.random() * CELL, z = z0 + Math.random() * CELL, u = outAt(x, z); if (u < -6 || u > 27 || Math.random() < (u > 7 ? 0.8 : u > 1 ? 0.45 : 0)) continue; const h = profile(u); if (!this.ok(x, z, h) || out.some((q) => flat(q.pos, { x, z }) < 1.1)) continue;
+      let r = Math.random(); const g = r < 0.004 + 0.012 * k ? GLASS[5] : r < 0.018 + 0.05 * k ? GLASS[4] : null; r = Math.random(); const y = this.level.terrain.heightAt(x, z);
+      out.push({ g: g || GLASS[r < 0.36 ? 0 : r < 0.62 ? 1 : r < 0.87 ? 2 : 3], s: rnd(0.062, 0.084), low: 0, h: y - SEA, pos: new V(x, y + 0.05, z), glint: rnd(0, 1.5), lies: true });
+    }
+    return out;
+  }
+  /** Fills the squares round the cat, and forgets those far behind her: by the time she is back there the sea has brought more. */
+  #beach(p) {
+    const T = this.level.time, a = Math.floor((p.pos.x - FILL) / CELL), b = Math.floor((p.pos.x + FILL) / CELL), c = Math.floor((p.pos.z - FILL) / CELL), d = Math.floor((p.pos.z + FILL) / CELL); if (Math.abs(outAt(p.pos.x, p.pos.z)) < 100) for (let i = a; i <= b; i++) for (let j = c; j <= d; j++) { const k = i + ',' + j; let q = this.cells.get(k); if (!q) { const u = outAt((i + 0.5) * CELL, (j + 0.5) * CELL); this.cells.set(k, (q = { list: u > -20 && u < 44 ? this.#strew(i, j) : [], x: (i + 0.5) * CELL, z: (j + 0.5) * CELL })); } q.t = T; }
+    this.lying.length = 0; for (const [k, q] of this.cells) { const far = Math.hypot(q.x - p.pos.x, q.z - p.pos.z); if (far > 160 && T - q.t > 240) { this.cells.delete(k); continue; } if (far > SHOW + CELL && !q.on) continue; q.on = false; for (const o of q.list) { const near = flat(o.pos, p.pos) < SHOW; if (near) { o.m ||= this.#piece(o.g, o.pos.x, o.pos.y - 0.05, o.pos.z, o.s); if (!o.m.parent) this.level.scene.add(o.m); q.on = true; this.lying.push(o); } else if (o.m?.parent) o.m.removeFromParent(); } }
+  }
   /** What the sea has brought this time. `low`: 0 at the top of the run, 1 at the lowest edge. */
   draw(low, luck = Math.random) {
     if (low > 0.45) for (const g of [GLASS[5], GLASS[4]]) { if (this.list.some((q) => q.g === g)) continue; if (luck() < g.from + g.step * this.dry[g.id]) return g; }
     const W = low > 0.45 ? 'low' : 'up'; let r = luck() * GLASS.reduce((s, g) => s + (g[W] || 0), 0); for (const g of GLASS) if ((r -= g[W] || 0) < 0) return g; return GLASS[0];
   }
   #wave(b) {
-    const T = this.level.tide, p = this.cat, n = 3 + Math.floor(Math.random() * 2) + (isBig(b.k) ? 2 : 0); for (let i = 0; i < n && this.list.length < 16; i++) for (let k = 0; k < 14; k++) {
+    const T = this.level.tide, p = this.cat, more = schoolBeach(p.pos.x, p.pos.z), n = 4 + Math.floor(Math.random() * 2 + more * 2.5) + (isBig(b.k) ? 2 : 0); for (let i = 0; i < n && this.list.length < 18 + more * 8; i++) for (let k = 0; k < 14; k++) {
       const want = i ? Math.random() : 0.9, h = lerp(T.y + RUN * b.size * 0.8, T.y - 0.02, want), [x, z] = coastAt(p.pos.x + rnd(-12, 12), p.pos.z + rnd(-12, 12), edgeAt(h)); if (!this.ok(x, z, h) || this.list.some((q) => flat(q.pos, { x, z }) < 1.3)) continue;
-      const g = this.draw(want), m = new THREE.Mesh(this.shapes[Math.floor(rnd(0, 5))], g.mat), y = this.level.terrain.heightAt(x, z), s = rnd(0.062, 0.080); m.scale.setScalar(s); m.position.set(x, y + s * 0.18, z); m.rotation.set(rnd(-0.3, 0.3), rnd(0, TAU), rnd(-0.3, 0.3)); m.castShadow = m.receiveShadow = true; this.level.scene.add(m); this.list.push({ g, m, s, sea: seaward(x, z), low: want, h: y - SEA, pos: new V(x, y + 0.05, z), k: T.beat(x).k + (T.beat(x).g > 0.9 ? 1 : 0), t: 0, stay: Math.random() < 0.5 ? 2 : 1, glint: rnd(0, 0.5) }); break;
+      const g = this.draw(want), y = this.level.terrain.heightAt(x, z), s = rnd(0.062, 0.080), m = this.#piece(g, x, y, z, s); this.level.scene.add(m); this.list.push({ g, m, s, sea: seaward(x, z), low: want, h: y - SEA, pos: new V(x, y + 0.05, z), k: T.beat(x).k + (T.beat(x).g > 0.9 ? 1 : 0), t: 0, stay: Math.random() < 0.5 ? 2 : 1, glint: rnd(0, 0.5) }); break;
     }
   }
-  #off(q) { this.level.scene.remove(q.m); this.list.splice(this.list.indexOf(q), 1); }
-  markers() { const T = this.level.tide, l = this.list.filter((q) => flat(q.pos, this.cat.pos) < 40).map((q) => ({ pos: q.pos, label: 'Something shiny' })); if (l.length) return l; const [x, z] = coastAt(this.cat.pos.x, this.cat.pos.z, T.edge); return [{ pos: new V(x, SEA + T.y + 0.3, z), label: 'The edge of the waves' }]; }
-  target(p) { let best = null, bd = 2.1; for (const q of this.list) { if (q.gone) continue; const d = flat(p.pos, q.pos); if (d < bd && Math.abs(p.pos.y - q.pos.y) < 0.7) { bd = d; best = q; } } return best && { pos: best.pos, label: `Pick up the ${best.g.name.toLowerCase()} glass`, range: 2.1, weight: -0.4, pounce: true }; }
+  #off(q) { this.level.scene.remove(q.m); if (!q.lies) return void this.list.splice(this.list.indexOf(q), 1); const l = this.cells.get(Math.floor(q.pos.x / CELL) + ',' + Math.floor(q.pos.z / CELL))?.list; l?.splice(l.indexOf(q), 1); this.lying.splice(this.lying.indexOf(q), 1); }
+  /** How deep the water stands over a piece at this moment. */
+  #under(q) { return this.level.tide.surf(q.pos.x, q.pos.z, q.h) - q.h; }
+  markers() { const T = this.level.tide, l = [...this.list, ...this.lying].filter((q) => flat(q.pos, this.cat.pos) < 40 && !(q.lies && this.#under(q) > 0.12)).sort((a, b) => flat(a.pos, this.cat.pos) - flat(b.pos, this.cat.pos)).slice(0, 9).map((q) => ({ pos: q.pos, label: 'Something shiny' })); if (l.length) return l; const [x, z] = coastAt(this.cat.pos.x, this.cat.pos.z, T.edge); return [{ pos: new V(x, SEA + T.y + 0.3, z), label: 'The edge of the waves' }]; }
+  target(p) { let best = null, bd = 2.1; for (const l of [this.list, this.lying]) for (const q of l) { if (q.gone) continue; const d = flat(p.pos, q.pos); if (d < bd && Math.abs(p.pos.y - q.pos.y) < 0.7) { bd = d; best = q; } } return best && { pos: best.pos, label: `Pick up the ${best.g.name.toLowerCase()} glass`, range: 2.1, weight: -0.4, pounce: true }; }
   /** Where on the stone the n-th piece of a colour lies. */
   slot(k, n) { const lx = -0.43 + k * 0.172, lz = -0.25 + (n % 7) * 0.083, up = Math.floor(n / 7), c = Math.cos(this.yaw), s = Math.sin(this.yaw), j = (n * 0.37 + k * 0.21) % 1; const X = lx + (j - 0.5) * 0.03 + up * 0.03, Z = lz + up * 0.035; return new V(this.stone.x + X * c + Z * s, this.stone.y + 0.016 + up * 0.036, this.stone.z - X * s + Z * c); }
   /** Hers, from this moment on. */
@@ -81,14 +104,19 @@ export class SeaGlass extends Toy {
     if (this.k !== b.k) { this.k = b.k; this.laid = false; this.warned = false; } if (!this.laid && b.g > 0.28) { this.laid = true; if (b.g < 0.6 && this.game.state === 'play' && off > -8 && off < 42 && !L.sheltered(p.pos.x, p.pos.z)) this.#wave(b); }
     // A big one growls before it comes
     if (!this.warned && b.g > 0.55 && isBig(b.k + 1) && off < 30) { this.warned = true; this.game.audio.hiss({ f0: 130, f1: 240, t: 2.6, g: 0.16 * smooth(30, 5, off), q: 0.7, type: 'lowpass' }); }
+    if ((this.look -= dt) < 0) { this.look = 0.4; this.#beach(p); }
+    for (const q of [...this.lying]) { const d = flat(q.pos, p.pos); if ((q.glint -= dt) < 0) { q.glint = rnd(0.9, 2.2); if (d < 30 && this.#under(q) < 0.04) this.#glint(q, d); } if (d < 1.2 && this.#mine(q, d, p)) this.take(q, p); }
     for (const q of [...this.list]) {
-      q.t += dt; const w = T.surf(q.pos.x, q.pos.z, q.h) - q.h, bq = T.beat(q.pos.x), d = flat(q.pos, p.pos); if (q.gone) { q.gone += dt; q.m.position.x += q.sea[0] * dt * 1.5; q.m.position.z += q.sea[1] * dt * 1.5; q.m.scale.setScalar(q.s * Math.max(0.01, 1 - q.gone * 2.2)); if (q.gone > 0.42) this.#off(q); continue; }
+      q.t += dt; const w = this.#under(q), bq = T.beat(q.pos.x), d = flat(q.pos, p.pos); if (q.gone) { q.gone += dt; q.m.position.x += q.sea[0] * dt * 1.5; q.m.position.z += q.sea[1] * dt * 1.5; q.m.scale.setScalar(q.s * Math.max(0.01, 1 - q.gone * 2.2)); if (q.gone > 0.42) this.#off(q); continue; }
       // One of the next two waves takes it, or, if the tide has left it behind, the dry sand hides it
       if (bq.k > q.k && w > 0.055) { q.k = bq.k; q.stay--; } if (!q.stay || (q.h > T.y + DRY && q.t > 9) || q.t > 40 || d > 60) { q.gone = 0.001; continue; }
-      if ((q.glint -= dt) < 0) { q.glint = rnd(0.45, 1.0); if (d < 28 && w < 0.04) this.game.particles.emit({ x: q.pos.x, y: q.pos.y + 0.045, z: q.pos.z, life: 0.5, size: 0.13 + Math.min(d, 16) * 0.010, r: 2.0, gr: 2.1, b: 2.1, a: 1, shape: 2, spin: 1.5 }); }
-      if (!p.host && this.game.state === 'play' && Math.abs(p.pos.y - q.pos.y) < 0.6 && Math.min(d, flat(p.front(tmp, 0.25), q.pos)) < 0.5) this.take(q, p);
+      if ((q.glint -= dt) < 0) { q.glint = rnd(0.45, 1.0); if (d < 28 && w < 0.04) this.#glint(q, d); }
+      if (this.#mine(q, d, p)) this.take(q, p);
     }
   }
+  #glint(q, d) { this.game.particles.emit({ x: q.pos.x, y: q.pos.y + 0.045, z: q.pos.z, life: 0.5, size: 0.13 + Math.min(d, 16) * 0.010, r: 2.0, gr: 2.1, b: 2.1, a: 1, shape: 2, spin: 1.5 }); }
+  /** Is she running over it? */
+  #mine(q, d, p) { return !p.host && this.game.state === 'play' && Math.abs(p.pos.y - q.pos.y) < 0.6 && Math.min(d, flat(p.front(tmp, 0.25), q.pos)) < 0.5; }
 }
 
 const HALF = Math.PI / 2, ball = (r, w = 18, h = 12) => new THREE.SphereGeometry(r, w, h), at = (g, x, y, z) => g.translate(x, y, z);

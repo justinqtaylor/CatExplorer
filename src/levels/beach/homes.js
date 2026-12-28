@@ -13,6 +13,8 @@ export const PLANS = [
   { w: 8.2, d: 5.0, paint: 'kerb', roof: 'tinWhite', shut: 'teal', porch: 1, tank: 1, gas: 1 }, { w: 8.4, d: 6.8, paint: 'white', roof: 'tinWhite', shut: 'lilac', porch: 1, wall: 'plaster', tank: 1 }, { w: 10.6, d: 6.0, paint: 'kerb', roof: 'roof', shut: 'aqua', gable: true, porch: 1 }, { w: 11.2, d: 8.6, paint: 'white', roof: 'tinWhite', shut: 'greenDoor', porch: 1, tank: 1 },
   { w: 4.0, d: 2.8, paint: 'white', roof: 'tinOld', shut: 'aqua', ruin: 1 }, { w: 5.0, d: 3.4, paint: 'kerb', roof: 'tinWhite', shut: 'teal', ruin: 2 },
 ];
+/** The few whose door stands ajar, by their number on the map, and what is in them: see town/open/. */
+export const OPEN = { h185: 'fisher', h33: 'sewing' };
 const street = (x, z) => (x > -1866 && x < 351 ? Math.abs(z - roadZ(x)) - 3 : 99), way = (x, z) => Math.min(farWay(x, z).d, street(x, z));
 
 /** The houses of the island, apart from those that stand in `made` and were built by hand. */
@@ -22,7 +24,7 @@ export function homesOf(made) {
     n++; const long = a >= b, A = long ? a : b, B = long ? b : a, t = long ? turn : turn + E; if (A < 1.3 || B < 0.9 || taken(x, z, A + 1.5) || outAt(x, z) > -6 || basinAt(x, z) > -2) continue;
     // The front looks to the nearest road
     const off = B + 6, f = (yaw) => way(x + Math.sin(yaw) * off, z + Math.cos(yaw) * off), yaw = f(t) <= f(t + N) ? t : t + N, old = n % 11 === 4 && A > 3 && A < 6; let best = 0, bd = 1e9; PLANS.forEach((p, k) => { if (!!p.ruin !== old) return; const e = Math.hypot(p.w - A, (p.d - B) * 1.2) + ((n * 7 + k * 5) % 10) * 0.045; if (e < bd) { bd = e; best = k; } }); const p = PLANS[best]; if (way(x, z) < p.d - 1) continue;
-    const cs = Math.cos(yaw), sn = Math.sin(yaw), at = (u, v) => [x + u * cs + v * sn, z - u * sn + v * cs], front = [-p.w - 1.4, 0, p.w + 1.4].every((u) => way(...at(u, p.d + 2.9)) > 1.3), h = { id: 'h' + n, plan: best, x, z, yaw, w: p.w, d: p.d, hw: p.w + (p.shed ? 0.6 : 2), hd: p.d + (p.shed ? 0.7 : 2.4), yard: front && !p.shed, free: true, ruin: p.ruin };
+    const cs = Math.cos(yaw), sn = Math.sin(yaw), at = (u, v) => [x + u * cs + v * sn, z - u * sn + v * cs], front = [-p.w - 1.4, 0, p.w + 1.4].every((u) => way(...at(u, p.d + 2.9)) > 1.3), h = { id: 'h' + n, plan: best, x, z, yaw, w: p.w, d: p.d, hw: p.w + (p.shed ? 0.6 : 2), hd: p.d + (p.shed ? 0.7 : 2.4), yard: front && !p.shed, free: true, ruin: p.ruin, open: OPEN['h' + n] };
     // On a hill it stands as high as the hill
     Object.defineProperty(h, 'y', { configurable: true, get() { const y = 2.15 + hillAt(x, z, outAt(x, z), basinAt(x, z), farWay(x, z).road); Object.defineProperty(h, 'y', { value: y }); return y; } }); list.push(h); const k = Math.floor(x / 24) + ',' + Math.floor(z / 24); if (!spot.has(k)) spot.set(k, []); spot.get(k).push(h);
   }

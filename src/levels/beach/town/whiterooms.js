@@ -130,9 +130,9 @@ export function buildRooms(level, house, mats, o, d) {
 }
 export function join(list) { const l = list.map((g) => (g.index ? g.toNonIndexed() : g)), n = l.reduce((a, g) => a + g.attributes.position.count, 0), out = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'uv', 'color']) { if (!l.every((g) => g.attributes[k])) continue; const s = l[0].attributes[k].itemSize, a = new Float32Array(n * s); let i = 0; for (const g of l) { a.set(g.attributes[k].array, i); i += g.attributes[k].array.length; } out.setAttribute(k, new THREE.BufferAttribute(a, s)); } return out; }
 
-/** The glass of the windows that have a room behind them, seen from outside: dark, and only there from that side. It lets the sun pass, and the baker of the light looks through it (tools/light leaves out what is half transparent). */
+/** The glass of the windows that have a room behind them, seen from outside: dark, and only there from that side. It lets the sun pass, and the baker of the light looks through it (tools/light leaves out what is half transparent). A pane is [x, y, z, ry], and may bring its own width and height. */
 export function windowGlass(k, panes, w, h) {
-  const m = new THREE.Mesh(join(panes.map(([x, y, z, ry]) => new THREE.PlaneGeometry(w, h).applyMatrix4(new M4().makeRotationY(ry).setPosition(x, y + h / 2, z)))), new THREE.MeshStandardMaterial({ color: 0x141c22, roughness: 0.1, transparent: true, opacity: 0.5, blending: THREE.NoBlending })); m.receiveShadow = true; k.group.add(m);
+  const m = new THREE.Mesh(join(panes.map(([x, y, z, ry, a = w, b = h]) => new THREE.PlaneGeometry(a, b).applyMatrix4(new M4().makeRotationY(ry).setPosition(x, y + b / 2, z)))), new THREE.MeshStandardMaterial({ color: 0x141c22, roughness: 0.1, transparent: true, opacity: 0.5, blending: THREE.NoBlending })); m.receiveShadow = true; k.group.add(m);
 }
 
 /** What stops a cat: walls with holes in them, a floor, a ceiling, and solid matter where the shut rooms are. */

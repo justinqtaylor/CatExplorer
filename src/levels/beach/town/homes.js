@@ -7,6 +7,7 @@ import { HOMES } from '../sites.js';
 import { SEA } from '../layout.js';
 import { TownKit, boxGeo, railing, rubble, ruinWall } from './parts.js';
 import { box, gardenWall } from './street.js';
+import { hollow } from './open/shell.js';
 
 // The houses all over the island, with what stands in their yards. Where they are and what they look like is in ../homes.js.
 
@@ -39,8 +40,8 @@ function ruin(k, c, h, R, seed) {
 
 /** Takes down the solid things of a plan, so that every house of that plan can have them. */
 class Notes { constructor() { this.list = []; } addBox(o) { this.list.push(o); return o; } addCylinder(o) { this.list.push(o); return o; } }
-/** One plan: its shape as meshes, its solid things, and where its washing lines hang. The yard in front is a shape of its own, because not everybody has room for one. */
-function plan(mats, c, h, n) {
+/** One plan: its shape as meshes, its solid things, and where its washing lines hang. The yard in front is a shape of its own, because not everybody has room for one. `open`: the one house of this plan that can be gone into, hollow and with its door ajar. */
+function plan(mats, c, h, n, open) {
   const P = [new Notes(), new Notes()], k = new TownKit(P[0], {}), y = new TownKit(P[1], {}), R = rng(300 + n * 17), { w, d } = h, lines = [], doors = []; let gate = 0;
   if (h.ruin) ruin(k, c, h, R, n);
   else if (h.shed) {
@@ -48,14 +49,14 @@ function plan(mats, c, h, n) {
   } else {
     const door = h.porch || R() < 0.4 ? 0 : (R() < 0.5 ? -1 : 1) * 0.7, rise = R.range(1.15, 1.6) * (d > 4 ? 1.25 : 1), far = w - 1.25, wide = R() < 0.35 ? 1.25 : 0.95, front = [[-far, 'win', wide], [door, 'door', 0.95], [far, 'win', wide]], back = [[-w * 0.45, 'win'], [w * 0.5, 'win', 0.8, 1.0]], ends = d > 3.7 ? [[-d * 0.42, 'win', 0.85, 1.05], [d * 0.42, 'win', 0.85, 1.05]] : [[R.range(-0.5, 0.5), 'win', 0.85, 1.05]]; gate = door; doors.push([door, d, 0]);
     if (w > 5.6) front.push([(door - far) / 2, 'win', 0.95], [(door + far) / 2, 'win', 0.95]); if (w > 6.5) { back.push([0, 'door', 0.9]); doors.push([0, -d, Math.PI]); }
-    box(k, mats, { w, d, h: 2.75, wall: c[h.paint], roof: c[h.roof], rise, ridge: h.gable ? 0 : Math.max(0.6, w - d * 0.9), gable: h.gable, shut: c[h.shut], front, back, ends });
+    box(k, mats, { w, d, h: 2.75, wall: c[h.paint], roof: c[h.roof], rise, ridge: h.gable ? 0 : Math.max(0.6, w - d * 0.9), gable: h.gable, shut: c[h.shut], front, back, ends, hollow: open && hollow(open) });
     if (h.porch) porch(k, c, h, R); if (h.tank) tank(k, c, h); if (h.gas) gas(k, c, h); if (n % 9 === 6) pots(k, c, h, R); const z = d + 2.65, m = -d - 1.9;
     if (h.wall === 'plaster') gardenWall(y, c, -w - 1.7, w + 1.7, z, gate, 0.78, { gateMat: c[h.shut], stone: R() < 0.6, R }); else if (h.wall === 'picket') pickets(y, c, h, z, gate, R); else if (h.wall === 'stone') for (const [a, b] of [[-w - 1.7, gate - 0.75], [gate + 0.75, w + 1.7]]) ruinWall(y, c.coral, [a, z], [b, z], { lo: 0.45, hi: 0.72, t: 0.42, seed: n * 3 + (a > 0 ? 1 : 0), piece: 0.6 });
     // A row of shells or stones along the path to the door
     for (const s of [-1, 1]) for (let q = d + (h.porch ? 2.25 : 0.95); q < z - 0.3; q += 0.3) { const g = new THREE.IcosahedronGeometry(0.09, 1); g.scale(1, 0.6, 1.1); y.add(c.white, g, gate + s * 0.72, 0.03, q, 0, q * 9); }
     if (h.line) { const a = [-w + 0.4, m], b = [Math.min(w - 0.6, -w + 9), m]; for (const [x, q] of [a, b]) { k.box(c.weathered, 0.1, 2.35, 0.1, x, -0.5, q, { tag: 'nocam' }); k.beam(c.weathered, [x, 1.78, q - 0.34], [x, 1.78, q + 0.34], 0.07); } for (const s of [-0.28, 0.28]) lines.push([[a[0], a[1] + s], [b[0], b[1] + s]]); }
   }
-  k.finish(); y.finish(); const parts = (q) => q.group.children.map((m) => { m.geometry.computeBoundingSphere(); return { geometry: m.geometry, material: m.material, cast: m.castShadow }; }); return { h, house: parts(k), yard: parts(y), solid: P[0].list, fence: P[1].list, lines, doors, r: Math.hypot(w + 2.6, d + 3.2, 2.5) };
+  k.finish(); y.finish(); const parts = (q) => q.group.children.map((m) => { m.geometry.computeBoundingSphere(); return { geometry: m.geometry, material: m.material, cast: m.castShadow }; }); return { h, house: parts(k), yard: parts(y), solid: P[0].list, fence: P[1].list, eye: k.eye || [], lines, doors, r: Math.hypot(w + 2.6, d + 3.2, 2.5) };
 }
 /** For far away: four walls with dark windows, and a roof. White, so that every house can have its own colours. */
 function distant() {
@@ -66,14 +67,14 @@ const TONE = { kerb: 0xf4f3ee, white: 0xf6f4ec, lilacWall: 0xd9cfe0, roof: 0xe9e
 
 /** All of them. Those near the camera and in view are drawn with every slat, the rest as plain boxes. */
 class Village {
-  constructor(level, plans) {
-    this.level = level; this.list = HOMES.map((h) => { const y = SEA + h.y, m = new THREE.Matrix4().makeRotationY(h.yaw).setPosition(h.x, y, h.z), p = PLANS[h.plan]; return { h, m, p: plans[h.plan], c: new V(h.x, y + 1.6, h.z), r: plans[h.plan].r, wall: new THREE.Color(TONE[p.paint] || 0xf0eee6), roof: new THREE.Color(TONE[p.roof] || 0xe0e0dc), far: m.clone().multiply(new THREE.Matrix4().makeScale(h.w, 2.75, h.d)) }; });
-    this.group = new THREE.Group(); level.scene.add(this.group); const cap = plans.map((_, i) => HOMES.filter((h) => h.plan === i).length), inst = (g, mat, n, cast) => { const m = new THREE.InstancedMesh(g, mat, Math.max(1, n)); m.count = 0; m.castShadow = cast; m.receiveShadow = true; m.frustumCulled = false; this.group.add(m); return m; };
-    this.sets = plans.map((p, i) => ({ p, house: p.house.map((q) => inst(q.geometry, q.material, cap[i], q.cast)), yard: p.yard.map((q) => inst(q.geometry, q.material, cap[i], q.cast)) })); const D = distant(), n = HOMES.length, flat = (o) => new THREE.MeshStandardMaterial({ roughness: 0.92, ...o }); this.away = [inst(D.walls, flat({}), n, true), inst(D.roof, flat({ side: THREE.DoubleSide }), n, true), inst(D.glass, flat({ color: 0x3c4347, roughness: 0.5 }), n, false)]; for (const m of this.away.slice(0, 2)) m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3);
+  constructor(level, plans, own) {
+    const planOf = (h) => own.get(h.id) || plans[h.plan]; this.level = level; this.list = HOMES.map((h) => { const y = SEA + h.y, m = new THREE.Matrix4().makeRotationY(h.yaw).setPosition(h.x, y, h.z), p = PLANS[h.plan]; return { h, m, p: planOf(h), c: new V(h.x, y + 1.6, h.z), r: planOf(h).r, wall: new THREE.Color(TONE[p.paint] || 0xf0eee6), roof: new THREE.Color(TONE[p.roof] || 0xe0e0dc), far: m.clone().multiply(new THREE.Matrix4().makeScale(h.w, 2.75, h.d)) }; });
+    this.group = new THREE.Group(); level.scene.add(this.group); const all = [...plans, ...own.values()], cap = all.map((p) => this.list.filter((o) => o.p === p).length), inst = (g, mat, n, cast) => { const m = new THREE.InstancedMesh(g, mat, Math.max(1, n)); m.count = 0; m.castShadow = cast; m.receiveShadow = true; m.frustumCulled = false; this.group.add(m); return m; };
+    this.sets = all.map((p, i) => ({ p, house: p.house.map((q) => inst(q.geometry, q.material, cap[i], q.cast)), yard: p.yard.map((q) => inst(q.geometry, q.material, cap[i], q.cast)) })); const D = distant(), n = HOMES.length, flat = (o) => new THREE.MeshStandardMaterial({ roughness: 0.92, ...o }); this.away = [inst(D.walls, flat({}), n, true), inst(D.roof, flat({ side: THREE.DoubleSide }), n, true), inst(D.glass, flat({ color: 0x3c4347, roughness: 0.5 }), n, false)]; for (const m of this.away.slice(0, 2)) m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3);
     this.F = new THREE.Frustum(); this.M = new THREE.Matrix4(); this.S = new THREE.Sphere(); this.key = '';
   }
   /** For the camera, see core/walls.js: where each one stands and what it looks like. */
-  copies() { const all = (list) => { const g = new THREE.Group(); for (const q of list) g.add(new THREE.Mesh(q.geometry, q.material)); return g; }, G = new Map(this.sets.map(({ p }) => [p, [all(p.house), all([...p.house, ...p.yard])]])); return this.list.map(({ h, p, c }) => ({ x: h.x, y: c.y - 1.6, z: h.z, yaw: h.yaw, r: p.r, group: G.get(p)[h.yard ? 1 : 0] })); }
+  copies() { const all = (list) => { const g = new THREE.Group(); for (const q of list) g.add(new THREE.Mesh(q.geometry, q.material)); return g; }, G = new Map(this.sets.map(({ p }) => [p, [all([...p.house, ...p.eye]), all([...p.house, ...p.yard, ...p.eye])]])); return this.list.map(({ h, p, c }) => ({ x: h.x, y: c.y - 1.6, z: h.z, yaw: h.yaw, r: p.r, group: G.get(p)[h.yard ? 1 : 0] })); }
   /** Which ones are near enough and in view. Their shadows reach further than they do themselves. */
   update(cam) {
     const near = [], far = []; let key = ''; this.F.setFromProjectionMatrix(this.M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); for (let i = 0; i < this.list.length; i++) { const o = this.list[i], d = Math.hypot(o.c.x - cam.position.x, o.c.z - cam.position.z) - o.r; if (o.p.h.ruin && d > NEAR) continue; if (d > NEAR) { far.push(o); continue; } this.S.center.copy(o.c); this.S.radius = o.r + 2.5; if (d < 42 || this.F.intersectsSphere(this.S)) { near.push(o); key += i + ','; } }
@@ -85,14 +86,14 @@ class Village {
 
 /** Builds them all. What hangs on the washing lines is in `wash`. */
 export function buildHomes(level, mats) {
-  const c = { ...mats.c, plastic: mats.paint(0x141517, 0.55) }, plans = PLANS.map((h, n) => plan(mats, c, h, n)), lines = [], roofs = {}, doors = [], ph = level.physics, p = new V();
+  const c = { ...mats.c, plastic: mats.paint(0x141517, 0.55) }, plans = PLANS.map((h, n) => plan(mats, c, h, n)), own = new Map(HOMES.filter((h) => h.open).map((h) => [h.id, plan(mats, c, PLANS[h.plan], h.plan, h.open)])), lines = [], roofs = {}, doors = [], ph = level.physics, p = new V();
   HOMES.forEach((h, n) => {
-    const P = plans[h.plan], y0 = SEA + h.y, cs = Math.cos(h.yaw), sn = Math.sin(h.yaw), at = (x, z) => [h.x + x * cs + z * sn, h.z - x * sn + z * cs], up = (t) => (Array.isArray(t) ? [t[0] + y0, t[1] + y0] : t + y0);
+    const P = own.get(h.id) || plans[h.plan], y0 = SEA + h.y, cs = Math.cos(h.yaw), sn = Math.sin(h.yaw), at = (x, z) => [h.x + x * cs + z * sn, h.z - x * sn + z * cs], up = (t) => (Array.isArray(t) ? [t[0] + y0, t[1] + y0] : t + y0);
     for (const o of h.yard ? [...P.solid, ...P.fence] : P.solid) { const [x, z] = at(o.x, o.z), q = o.r ? ph.addCylinder({ x, z, r: o.r, top: up(o.top), bottom: up(o.bottom), tag: o.tag }) : ph.addBox({ x, z, hx: o.hx, hz: o.hz, yaw: (o.yaw || 0) + h.yaw, top: up(o.top), bottom: up(o.bottom), tag: o.tag }); q.foot = o.foot; }
-    for (const [u, v, turn] of P.doors) { const [x, z] = at(u, v); doors.push({ id: h.id, x, y: y0 + (P.h.porch && !turn ? 0.26 : 0.02), z, yaw: h.yaw + turn }); }
+    for (const [u, v, turn] of P.doors) { if (h.open && !turn) continue; const [x, z] = at(u, v); doors.push({ id: h.id, x, y: y0 + (P.h.porch && !turn ? 0.26 : 0.02), z, yaw: h.yaw + turn }); }
     if (!P.h.shed && !P.h.ruin) { const [x, z] = at(0, P.h.d); roofs[h.id] = p.clone().set(x, y0 + 2.7, z); } P.lines.forEach(([a, b], i) => { const [ax, az] = at(...a), [bx, bz] = at(...b); lines.push({ a: new V(ax, y0 + 1.8, az), b: new V(bx, y0 + 1.8, bz), yaw: h.yaw, seed: n * 2 + i }); });
   });
-  const village = new Village(level, plans); return { village, roofs, doors, wash: new Wash(level, lines, c) };
+  const village = new Village(level, plans, own); return { village, roofs, doors, wash: new Wash(level, lines, c) };
 }
 
 /** One piece of washing as a grid that hangs down from y = 0, about 1 wide and 1 long. `bend(u, v)` moves the corners, so that a sheet becomes a shirt. */

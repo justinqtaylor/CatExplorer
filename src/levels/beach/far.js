@@ -11,6 +11,7 @@ import { sandMaterial } from './ground.js';
 import { site } from './sites.js';
 import { NAMES } from './minimap.js';
 import { STOPS, isOpen } from './stops.js';
+import { SEEN } from './afar.js';
 
 // Things to do a long way from the village: a kite over Long Bay, the old lookout on Taylor's Hill, and seeing every place that is on the map.
 
@@ -142,7 +143,7 @@ export class Lookout extends Toy {
       const r = G.rig, W = this.level.afar.whale, up = this.paid === 2 && (W.state === 'blow' || W.state === 'jump'), V = (this.view ||= { look: new THREE.Vector3(), yaw: 0, pitch: 0, dist: 2.6, fov: 54 }), k = smooth(2, 5, t); V.look.set(this.pos.x + Math.sin(this.yaw) * 2.4 * k, this.pos.y + 0.62 + 1.5 * k, this.pos.z + Math.cos(this.yaw) * 2.4 * k); V.dist = lerp(2.6, 1.2, k); if (t < 4.5) { V.yaw = this.yaw + Math.PI; V.pitch = lerp(0.2, 0.05, k); } else if (r.idle < 0.8) { V.yaw = r.yaw; V.pitch = r.pitch = clamp(r.pitch, -0.05, 0.4); } else if (up) V.yaw = Math.atan2(W.x - p.pos.x, W.z - p.pos.z) + Math.PI; V.fov = up && r.idle > 0.8 ? 17 : lerp(54, 25, k);
     }
     if (t > 2.5 && !this.paid) { this.paid = 1; this.sits++; this.earn(this.sits === 1 ? 6 : 2, this.sits === 1 ? 'It fits exactly' : 'Still fits', p.pos); G.hud.hint('Watch the water', 5); }
-    if (t > 6 && this.paid === 1) { this.paid = 2; this.level.afar.call(); this.blew = 0; } const w = this.level.afar.whale; if (this.paid === 2 && w.state === 'blow' && w.blew > this.blew) { if (!this.blew) G.hud.hint(`A spout, out to the ${wind(p.pos, w)}`, 6); this.blew = w.blew; } if (w.state === 'down') this.blew = 0; if (this.paid === 2 && this.level.afar.whale.seen > 0.5 && this.level.afar.whale.state === 'down') { this.paid = 3; }
+    if (t > 6 && this.paid === 1) { this.paid = 2; this.level.afar.call(); this.blew = 0; } const w = this.level.afar.whale; if (this.paid === 2 && w.state === 'blow' && w.blew > this.blew) { if (!this.blew) G.hud.hint(`A spout, out to the ${wind(p.pos, w)}`, 6); this.blew = w.blew; } if (w.state === 'down') this.blew = 0; if (this.paid === 2 && this.level.afar.whale.seen > SEEN && this.level.afar.whale.state === 'down') { this.paid = 3; }
     if (t > 0.9 && (mv.mag > 0.4 || input.hit('jump') || input.hit('act'))) { p.yaw = this.yaw + 0.4; p.vel.set(Math.sin(p.yaw) * 2.4, 4.6, Math.cos(p.yaw) * 2.4); return false; } return true;
   }
   released(p) { p.model.purr = 0; this.rest = 1; this.view = null; this.in = false; this.level.afar.call(false); }

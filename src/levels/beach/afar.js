@@ -7,10 +7,12 @@ import { Toy } from '../toy.js';
 import { SEA, from, outAt, seabed, shoreZ } from './layout.js';
 import { seaward } from './island.js';
 
-// Far away, and nothing to do with the cat: pelicans that fall into the sea after fish, gulls, the osprey with its nest on the old windmill, and now and then a whale. Whoever sees it jump gets something for that.
+// Far away, and nothing to do with the cat: pelicans that fall into the sea after fish, gulls, the osprey with its nest on the old windmill, and now and then a whale. Whoever stands still, watches the water and sees it jump gets something for that.
 
 const V = THREE.Vector3, tmp = new V(), tmp2 = new V(), rnd = (a, b) => a + (b - a) * Math.random();
 
+/** So long a jumping whale has to be watched, in seconds */
+export const SEEN = 0.7;
 const [GX, GZ] = from('dock', 38, -26), F = new THREE.Frustum(), M4 = new THREE.Matrix4();
 
 export class Afar extends Toy {
@@ -25,7 +27,7 @@ export class Afar extends Toy {
   #patch() { const m = new THREE.Mesh(new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uA: { value: 0 }, uNoise: this.level.shared.uNoise, uTime: this.level.shared.uTime }, vertexShader: 'varying vec2 vP; void main(){ vP = position.xz; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying vec2 vP; uniform float uA, uTime; uniform sampler2D uNoise; void main(){ float n = texture2D(uNoise, vP*.9 + uTime*.01).g*.6 + texture2D(uNoise, vP*2.3).r*.4, r = length(vP); float a = smoothstep(1., .35, r + (n-.5)*.9)*smoothstep(.62 - uA*.45, .78 - uA*.3, n + uA*.2)*min(1., uA*1.6); gl_FragColor = vec4(vec3(.93,.96,.97), a*.85); }' })); m.visible = false; m.renderOrder = 2; return m; }
   /** Somebody keeps watch, or no longer does: the next one comes soon, where it can be seen, and until it has been seen others follow. */
   call(on = true) { const w = this.whale; w.call = on; if (on && w.state === 'down') { w.seen = 0; w.t = Math.min(w.t, 5); } }
-  update(dt) { const cat = this.game.player.pos; this.#line(dt, cat); this.#birds(dt); this.#hawk(dt, cat); this.#hump(dt, cat); }
+  update(dt) { const cat = this.game.player.pos; if (dt > 0) { this.still = this.was && Math.hypot(cat.x - this.was.x, cat.z - this.was.z) < 0.8 * dt ? (this.still || 0) + dt : 0; (this.was ||= new V()).copy(cat); } this.#line(dt, cat); this.#birds(dt); this.#hawk(dt, cat); this.#hump(dt, cat); }
   /** They glide in a row just above the swell, beat together, and one after the other sees something and falls. */
   #line(dt, cat) {
     const L = this.level, T = L.time, y0 = SEA + L.tide.y; this.mid = clamp(cat.x, -1840, 330); this.lead += this.way * 8.2 * dt; const off = this.lead - this.mid; if (Math.abs(off) > 420) this.lead = this.mid + Math.sign(off) * 175; if (Math.abs(off) > 175) { this.way = -Math.sign(off); this.sweep = rnd(50, 74); } this.plunge -= dt; const out = this.sweep || 58;
@@ -53,15 +55,17 @@ export class Afar extends Toy {
     if (w.state === 'blow') { const k = 9 - w.t; if (k > w.blew * 3.6) { w.blew++; const x = w.x - Math.sin(w.yaw) * (14 - w.blew * 4), z = w.z - Math.cos(w.yaw) * (14 - w.blew * 4); P.burst(26, tmp.set(x, y0 + 0.5, z), () => ({ vx: rnd(-0.5, 0.5), vy: rnd(3, 8.5), vz: rnd(-0.5, 0.5), g: -4.2, drag: 0.9, life: rnd(1.6, 2.8), size: rnd(0.8, 1.7), grow: 0.9, r: 0.97, gr: 0.98, b: 1, a: 0.42 })); } if (w.t < 0) { w.state = 'jump'; w.t = 0; w.v = 14.6; w.y = -8.5; w.roll = 0; w.hit = false; w.out = false; w.seen = 0; g.visible = true; } return; }
     if (w.state === 'jump') {
       const T = (w.T = (w.T || 0) + dt); w.v -= 9.3 * dt * (w.y > -3 ? 1 : 0.35); w.y += w.v * dt; const u = smooth(0.2, 3.1, T), lean = lerp(1.32, -0.12, smooth(0.9, 3.0, T)); w.roll = u * 2.5; const X = w.x + Math.sin(w.yaw) * T * 3.4, Z = w.z + Math.cos(w.yaw) * T * 3.4; g.position.set(X, y0 + w.y, Z); g.rotation.set(-lean, w.yaw, w.roll); w.pose(dt, { flap: smooth(0.5, 1.5, T), bend: 0.4 + 0.3 * Math.sin(T * 1.7) });
-      if (w.out && !w.hit && this.#sees(g.position)) w.seen += dt; if (!w.out && w.y > -3.5) { w.out = true; white(70, X, Z, 5, 9, 1.0); } if (w.v > 0 && Math.random() < dt * 30) white(2, X, Z, 3, 3, 0.8);
-      if (!w.hit && w.v < 0 && w.y < 1.6) { w.hit = true; if (w.seen > 0.5) this.level.later(0.7, () => { const first = !this.count; this.earn(first ? 12 : 4, first ? 'You saw a whale jump' : 'Another whale', this.game.player.pos); this.count = (this.count || 0) + 1; }); const s = 3; white(190, X + Math.sin(w.yaw) * s, Z + Math.cos(w.yaw) * s, 11, 15, 1.5); this.foam.position.set(X + Math.sin(w.yaw) * s, y0 + 0.05, Z + Math.cos(w.yaw) * s); this.foam.scale.set(9, 1, 9); this.foam.material.uniforms.uA.value = 1; this.foam.visible = true; const d = tmp2.set(X, y0, Z).distanceTo(this.game.camera.position); L.later(d / 340, () => { A.tone({ f: 74, f1: 34, t: 1.1, g: 0.34, a: 0.02, wet: 1 }); A.hiss({ f0: 300, f1: 110, t: 1.6, g: 0.22, q: 0.6, type: 'lowpass', wet: 1 }); A.hiss({ f0: 900, f1: 400, t: 2.2, g: 0.04, q: 0.5, delay: 0.25 }); }); }
-      if (w.y < -9) { w.state = 'down'; w.t = w.call && w.seen <= 0.5 ? rnd(5, 9) : rnd(60, 100) - 9; w.T = 0; g.visible = false; this.jumps = (this.jumps || 0) + 1; }
+      if (w.out && !w.hit && this.#watched(g.position)) w.seen += dt; if (!w.out && w.y > -3.5) { w.out = true; white(70, X, Z, 5, 9, 1.0); } if (w.v > 0 && Math.random() < dt * 30) white(2, X, Z, 3, 3, 0.8);
+      if (!w.hit && w.v < 0 && w.y < 1.6) { w.hit = true; if (w.seen > SEEN) this.level.later(0.7, () => { const first = !this.count; this.earn(first ? 12 : 4, first ? 'You saw a whale jump' : 'Another whale', this.game.player.pos); this.count = (this.count || 0) + 1; }); const s = 3; white(190, X + Math.sin(w.yaw) * s, Z + Math.cos(w.yaw) * s, 11, 15, 1.5); this.foam.position.set(X + Math.sin(w.yaw) * s, y0 + 0.05, Z + Math.cos(w.yaw) * s); this.foam.scale.set(9, 1, 9); this.foam.material.uniforms.uA.value = 1; this.foam.visible = true; const d = tmp2.set(X, y0, Z).distanceTo(this.game.camera.position); L.later(d / 340, () => { A.tone({ f: 74, f1: 34, t: 1.1, g: 0.34, a: 0.02, wet: 1 }); A.hiss({ f0: 300, f1: 110, t: 1.6, g: 0.22, q: 0.6, type: 'lowpass', wet: 1 }); A.hiss({ f0: 900, f1: 400, t: 2.2, g: 0.04, q: 0.5, delay: 0.25 }); }); }
+      if (w.y < -9) { w.state = 'down'; w.t = w.call && w.seen <= SEEN ? rnd(5, 9) : rnd(60, 100) - 9; w.T = 0; g.visible = false; this.jumps = (this.jumps || 0) + 1; }
     }
   }
   /** A place in deep water, straight out from the cat. On the shallow sides of the island there is none that could still be seen. */
   #deep(cat, w) { const q = tmp2.copy(cat); let far = 0; q.x += rnd(-75, 75); for (; far < 640; far += 8) { const u = outAt(q.x, q.z); if (u > 212 && seabed(q.x, q.z, u) < -8) { w.x = q.x; w.z = q.z; return true; } const [a, b] = seaward(q.x, q.z); q.x += a * 8; q.z += b * 8; } return false; }
   /** The nearest one that is in the picture right now. */
   #ahead(w) { const c = this.game.camera, d = c.getWorldDirection(new V()), a = Math.atan2(d.x, d.z); for (let i = 0; i < 60; i++) { const b = a + rnd(-0.3, 0.3), r = 200 + i * 7, x = c.position.x + Math.sin(b) * r, z = c.position.z + Math.cos(b) * r, u = outAt(x, z); if (u < 120 || seabed(x, z, u) > -8 || !this.#sees(tmp2.set(x, SEA + 4, z))) continue; w.x = x; w.z = z; return true; } return false; }
+  /** Does she look at it, and not just run past while it is somewhere in the picture? She has to be still for a moment, and it has to be more or less in the middle */
+  #watched(at) { if (!(this.still > 0.8)) return false; const c = this.game.camera, d = c.getWorldDirection(tmp2); return Math.abs(wrapAngle(Math.atan2(at.x - c.position.x, at.z - c.position.z) - Math.atan2(d.x, d.z))) < 0.42 && this.#sees(at); }
   /** Is this place in the picture, with nothing in front of it? */
   #sees(at) { const G = this.game, c = G.camera, L = this.level; if (G.state !== 'play' || L.indoors(G.player) > 0.3) return false; F.setFromProjectionMatrix(M4.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); if (!F.containsPoint(at)) return false; const p = c.position, y = Math.max(at.y, SEA + 3); for (let k = 1; k < 24; k++) { const t = (k / 24) ** 1.6; if (L.heightAt(lerp(p.x, at.x, t), lerp(p.z, at.z, t)) > lerp(p.y, y, t)) return false; } return !G.rig.walls?.between(p, tmp.lerpVectors(p, at, Math.min(1, 70 / p.distanceTo(at)))); }
 }

@@ -136,9 +136,9 @@ export function shutter(k, mat, w, h, x, y, z, ry = 0, { slats = Math.round(h / 
   const c = Math.cos(ry), s = Math.sin(ry), put = (bw, bh, bd, lx, ly, lz, rx = 0) => k.add(mat, boxGeo(bw, bh, bd, 0.5).applyMatrix4(m4.makeRotationX(rx)), x + lx * c + lz * s, y + ly, z - lx * s + lz * c, 0, ry), f = 0.055;
   put(f, h, t, -w / 2 + f / 2, h / 2, 0); put(f, h, t, w / 2 - f / 2, h / 2, 0); for (const v of h > 1.1 ? [f / 2, h / 2, h - f / 2] : [f / 2, h - f / 2]) put(w - 2 * f, f, t, 0, v, 0); for (let i = 0; i < slats; i++) put(w - 2 * f, 0.075, 0.008, 0, f + ((h - 2 * f) * (i + 0.5)) / slats, 0, tilt); if (back) k.add(back, new THREE.PlaneGeometry(w - f, h - f), x - s * 0.02, y + h / 2, z - c * 0.02, 0, ry);
 }
-/** Sash window in a wall that faces ry: dark glass, white bars, a sill. cols by rows panes in each half. */
+/** Sash window in a wall that faces ry: dark glass (or none, `glass: null`), white bars, a sill. cols by rows panes in each half. */
 export function sash(k, T, w, h, x, y, z, ry = 0, { cols = 4, rows = 2, sill = true, glass = T.c.glass, trim = T.c.trim } = {}) {
-  const c = Math.cos(ry), s = Math.sin(ry), put = (m, bw, bh, bd, lx, ly, lz) => k.add(m, boxGeo(bw, bh, bd, 0.5), x + lx * c + lz * s, y + ly, z - lx * s + lz * c, 0, ry), f = 0.05; put(glass, w, h, 0.02, 0, h / 2, -0.05); for (const o of [-1, 1]) put(trim, f, h, 0.07, (o * (w - f)) / 2, h / 2, 0); for (const v of [f / 2, h - f / 2]) put(trim, w, f, 0.07, 0, v, 0);
+  const c = Math.cos(ry), s = Math.sin(ry), put = (m, bw, bh, bd, lx, ly, lz) => k.add(m, boxGeo(bw, bh, bd, 0.5), x + lx * c + lz * s, y + ly, z - lx * s + lz * c, 0, ry), f = 0.05; if (glass) put(glass, w, h, 0.02, 0, h / 2, -0.05); for (const o of [-1, 1]) put(trim, f, h, 0.07, (o * (w - f)) / 2, h / 2, 0); for (const v of [f / 2, h - f / 2]) put(trim, w, f, 0.07, 0, v, 0);
   put(trim, w, 0.045, 0.05, 0, h / 2, -0.012); for (let i = 1; i < cols; i++) put(trim, 0.018, h, 0.022, -w / 2 + (w * i) / cols, h / 2, -0.028); for (let i = 1; i < rows * 2; i++) if (i !== rows) put(trim, w, 0.018, 0.022, 0, (h * i) / (rows * 2), -0.028); if (sill) put(trim, w + 0.16, 0.06, 0.16, 0, -0.03, 0.05);
 }
 /** One leaf of a boarded door, hinged at x, z. `swing` turns it outward from lying along ry. Solid. */

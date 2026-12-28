@@ -1,4 +1,4 @@
-const MAP = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', Space: 'jump', ShiftLeft: 'sprint', ShiftRight: 'sprint', KeyC: 'stalk', KeyE: 'act', KeyM: 'meow', KeyF: 'sense', KeyQ: 'quests', KeyB: 'map', KeyP: 'snap', Tab: 'journal' };
+const MAP = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', Space: 'jump', ShiftLeft: 'sprint', ShiftRight: 'sprint', KeyC: 'stalk', KeyE: 'act', KeyM: 'meow', KeyF: 'sense', KeyQ: 'quests', KeyB: 'map', KeyP: 'snap', KeyT: 'spell', Tab: 'journal' };
 
 /** Keyboard, mouse and gamepad merged into one set of actions. */
 export class Input {
@@ -44,7 +44,7 @@ export class Input {
     if (g) {
       const dz = (v) => (Math.abs(v) < 0.16 ? 0 : v); m.x += dz(g.axes[0]); m.y -= dz(g.axes[1]);
       this.lookX += dz(g.axes[2]) * dt * 1100; this.lookY += dz(g.axes[3]) * dt * 750;
-      const B = { 0: 'jump', 2: 'act', 7: 'act', 1: 'stalk', 6: 'stalk', 5: 'sprint', 10: 'sprint', 3: 'meow', 4: 'sense', 8: 'journal', 9: 'pause', 12: 'map', 13: 'quests' };
+      const B = { 0: 'jump', 2: 'act', 7: 'act', 1: 'stalk', 6: 'stalk', 5: 'sprint', 10: 'sprint', 3: 'meow', 4: 'sense', 11: 'spell', 8: 'journal', 9: 'pause', 12: 'map', 13: 'quests' };
       const now = {}; for (const b in B) now[B[b]] ||= g.buttons[b]?.pressed;
       for (const a in now) { if (now[a] && !this.pad[a]) { this.pads.push(a); if (this.enabled || a === 'pause') this.pressed.add(a); this.held.add(a); } else if (!now[a] && this.pad[a]) this.held.delete(a); }
       this.pad = now; this.gamepad = true;
