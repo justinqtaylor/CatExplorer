@@ -17,9 +17,9 @@ export const PLANS = [
 export const OPEN = { h185: 'fisher', h33: 'sewing' };
 const street = (x, z) => (x > -1866 && x < 351 ? Math.abs(z - roadZ(x)) - 3 : 99), way = (x, z) => Math.min(farWay(x, z).d, street(x, z));
 
-/** The houses of the island, apart from those that stand in `made` and were built by hand. */
+/** The houses of the island, apart from those that stand in `made` and were built by hand. `beside`: a place that lies next to a house and does not take its room. */
 export function homesOf(made) {
-  const list = [], spot = new Map(), taken = (x, z, r) => made.some((s) => Math.hypot(Math.max(0, Math.abs(x - s.x) - s.hw), Math.max(0, Math.abs(z - s.z) - s.hd)) < r); let n = 0;
+  const list = [], spot = new Map(), taken = (x, z, r) => made.some((s) => !s.beside && Math.hypot(Math.max(0, Math.abs(x - s.x) - s.hw), Math.max(0, Math.abs(z - s.z) - s.hd)) < r); let n = 0;
   for (const [x, z, turn, a, b] of HOUSES) {
     n++; const long = a >= b, A = long ? a : b, B = long ? b : a, t = long ? turn : turn + E; if (A < 1.3 || B < 0.9 || taken(x, z, A + 1.5) || outAt(x, z) > -6 || basinAt(x, z) > -2) continue;
     // The front looks to the nearest road

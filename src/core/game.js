@@ -145,8 +145,10 @@ export class Game {
   fulfill(id, points, label, pos) {
     const a = this.level.activities.find((k) => k.id === id), got = Math.min(points, a.cap - a.got); if (got <= 0) { this.hud.goal(a); if (!a.told && !this.level.log.busy(a)) { a.told = true; this.hud.hint(`"${a.name}" is completed. Press F to find something new`, 4); } else this.hud.pop(0, label, pos); return 0; }
     a.got += got; this.bonus += got * (this.player.gifts.joy - 1); const more = Math.floor(this.bonus + 1e-6); this.bonus -= more; this.hud.pop(got + more, label, pos); this.hud.goal(a); if (a.got >= a.cap) this.level.log.full(a); if (this.fulfillment >= this.goal) { this.remember(); return got; }
-    this.fulfillment = Math.min(this.goal, this.fulfillment + got + more); if (this.fulfillment >= 10 && !this.said.count('meter')) { this.said.add('meter'); this.hud.hint('Whatever she enjoys fills the meter below. Once it is full, a portal opens', 6); } this.hud.set(this.fulfillment, this.goal); this.hud.pulse(); this.audio.gain(Math.floor(this.fulfillment / 10)); this.remember(); if (this.fulfillment >= this.goal) this.#portal(); return got;
+    this.fulfillment = Math.min(this.goal, this.fulfillment + got + more); this.hud.set(this.fulfillment, this.goal); this.hud.pulse(); this.audio.gain(Math.floor(this.fulfillment / 10)); this.remember(); if (this.fulfillment >= this.goal) this.#portal(); return got;
   }
+  /** What the meter is for. Said once and never again, and not while she is in the middle of something: it would sound like a rule of that game. */
+  #meter(dt) { if (this.settings.meter || this.fulfillment < 10) return; const free = this.state === 'play' && !this.player.host && !this.hud.open && !this.hud.leave && !(this.hud.hintT > 0); this.idleT = free ? (this.idleT || 0) + dt : 0; if (this.idleT < 2.5) return; this.settings.meter = true; this.save(); this.hud.hint('The meter at the bottom shows how fulfilled she is. When it is full, a portal to the next place opens', 7); }
   /** Points for a surprise: something that stands in no list, so that nobody knows of it beforehand. Whoever calls this sees to it that it is given once. See levels/visits.js. */
   treat(points, label, pos) { this.bonus += points * (this.player.gifts.joy - 1); const more = Math.floor(this.bonus + 1e-6), n = points + more; this.bonus -= more; this.hud.pop(n, label, pos); if (this.fulfillment >= this.goal) return; this.fulfillment = Math.min(this.goal, this.fulfillment + n); this.hud.set(this.fulfillment, this.goal); this.hud.pulse(); this.audio.gain(Math.floor(this.fulfillment / 10)); this.remember(); if (this.fulfillment >= this.goal) this.#portal(); }
   /** Points slip away again. They go back to things that can be done more than once (`again`), so a level can always be finished. Returns how many went. */
@@ -216,7 +218,7 @@ export class Game {
       else this.rig.update(dt, input, player, level.physics, this.settings);
       level.log.update(dt); if (entered && this.state === 'play') this.complete(); this.hud.update(dt);
     }
-    this.thread?.update(dt); this.buddies.update(dt); this.particles.update(dt); this.audio.update(dt, { ...level.ambience(player), purr: player.model.purr || (player.happy > 0 ? 0.35 : 0), joy: this.fulfillment / this.goal }); input.endFrame(); if (draw) this.#render(); if (this.state === 'play') this.#watch(dt);
+    this.thread?.update(dt); this.buddies.update(dt); this.#meter(dt); this.particles.update(dt); this.audio.update(dt, { ...level.ambience(player), purr: player.model.purr || (player.happy > 0 ? 0.35 : 0), joy: this.fulfillment / this.goal }); input.endFrame(); if (draw) this.#render(); if (this.state === 'play') this.#watch(dt);
   }
   /** Step graphics down if this computer cannot keep up, unless the player chose a setting. */
 #watch(dt) {

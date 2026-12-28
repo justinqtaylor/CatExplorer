@@ -38,7 +38,7 @@ export class MiniMap {
     g.save(); g.fillStyle = C.sea; g.fillRect(0, 0, w, h); g.translate(w / 2, h / 2); g.rotate(-a); g.scale(k, k); g.translate(-z, x); g.lineJoin = g.lineCap = 'round';
     stroke(C.shelf, 300, this.shore); stroke(C.shoal, 90, this.shore); fill(C.land, this.land); g.save(); g.clip(this.land); stroke(C.sand, 44, this.shore); g.restore();
     fill(C.salt, this.salt); for (const [half, p] of this.banks) stroke(C.land, half * 2, p); stroke(C.wall, Math.max(1.3, 0.7 * px), this.dams); stroke('#a59a86', Math.max(5, 1.5 * px), this.mole); stroke('#a59a86', Math.max(4, 1.5 * px), this.dock);
-    stroke(C.sand, Math.max(2, 0.8 * px), this.tracks); stroke(C.line, Math.max(4.6, 2.2 * px) + 1.4 * px, this.roads); stroke(C.road, Math.max(4.6, 2.2 * px), this.roads); g.lineCap = 'butt'; stroke('#8c8880', 22, this.runway); for (const [c, p] of this.houses) { fill(c, p); if (k > 0.5 * r) stroke(C.line, 0.9 * px, p); } g.restore();
+    stroke(C.sand, Math.max(2, 0.8 * px), this.tracks); stroke(C.line, Math.max(4.6, 2.2 * px) + 1.4 * px, this.roads); stroke(C.road, Math.max(4.6, 2.2 * px), this.roads); g.lineCap = 'butt'; stroke('#8c8880', 22, this.runway); for (const [c, p] of this.houses) { fill(c, p); if (k > 0.5 * r) stroke(C.line, 0.9 * px, p); } const pool = this.level.pool; if (pool) fill('#46bcd6', (this.basin ||= line(new Path2D(), pool.outline, true))); g.restore();
   }
   /** Somebody on the island who could still go along with her, or nothing: { pos, label } */
   get #buddy() { return this.level.toys.find((t) => t.buddy)?.markers()[0]; }
