@@ -9,6 +9,7 @@ import { scanShore } from './shore.js';
 import { rubbleFace } from './stones.js';
 import { GLSL_UNDER, Under, under } from './under.js';
 import { GLSL_SCAN, grainGlsl, groundGlsl, rockGlsl, townGlsl } from './surfaces.js';
+import { pixels } from './pixels.js';
 
 // Everything the Photo picture needs beyond the normal game. See state.js.
 
@@ -18,7 +19,7 @@ const BASE = import.meta.env.BASE_URL + 'photo/';
 async function stack(name, renderer) {
   const info = await (await fetch(BASE + name + '.json')).json(), S = info.size, n = info.names.length, make = async (kind, color) => {
     const data = new Uint8Array(S * S * 4 * n); await Promise.all(Array.from({ length: n }, async (_, i) => {
-      const b = await createImageBitmap(await (await fetch(`${BASE}${name}${i}${kind}.avif`)).blob(), { colorSpaceConversion: 'none' }), c = new OffscreenCanvas(S, S), g = c.getContext('2d', { willReadFrequently: true }); g.scale(1, -1); g.drawImage(b, 0, -S); b.close(); data.set(g.getImageData(0, 0, S, S).data, S * S * 4 * i); }));
+      data.set((await pixels(`${BASE}${name}${i}${kind}.avif`, { w: S, h: S })).d, S * S * 4 * i); }));
     const t = new THREE.DataArrayTexture(data, S, S, n); t.format = THREE.RGBAFormat; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); if (color) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; renderer.initTexture(t); t.image.data = null; return t; };
   const [c, r] = await Promise.all([make('c', true), make('n', false)]); return { c, n: r, mean: info.mean, uniforms: { uPc: { value: c }, uPn: { value: r } } };
 }

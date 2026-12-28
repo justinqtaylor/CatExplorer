@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { LOOK } from './matter.js';
 import { LIGHT, brightAt } from './light.js';
 import { clamp, damp, dampAngle, rng } from '../../core/util.js';
+import { pixels } from '../../photo/pixels.js';
 
 // The visitors. Twelve figures in winter clothes (tools/people/crowd.py), drawn many times over, each time with other colors. How they move was recorded from real people (Microsoft Rocketbox, MIT).
 // Every frame the bones of whoever can be seen are worked out here and handed to the graphics card in one small picture, a row for each person. Where they stand and walk is in visitors.js.
@@ -20,7 +21,7 @@ export async function fetchCrowd(renderer, S) {
   const lod = (o) => { const n = o.n, g = new THREE.InstancedBufferGeometry(), a = (d, w, norm) => new THREE.BufferAttribute(d, w, norm), get = (k, w, T) => undo(raw, at + o[k], n, w, T), m = get('mat', 2, U8), j = get('j', 4, U8), w = get('w', 3, U8); g.setAttribute('position', a(get('pos', 3, U16), 3, true)); g.setAttribute('normal', a(get('nor', 3, I8), 3, true)); g.setAttribute('uv', a(get('uv', 2, U16), 2, true)); g.setAttribute('what', a(m, 2, false)); g.setAttribute('bone', a(j, 4, false)); g.setAttribute('pull', a(w, 3, true)); if (o.jaw != null) { g.setAttribute('jaw', a(get('jaw', 3, I8), 3, true)); g.setAttribute('shut', a(get('blink', 3, I8), 3, true)); } g.setIndex(a(undo(raw, at + o.index, o.tris * 3, 1, U16), 1)); return g; };
   const people = head.people.map((p) => ({ ...p, H: Float32Array.from(p.head), near: lod(p.near), far: lod(p.far), bind: Float32Array.from(p.bind), palm: p.hand.map((h) => new Q().fromArray(h)) }));
   const clips = Object.fromEntries(head.clips.map((c) => { const q = undo(raw, at + c.q, c.n, NB * 4, Int16Array), p = undo(raw, at + c.p, c.n, 3, Int16Array); return [c.name, { n: c.n, fps: c.fps, go: c.go, q: Float32Array.from(q, (v) => v / 32767), p: Float32Array.from(p, (v) => v / 8192), time: (c.n - 1) / c.fps }]; }));
-  const W = S > 600 ? 1024 : 512, H = W / 2, n = people.length, data = new Uint8Array(W * H * 4 * n); await Promise.all(people.map(async (p, i) => { const b = await createImageBitmap(await (await fetch(`${BASE}${S > 600 ? '' : 'm_'}v_${p.name}.avif`)).blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }), g = new OffscreenCanvas(W, H).getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; g.drawImage(b, 0, 0, W, H); b.close(); data.set(g.getImageData(0, 0, W, H).data, W * H * 4 * i); }));
+  const W = S > 600 ? 1024 : 512, H = W / 2, n = people.length, data = new Uint8Array(W * H * 4 * n); await Promise.all(people.map(async (p, i) => { data.set((await pixels(`${BASE}${S > 600 ? '' : 'm_'}v_${p.name}.avif`, { w: W, h: H, flip: false, straight: true })).d, W * H * 4 * i); }));
   const pics = new THREE.DataArrayTexture(data, W, H, n); pics.format = THREE.RGBAFormat; pics.colorSpace = THREE.SRGBColorSpace; pics.minFilter = THREE.LinearMipmapLinearFilter; pics.magFilter = THREE.LinearFilter; pics.generateMipmaps = true; pics.anisotropy = 4; pics.needsUpdate = true; renderer.initTexture(pics); pics.image.data = null; stock = { people, clips, pics, size: head.size, pieces: head.pieces };
 }
 

@@ -3,6 +3,7 @@ import { rng, lerp, noise2, TAU } from '../core/util.js';
 import { GLSL_WIND, patch, seeThrough, shared } from '../world/materials.js';
 import { GLSL_SCAN } from './surfaces.js';
 import { photo } from './state.js';
+import { pixels } from './pixels.js';
 
 // Plants made of photographed leaves. A leaf shines on the side the sun is on, and glows yellow-green on the other.
 
@@ -19,12 +20,12 @@ function shrink(px, S, soft, bloom) {
   // The cover is only made stronger at the end: each step above has to start from the true picture
   for (const m of out) if (m.k && m.k !== 1) for (let i = 3; i < m.data.length; i += 4) m.data[i] = Math.min(255, m.data[i] * m.k); return out;
 }
-const pixels = async (url) => { const b = await createImageBitmap(await (await fetch(url)).blob(), { colorSpaceConversion: 'none' }), S = b.width, c = new OffscreenCanvas(S, S), g = c.getContext('2d', { willReadFrequently: true }); g.scale(1, -1); g.drawImage(b, 0, -S); b.close(); return [g.getImageData(0, 0, S, S).data, S]; };
+const bytes = async (url) => { const { d, W } = await pixels(url); return [d, W]; };
 const texture = (mips, aniso, color) => { const m = mips[0], t = new THREE.DataTexture(m.data, m.width, m.height, THREE.RGBAFormat); t.mipmaps = mips; t.generateMipmaps = false; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = aniso; if (color) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; };
 
 const NAMES = ['grape', 'cas', 'scrub0', 'scrub1', 'scrub2', 'oleander', 'bougain'], TEX = {};
 export async function loadLeaves(aniso) {
-  await Promise.all(NAMES.map(async (n) => { const [[c, S], [m]] = await Promise.all([pixels(`${BASE}${n}_c.avif`), pixels(`${BASE}${n}_n.avif`)]), rgba = new Uint8Array(c.length); for (let i = 0; i < c.length; i += 4) { rgba[i] = c[i]; rgba[i + 1] = c[i + 1]; rgba[i + 2] = c[i + 2]; rgba[i + 3] = m[i + 2]; if (n === 'oleander' && c[i] > c[i + 1] + 25) rgba[i + 1] *= 0.78; }
+  await Promise.all(NAMES.map(async (n) => { const [[c, S], [m]] = await Promise.all([bytes(`${BASE}${n}_c.avif`), bytes(`${BASE}${n}_n.avif`)]), rgba = new Uint8Array(c.length); for (let i = 0; i < c.length; i += 4) { rgba[i] = c[i]; rgba[i + 1] = c[i + 1]; rgba[i + 2] = c[i + 2]; rgba[i + 3] = m[i + 2]; if (n === 'oleander' && c[i] > c[i + 1] + 25) rgba[i + 1] *= 0.78; }
     const nt = new THREE.DataTexture(new Uint8Array(m), S, S, THREE.RGBAFormat); nt.generateMipmaps = true; nt.minFilter = THREE.LinearMipmapLinearFilter; nt.magFilter = THREE.LinearFilter; nt.anisotropy = 2; nt.needsUpdate = true; TEX[n] = { map: texture(shrink(rgba, S, n === 'cas', n === 'oleander'), aniso, true), normal: nt }; }));
 }
 

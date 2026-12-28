@@ -9,6 +9,7 @@ import { LOOK, stuff } from '../matter.js';
 import { PLANKS } from './finds.js';
 import { CELL, CX, FLAMES, HATCH, HUT, NICHES, ROOMS, RISE, RUN, S0, S1, SLAB, SOFT, STEPS, STONE, WARM, WICKS, YA, YP } from './plan.js';
 import { secrets } from './secrets.js';
+import { pixels } from '../../../photo/pixels.js';
 
 const V = THREE.Vector3, tmp = new V(), tm2 = new V(), PI = Math.PI, BASE = import.meta.env.BASE_URL + 'photo/market/', FACE = new THREE.Frustum(), M4 = new THREE.Matrix4(), BALL = new THREE.Sphere(new V(), 0.75);
 /** What can be seen while the square is hidden: the camera looks at this layer only */
@@ -60,7 +61,7 @@ const rows = (src, [at, n, w, b], A) => { const o = new A(n * w); let p = at; fo
 const rest = () => new Promise((f) => setTimeout(f, 12));
 /** The three surfaces of its own: rubble, bricks and tooled stone */
 async function skins(big, renderer) {
-  const S = big ? 1024 : 512, aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy()), one = async (url, into, at) => { const b = await createImageBitmap(await (await fetch(url)).blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }), c = new OffscreenCanvas(S, S), g = c.getContext('2d', { willReadFrequently: true }); g.scale(1, -1); g.drawImage(b, 0, -S, S, S); b.close(); into.set(g.getImageData(0, 0, S, S).data, at); };
+  const S = big ? 1024 : 512, aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy()), one = async (url, into, at) => into.set((await pixels(url, { w: S, h: S, straight: true })).d, at);
   const both = []; for (const kind of ['c', 'n']) { const d = new Uint8Array(S * S * 12); for (const i of [0, 1, 2]) { await one(`${BASE}${big ? 'u' : 'mu'}${i}${kind}.avif`, d, S * S * 4 * i); await rest(); } const t = new THREE.DataArrayTexture(d, S, S, 3); t.format = THREE.RGBAFormat; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = aniso; if (kind === 'c') t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; renderer.initTexture(t); t.image.data = null; both.push(t); await rest(); } return both;
 }
 const MEAN = [[0.254, 0.1929, 0.1304], [0.2313, 0.1333, 0.0864], [0.2997, 0.231, 0.1746]];

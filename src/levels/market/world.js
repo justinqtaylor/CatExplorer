@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { setGrids } from './light.js';
+import { pixels } from '../../photo/pixels.js';
 
 // Fetches the market: shapes, pictures and light, all made beforehand by tools/market.
 const BASE = import.meta.env.BASE_URL + 'photo/market/';
@@ -49,7 +50,7 @@ async function unpack(url) {
   const raw = await new Response((await fetch(url)).body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), n = new DataView(raw).getUint32(0, true); return { head: JSON.parse(new TextDecoder().decode(new Uint8Array(raw, 4, n))), get: (q, T, s) => rows(new Uint8Array(raw, 4 + n), q, T, s) };
 }
 /** A picture as plain bytes, upside down as the graphics card wants it */
-async function bytes(url, S, into, at = 0) { const b = await createImageBitmap(await (await fetch(url)).blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }), W = S || b.width, H = S || b.height, c = new OffscreenCanvas(W, H), g = c.getContext('2d', { willReadFrequently: true }); g.scale(1, -1); g.imageSmoothingQuality = 'high'; g.drawImage(b, 0, -H, W, H); b.close(); const d = g.getImageData(0, 0, W, H).data; if (!into) return { d, W, H }; into.set(d, at); }
+async function bytes(url, S, into, at = 0) { const o = await pixels(url, { w: S, h: S, straight: true }); if (!into) return o; into.set(o.d, at); }
 /** The stack of scans: one texture with all the colors, one with all the relief */
 async function stack(info, S, renderer, aniso) {
   const n = info.names.length; return Promise.all(['c', 'n'].map(async (kind) => {
