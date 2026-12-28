@@ -6,7 +6,7 @@ import { legBones, limb, stand, tube } from './crabs.js';
 import { BARE, FAN, GRAINED, HEAD, lid, ownHide, wide } from './reptiles.js';
 
 // A silver key anole, Anolis scriptus, the lizard of Salt Cay's walls and trees: slender, with a long head, a tail much longer than its body, pads under its toes, and a throat fan that only the males have, yellow at the root and orange at the edge.
-// This is an old male, about as big as they get. When it is cold or frightened it turns dark brown. It looks toward +z and stands at y = 0. From the snout to the root of the tail it is 20 cm long here: SIZE makes it smaller.
+// This is an old male, and a good deal bigger than life, so that he can be seen on his stone. When it is cold or frightened it turns dark brown. It looks toward +z and stands at y = 0. From the snout to the root of the tail it is 20 cm long here, times SIZE.
 
 const TAIL = 26, LINK = 0.0122, ROOT = -0.074, END = ROOT - TAIL * LINK;
 const ARMS = [{ hip: [0.0105, 0.0295, 0.040], az: 0.12, a: 0.0275, l: 0.0290, r: 0.0360 }, { hip: [0.0095, 0.0275, -0.058], az: 0.62, a: 0.0390, l: 0.0400, r: 0.0470 }];
@@ -72,7 +72,7 @@ export function makeAnole() {
 }
 
 const V = THREE.Vector3, tmp = new V(), tmp2 = new V(), F = new V(), U = new V(), S = new V(), m4 = new THREE.Matrix4(), qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), probe = { pos: new V() }, rnd = (a, b) => a + (b - a) * Math.random(), flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-const SIZE = 0.72, UP = new V(0, 1, 0), FORE = 0.050, HIND = -0.080, MID = -0.008, WARM = ['farm', 'beach'];
+const SIZE = 1.1, UP = new V(0, 1, 0), FORE = 0.050, HIND = -0.080, MID = -0.008, WARM = ['farm', 'beach'];
 
 /**
  * The anole that has made friends with the cat. It rides on her back, holding on to her fur, wherever she goes. Where it is warm it climbs down when she sits for a while,
@@ -123,7 +123,7 @@ export class Anole {
   }
   /** Stands or lies where it is, along the slope. s as for the body. `floor(x, z, y)`: how high the ground is that can be seen, if that is not the ground she walks on. */
   stand(dt, s, floor) {
-    const ph = this.game.level.physics, P = this.pos, H = floor || ((x, z, y) => ph.ground(x, z, y + 0.16).y), a = Math.sin(this.yaw), b = Math.cos(this.yaw), l = 0.055, w = 0.035, k = (v) => clamp(v - P.y, -0.1, 0.1), f = k(H(P.x + a * l, P.z + b * l, P.y)), h = k(H(P.x - a * l, P.z - b * l, P.y)), r = k(H(P.x + b * w, P.z - a * w, P.y)), e = k(H(P.x - b * w, P.z + a * w, P.y));
+    const ph = this.game.level.physics, P = this.pos, H = floor || ((x, z, y) => ph.ground(x, z, y + 0.16).y), a = Math.sin(this.yaw), b = Math.cos(this.yaw), l = 0.08, w = 0.05, k = (v) => clamp(v - P.y, -0.1, 0.1), f = k(H(P.x + a * l, P.z + b * l, P.y)), h = k(H(P.x - a * l, P.z - b * l, P.y)), r = k(H(P.x + b * w, P.z - a * w, P.y)), e = k(H(P.x - b * w, P.z + a * w, P.y));
     F.set(a * 2 * l, f - h, b * 2 * l).normalize(); S.set(b * 2 * w, r - e, -a * 2 * w).normalize(); U.crossVectors(F, S).normalize(); this.n.lerp(U, 1 - Math.exp(-12 * dt)).normalize(); F.set(a, 0, b); F.addScaledVector(this.n, -F.dot(this.n)).normalize(); S.crossVectors(this.n, F); this.group.quaternion.setFromRotationMatrix(m4.makeBasis(S, this.n, F)); this.group.position.set(P.x, P.y + clamp((f + h) * 0.25, -0.02, 0.02), P.z); this.group.visible = true; this.body.pose(dt, s);
   }
   #climb(to) { this.mode = to ? 'down' : 'up'; this.t = 0; this.then = null; this.from.p.copy(this.group.position); this.from.q.copy(this.group.quaternion); if (to) { this.pos.copy(to); const p = this.game.player, a = Math.atan2(to.x - p.pos.x, to.z - p.pos.z); this.yaw = a + clamp(wrapAngle(p.yaw - a), -0.7, 0.7); this.n.copy(UP); this.v = 0; } this.game.audio.hiss({ f0: 2300, f1: 1500, t: 0.09, g: 0.018, q: 0.8 }); this.game.audio.hiss({ f0: 2000, f1: 1400, t: 0.08, g: 0.014, q: 0.8, delay: 0.22 }); }

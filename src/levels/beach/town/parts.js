@@ -12,7 +12,7 @@ const HEAD = `varying vec3 vP; varying vec3 vO; varying vec2 vT; uniform sampler
   vec4 tri(vec3 p, vec3 w){ return texture2D(uNoise, p.zy)*w.x + texture2D(uNoise, p.xz)*w.y + texture2D(uNoise, p.xy)*w.z; }
   float h1(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)))*43758.5453); } float relief; float sheen; float iron;`;
 /** `body` works out diffuseColor, relief (metres), sheen (roughness) and iron (metal). vColor.a is a setting of its own for each kind of surface. */
-function surface(key, o, body) {
+export function surface(key, o, body) {
   const scan = photo.on && photo.glsl.town[key]; if (scan) { body = scan; const { map, normalMap, normalScale, ...rest } = o; o = rest; }
   // Indoors a polished floor mirrors walls, not the sky
   const inside = !!o.envMap, m = new THREE.MeshStandardMaterial({ roughness: 1, vertexColors: true, ...o });

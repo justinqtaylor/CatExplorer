@@ -6,6 +6,8 @@ import { Crystals } from './crystals.js';
 import { Dominoes } from './dominoes.js';
 import { HORNS, Horn } from './horns.js';
 import { Sloop } from './sloop.js';
+import { TRUCK_ACTIVITY, Truck } from './truck.js';
+import { TURKS_ACTIVITY, Turks } from './turks.js';
 import { Weaver } from './weaver.js';
 
 // More to do on the way: things that belong to life on these islands, in places between the town, the airport and the two ends where there was nothing before. One file each. What they have in common is in base.js.
@@ -19,8 +21,10 @@ export const ISLE_ACTIVITIES = [
   { id: 'bucket', name: 'Somebody\u2019s catch', hint: 'Where a track ends at the sea, before Little Bluff', cap: 13, again: true },
   { id: 'sloop', name: 'A small sloop', hint: 'On the round pond by the road to Little Bluff', cap: 17, again: true },
   { id: 'crystals', name: 'Salt on a rope', hint: 'At the end of the track behind the South District', cap: 9 },
+  TRUCK_ACTIVITY,
+  TURKS_ACTIVITY,
 ];
-export const isleToys = (level) => [...HORNS.map((_, i) => new Horn(level, i)), new Cricket(level), new Dominoes(level), new Band(level), new Weaver(level), new Conchs(level), new Bucket(level), new Sloop(level), new Crystals(level)];
+export const isleToys = (level) => [...HORNS.map((_, i) => new Horn(level, i)), new Cricket(level), new Dominoes(level), new Band(level), new Weaver(level), new Conchs(level), new Bucket(level), new Sloop(level), new Crystals(level), new Truck(level), new Turks(level)];
 
 /** What Mr. Lightbourne says about the things she has brought from there, once each: [note, when, line]. */
 const REMARKS = [

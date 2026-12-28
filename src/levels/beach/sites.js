@@ -56,6 +56,8 @@ const MADE = [
   { id: 'pitch', x: 295, z: 140, yaw: 0, hw: 13, hd: 5, y: 2.2 }, // where they play cricket
   { id: 'dominoes', x: 177, z: 320.5, yaw: 3.5, hw: 2.6, hd: 2.5, y: 2.2 }, { id: 'band', x: 110, z: 350, yaw: 3.39, hw: 2.7, hd: 2.4, y: 2.2 },
   { id: 'weaver', x: -1292, z: 372, yaw: Math.PI, hw: 2.7, hd: 2.4, y: 2.24 }, { id: 'bucket', x: 430, z: -72, yaw: 0.2, hw: 1.9, hd: 1.6, flat: false },
+  { id: 'truck', x: 677.3, z: 1282.8, yaw: 3.62, hw: 2.7, hd: 3.7, y: 2.12 }, // the old pickup beside the road, see isle/truck.js
+  { id: 'turks', x: 737.5, z: 1838.5, yaw: 0.5, hw: 4.3, hd: 4.1, flat: false }, // the Turk's head cactus by the pond on the road to Taylor's Hill, see isle/turks.js
   { id: 'crystals', x: -1006.5, z: 1207.7, yaw: 0, hw: 2, hd: 2.6, flat: false }, { id: 'conchs', x: -1991, z: 7.9, yaw: 0, hw: 4, hd: 3.4, flat: false },
   ...[[-2690, 45], [-1788, 572], [-350, 1680], [1576, 1936], [985, -95]].map(([x, z], i) => ({ id: 'horn' + i, x, z, yaw: 0, hw: 1.3, hd: 1.3, flat: false })), // the posts in horns.js
   // Open ground far from everything, for what lives there, see open/. No plants grow on it, or not many

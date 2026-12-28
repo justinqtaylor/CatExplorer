@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { clamp, wrapAngle } from '../../core/util.js';
+import { clamp, smooth, wrapAngle } from '../../core/util.js';
 import { STOPS, isOpen } from './stops.js';
 import { COAST, ISLETS, MOLE, PONDS, RUNWAY_ENDS, SALINA, WAYS } from './truth.js';
 import { BARS, WALLS } from './salt.js';
@@ -53,11 +53,10 @@ export class MiniMap {
     this.t = 0; o.x = q.x; o.z = q.z; o.a = a; o.y = p.yaw; o.b = this.level.beacon; o.pal = !!B; const S = 172, c = this.small.firstChild, r = this.#fit(c, S, S), g = c.getContext('2d'), M = S * r, k = (M / 230) / this.wide, R = M / 2;
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, M, M); g.save(); g.beginPath(); g.arc(R, R, R - 3 * r, 0, TAU); g.clip(); this.#draw(g, M, M, q.x, q.z, k, a, r); g.restore();
     g.beginPath(); g.arc(R, R, R - 3 * r, 0, TAU); g.strokeStyle = 'rgba(38,28,16,.85)'; g.lineWidth = 5 * r; g.stroke(); g.strokeStyle = '#e2b45a'; g.lineWidth = 2 * r; g.stroke();
-    // The way out, once it is open, also when it is further than the edge
-    const b = this.level.beacon; if (b) { const dx = (b.pos.z - q.z) * k, dy = -(b.pos.x - q.x) * k, cs = Math.cos(-a), sn = Math.sin(-a), l = Math.hypot(dx, dy), m = Math.min(1, (R - 12 * r) / Math.max(l, 1)); this.#gold(g, R + (dx * cs - dy * sn) * m, R + (dx * sn + dy * cs) * m, 5.5 * r, b.quest); }
-    // Whoever could go along with her glows, at the edge as long as that is far away
-    const e = this.small.lastChild; e.hidden = !B; if (B) { const dx = (B.pos.z - q.z) * k, dy = -(B.pos.x - q.x) * k, cs = Math.cos(-a), sn = Math.sin(-a), l = Math.hypot(dx, dy), m = Math.min(1, (R - 11 * r) / Math.max(l, 1)); e.style.left = (R + (dx * cs - dy * sn) * m) / r + 'px'; e.style.top = (R + (dx * sn + dy * cs) * m) / r + 'px'; }
-    const nx = R + Math.sin(-a) * (R - 13 * r), ny = R - Math.cos(-a) * (R - 13 * r); g.beginPath(); g.arc(nx, ny, 9 * r, 0, TAU); g.fillStyle = 'rgba(38,28,16,.85)'; g.fill(); g.fillStyle = '#fff3cf'; g.font = `600 ${12 * r}px Georgia, serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('N', nx, ny + 0.5 * r);
+    // The way out, once it is open, and whoever could go along with her: at the edge as long as that is far away, and further in where the N is
+    const nx = R + Math.sin(-a) * (R - 13 * r), ny = R - Math.cos(-a) * (R - 13 * r), put = (to, rim) => { const dx = (to.z - q.z) * k, dy = -(to.x - q.x) * k, cs = Math.cos(-a), sn = Math.sin(-a), l = Math.max(1, Math.hypot(dx, dy)), X = (dx * cs - dy * sn) / l, Y = (dx * sn + dy * cs) / l, at = Math.min(l, R - rim * r), off = Math.hypot(R + X * at - nx, R + Y * at - ny) / r, m = at - 24 * r * smooth(24, 9, off); return [R + X * m, R + Y * m]; };
+    const b = this.level.beacon; if (b) this.#gold(g, ...put(b.pos, 12), 5.5 * r, b.quest); const e = this.small.lastChild; e.hidden = !B; if (B) { const [X, Y] = put(B.pos, 11); e.style.left = X / r + 'px'; e.style.top = Y / r + 'px'; }
+    g.beginPath(); g.arc(nx, ny, 9 * r, 0, TAU); g.fillStyle = 'rgba(38,28,16,.85)'; g.fill(); g.fillStyle = '#fff3cf'; g.font = `600 ${12 * r}px Georgia, serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('N', nx, ny + 0.5 * r);
     this.#cat(g, R, R, Math.PI / 2 - p.yaw - a, 9 * r);
   }
   /** Where the middle of the island is, how wide and how high it is with the sea around it, in metres, and how far one can look about. */

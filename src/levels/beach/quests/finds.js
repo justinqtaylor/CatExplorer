@@ -4,6 +4,7 @@ import { CAT_SCALE } from '../../../entities/catModel.js';
 import { makeDonkey } from '../../../entities/island.js';
 import { makeTurnstone } from '../../../entities/shorebirds.js';
 import { makeGull } from '../../../entities/waterbirds.js';
+import { Glow } from '../glow.js';
 import { Hermits } from '../hermits.js';
 import { Spot, V, flat, rnd } from '../isle/base.js';
 import { coastAt, seaward } from '../island.js';
@@ -20,7 +21,7 @@ export const HAS = (k) => 'gro_' + k;
 
 /** One thing that lies about. `sees`: from how far away it is there at all. */
 class Find extends Spot {
-  constructor(level, quest, k, x, z, { sees = 90 } = {}) { super(level, 'groceries', x, z); this.q = quest; this.kind = k; this.o = makeThing(k, level.env); this.size = this.o.userData; this.sees = sees; this.more = []; this.o.position.copy(this.at); this.o.rotation.order = 'YXZ'; level.scene.add(this.o); this.t = 0; }
+  constructor(level, quest, k, x, z, { sees = 90 } = {}) { super(level, 'groceries', x, z); this.q = quest; this.kind = k; this.o = makeThing(k, level.env); this.size = this.o.userData; this.sees = sees; this.more = []; this.o.position.copy(this.at); this.o.rotation.order = 'YXZ'; level.scene.add(this.o); this.t = 0; this.glow = new Glow(level.scene, undefined, { r: 0.55, least: 0.026, front: 1 }); }
   get taken() { return this.game.noted(HAS(this.kind)); }
   get here() { return this.q.asked && !this.taken; }
   /** The middle of it. */
@@ -33,8 +34,8 @@ class Find extends Spot {
   offer(label, act, range = 1.5) { return { pos: this.pos, label, range, act }; }
   target(p) { return this.here && this.close(p) ? this.offer('Take it', () => this.take(p)) : null; }
   update(dt) {
-    this.rest -= dt; if (this.held) return this.living?.(dt, this.cat, this.far); const p = this.cat, d = this.far, on = this.q.asked && !this.q.over, near = on && d < this.sees; if (!this.taken) this.o.visible = near; for (const m of this.more) m.visible = near && d < 60; if (!near) { this.asleep?.(); return; }
-    this.living?.(dt, p, d); if (this.here && ['peas', 'beef', 'milk', 'beans'].includes(this.kind) && d < 60 && (this.shine = (this.shine ?? 1) - dt) < 0) { this.shine = rnd(1.6, 3.4); this.game.particles.sparkle(tmp.copy(this.pos).setY(this.pos.y + this.size.h * 0.4), 2, [2.6, 2.5, 2.2], 0.12); }
+    this.rest -= dt; this.glow.at(this.pos, this.here && !this.held && this.far < this.sees, dt); this.glow.look(this.level, this.game.camera.position, this.game.rig?.walls, dt); if (this.held) return this.living?.(dt, this.cat, this.far); const p = this.cat, d = this.far, on = this.q.asked && !this.q.over, near = on && d < this.sees; if (!this.taken) this.o.visible = near; for (const m of this.more) m.visible = near && d < 60; if (!near) { this.asleep?.(); return; }
+    this.living?.(dt, p, d); if (this.here && d < 60 && (this.shine = (this.shine ?? 1) - dt) < 0) { this.shine = rnd(1.6, 3.4); this.game.particles.sparkle(tmp.copy(this.pos).setY(this.pos.y + this.size.h * 0.4), 2, [2.6, 2.5, 2.2], 0.12); }
   }
 
   // ---- Into the bag ----

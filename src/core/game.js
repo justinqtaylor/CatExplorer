@@ -27,7 +27,7 @@ import { QuestLog } from './log.js';
 import { QuestPage } from './questpage.js';
 import { ALL, LEVELS, UPCOMING } from '../levels/index.js';
 import { setAnisotropy } from '../world/textures.js';
-import { smooth } from './util.js';
+import { clamp, smooth } from './util.js';
 
 /** Stands in for the controls while a dialogue is open. */
 const STILL = { move: { x: 0, y: 0 }, is: () => false, hit: () => false };
@@ -43,7 +43,7 @@ export class Game {
     this.canvas = canvas; this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false });
     const r = this.renderer; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 0.82; setAnisotropy(r.capabilities.getMaxAnisotropy());
     this.camera = new THREE.PerspectiveCamera(54, 1, 0.08, 3600); this.rig = new CameraRig(this.camera); this.input = new Input(canvas); this.audio = new Audio(); this.audio.volume = this.settings.volume; this.audio.music = this.settings.music;
-    this.hud = new Hud(this); this.buddies = new Buddies(this); this.outfit = new Outfit(this); this.menu = new Menu(this, screen); this.snap = new Snap(this); this.state = 'loading'; this.fulfillment = 0; this.levelIndex = 0; this.pockets = new Pockets(); this.past = new Pockets('catexplorer_past', REMEMBERED); this.said = new Tally('catexplorer_said'); this.reached = new Pockets('catexplorer_levels', Object.fromEntries(LEVELS.map((l) => [l.id, l]))); this.reached.add(LEVELS[0].id); this.awards = new Pockets('catexplorer_awards', AWARDS); for (const k in AWARDS) if (this.pockets.has(AWARDS[k].keep)) this.awards.add(k); this.hud.pockets(this.pockets.list); this.titleT = 0; this.clock = new THREE.Clock(); this.fps = []; this.scene = null;
+    this.hud = new Hud(this); this.buddies = new Buddies(this); this.outfit = new Outfit(this); this.menu = new Menu(this, screen); this.snap = new Snap(this); this.state = 'loading'; this.fulfillment = 0; this.levelIndex = 0; this.pockets = new Pockets(); this.past = new Pockets('catexplorer_past', REMEMBERED); this.said = new Tally('catexplorer_said'); this.reached = new Pockets('catexplorer_levels', Object.fromEntries(LEVELS.map((l) => [l.id, l]))); this.reached.add(LEVELS[0].id); this.awards = new Pockets('catexplorer_awards', AWARDS); for (const k in AWARDS) if (this.pockets.has(AWARDS[k].keep)) this.awards.add(k); this.hud.pockets(this.pockets.list); this.titleT = 0; this.fps = []; this.scene = null;
     addEventListener('resize', () => this.resize()); this.input.onLockLost = () => { this.snap.close(); if (this.state === 'play') this.pause(); };
     // Cmd+W or Ctrl+W closes the page, and W is the key to walk with, so once a level has begun the browser asks first, on the pause screen too. The words in that question are the browser's own
     addEventListener('beforeunload', (e) => { if (this.leaving || ['loading', 'title', 'choose'].includes(this.state)) return; e.preventDefault(); e.returnValue = 'Your cat is still playing'; if (this.state === 'play') this.pause(); });
@@ -81,7 +81,7 @@ export class Game {
     if (entry.photo && (this.settings.photo ?? (this.settings.quality === 'high' && fast(chip(this.renderer))))) { try { const P = await (entry.scans ? entry.scans() : import('../photo/index.js')); if (P.able(this.renderer)) { await P.enter(this); this.photo = P; } } catch (e) { console.warn('Photo graphics could not be loaded', e); } }
     this.progress = new Progress(entry.id); this.level = await entry.create(this); this.level.log = new QuestLog(this.level); this.dedication = this.chosen ? null : await entry.dedication?.(); this.level.id = entry.id; this.hud.frame(this.level.frame || 'knot'); this.goal = this.level.goal || 100; this.level.activities.forEach((a) => { a.got = Math.min(a.cap, this.progress.got[a.id] || 0); a.closed = a.got >= a.cap; }); this.#grown(); this.fulfillment = Math.min(this.goal, this.progress.points); this.hud.set(this.fulfillment, this.goal); this.scene = this.level.scene; this.particles = new Particles(this.scene);
     this.cats = cats(); this.player = new Player(this, this.cats[this.who], ANY); this.pup = null; await this.level.build(step); this.level.pages = [new QuestPage(this.level), ...(this.level.pages || [])]; this.hud.keys(this.level); await this.buddies.load(); this.#be(this.who); this.player.spawn(this.level.spawn);
-    this.composer = null; this.applyQuality(); this.level.titleCamera(this.camera, 0); this.level.update(0.016); this.player.model.update(0.016, { pose: 'stand', speed: 0, grounded: true }); await step(0.93); this.rig.walls = wallsOf(this.level); this.level.tops = new Tops(this.rig.walls, this.level.rubble); await this.#warmUp(); this.#render(); this.clock.getDelta();
+    this.composer = null; this.applyQuality(); this.level.titleCamera(this.camera, 0); this.level.update(0.016); this.player.model.update(0.016, { pose: 'stand', speed: 0, grounded: true }); await step(0.93); this.rig.walls = wallsOf(this.level); this.level.tops = new Tops(this.rig.walls, this.level.rubble); await this.#warmUp(); this.#render();
   }
 
   /** Which cat was played last, or is being played. */
@@ -157,7 +157,12 @@ export class Game {
       const $ = (i) => document.getElementById(i); if (next) { $('nx').onclick = () => { this.hud.fade(true, '#dfffe9'); setTimeout(() => this.go(next.id), 450); }; $('nx').focus({ preventScroll: true }); } $('re').onclick = () => this.go(this.level.id, true); $('stay').onclick = () => { this.player.pos.z += 3; this.player.yaw = 0; this.player.sync(0); this.rig.snap(this.player); this.hud.show(true); this.resume(); }; }, 1100);
   }
 
-  start() { this.renderer.setAnimationLoop(() => { const dt = Math.min(this.clock.getDelta(), 0.05); try { this.frame(dt); } catch (e) { this.#stumble(e); } }); }
+  /** How long one picture lasts. Counted by the beat of the screen and not by when the code happens to run, and small differences are evened out: at the speed of a plane they would show. What is taken away from one picture is given back with the next ones. */
+  #beat(now) {
+    const d = clamp((now - (this.seenAt ?? now)) / 1000, 0, 0.05); this.seenAt = now; const b = this.pace || d; if (!d || Math.abs(d - b) > b * 0.3) { this.pace = d; this.owed = 0; return d || 1 / 60; }
+    this.pace = b + (d - b) * 0.06; this.owed = (this.owed || 0) + d - b; const back = clamp(this.owed * 0.12, -b * 0.03, b * 0.03); this.owed -= back; return b + back;
+  }
+  start() { this.renderer.setAnimationLoop((now) => { const dt = this.#beat(now); try { this.frame(dt); } catch (e) { this.#stumble(e); } }); }
   /** One bad frame must not stop the game for good, and it would: three.js only asks for the next frame when this one has come to its end. */
   #stumble(e) { const seen = (this.stumbles ||= new Set()); if (!seen.has(e.message)) { seen.add(e.message); console.error(e); } this.input.endFrame(); try { this.#render(); } catch { /* drawn again next time */ } }
 
