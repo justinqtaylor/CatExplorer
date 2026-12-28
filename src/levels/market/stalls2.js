@@ -4,6 +4,7 @@ import { Ursu } from '../../entities/ursu.js';
 import { makeRind, makeTop, Parcel, Yarn } from './goods.js';
 import { stuff } from './matter.js';
 import { Stall, spot } from './stalls.js';
+import { Lesson } from './lesson.js';
 
 // Four more stalls. Baba Reghina knits, and her yarn rolls away through the lanes. Smaranda ties parcels, and a paw holds the string. Behind Bade Ion's dog lies a cheese rind. Matei has a spinning top that must not fall.
 
@@ -15,7 +16,7 @@ const local = (m, p, out) => { const s = Math.sin(m.yaw), c = Math.cos(m.yaw), x
 export class Wool extends Stall {
   constructor(level) {
     super(level, 'wool', 'reghina'); const M = (this.m = hut(level, 'wool')); this.takes = 'heart'; this.note = 'fed'; this.basket = level.world.mark.yarn; this.seat = spot(M, 1.88, 0, 1.80); this.seat.y = level.heightAt(this.seat.x, this.seat.z); this.head = spot(M, 2.05, 1.28, 0.95); this.yaw = Math.atan2(this.head.x - this.seat.x, this.head.z - this.seat.z); this.out = M.yaw; this.view = { yaw: M.yaw - 0.72, pitch: 0.16, dist: 2.1, dip: 0.3, look: spot(M, 2.0, 0.66, 1.42) }; this.range = 1.7; this.away_ = 0;
-    this.ends = [[56.0, -20.9, 0x7a1418], [57.4, -39.6, 0xb5a283], [60.6, -30.7, 0x2f2a27]]; this.n = 0; for (let i = 0; i < 3; i++) if (level.game.noted('yarn_' + i)) this.n = i + 1;
+    this.ends = [[56.0, -20.9, 0x7a1418], [57.4, -39.6, 0xb5a283], [60.6, -30.7, 0x2f2a27]]; this.n = 0; for (let i = 0; i < 3; i++) if (level.game.noted('yarn_' + i)) this.n = i + 1; this.lesson = new Lesson(this);
   }
   /** From her fingers down into the basket */
 #strand() { const G = this.man.group, a = this.man.palm('L', new V(), 0.09, 0.02), b = new V(this.basket.x + 0.03, 0.16, this.basket.z); G.worldToLocal(a); G.worldToLocal(b); const way = [a, new V(0.13, 0.69, 0.42), new V(0.255, 0.61, 0.36), new V(0.345, 0.42, 0.28), new V(lerp(0.36, b.x, 0.5), 0.24, lerp(0.26, b.z, 0.5)), b]; this.strand = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(way), 40, 0.0016, 5), stuff(12, { color: 0xb09a80, gloss: 0, scale: 9 })); G.add(this.strand); }
@@ -25,13 +26,16 @@ export class Wool extends Stall {
     const S = P.map((p, i) => { let a = 0, b = 0, n = 0; for (let j = Math.max(0, i - 2); j <= Math.min(P.length - 1, i + 2); j++) { a += P[j][0]; b += P[j][1]; n++; } return i < 1 ? p : [a / n, b / n]; }); this.yarn = new Yarn(this.level.scene, [[B.x + 0.02, B.z], ...S.reverse()], color, (u, v) => this.level.physics.ground(u, v, 0.16).y); this.home = 0;
   }
   get hot() { const y = this.yarn; return y && !this.home ? y : null; }
-  target(p) { const t = super.target(p), y = this.hot; if (!y || p.pos.distanceTo(y.pos) > 0.95 || (t && t.weight < 0)) return t; return { pos: y.pos, label: 'Push the ball of yarn', range: 0.95, weight: -0.4, act: () => { p.yaw = Math.atan2(y.pos.x - p.pos.x, y.pos.z - p.pos.z); p.swat(); y.v = Math.max(y.v, 2.5); this.game.audio.hiss({ f0: 700, f1: 420, t: 0.07, g: 0.05 }); if (!this.told) { this.told = true; this.game.hud.hint('The thread shows where it belongs', 4); } this.level.hush = Math.max(this.level.hush, 6); } }; }
+  target(p) { const t = super.target(p), y = this.hot; if (t && !(t.weight < 0) && this.lesson.due) { t.label = `Show ${this.known ? this.me.name : this.me.whom} the old book`; t.weight = -0.6; } if (!y || p.pos.distanceTo(y.pos) > 0.95 || (t && t.weight < 0)) return t; return { pos: y.pos, label: 'Push the ball of yarn', range: 0.95, weight: -0.4, act: () => { p.yaw = Math.atan2(y.pos.x - p.pos.x, y.pos.z - p.pos.z); p.swat(); y.v = Math.max(y.v, 2.5); this.game.audio.hiss({ f0: 700, f1: 420, t: 0.07, g: 0.05 }); if (!this.told) { this.told = true; this.game.hud.hint('The thread shows where it belongs', 4); } this.level.hush = Math.max(this.level.hush, 6); } }; }
+  get sign() { return this.lesson.due ? `${this.name} may know the old book` : super.sign; }
+  /** With the spellbook in her pocket there is something else to talk about, see lesson.js */
+  greet(p) { if (this.given || !this.lesson.due) { super.greet(p); return; } this.idle_ = false; this.lesson.begin(this.known ? [] : this.me.first, !this.game.noted('thx_wool')); }
   markers() { const y = this.hot; return [{ pos: this.head, label: this.sign }, ...(y ? [{ pos: y.pos, label: 'A ball of yarn' }] : [])]; }
   more() { return this.hot ? [this.me.how[0]] : this.activity.got < 15 || this.idle ? [this.pick('gone')] : [this.pick('back')]; }
   start() { this.idle = true; if (!this.yarn) this.lay(); }
-  doing(dt, p) { p.pose = this.t > 3 ? 'loaf' : 'sit'; p.model.purr = damp(p.model.purr || 0, 0.7, 1.5, dt); }
+  doing(dt, p) { if (this.lesson.phase) { this.lesson.doing(dt, p); return; } p.pose = this.t > 3 ? 'loaf' : 'sit'; p.model.purr = damp(p.model.purr || 0, 0.7, 1.5, dt); }
   update(dt) {
-    super.update(dt); const p = this.cat; if (!this.ready) { this.ready = true; if (this.n < 3) this.lay(); } if (!this.strand && this.man && this.level.time > 1) this.#strand(); const y = this.yarn; if (!y) return; const near = p.pos.distanceTo(this.head) < 20 || p.pos.distanceTo(y.pos) < 14; y.line.visible = y.ball.visible = near || this.game.state !== 'play'; if (!near) return;
+    super.update(dt); this.lesson.update(dt); const p = this.cat; if (!this.ready) { this.ready = true; if (this.n < 3) this.lay(); } if (!this.strand && this.man && this.level.time > 1) this.#strand(); const y = this.yarn; if (!y) return; const near = p.pos.distanceTo(this.head) < 20 || p.pos.distanceTo(y.pos) < 14; y.line.visible = y.ball.visible = near || this.game.state !== 'play'; if (!near) return;
     if (this.home) { // into the basket
       const t = (this.home += dt), B = this.basket, k = clamp((t - 0.01) / 0.55); y.ball.position.lerpVectors(y.pos, tmp.set(B.x - 0.02, 0.15, B.z + 0.02), k); y.ball.position.y += Math.sin(k * PI) * 0.16; if (k < 1) y.ball.rotation.x += dt * 6; if (this.n < 3) { /* until all three are home, the next one runs away by itself: nobody has to sit and wait for it */ if (t > 6.5 && !this.play && (!p.host || p.host === this)) { y.gone(); this.yarn = null; this.lay(); if (p.pos.distanceTo(this.head) < 9 && !this.level.busy) this.speak(this.pick('gone')); } return; } if (t > 9 && p.pos.distanceTo(this.head) > 3.2) { y.gone(); this.yarn = null; } return;
     }

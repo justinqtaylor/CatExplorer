@@ -17,6 +17,7 @@ import { buildShed, buildSociety } from './town/houses.js';
 import { RAKER_ACTIVITIES, buildRaker } from './town/raker.js';
 import { buildOpen } from './town/open/shell.js';
 import { buildReef } from './town/reef.js';
+import { POOL_ACTIVITY, poolToys } from './pooltoys.js';
 import { buildPool } from './town/pool.js';
 import { buildSchool } from './town/school.js';
 import { buildSeaWall } from './town/seawall.js';
@@ -34,7 +35,7 @@ export const TOWN_ACTIVITIES = [
   { id: 'bell', name: 'The church bell', hint: 'A rope hangs down inside the tower', cap: 10, again: true },
   { id: 'wash', name: 'Washing day', hint: 'Behind the houses, in the South District and on North Side', cap: 15, again: true },
   { id: 'rooster', name: 'The rooster', hint: 'See who looks away first', cap: 10, again: true },
-  ...RAKER_ACTIVITIES,
+  ...RAKER_ACTIVITIES, POOL_ACTIVITY,
 ];
 
 export function buildTown(level) {
@@ -54,5 +55,5 @@ export function buildTown(level) {
   ]);
   const rooms = [house.room, ...brown.rooms, ...hide.in.rooms, ...store.in.rooms, ...reef.rooms, ...school.rooms], inside = (p) => { let k = open.indoors(p); for (const r of rooms) { const q = Math.min(p.x - r.x0, r.x1 - p.x, p.z - r.z0, r.z1 - p.z); if (q > -0.3 && p.y > r.y0 - 0.2 && p.y < r.y1) k = Math.max(k, Math.min(1, q / 0.9 + 0.35)); } return k; };
   const doors = new Doors(level, homes.doors); for (const [id, x, z, yaw] of [['cottageA', 0.6, 3.1, 0], ['cottageB', -1.35, -3.0, Math.PI], ['cottageC', -0.2, -2.6, Math.PI]]) { const s = site(id); doors.add({ id, x: s.x + x, y: SEA + s.y + 0.02, z: s.z + z, yaw }); }
-  return { mats, doors, toys: [...folk.toys, homes.wash, doors, bell, salt, high, raker.toy], homes, brown, raker, hide, store, reef, school, open, parts: level.scene.children.slice(c0), house, docks, church, folk, clear, near, indoors: inside, footing: (p) => (p.surface?.foot === 'salt' ? 'sand' : 'hard'), update(dt) { mill.update(dt, level.time); folk.update(dt); homes.village.update(level.game.camera); school.inside.update(); open.update(); pool.update(dt); } };
+  return { mats, doors, toys: [...folk.toys, homes.wash, doors, bell, salt, high, raker.toy, ...poolToys(level, pool)], homes, brown, raker, hide, store, reef, school, open, parts: level.scene.children.slice(c0), house, docks, church, folk, clear, near, indoors: inside, footing: (p) => (p.surface?.foot === 'salt' ? 'sand' : 'hard'), update(dt) { mill.update(dt, level.time); folk.update(dt); homes.village.update(level.game.camera); school.inside.update(); open.update(); pool.update(dt); } };
 }

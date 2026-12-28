@@ -76,8 +76,8 @@ export class Land {
   /** A square has arrived. */
   #put(t) {
     const { n, r, hole } = this, k = this.#slot(t.i, t.j), old = this.slots[k]; this.asked.delete(t.i + ',' + t.j); if (Math.max(Math.abs(t.i - this.ci), Math.abs(t.j - this.cj)) > this.R) return; if (old) { for (const f of this.on.gone) f(old); this.near.remove(old.mesh); old.mesh.geometry.dispose(); }
-    // three.js expects the first texture unit to be the active one here, but does not see to it if the picture is still bound there
-    r.state.activeTexture(r.getContext().TEXTURE0); const at = new THREE.Vector2((k % n) * T, Math.floor(k / n) * T); for (const [data, to] of [[t.field, this.field], [t.line, this.lines]]) { const s = this.tex(T, T, data, THREE.RGBAFormat, THREE.HalfFloatType, false), all = to.image.data; r.copyTextureToTexture(s, to, null, at); s.dispose(); for (let y = 0; y < T; y++) all.set(data.subarray(y * T * 4, (y + 1) * T * 4), ((at.y + y) * n * T + at.x) * 4); } this.table.image.data.set([t.i, t.j, 0, 0], k * 4); this.table.needsUpdate = true;
+    // Straight into the picture. copyTextureToTexture of three.js would first ask the graphics card for ten of its settings, and wait for the answers: a few milliseconds, or a tenth of a second when it is busy
+    const gl = r.getContext(), at = { x: (k % n) * T, y: Math.floor(k / n) * T }; r.state.activeTexture(gl.TEXTURE0); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); for (const [data, to] of [[t.field, this.field], [t.line, this.lines]]) { const all = to.image.data; r.state.bindTexture(gl.TEXTURE_2D, r.properties.get(to).__webglTexture); gl.texSubImage2D(gl.TEXTURE_2D, 0, at.x, at.y, T, T, gl.RGBA, gl.HALF_FLOAT, data); for (let y = 0; y < T; y++) all.set(data.subarray(y * T * 4, (y + 1) * T * 4), ((at.y + y) * n * T + at.x) * 4); } r.state.unbindTexture(); this.table.image.data.set([t.i, t.j, 0, 0], k * 4); this.table.needsUpdate = true;
     const c = new THREE.Vector3((t.i + 0.5) * T, (t.lo + t.hi) / 2, (t.j + 0.5) * T), m = (t.mesh = this.#mesh(t.pos, t.nor, 2.5, c, Math.hypot(T * 0.72, (t.hi - t.lo) / 2 + 3), this.mat)); m.castShadow = true; m.matrixAutoUpdate = false; t.index = this.full; t.pos = t.nor = t.line = null;
     if (hole && hole.x0 < (t.i + 1) * T && hole.x1 > t.i * T && hole.z0 < (t.j + 1) * T && hole.z1 > t.j * T) { const ix = [], q = this.full.array; for (let z = 0; z < T; z++) for (let x = 0; x < T; x++) { const X = t.i * T + x, Z = t.j * T + z; if (X >= hole.x0 && X < hole.x1 && Z >= hole.z0 && Z < hole.z1) continue; const o = (z * T + x) * 6; for (let e = 0; e < 6; e++) ix.push(q[o + e]); } t.index = new THREE.BufferAttribute(new Uint16Array(ix), 1); t.holed = true; }
     this.slots[k] = t; this.near.add(m); this.#fit(t); for (const f of this.on.tile) f(t);
@@ -91,8 +91,8 @@ export class Land {
     }
     for (const t of this.slots) if (t) this.#fit(t);
   }
-  /** Called with every picture: takes in the squares that have been made, a few at a time. */
-  update(all = false) { for (let k = 0; this.parts.length && (all || k < 2); k++) this.#put(this.parts.shift()); }
+  /** Called with every picture: takes in the squares that have been made, one at a time. */
+  update(all = false) { const n = all ? 1e9 : this.parts.length > 20 ? 2 : 1; for (let k = 0; this.parts.length && k < n; k++) this.#put(this.parts.shift()); }
 
   /** Height of the ground, exactly as it is drawn, whether that piece is there or not. */
   heightAt(x, z) {

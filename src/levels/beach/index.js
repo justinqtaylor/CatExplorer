@@ -43,6 +43,7 @@ import { STORE_ACTIVITIES, storeToys } from './storetoys.js';
 import { MapPage } from './bigmap.js';
 import { Aim } from './aim.js';
 import { ownQuests } from './quests/own.js';
+import { ahead } from './ahead.js';
 import { Corn } from './corn/index.js';
 import { Blowhole, HOLE_ACTIVITY } from './blowhole.js';
 import { SPIT_ACTIVITY, SpitPool } from './spitpool.js';
@@ -53,6 +54,7 @@ import { ISLE_ACTIVITIES, isleToys } from './isle/index.js';
 import { OPEN_ACTIVITIES, openToys } from './open/index.js';
 import { REEF_ACTIVITIES, reefToys } from './reeftoys.js';
 import { Letter } from './letter.js';
+import { Visits } from '../visits.js';
 import { BeachMusic } from './music.js';
 import { QUEST_ACTIVITY, Quests, questToys } from './quests/index.js';
 import { CHICK_ACTIVITY } from './quests/chick.js';
@@ -102,7 +104,7 @@ export class BeachLevel {
     await step(0.46); if (Town.buildTown) this.town = Town.buildTown(this); this.places = this.town ? [buildAirport(this, this.town.mats), buildPower(this, this.town.mats)] : [];
     await step(0.58); this.salina = buildSalina(this, q); buildNature(this, q);
     await step(0.75); this.soak = new Soak(this); const c = this.cart || (() => { const s = site('cart'); return { x: s.x, z: s.z, y: this.heightAt(s.x, s.z) + 0.02, yaw: 0.3 }; })(); this.friend = new Friend(this, new THREE.Vector3(c.x, c.y, c.z), c.yaw);
-    this.glass = new SeaGlass(this); this.buoy = new Buoy(this); this.afar = new Afar(this); this.toys = [this.glass, (this.mosaic = new Mosaic(this)), new Ponds(this), new Waders(this), (this.flamingos = new Flamingos(this)), new Dig(this), new Crabs(this), new Hermits(this), (this.lizards = new Lizards(this)), ...(this.activities.some((a) => a.id === 'hunt') ? [new Hunt(this, this.lizards)] : []), new Fritters(this), new Hammock(this), new Pools(this), new Turtle(this), new Oysters(this), (this.anole = new ShyAnole(this)), new Terns(this), (this.elder = new Elder(this)), (this.wall = new SeaWall(this)), ...(this.town ? [new HallRug(this, this.town.brown.hall), new Covers(this, this.town.brown.bed), new Nest(this, this.town.brown.nest)] : []), (this.carts = new Carts(this)), this.friend, (this.letter = new Letter(this)), ...(this.town?.toys || []), ...indoorToys(this, this.town?.house?.rooms), ...hideToys(this, this.town?.hide), ...reefToys(this, this.town?.reef), ...storeToys(this, this.town?.store), ...schoolToys(this, this.town?.school), ...homeToys(this, this.town?.open), ...this.places.flatMap((k) => k.toys), new Kite(this), new LostFoal(this), new Blowhole(this), new SpitPool(this), (this.lookout = new Lookout(this)), new Places(this), ...(this.town ? [new Quests(this), ...questToys(this), ...isleToys(this), ...openToys(this)] : [])]; ownQuests(this); this.toys.push((this.corn = new Corn(this))); this.aim = new Aim(this); this.along = (s, riding) => this.corn?.along(s, riding); this.chart = new MiniMap(this); this.pages = [new MapPage(this)]; this.#signs();
+    this.glass = new SeaGlass(this); this.buoy = new Buoy(this); this.afar = new Afar(this); this.toys = [this.glass, (this.mosaic = new Mosaic(this)), new Ponds(this), new Waders(this), (this.flamingos = new Flamingos(this)), new Dig(this), new Crabs(this), new Hermits(this), (this.lizards = new Lizards(this)), ...(this.activities.some((a) => a.id === 'hunt') ? [new Hunt(this, this.lizards)] : []), new Fritters(this), new Hammock(this), new Pools(this), new Turtle(this), new Oysters(this), (this.anole = new ShyAnole(this)), new Terns(this), (this.elder = new Elder(this)), (this.wall = new SeaWall(this)), ...(this.town ? [new HallRug(this, this.town.brown.hall), new Covers(this, this.town.brown.bed), new Nest(this, this.town.brown.nest)] : []), (this.carts = new Carts(this)), this.friend, (this.letter = new Letter(this)), (this.visits = new Visits(this, () => import('./guests.js'))), ...(this.town?.toys || []), ...indoorToys(this, this.town?.house?.rooms), ...hideToys(this, this.town?.hide), ...reefToys(this, this.town?.reef), ...storeToys(this, this.town?.store), ...schoolToys(this, this.town?.school), ...homeToys(this, this.town?.open), ...this.places.flatMap((k) => k.toys), new Kite(this), new LostFoal(this), new Blowhole(this), new SpitPool(this), (this.lookout = new Lookout(this)), new Places(this), ...(this.town ? [new Quests(this), ...questToys(this), ...isleToys(this), ...openToys(this)] : [])]; ownQuests(this); this.toys.push((this.corn = new Corn(this))); ahead(this); this.aim = new Aim(this); this.along = (s, riding) => this.corn?.along(s, riding); this.chart = new MiniMap(this); this.pages = [new MapPage(this)]; this.#signs();
     if (import.meta.env.DEV) addEventListener('keydown', (e) => { if (e.code === 'KeyN' && game.level === this && game.state === 'play') { this.tide.held = false; this.tide.next(); game.hud.hint(`Testing: the tide is now "${this.tide.phase}"`, 2.5); } if (e.code === 'KeyL' && game.level === this && game.state === 'play') { this.letter.come(); game.hud.hint('Testing: the letter from Urs has arrived', 2.5); } });
     await step(0.9); if (photo.on) this.under = new photo.Under(this);
   }
@@ -155,8 +157,8 @@ export class BeachLevel {
 
   /** The very first picture, behind the loading screen, has everything in it, seen or not, and all of it throws a shadow. Otherwise the graphics card meets a shape or a shadow for the first time in the middle of a run, and stumbles. */
   #whole(on) {
-    const c = this.sun.shadow.camera, r = on ? 150 : 38; Object.assign(c, { left: -r, right: r, top: r, bottom: -r, far: on ? 420 : 240 }); c.updateProjectionMatrix(); if (!on) { for (const [o, seen, cull] of this.all) { o.visible = seen; o.frustumCulled = cull; } this.all = null; return; }
-    this.all = []; this.scene.traverse((o) => { if (o.isLight || o.isCamera || (!o.visible && o.getObjectByProperty('isLight', true))) return; this.all.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; });
+    const c = this.sun.shadow.camera, r = on ? 150 : 38; Object.assign(c, { left: -r, right: r, top: r, bottom: -r, far: on ? 420 : 240 }); c.updateProjectionMatrix(); if (!on) { for (const [o, seen, cull, cast] of this.all) { o.visible = seen; o.frustumCulled = cull; o.castShadow = cast; } this.all = null; return; }
+    this.all = []; this.scene.traverse((o) => { if (o.isLight || o.isCamera || (!o.visible && o.getObjectByProperty('isLight', true))) return; this.all.push([o, o.visible, o.frustumCulled, o.castShadow]); o.visible = true; o.frustumCulled = false; if (o.customDepthMaterial) o.castShadow = true; });
   }
   update(dt) {
     if (this.all) this.#whole(false); this.time += dt; const p = this.game.player, cam = this.game.camera, t = this.time; shared.uTime.value = t; shared.uCat.value.copy(p.pos); for (const k of this.timers) if ((k.t -= dt) <= 0) { k.done = true; k.f(); } if (this.timers.some((k) => k.done)) this.timers = this.timers.filter((k) => !k.done);

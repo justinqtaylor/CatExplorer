@@ -185,12 +185,12 @@ export class Urs extends LapSeat {
     this.#tell(dt, home); if (!near) return; const L = this.level, quiet = home && free && !this.play && this.talk <= 0;
     if (home) { this.rang = false; if (!L.found.hut) { L.found.hut = true; L.journal(); } if (!this.here && quiet && !this.queue.length) this.#enter(); }
     if (this.mood === 'startled' && this.t0 > 4.5) this.mood = 'wary';
-    if (this.queue.length) { if (home && !this.play && this.talk < -1.3 && G.state === 'play' && (free || p.host === L.warmth)) this.speak(this.queue.shift()); } else if (quiet && !this.play) this.#chat(dt);
+    if (this.queue.length) { if (home && !this.play && this.talk < -1.3 && G.state === 'play' && (free || p.host === L.warmth)) this.speak(this.queue.shift()); } else if (quiet && !this.play && !this.guest) this.#chat(dt); /* guest: a dog at his feet, see visitors.js */
     // Landing on his knees counts as asking, once he is ready for it
     if (free && !this.play && !this.wants && this.trust >= 3 && p.lastLanding?.col === this.knees && !this.wait) this.sit(p);
     const seen = home && (this.play || this.queue.length || this.eyes > 0), posing = p.host === this.model, first = this.part === 1 && !this.done && home;
-    const mood = this.on ? (p.pose === 'sleep' || this.batT > 0 ? 'pet' : 'offer') : posing ? 'carve' : this.giving && home ? 'give' : this.mood === 'startled' ? 'startled' : first ? (this.milk.t < 1.4 ? 'offer' : 'wary') : seen || (home && this.wants) ? 'tell' : home && this.part === 2 && !this.done ? 'offer' : 'carve';
-    if (d < 9) { this.g.update(dt, { cat: home ? tmp.copy(p.pos).setY(p.pos.y + 0.4) : null, mood, talk: this.talk > 0, peek: posing }); this.#sway(dt); } else if (Math.random() < 0.3) this.g.update(dt / 0.3, { cat: null, mood: 'carve', talk: this.talk > 0 });
+    const mood = this.on ? (p.pose === 'sleep' || this.batT > 0 ? 'pet' : 'offer') : this.guest ? this.guest.mood : posing ? 'carve' : this.giving && home ? 'give' : this.mood === 'startled' ? 'startled' : first ? (this.milk.t < 1.4 ? 'offer' : 'wary') : seen || (home && this.wants) ? 'tell' : home && this.part === 2 && !this.done ? 'offer' : 'carve';
+    if (d < 9) { this.g.update(dt, { cat: this.guest ? this.guest.eye : home ? tmp.copy(p.pos).setY(p.pos.y + 0.4) : null, mood, talk: this.talk > 0, peek: posing, hand: this.guest?.hand }); this.#sway(dt); } else if (Math.random() < 0.3) this.g.update(dt / 0.3, { cat: null, mood: 'carve', talk: this.talk > 0 });
   }
   /** What he does next when nobody is talking. */
   #chat(dt) {

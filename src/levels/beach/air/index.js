@@ -100,7 +100,7 @@ export class Air {
   }
   /** One kind of plant, as in Flora.update. */
   #set(P, s) {
-    let n = 0; const o = s.kind * C2, L = this.cells; for (const q of L) if (q[2] >= s.from && q[2] < s.to) n += q[0].at[o + q[1] + 1] - q[0].at[o + q[1]]; if (n > s.cap) { s.cap = Math.ceil(n * 1.4) + 8; if (s.mesh) { P.group.remove(s.mesh); s.mesh.dispose(); } const m = (s.mesh = new THREE.InstancedMesh(s.geo, s.mat, s.cap)); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.castShadow = !!s.cast; m.receiveShadow = true; m.frustumCulled = false; P.group.add(m); } if (!s.mesh) return false; s.mesh.count = n; s.mesh.visible = n > 0; if (!n) return false;
+    let n = 0; const o = s.kind * C2, L = this.cells; for (const q of L) if (q[2] >= s.from && q[2] < s.to) n += q[0].at[o + q[1] + 1] - q[0].at[o + q[1]]; if (n > s.cap) P.room(s, n); s.mesh.count = n; s.mesh.visible = n > 0; if (!n) return false;
     const A = s.mesh.instanceMatrix.array; let w = 0; for (const q of L) { if (q[2] < s.from || q[2] >= s.to) continue; const a = q[0].at[o + q[1]], b = q[0].at[o + q[1] + 1]; if (a === b) continue; A.set(q[0].m.subarray(a * 16, b * 16), w); w += (b - a) * 16; } s.mesh.instanceMatrix.clearUpdateRanges(); s.mesh.instanceMatrix.addUpdateRange(0, w); s.mesh.instanceMatrix.needsUpdate = true; return true;
   }
 

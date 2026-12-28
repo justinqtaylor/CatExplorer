@@ -3,6 +3,7 @@ import { clamp, damp, dampAngle, lerp, noise2, rng, smooth, TAU } from '../../co
 import { makeHermit } from '../../entities/shore.js';
 import { canvasTexture, softDot } from '../../world/textures.js';
 import { Toy } from '../toy.js';
+import { kitchenToys } from './kitchentoys.js';
 import { sewToys } from './sewtoys.js';
 import * as fisher from './town/open/fisher.js';
 
@@ -10,7 +11,7 @@ import * as fisher from './town/open/fisher.js';
 // All places are in the frame of the house: x to the right seen from the road, z toward the road, y from the floor.
 
 const V = THREE.Vector3, tmp = new V(), tmp2 = new V(), HALF = Math.PI / 2, rnd = (a, b) => a + Math.random() * (b - a), flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-export const HOME_ACTIVITIES = [{ id: 'ajar', name: 'Open doors', hint: 'Most doors on the island are shut. In Balfour Town one stands ajar: the white house with teal shutters, across the road from the Coral Reef Bar & Grill. Another is in the South District, white with lilac shutters, not far from the hat maker', cap: 26, again: true }];
+export const HOME_ACTIVITIES = [{ id: 'ajar', name: 'Open doors', hint: 'Most doors on the island are shut. In Balfour Town one stands ajar: the white house with teal shutters, across the road from the Coral Reef Bar & Grill. Another is in the South District, white with lilac shutters, not far from the hat maker. The third is north of the airport, where the road ends in a loop', cap: 38, again: true }];
 export const give = (toy, n, label, pos) => { const a = toy.activity, G = toy.game, k = Math.min(n, a.cap - a.got), at = pos || G.player.pos; if (k > 0) return G.fulfill('ajar', k, label, at); G.hud.pop(0, label, at); return 0; };
 
 // ---------------------------------------------------------------- the radio
@@ -125,4 +126,4 @@ class Crab extends Toy {
   }
 }
 
-export const homeToys = (level, open) => { const f = open?.of('fisher'); return f ? [new Radio(level, f), new Lights(level, f), new Crab(level, f), ...sewToys(level, open)] : []; };
+export const homeToys = (level, open) => { const f = open?.of('fisher'); return f ? [new Radio(level, f), new Lights(level, f), new Crab(level, f), ...sewToys(level, open), ...kitchenToys(level, open)] : []; };

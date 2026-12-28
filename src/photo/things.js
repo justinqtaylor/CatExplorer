@@ -76,7 +76,7 @@ export function inKit(level, k, name, list, build, o = {}) {
 function mirror(g) { const o = g.clone(), P = o.attributes.position.array, N = o.attributes.normal.array, I = o.index.array; for (let i = 0; i < P.length; i += 3) P[i] *= -1; for (let i = 0; i < N.length; i += o.attributes.normal.itemSize) N[i] *= -1; for (let i = 0; i < I.length; i += 3) { const a = I[i]; I[i] = I[i + 1]; I[i + 1] = a; } o.computeBoundingSphere(); return o; }
 /** The same for a plant of the island (KIND, see levels/beach/grown.js): its shapes go, those of `name` come. upto: how far each of them is seen. flip: as in a mirror; make: gives it a material of its own. */
 export function grow(level, kind, name, upto, { flip, make, ...look } = {}) {
-  const show = () => { const F = level.flora, T = stock.get(name), mat = make ? made(make, T, level.env) : material(name, level.env, look); F.sets = F.sets.filter((s) => { if (s.kind !== kind) return true; if (s.mesh) { s.mesh.removeFromParent(); s.mesh.dispose(); } return false; }); T.lods.forEach((geo, i) => F.sets.push({ kind, geo: flip ? mirror(geo) : geo, mat, cast: i < 2, from: i ? upto[i - 1] : 0, to: upto[i], mesh: null, cap: 0 })); F.key[0] = 1e9; };
+  const show = () => { const T = stock.get(name), mat = make ? made(make, T, level.env) : material(name, level.env, look); level.flora.change(kind, T.lods.map((geo, i) => ({ geo: flip ? mirror(geo) : geo, mat, cast: i < 2, from: i ? upto[i - 1] : 0, to: upto[i] }))); };
   if (stock.has(name)) show(); else { if (!waiting.has(name)) waiting.set(name, []); waiting.get(name).push(show); }
 }
 /** One mesh that is moved by the game takes the shape of the thing, its middle in the middle, `size` meters long. */

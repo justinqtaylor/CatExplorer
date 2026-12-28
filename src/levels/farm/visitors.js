@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { clamp, damp, dampAngle, smooth, wrapAngle } from '../../core/util.js';
 import { sigh, sniffs, woof } from '../../entities/kevinMoves.js';
+import { brooch } from './brooch.js';
 
 // Who is glad, or not so glad, when a friend from a later level comes along to the farm. How it works is in levels/visits.js.
 
@@ -50,11 +51,13 @@ function* polite(s, H, kids, D, eye, face, v) {
 
 // ---------------------------------------------------------------- Kevin and the sheepdog
 
-/** He is a big dog, and makes room for her when she runs along */
-function room(s, D) { const p = s.p.pos, d = flat(D.pos, p), r = 0.75; if (d > r || Math.abs(p.y - D.pos.y) > 0.8) return; const a = d > 0.05 ? to(p, D.pos) : D.yaw + PI / 2, k = (r - d) * Math.min(1, s.dt * 9); D.pos.x += Math.sin(a) * k; D.pos.z += Math.cos(a) * k; }
+/** He is a big dog, and makes room for her when she runs along, and for the small one who looks on */
+function room(s, D) { for (const p of [s.p.pos, s.mate?.pos]) { if (!p) continue; const d = flat(D.pos, p), r = p === s.p.pos ? 0.75 : 0.95; if (d > r || Math.abs(p.y - D.pos.y) > 0.8) continue; const a = d > 0.05 ? to(p, D.pos) : D.yaw + PI / 2, k = (r - d) * Math.min(1, s.dt * 9); D.pos.x += Math.sin(a) * k; D.pos.z += Math.cos(a) * k; } }
+/** The way from P to q, if it does not lead too close past the buddy who looks on. Otherwise a place to one side of him first */
+const spare = new V(); function wide(s, P, q) { const m = s.mate?.pos; if (!m) return q; const dx = q.x - P.x, dz = q.z - P.z, c = clamp(((m.x - P.x) * dx + (m.z - P.z) * dz) / (dx * dx + dz * dz || 1)), x = P.x + dx * c - m.x, z = P.z + dz * c - m.z, o = Math.hypot(x, z) || 0.01; return c < 0.01 || o > 1.1 ? q : spare.set(m.x + (x / o) * 1.3, q.y, m.z + (z / o) * 1.3); }
 /** One step of the sheepdog toward q, past the cat if she is in his way */
 function trot(s, D, q, speed, rate = 7) {
-  const p = s.p.pos, dt = s.dt; let a = to(D.pos, q); const c = to(D.pos, p), near = flat(D.pos, p), side = wrapAngle(c - a); if (near < 1.5 && Math.abs(side) < 0.9 && flat(D.pos, q) > near) a = c - (Math.sign(side) || 1) * 0.95; D.yaw = dampAngle(D.yaw, a, rate, dt); D.v = damp(D.v, speed, 5, dt); D.pos.x += Math.sin(D.yaw) * D.v * dt; D.pos.z += Math.cos(D.yaw) * D.v * dt; room(s, D); const ph = s.game.level.physics; ph.resolve(D.pos, 0.2, 0.7, 0.35); D.pos.y = ph.ground(D.pos.x, D.pos.z, D.pos.y + 0.6).y;
+  const p = s.p.pos, dt = s.dt; q = wide(s, D.pos, q); let a = to(D.pos, q); const c = to(D.pos, p), near = flat(D.pos, p), side = wrapAngle(c - a); if (near < 1.5 && Math.abs(side) < 0.9 && flat(D.pos, q) > near) a = c - (Math.sign(side) || 1) * 0.95; D.yaw = dampAngle(D.yaw, a, rate, dt); D.v = damp(D.v, speed, 5, dt); D.pos.x += Math.sin(D.yaw) * D.v * dt; D.pos.z += Math.cos(D.yaw) * D.v * dt; room(s, D); const ph = s.game.level.physics; ph.resolve(D.pos, 0.2, 0.7, 0.35); D.pos.y = ph.ground(D.pos.x, D.pos.z, D.pos.y + 0.6).y;
 }
 /** How he looks while he is not asleep. It has to be called in every picture */
 function show(s, D, pose, look = null) { const g = D.dog; g.animate(s.dt, pose, D.v, look ? clamp(wrapAngle(to(D.pos, look) - D.yaw), -1.2, 1.2) : 0); g.group.position.copy(D.pos); g.group.rotation.y = D.yaw; g.group.updateMatrixWorld(); g.tail(D.tip, 0.8); }
@@ -94,8 +97,8 @@ function* race(s, D, O, v) {
   for (const first of [true, false]) {
     let v1 = 1.5, turned = 0, bark = 0.8, lost = 0; for (let t = 0; t < 8 && turned < (first ? 5.6 : 5); t += s.dt) {
       const lead = first ? D.pos : kevin.pos, w = to(O, lead), gap = flat(D.pos, kevin.pos); v1 = damp(v1, 6.4, 2.4, s.dt); if (p.speed > 3) with3 += s.dt;
-      if (first) { trot(s, D, next(D.pos), v1, 8); const k = clamp(v1 + (gap - 1.15) * 2, 0.5, 7.4); lost = K.walk(K.round(D.pos, 0.75, past), gap > 0.85 ? k : 0.4, s.dt, true) ? 0 : lost + s.dt; kevin.is({ speed: gap > 0.85 ? k : 0.4, look: tmp.copy(D.pos).setY(D.pos.y + 0.6).clone(), wag: 0.4 }); }
-      else { lost = K.walk(K.round(next(kevin.pos), 0.75, past), v1, s.dt, true) ? 0 : lost + s.dt; kevin.is({ speed: v1, wag: 0.3, lean: -dir * 0.12 * smooth(2, 5, v1) }); trot(s, D, kevin.pos, clamp(v1 + (gap - 1.35) * 2, 0.4, 7.4), 9); }
+      if (first) { trot(s, D, next(D.pos), v1, 8); const k = clamp(v1 + (gap - 1.15) * 2, 0.5, 7.4); lost = K.walk(wide(s, kevin.pos, K.round(D.pos, 0.75, past)), gap > 0.85 ? k : 0.4, s.dt, true) ? 0 : lost + s.dt; kevin.is({ speed: gap > 0.85 ? k : 0.4, look: tmp.copy(D.pos).setY(D.pos.y + 0.6).clone(), wag: 0.4 }); }
+      else { lost = K.walk(wide(s, kevin.pos, K.round(next(kevin.pos), 0.75, past)), v1, s.dt, true) ? 0 : lost + s.dt; kevin.is({ speed: v1, wag: 0.3, lean: -dir * 0.12 * smooth(2, 5, v1) }); trot(s, D, kevin.pos, clamp(v1 + (gap - 1.35) * 2, 0.4, 7.4), 9); }
       show(s, D, D.v > 1.6 ? 'run' : 'stand'); if (lost > 0.6) break; turned += Math.abs(wrapAngle(to(O, lead) - w)); if ((bark -= s.dt) < 0) { bark = rnd(0.9, 1.7); if (Math.random() < 0.5) A.bark(rnd(0.95, 1.15)); else { woof(A, 0.6); K.dog.bark(); } } yield;
     }
     // A skid, and round they turn
@@ -104,4 +107,4 @@ function* race(s, D, O, v) {
   const mid = new V().lerpVectors(D.pos, kevin.pos, 0.5); v.won(with3 > 2.5 ? 10 : 7, with3 > 2.5 ? 'You raced two dogs' : 'Two dogs and a whole yard', mid);
 }
 
-export const VISITS = [hen, dog];
+export const VISITS = [hen, dog, brooch];

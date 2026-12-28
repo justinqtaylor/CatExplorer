@@ -12,15 +12,15 @@ const V = THREE.Vector3, V4 = THREE.Vector4, tmp = new V(), RINGS = 6;
 /** The middle of it, in the world. */
 export const POOL = { x: -1465.7, z: 148 };
 /** Over the ground: the water, the stones round it. */
-const WATER = 0.06, TOP = 0.155, HALF = 8;
+export const WATER = 0.06, TOP = 0.155, HALF = 8;
 /** Its three parts: x, z, how wide. They run into each other. */
 const PARTS = [[0.9, -1.6, 3.9], [1.2, 3.1, 2.3], [-4.0, 1.9, 1.9]];
 /** How far x, z is from the water, less than 0 is in it. */
-const off = (x, z) => { let f = 1e9; for (const [a, b, r] of PARTS) { const d = Math.hypot(x - a, z - b) - r, h = clamp(0.5 + (0.5 * (d - f)) / 1.7); f = f > 1e8 ? d : lerp(d, f, h) - 1.7 * h * (1 - h); } return f; };
+export const off = (x, z) => { let f = 1e9; for (const [a, b, r] of PARTS) { const d = Math.hypot(x - a, z - b) - r, h = clamp(0.5 + (0.5 * (d - f)) / 1.7); f = f > 1e8 ? d : lerp(d, f, h) - 1.7 * h * (1 - h); } return f; };
 /** How far out from the middle, in the direction a, the line lies on which `off` is d. */
 const reach = (a, d) => { const s = Math.sin(a), c = Math.cos(a); let hi = 12, lo = 0; for (let r = 11; r > 0; r -= 0.1) if (off(s * r, c * r) < d) { lo = r; hi = r + 0.1; break; } for (let i = 0; i < 14; i++) { const m = (lo + hi) / 2; if (off(s * m, c * m) < d) lo = m; else hi = m; } return lo; };
 /** The edge of the water in steps of the same length: x, z, the way out, the angle, how far along. */
-const EDGE = (() => {
+export const EDGE = (() => {
   const raw = Array.from({ length: 720 }, (_, i) => { const a = (i / 720) * TAU, r = reach(a, 0); return [Math.sin(a) * r, Math.cos(a) * r]; }), at = [0]; for (let i = 0; i < 720; i++) { const p = raw[i], q = raw[(i + 1) % 720]; at.push(at[i] + Math.hypot(q[0] - p[0], q[1] - p[1])); }
   const all = at[720], n = Math.round(all / 0.21), out = []; for (let i = 0, j = 0; i < n; i++) { const s = (i / n) * all; while (at[j + 1] < s) j++; const t = (s - at[j]) / (at[j + 1] - at[j]), p = raw[j], q = raw[(j + 1) % 720], x = lerp(p[0], q[0], t), z = lerp(p[1], q[1], t), e = 0.02, gx = off(x + e, z) - off(x - e, z), gz = off(x, z + e) - off(x, z - e), l = Math.hypot(gx, gz); out.push({ x, z, nx: gx / l, nz: gz / l, a: Math.atan2(x, z), s }); } return out;
 })();

@@ -12,9 +12,14 @@ export const toward = (a, b) => Math.atan2(b.x - a.x, b.z - a.z);
 export class Wild extends Spot {
   constructor(level, id, x, z, near = 150) { super(level, id, x, z); this.near = near; this.on = false; this.still = 0; }
   wake() {} sleep() {} live() {}
+  /** Behind the loading screen, see ahead.js: made at once, so that nobody waits for it in the middle of a run. It is only part of the scene where it can be seen. */
+  ahead() {
+    const L = this.level, S = L.scene, n = S.children.length, f = L.fades.length; this.made = true; this.make?.(); this.sleep(); this.own = S.children.slice(n); for (const o of this.own) o.userData.noWall = true; this.reach = Math.max(this.near + 30, ...L.fades.slice(f).map((k) => k.to + k.r));
+  }
+  #part(d) { const S = this.level.scene, out = d > this.reach + (this.apart ? 0 : 20); if (out === !!this.apart) return; if (out) { this.own = this.own.filter((o) => o.parent === S); S.remove(...this.own); } else S.add(...this.own); this.apart = out; }
   /** She stands, sits or crouches somewhere without a move: for how long already. */
   update(dt) {
-    this.rest -= dt; const d = this.far, p = this.cat; if (d > this.near + (this.on ? 25 : 0)) { if (this.on) { this.on = false; this.sleep(); } return; }
+    this.rest -= dt; const d = this.far, p = this.cat; if (this.own?.length && this.level.shown && !this.level.air?.up) this.#part(d); if (d > this.near + (this.on ? 25 : 0)) { if (this.on) { this.on = false; this.sleep(); } return; }
     if (!this.on) { this.on = true; if (!this.made) { this.made = true; this.make?.(); } this.wake(); } this.still = !p.host && p.grounded && p.speed < 0.25 && !p.lunging && p.swatT <= 0 ? this.still + dt : 0; this.live(Math.min(dt, 0.05), d);
   }
   floor(x, z) { return this.level.heightAt(x, z); }

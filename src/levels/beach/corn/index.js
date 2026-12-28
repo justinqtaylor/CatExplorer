@@ -23,7 +23,7 @@ export class Corn extends Toy {
   exit = ['Click', 'Get off'];
   constructor(level) {
     super(level, 'corn'); level.corn = this; const G = this.game, s = level.scene, low = G.settings.quality === 'low'; this.free = true; this.rest = 0; this.feet = new V(); this.t = 0; this.saveT = 0; this.group = new THREE.Group(); s.add(this.group);
-    this.runner = new Runner(level); this.sounds = new Sounds(G); this.gate = new Gate(s, SPOT, level.heightAt, { lum: photo.on ? 1.0 : 1.1 }); this.trail = new Trail(this.group, photo.on ? 1.0 : 1.2);
+    this.runner = new Runner(level); this.sounds = new Sounds(G); this.gate = new Gate(s, SPOT, level.heightAt, { lum: photo.on ? 1.0 : 1.1, over: true }); this.trail = new Trail(this.group, photo.on ? 1.0 : 1.2);
     const a = (this.a = makeCorn(low)); Object.assign(a, { pos: new V(SPOT.x, HIGH, SPOT.z), back: new V(), yaw: 0, v: 0, vy: 0, up: false, bend: 0, lean: 0, roll: 0, h: HIGH, held: 0, tried: 0, hops: 0, block: 0, deep: -9, spin: 0, look: 0, ears: 0, sniff: 0, state: 'wild', t: 3, wait: 0, skip: 0, inside: true, bulk: [0.44, [0.44, -0.07, -0.56]], vel: new V(), chased: 0, calm: 0 }); this.group.add(a.group);
     this.white = new White(this); this.#recall(); level.town?.folk?.foals?.others.push(a); addEventListener('pagehide', () => { if (!G.leaving) this.#save(); });
   }

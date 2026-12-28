@@ -8,12 +8,13 @@ import { TownKit, boxGeo, leaf } from '../parts.js';
 import { gaps } from '../store.js';
 import { windowGlass } from '../whiterooms.js';
 import * as fisher from './fisher.js';
+import * as kitchen from './kitchen.js';
 import * as sewing from './sewing.js';
 
 // The few houses whose door stands ajar. From outside each one is like all the others of its plan, see `plan` in ../homes.js, only hollow. What is inside is in a file of its own and is made when somebody comes near, see ../inside.js.
 // A house has `inner(k, mats, s)`: the walls between its rooms, `ROOMS`: where they are, `paints(mats)`, `rooms(S, o)`: all that is in them, a little at a time, and `sheet`: the picture that everything on paper is cut from.
 
-const V = THREE.Vector3, HALF = Math.PI / 2, HOUSES = { fisher, sewing };
+const V = THREE.Vector3, HALF = Math.PI / 2, HOUSES = { fisher, sewing, kitchen };
 /** How thick the walls are, the floor, the ceiling, and how far the door is open. */
 export const WALL = 0.25, F = 0.25, LID = 2.64, AJAR = 0.95;
 /** Where the windows and the door are in the list of a wall that is turned by ry, from the middle of the house: [x, z] of a place u along it and o out of it. */

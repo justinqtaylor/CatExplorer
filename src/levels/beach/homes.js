@@ -14,7 +14,7 @@ export const PLANS = [
   { w: 4.0, d: 2.8, paint: 'white', roof: 'tinOld', shut: 'aqua', ruin: 1 }, { w: 5.0, d: 3.4, paint: 'kerb', roof: 'tinWhite', shut: 'teal', ruin: 2 },
 ];
 /** The few whose door stands ajar, by their number on the map, and what is in them: see town/open/. */
-export const OPEN = { h185: 'fisher', h33: 'sewing' };
+export const OPEN = { h185: 'fisher', h33: 'sewing', h284: 'kitchen' };
 const street = (x, z) => (x > -1866 && x < 351 ? Math.abs(z - roadZ(x)) - 3 : 99), way = (x, z) => Math.min(farWay(x, z).d, street(x, z));
 
 /** The houses of the island, apart from those that stand in `made` and were built by hand. `beside`: a place that lies next to a house and does not take its room. */

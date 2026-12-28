@@ -29,8 +29,8 @@ export class Follower {
   restart(p) { this.led = null; this.trail = [{ x: p.x, y: p.y, z: p.z, s: 0, air: false }]; this.s = 0; this.v = 0; this.skip = this.loose = false; this.off.set(0, 0, 0); this.still = 0; this.play = null; this.job = null; this.best.goal = -1; this.stand.reset(); }
   /** Lets it do something of its own. `job(dt)` moves it and says how it looks, as { pose, speed, look, up, tilt, then }, or nothing when it is done: from there it goes with the cat again. */
   send(job) { this.pos.x += this.off.x; this.pos.z += this.off.z; this.pos.y = this.low ?? this.pos.y; this.off.set(0, 0, 0); this.play = null; this.pace = 0; this.job = job; this.loose = false; }
-  /** The same for something short close by. The way she takes meanwhile is still written down, and when it is done it finds back to it. `far`: how far from her it may get before it drops everything. */
-  roam(job, far = 7) { this.send(job); this.loose = true; this.leash = far; }
+  /** The same for something short close by. The way she takes meanwhile is still written down, and when it is done it finds back to it. `far`: how far from her it may get before it drops everything, and `apart` how much higher or lower. */
+  roam(job, far = 7) { this.send(job); this.loose = true; this.leash = far; this.apart = 0.9; }
   /** How far in front of its usual place each paw is right now, if its body can say so (a Beast in wild.js can). */
   get toes() { return this.fox?.feet; }
   /** Its place, as it is drawn. */
@@ -117,7 +117,7 @@ export class Follower {
     if (this.bye && !this.job && !this.away()) { g.visible = this.bye = false; return; }
     if (this.on && this.gone > 0) { if (this.far && p.host && (this.gone -= dt) <= 0) { const calm = p.host.feet || flat(this.seen, p.pos) < 0.05; this.seen.copy(p.pos); if (!calm || !this.arrive(p)) { this.gone = 0.5; return; } } else if (p.grounded && !p.host && (this.gone -= dt) <= 0) { if (!this.far || !this.arrive(p)) this.appear(p); } else { g.visible = flat(this.pos, p.pos) < 40 && g.visible; return; } }
     if (this.job) {
-      if (this.loose) { this.mark(p); if (this.gone > 0) { this.job = null; this.loose = false; return; } if (this.loose !== 'back' && (p.host || Math.abs(p.pos.y - this.pos.y) > 0.9 || flat(p.pos, this.pos) > this.leash)) this.back(); }
+      if (this.loose) { this.mark(p); if (this.gone > 0) { this.job = null; this.loose = false; return; } if (this.loose !== 'back' && (p.host || Math.abs(p.pos.y - this.pos.y) > (this.apart || 0.9) || flat(p.pos, this.pos) > this.leash)) this.back(); }
       const J = this.job, j = J?.(dt); if (j) { const air = j.pose === this.air || j.free, S = this.stand; if (air) S.reset(); else S.update(dt, this.pos.x, this.pos.y, this.pos.z, this.yaw, { moved: 0.05, lying: j.lying, feet: this.toes }); this.low = this.pos.y; this.tilt = damp(this.tilt, (j.tilt || 0) + (air ? 0 : S.pitch), 9, dt); g.visible = true; g.position.set(this.pos.x, (air ? this.pos.y : S.y) + (j.up || 0), this.pos.z); g.rotation.set(this.tilt, this.yaw, (air ? 0 : S.roll) + (j.lean || 0)); j.soles = air ? null : S.soles; this.show(dt, j); j.then?.(); this.pace = j.speed || 0; return; }
       if (this.bye) { g.visible = this.bye = false; this.job = null; return; } if (this.gone > 0) { this.job = null; this.loose = false; return; }
       if (!J || this.job !== J) { if (this.job) return; } else if (this.loose) { this.back(); if (this.job) return; } else { this.restart(this.pos); this.v = Math.min(this.pace, 5); const up = Math.abs(p.pos.y - this.pos.y); this.skip = up > 0.6 && up < 2.2; } // she may be standing on something by now: then it jumps

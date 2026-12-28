@@ -10,10 +10,10 @@ import { join } from './town/whiterooms.js';
 
 const V = THREE.Vector3, UP = new V(0, 1, 0), mat = new THREE.Matrix4(), HALF = Math.PI / 2, F = 0.25, tmp = new V(), tmp2 = new V(), rnd = (a, b) => a + Math.random() * (b - a), flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 /** Many small parts as one mesh, each with its color in its corners. A part: [geometry, color, x, y, z, turned about x, y, z]. */
-const clump = (list) => join(list.map(([g, hex, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0]) => { g = (g.index ? g.toNonIndexed() : g).applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, ry, rz)).setPosition(x, y, z)); const c = new THREE.Color(hex), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) c.toArray(a, i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; }));
+export const clump = (list) => join(list.map(([g, hex, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0]) => { g = (g.index ? g.toNonIndexed() : g).applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, ry, rz)).setPosition(x, y, z)); const c = new THREE.Color(hex), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) c.toArray(a, i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; }));
 /** A material for something that moves in the room, as bright as the room is where it stands. */
-const stuff = (H, k, color, more) => { const m = new THREE.MeshStandardMaterial({ color, roughness: 0.9, envMap: H.inside.level.env, envMapIntensity: 0.45, ...more }); m.color.multiplyScalar(k); return m; };
-const put = (H, g, shadow = true) => { g.traverse((m) => { if (m.isMesh) { m.castShadow = shadow; m.receiveShadow = true; m.userData.noWall = true; } }); H.inside.group.add(g); return g; };
+export const stuff = (H, k, color, more) => { const m = new THREE.MeshStandardMaterial({ color, roughness: 0.9, envMap: H.inside.level.env, envMapIntensity: 0.45, ...more }); m.color.multiplyScalar(k); return m; };
+export const put = (H, g, shadow = true) => { g.traverse((m) => { if (m.isMesh) { m.castShadow = shadow; m.receiveShadow = true; m.userData.noWall = true; } }); H.inside.group.add(g); return g; };
 
 // ---------------------------------------------------------------- the skirt
 

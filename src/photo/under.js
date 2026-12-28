@@ -21,15 +21,15 @@ function twin(m) {
 }
 
 export class Under {
-  constructor(level) { this.level = level; this.target = null; this.list = []; this.known = new WeakSet(); this.twins = new Map(); this.n = 0; level.scene.updateMatrixWorld(true); this.#look(); }
+  constructor(level) { this.level = level; this.target = null; this.known = new WeakSet(); this.twins = new Map(); this.n = 0; level.scene.updateMatrixWorld(true); this.#look(); }
   /** Finds everything that reaches into the sea. */
   #look() {
-    const { level } = this, box = new THREE.Box3(), one = new THREE.Box3(), m = new THREE.Matrix4(), size = new THREE.Vector3(), H = level.heightAt, skip = /beach|leaf|fur|print|flock|canal/;
+    const { level } = this, box = new THREE.Box3(), one = new THREE.Box3(), m = new THREE.Matrix4(), size = new THREE.Vector3(), H = level.heightAt, skip = /beach|leaf|fur|print|flock|canal|coast/; // coast: the scanned rocks along the shore, see ground.js. They look right without it, and with it there was a dark, striped foot under the edge of the water
     const wet = (b) => { if (b.min.y > SEA - 0.12 || b.max.y < SEA - 9) return false; b.getSize(size); if (size.x > 400 || size.z > 400) return false; const n = Math.min(8, 1 + Math.ceil(Math.max(size.x, size.z) / 3)); for (let i = 0; i <= n; i++) for (let j = 0; j <= n; j++) { const x = b.min.x + (size.x * i) / n, z = b.min.z + (size.z * j) / n; if (outAt(x, z) > -14 && H(x, z) < SEA - 0.35) return true; } return false; };
     level.scene.traverse((o) => {
-      if (o.isLight) o.layers.enable(LAYER); if (!o.isMesh || this.known.has(o)) return; this.known.add(o); if (o.isSkinnedMesh || !o.geometry?.attributes?.position || Array.isArray(o.material)) return; const mat = o.material; if (!mat.isMeshStandardMaterial || mat.transparent || skip.test(mat.customProgramCacheKey())) return;
+      if (o.isLight) o.layers.enable(LAYER); if (!o.isMesh || this.known.has(o) || o.count === 0) return; this.known.add(o); if (o.isSkinnedMesh || !o.geometry?.attributes?.position || Array.isArray(o.material)) return; const mat = o.material; if (!mat.isMeshStandardMaterial || mat.transparent || skip.test(mat.customProgramCacheKey())) return;
       if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); let hit = false; if (o.isInstancedMesh) { for (let i = 0; i < o.count && !hit; i += Math.max(1, o.count >> 5)) { o.getMatrixAt(i, m); hit = wet(one.copy(o.geometry.boundingBox).applyMatrix4(m.premultiply(o.matrixWorld))); } } else hit = wet(box.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld));
-      if (!hit) return; if (!this.twins.has(mat)) this.twins.set(mat, twin(mat)); o.material = this.twins.get(mat); o.layers.enable(LAYER); this.list.push(o);
+      if (!hit) return; if (!this.twins.has(mat)) this.twins.set(mat, twin(mat)); o.material = this.twins.get(mat); o.layers.enable(LAYER);
     });
   }
   /** Draws them as the camera sees them now, a little coarser than the picture. */

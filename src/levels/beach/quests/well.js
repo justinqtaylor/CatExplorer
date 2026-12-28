@@ -72,27 +72,27 @@ export function ring(k, c, r, seed, { high, gaps = [], low = 0.27 }) {
 /** Drinking: she goes to where the rim is low, puts her paws on it, and laps. */
 export class Drink extends Toy {
   exit = 'Stop';
-  constructor(level) { super(level, 'well'); this.rest = 0; this.nose = new V(); this.look = new V(); }
+  constructor(level, id = 'well') { super(level, id); this.rest = 0; this.nose = new V(); this.look = new V(); }
   get wells() { return this.level.wells || []; }
   /** The low place that is nearest to her, but not the one where the cow is standing. */
   #spot(p) { let best = null, bd = 1.9; for (const w of this.wells) { if (Math.abs(w.x - p.pos.x) + Math.abs(w.z - p.pos.z) > 5) continue; for (const g of w.gaps) { if (w.taken?.(g)) continue; const d = Math.hypot(w.x + Math.sin(g) * (w.r + 0.3) - p.pos.x, w.z + Math.cos(g) * (w.r + 0.3) - p.pos.z); if (d < bd) { bd = d; best = { w, g }; } } } return best; }
   markers() { return this.wells.filter((w) => !this.game.noted('dw' + w.seed)).map((w) => ({ pos: w.pos, label: 'Fresh water' })); }
-  target(p) { if (p.host || this.rest > 0 || !p.grounded) return null; const s = this.#spot(p); return s && { pos: new V(s.w.x + Math.sin(s.g) * (s.w.r + 0.1), s.w.y + s.w.low, s.w.z + Math.cos(s.g) * (s.w.r + 0.1)), label: 'Drink', range: 2.1, weight: 0.2, act: () => this.#start(s, p) }; }
+  target(p) { if (p.host || this.rest > 0 || !p.grounded) return null; const s = this.#spot(p); return s && { pos: new V(s.w.x + Math.sin(s.g) * (s.w.r + 0.1), s.w.y + s.w.low, s.w.z + Math.cos(s.g) * (s.w.r + 0.1)), label: 'Drink', range: 2.1, weight: s.w.weight ?? 0.2, act: () => this.#start(s, p) }; }
   #start({ w, g }, p) {
     this.w = w; this.g = g; this.t = 0; this.phase = 'go'; this.lap = 0; this.paid = false; const a = Math.atan2(p.pos.x - w.x, p.pos.z - w.z); this.a = a; this.d = Math.max(w.r + 0.42, Math.hypot(p.pos.x - w.x, p.pos.z - w.z)); this.off = wrapAngle(g - a); const taken = w.gaps.find((q) => w.taken?.(q)); if (taken != null) { const c = wrapAngle(taken - a); if (Math.sign(c) === Math.sign(this.off) && Math.abs(c) < Math.abs(this.off) + 0.6) this.off -= Math.sign(this.off) * TAU; }
     this.y0 = p.pos.y; p.attach(this); this.view = { yaw: g + (wrapAngle(this.game.rig.yaw - g) < 0 ? -1.75 : 1.75), pitch: 0.46, dist: 2.0, look: this.look.set(w.x + Math.sin(g) * w.r * 0.45, w.y + 0.2, w.z + Math.cos(g) * w.r * 0.45) };
   }
   control(dt, p, input, mv) {
-    const w = this.w, t = (this.t += dt), G = this.game, spot = w.r + 0.40, floor = (x, z) => this.level.heightAt(x, z);
+    const w = this.w, t = (this.t += dt), G = this.game, spot = w.r + (w.stand ?? 0.40), floor = (x, z) => w.floor ?? this.level.heightAt(x, z);
     if (this.phase === 'go') {
       const step = 1.6 * dt, far = Math.abs(this.off) > 0.02, want = Math.abs(this.off) > 0.3 ? Math.max(spot + 0.25, Math.min(this.d, spot + 0.5)) : spot; if (far) { const q = Math.sign(this.off) * Math.min(Math.abs(this.off), step / this.d); this.off -= q; this.a += q; } const e = clamp(want - this.d, -step, step); this.d += e; const x = w.x + Math.sin(this.a) * this.d, z = w.z + Math.cos(this.a) * this.d, move = Math.hypot(x - p.pos.x, z - p.pos.z); p.yaw = dampAngle(p.yaw, far && move > 1e-4 && Math.abs(this.off) > 0.15 ? Math.atan2(x - p.pos.x, z - p.pos.z) : this.g + Math.PI, 11, dt); p.pos.set(x, damp(p.pos.y, floor(x, z), 12, dt), z); p.pose = 'walk'; p.hostSpeed = Math.min(1.6, move / Math.max(dt, 1e-3));
       if (!far && Math.abs(this.d - spot) < 0.01 && Math.abs(wrapAngle(this.g + Math.PI - p.yaw)) < 0.12) { this.phase = 'drink'; this.t = 0; } return !(t > 0.3 && input.hit('jump'));
     }
     p.hostSpeed = 0; p.yaw = dampAngle(p.yaw, this.g + Math.PI, 10, dt); p.pos.y = damp(p.pos.y, floor(p.pos.x, p.pos.z), 12, dt); const m = p.model; m.noseWorld(this.nose);
     if (this.phase === 'up') { p.pose = 'stand'; m.lookT.pitch = 0; w.head(0); return t < 0.45; }
-    p.pose = 'drink'; p.happy = Math.max(p.happy, 0.3); m.sip = damp(m.sip || 0, t > 0.8 ? 1 : 0, 6, dt); m.dip = clamp((m.dip || 0) + (this.nose.y - w.y - 0.012) * 5 * dt, -0.5, 0.9); w.head(0, tmp.copy(this.nose).add(tmp2.set(Math.sin(this.g) * 0.07, 0.05, Math.cos(this.g) * 0.07)), 0.085);
+    p.pose = w.pose || 'drink'; p.happy = Math.max(p.happy, 0.3); m.sip = damp(m.sip || 0, t > 0.8 ? 1 : 0, 6, dt); m.dip = clamp((m.dip || 0) + (this.nose.y - w.y - 0.012) * 5 * dt, -0.5, 0.9); w.head(0, tmp.copy(this.nose).add(tmp2.set(Math.sin(this.g) * 0.07, 0.05, Math.cos(this.g) * 0.07)), 0.085);
     if (t > 0.75 && (this.lap -= dt) < 0) { this.lap = 0.27; w.ring(this.nose.x, this.nose.z, 0.10); G.audio.lap(); if (Math.random() < 0.3) G.particles.splash(tmp.copy(this.nose).setY(w.y + 0.01), 1); }
-    if (t > 2.6 && !this.paid) { this.paid = true; const k = 'dw' + w.seed, at = tmp.set(this.nose.x, w.y + 0.5, this.nose.z).clone(); if (w.company?.() && !G.noted('dwcow')) { G.note('dwcow'); G.note(k); this.earn(6, 'Side by side at the well', at); G.particles.hearts(at, 4); } else if (!G.noted(k)) { G.note(k); this.earn(2, 'Cool, and not salty', at); } else this.earn(1, 'Good water', at); }
+    if (t > 2.6 && !this.paid) { this.paid = true; const k = 'dw' + w.seed, at = tmp.set(this.nose.x, w.y + 0.5, this.nose.z).clone(); if (w.company?.() && !G.noted('dwcow')) { G.note('dwcow'); G.note(k); this.earn(6, 'Side by side at the well', at); G.particles.hearts(at, 4); } else if (!G.noted(k)) { G.note(k); this.earn(2, w.say || 'Cool, and not salty', at); } else this.earn(1, w.say || 'Good water', at); }
     if (t > 6.2 || (t > 0.5 && (mv.mag > 0.4 || input.hit('jump') || input.hit('act')))) { if (this.paid) G.audio.trill(); this.phase = 'up'; this.t = 0; } return true;
   }
   released(p) { this.w?.head(0); p.model.sip = p.model.dip = 0; p.model.lookT.pitch = 0; p.hostSpeed = 0; this.rest = 0.6; }

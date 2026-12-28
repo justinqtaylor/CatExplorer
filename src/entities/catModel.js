@@ -306,6 +306,8 @@ const POSES = {
   // Without weight, see levels/ship/drift.js: her back a little round, and all four legs hang loose, half bent, with limp paws
   // Drinking: both front paws up on a low rim, and her nose down to the water behind it, see levels/beach/quests/well.js
   drink:  [0.262, -0.045, -0.10, 0.04, 0.40, 0.95, -0.30, -0.30, 0.12, 0.185, 0.175, -0.1, 0.02, -0.200, 0],
+  // The same where there is no rim: down on her elbows at an edge, see levels/beach/pooltoys.js
+  sip:    [0.205, -0.02, 0.27, 0.00, 0.08, 0.42, -0.10, -0.30, 0.12, 0.020, 0.130, 0, 0.02, -0.205, 0],
   // On her back in the dust, see levels/beach/open/dust.js. Whoever uses it turns the whole cat over: the back is round, the chin is on the chest so that the head lies on the ground, and the paws hang in the air
   roll:   [0.30, -0.03, -0.10, -0.42, 0.34, 0.62, -0.10, -0.16, 0.03, 0.150, 0.150, 1.25, 0.105, -0.120, 1.05],
   float:  [0.30, -0.03, -0.31, -0.52, 0.53, -0.20, 0.00, -0.28, 0.00, 0.115, 0.125, 1.05, 0.070, -0.125, 1.00],
@@ -417,7 +419,7 @@ export class CatModel {
   update(dt, s) {
     this.time += dt; this.#snow(dt);
     const t = this.time, target = POSES[s.pose] || POSES.stand, P = this.p;
-    const rate = { rise: 16, fall: 7, pounce: 20, sit: 5, sleep: 3, loaf: 4, hang: 12, scratch: 10, float: 3, roll: 7, drink: 6 }[s.pose] ?? 11;
+    const rate = { rise: 16, fall: 7, pounce: 20, sit: 5, sleep: 3, loaf: 4, hang: 12, scratch: 10, float: 3, roll: 7, drink: 6, sip: 6 }[s.pose] ?? 11;
     for (let i = 0; i < P.length; i++) P[i] = damp(P[i], target[i], rate, dt);
     const v = s.speed / CAT_SCALE, moving = s.grounded && ['stand', 'walk', 'run', 'stalk'].includes(s.pose);
     const run = smooth(4.2, 6, s.speed), trot = smooth(1.8, 3.6, s.speed);
@@ -430,7 +432,7 @@ export class CatModel {
 
     let [by, bz, ba, ha, ca, na, hd, ta, tc] = P; if (this.real) { this.low = damp(this.low || 0, s.pose === 'sit' ? 1 : 0, 5, dt); na += this.low * 0.26; hd -= this.low * 0.27; } // sitting, a real cat carries its head low over the chest
     if (s.pose === 'roll' && this.fold) { const e = this.fold; ba *= 1 - e; ha *= 1 - e; ca *= 1 - e; na = lerp(na, 0.2, e); hd = lerp(hd, -0.05, e); }
-    if (s.pose === 'drink') { const e = this.dip || 0; ca += e * 0.35; na += e * 0.65 + Math.sin(t * 23) * 0.022 * (this.sip || 0); hd -= e * 0.3; } // as far down as the water is, and the small nod of lapping
+    if (s.pose === 'drink' || s.pose === 'sip') { const e = this.dip || 0; ca += e * 0.35; na += e * 0.65 + Math.sin(t * 23) * 0.022 * (this.sip || 0); hd -= e * 0.3; } // as far down as the water is, and the small nod of lapping
     const wave = Math.sin(ph * TAU + 0.5);
     by += G * (Math.abs(Math.sin(ph * TAU * 2)) * lerp(0.006, 0.0, run) + run * (0.5 + 0.5 * Math.sin(ph * TAU - 0.6)) * 0.035);
     ba += G * run * wave * 0.13; ha += G * run * Math.sin(ph * TAU + 1.2) * -0.34; ca += G * run * Math.sin(ph * TAU + 1.2) * 0.2;
@@ -473,7 +475,7 @@ export class CatModel {
     });
 
     // Head: look target, with a soft idle drift
-    this.look.yaw = damp(this.look.yaw, clamp(this.lookT.yaw + (s.pose === 'drink' ? 0.1 : 1) * calm * Math.sin(t * 0.37) * Math.sin(t * 0.83) * 0.5, -1.1, 1.1), 6, dt);
+    this.look.yaw = damp(this.look.yaw, clamp(this.lookT.yaw + (s.pose === 'drink' || s.pose === 'sip' ? 0.1 : 1) * calm * Math.sin(t * 0.37) * Math.sin(t * 0.83) * 0.5, -1.1, 1.1), 6, dt);
     this.look.pitch = damp(this.look.pitch, clamp(this.lookT.pitch, -0.7, 0.6), 6, dt);
     const awake = 1 - this.curl; this.neckX = na;
     b.neck.rotation.set(na + this.look.pitch * 0.4 * awake, this.look.yaw * 0.45 * awake - this.curl * 0.6, 0);

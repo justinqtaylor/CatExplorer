@@ -84,6 +84,8 @@ Nobody has a name in the game until they have said it themselves.
 
 **Between the stalls** are 43 visitors in Photo and High, 33 in Medium and 16 in Low, and a seller at each of the other huts. Some stand at the barrels with a mug, some look at the goods, a father has his son on his shoulders, a mother holds her daughter by the hand, the others stroll along the lanes, stop at a counter and go on. They step round the cat or wait for her. Twelve bodies with their own coats, hats, scarves, hoods and boots, and every coat has its own color, so that nobody stands next to a double.
 
+**The thread.** Whoever has the old spellbook from the rooms under the honey and has rolled all three balls back into the basket can show the book to Baba Reghina. She knows how the clasp opens and which page can still be read: *Firul*, the thread. A paw on the page, a small light goes once round the cat, and she has a spell for every level: on T a ball of glowing yarn rolls ahead of her to the nearest thing in the list that she has not played with yet, and its thread shows the way. T again winds it up. She may say *Not now* and come back whenever she likes (`lesson.js`, `src/entities/thread.js`).
+
 **The other cat** sleeps on a lambskin beside Baba Reghina, as she does in every level, and there is room for two (10 points).
 
 ## The open part
@@ -152,7 +154,7 @@ She can jump over every counter. **Seven huts** have something on the side where
 | The lamp on the floor | A blanket. Somebody looks after this place |
 | The clay bird | It rattles |
 | The crack between fallen stones | Something glints in there, and no paw gets in. With the lizard along, it slips in and comes out with **a silver ear clip**, about 1,800 years old, for her left ear |
-| The book between the stones | Three pulls, and she has **an old spellbook** with a ball of yarn on the cover. The clasp is stuck. It is for later |
+| The book between the stones | Three pulls, and she has **an old spellbook** with a ball of yarn on the cover. The clasp is stuck. Baba Reghina knows it, see "The thread" |
 | The mouse | It comes out when she keeps still, and shows the gap in the wall |
 | **The brick in the last room** | A cat stepped on it while the clay was soft. She lays her paw in the print. Achievement: *Paw to paw* |
 
