@@ -15,7 +15,7 @@ import { Weaver } from './weaver.js';
 export const ISLE_ACTIVITIES = [
   { id: 'horns', name: 'Five conch horns', hint: 'On posts by the sea, far away from the houses. Listen for the wind', cap: 20 },
   { id: 'cricket', name: 'Three stumps', hint: 'On the flat ground behind Balfour Town', cap: 18, again: true },
-  { id: 'evening', name: 'Dominoes and a drum', hint: 'Both in Balfour Town, the drum by the pond', cap: 22, again: true },
+  { id: 'evening', name: 'Dominoes and a drum', hint: 'Both in Balfour Town. On the stage by the pond two people play, and nobody is at the drum', cap: 22, again: true },
   { id: 'weaver', name: 'The hat maker', hint: 'In the South District, in the shade of an old sail', cap: 14, again: true },
   { id: 'conchs', name: 'Empty shells', hint: 'A heap of them, on the beach south of the power station', cap: 12 },
   { id: 'bucket', name: 'Somebody\u2019s catch', hint: 'Where a track ends at the sea, before Little Bluff', cap: 13, again: true },

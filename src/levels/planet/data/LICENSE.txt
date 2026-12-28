@@ -1,4 +1,4 @@
-What is in this folder was made by tools/planet. The large stones that one can tell apart (planet_shapes.bin) and everything that grows (planet_plants.bin) are our own work, made in code. Photographs of real places and plants were only looked at while making them. Nothing in here is taken from them.
+What is in this folder was made by tools/planet. The large stones that one can tell apart (planet_shapes.bin), everything that grows (planet_plants.bin) and the large animal (walker.bin, walker_n.avif, walker_c.avif) are our own work, made in code. Photographs of real places and plants were only looked at while making them. Nothing in here is taken from them.
 
 The surfaces of the ground, the large stones and the trunks (soil0 to soil11) are made from scans that anybody may use for anything (CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/):
 

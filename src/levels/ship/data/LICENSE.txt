@@ -11,6 +11,26 @@ The pictures of surfaces (s0c.avif to s20n.avif) are partly made from photograph
   Leather037     ambientCG.com   sofas and benches
   Carpet016      ambientCG.com   woven cloth
 
+The pictures for the garden (s21c.avif to s27n.avif) are partly made from these, CC0 1.0 as well. The bark of the birch and the clay of the pots are drawn by tools/ship/gardenskins.py:
+
+  Bark004        ambientCG.com   the bark of the apple and the lemon tree
+  Foliage001     ambientCG.com   grass
+  Ground037      ambientCG.com   moss
+  Ground048      ambientCG.com   soil
+  Leaf003        ambientCG.com   leaves
+  LeafSet001     ambientCG.com   leaves
+  LeafSet002     ambientCG.com   leaves
+  LeafSet005     ambientCG.com   leaves
+  LeafSet009     ambientCG.com   leaves
+  LeafSet018     ambientCG.com   leaves
+  LeafSet020     ambientCG.com   leaves
+  LeafSet022     ambientCG.com   leaves
+  LeafSet023     ambientCG.com   leaves
+  LeafSet024     ambientCG.com   leaves
+  LeafSet026     ambientCG.com   leaves
+  LeafSet029     ambientCG.com   leaves
+  Rocks022       ambientCG.com   pebbles in the fish tank
+
 The rainy pond that the big window on the bridge can show (pond.avif) is a part of the panorama "Gray Pier" by Sergey Rudavin, polyhaven.com, CC0 1.0 as well. tools/ship/rain.py cuts it out. The shutters, the wet glass and the drops are worked out in the game.
 
 The drawings, the postcards, the menu and the backs of the books were drawn by tools/ship/skins.py, the map (chart.avif, island.png) by tools/ship/chart.py.

@@ -1,50 +1,46 @@
 import * as THREE from 'three';
 import { clamp, damp, dampAngle, smooth, wrapAngle } from '../../core/util.js';
 import { Toy } from '../toy.js';
-import { aside, stand } from './crew.js';
 import { DECK, P, STEP, level as floorAt, where } from './plan.js';
+import { child, guest, radio } from './guests.js';
 import { place } from './furnish.js';
-import { Tern } from './tern.js';
+import { Lock } from './lock.js';
+import { Telling } from './talk.js';
+import { Tern, glare } from './tern.js';
+import { LATE } from './words.js';
 
-// The farewell. The man with the little ship flies out to look at his small light, and everybody has come up to the commons. What it is all about is in MYSTERY.md.
+// The farewell. The man with the little ship takes Tern 1 once past the planet and back, forty minutes, alone on board, and everybody has come up to the commons. What it is all about is in MYSTERY.md.
 // She may do what she likes meanwhile. Whatever is said or happens next waits until she is in the commons and nobody else has her. Only he does not wait: once he has said goodbye he goes, with her or without her.
-// It is set up while nobody looks, and goes on from the last of these after a reload: fare1 it has begun, fare2 the engines have rested, fare3 he is gone, fare4 the shuttle has passed, farewell it is over, fare5 the captain has said so.
+// It is set up while nobody looks, and goes on from the last of these after a reload: fare1 it has begun, fare2 the engines have rested, fare3 he is gone, fare4 he is on his way back, farewell the light, fare5 the captain has spoken.
+// What they do there is in guests.js, what one sees outside in tern.js, and the airlock in lock.js.
 
-const V = THREE.Vector3, PI = Math.PI, Y = DECK.commons.y, PANE = new V(0, Y + P.window.y, P.hull + 0.3), v = new V(), w = new V(), U = new V(0, 1, 0), wait = (secs) => (dt) => (secs -= dt) < 0;
+const V = THREE.Vector3, PI = Math.PI, Y = DECK.commons.y, PANE = new V(0, Y + P.window.y, P.hull + 0.3), TALL = new V(0, DECK.garden.y + 1.9, P.hull), v = new V(), w = new V(), u = new V(), U = new V(0, 1, 0), wait = (secs) => (dt) => (secs -= dt) < 0;
 /** Where they stand: [x, z, which way]. Four of them lean on the backs of the two sofas, and hold on there when nothing has weight. The girl is next to the round window */
 const STAND = { bench: [2.62, 9.95, -PI / 2], walk2: [2.62, 10.95, -PI / 2], rack: [-2.62, 9.95, PI / 2], walk1: [-2.62, 10.95, PI / 2], juno: [0.95, 11.62, 0] };
-/** And where two of them have sat down later, on the forms at the long table: [side, how far out, along], and whether they look out */
-const LATER = { bench: [[1, 7.86, 0.75], true], rack: [[1, 9.44, 1.05], false] };
-/** His ways through the ship */
+/** And later, while they wait for him: one has sat down on the sofa, one looks at the list of dishes next to the telephone, and the girl is not at the window for once */
+const LATER = { juno: [-0.9, 8.7, 0.1], rack: [3.95, 4.2, -0.5], walk2: [1.93, 10.6, -PI / 2] };
+/** His ways through the ship, and those of the others after the light */
 const arc = (from, to) => { const l = []; for (let i = 0; i <= 6; i++) { const k = ((from + ((to - from) * i) / 6) * PI) / 180; l.push([Math.sin(k) * 2.8, Math.cos(k) * 2.8]); } return l; };
-const WAYS = { start: [-6.75, 6.2], board: [[-6.75, 6.2], [-5.7, 5.5], [-4.2, 5.45], [-2.95, 6.1], [-2.7, 7.1], [-3.34, 7.78]], glass: [[-3.34, 7.78], [-2.5, 8.35], [-1.1, 8.9], [-0.35, 9.8], [-0.1, 10.7], [0.1, 11.25]], out: [[0.1, 11.25], [-0.2, 10.5], [-0.3, 9.4], [-0.8, 8.0], [-0.85, 6.9], [-0.45, 5.4], [0, 4.4], ...arc(0, 148), [1.45, -2.76]], lift: [[1.45, -2.76], [0.8, -2.78], [-0.08, -2.82]], hold: [[-0.08, -2.82], [0.8, -2.78], [1.45, -2.76], ...arc(148, 0), [0, 4.4], [1.4, 4.75], [3.2, 4.1], [4.9, 1.9], [6.4, 0.6], [7.6, -0.5], [7.72, -1.35]] };
+const WAYS = {
+  start: [-6.75, 6.2], board: [[-6.75, 6.2], [-5.7, 5.5], [-4.2, 5.45], [-2.95, 6.1], [-2.7, 7.1], [-3.34, 7.78]], glass: [[-3.34, 7.78], [-2.5, 8.35], [-1.1, 8.9], [-0.35, 9.8], [-0.1, 10.7], [0.1, 11.25]],
+  hook: [[0.1, 11.25], [-0.2, 10.5], [-0.3, 9.4], [-0.8, 8.0], [-0.85, 6.9], [-0.45, 5.4], [1.8, 5.2], [4, 3.9], [5.83, 2.18]], door: [[5.83, 2.18], [4, 3.9], [1.8, 5.2], [0.3, 5.25]], out: [[0.3, 5.25], [0, 4.4], ...arc(0, 148), [1.45, -2.76]], lift: [[1.45, -2.76], [0.8, -2.78], [-0.08, -2.82]], hold: [[-0.08, -2.82], [0.8, -2.78], [1.45, -2.76], ...arc(148, 0), [0, 4.4], [1.4, 4.75], [3.2, 4.1], [4.9, 1.9], [6.4, 0.6], [7.6, -0.5], [7.72, -1.35]],
+  juno: [[-0.9, 8.7], [-0.5, 9.6], [-0.25, 10.8], [0.2, 11.45], [0.95, 11.62]], ruth: [[1.48, 10.68], [1.24, 11.12], [1.36, 11.6]], door1: [[-2.62, 10.95], [-2.78, 9.6], [-2.5, 8.5], [-1.5, 7.4], [-0.85, 6.4], [-0.72, 5.3], [-0.65, 4.72]], phone: [[3.95, 4.2], [3.72, 3.6], [3.44, 3.02]], okoro: (x) => [[x * 2.79, -0.24], [x * 2.6, 1.2], [x * 1.6, 2.4], [x * 0.3, 3.0], [0.12, 4.4], [0.1, 5.5], [-0.35, 6.7]],
+};
+/** What she sees from the ledge under the window: where the camera is, what it looks at (both with the height above the floor), and how wide. First the window, then the girl, then the whole room, and then the captain */
+const SHOTS = { window: [[0, 1.45, 10], [0, 1.40, 12.35], 46], juno: [[-1.6, 1.5, 9.4], [1.2, 1.0, 11.6], 50], room: [[-2.2, 1.62, 12.25], [1.2, 0.7, 9.2], 56], captain: [[-1.3, 1.6, 12.25], [-0.12, 0.74, 7.0], 30], near: [[4.75, 0.98, 8.6], [2.7, 0.42, 9.72], 40] };
 const SAY = {
-  now: 'You are just in time. Matti flies out today, to look at his small light.', soup: 'Bean soup. It is hot until tomorrow.', cold: 'I will be back before it is cold.', list: 'One shuttle, one man, back tonight. That is how it is on my list.',
-  pieces: 'Do not touch the pieces.', minute: 'In March you wanted to be back in a minute.', early: 'That one is early.', her: 'I have been over her twice. Bring her back as she is.', is: 'As she is.', grows: 'Write down what grows there.', all: 'Every leaf.',
-  which: 'How will I know which light is you?', wink: 'When I fly past the window I will wink twice with the lamp.', lay: 'You lay on it. Now I am going to look whether it is warm.', half: 'We will finish the map when I am back.', board: 'The map hangs on the board next to the door, in case somebody wants to know where I am.',
-  past: 'I have to get past you.', far: 'This is as far as you go. Upstairs at the round window, that is the best place.', come: 'Come to the window. He will be here in a minute.', wait: 'Come here and wait with me.', there: 'There he is.', twice: 'Twice. That was him.', back: 'He was going to wink on the way back, too.', lost: ['We have lost Tern 1, and Matti was on board.', 'Nobody has to be alone tonight.'],
+  now: 'You\u2019re just in time. Matti flies out today, once past the planet and back.', soup: 'Bean soup. It\u2019ll still be hot when you\u2019re back.', cold: 'Forty minutes. Save me a bowl.', list: 'Out at twenty to seven, back at twenty past. One shuttle, one man. That\u2019s how it is on my list.',
+  pieces: 'Don\u2019t touch the pieces.', minute: 'In March you wanted to be back in a minute.', early: 'That one\u2019s early.', her: 'I\u2019ve been over her twice. Bring her back as she is.', is: 'As she is.', green: 'That small light of yours. Look if it\u2019s green.', first: 'If it is, you\u2019ll be the first to know.',
+  which: 'How will I know which light is you?', wink: 'When I fly past the window, I\u2019ll wink twice with the lamp. And when I come home, twice again.', between: 'And in between?', radio: 'In between I\u2019m behind the planet, and nobody can hear me there. Here, this is for you. As long as you can see my light, you can hear me.',
+  lay: 'You lay on it. Now I\u2019m going to see if it\u2019s warm.', half: 'We\u2019ll finish the map when I\u2019m back.', board: 'The map hangs on the board next to the door, in case somebody wants to know where I am.',
+  plan: ['This is the captain. Tern 1 leaves at 18:40. She flies once past the planet and back, and that takes forty minutes.', 'Matti\u2019s alone on board. He\u2019ll be home for the soup.'], orange: 'It still fits.', bye: 'See you at the soup.',
+  past: 'I have to get past you.', far: 'This is as far as you go. Upstairs at the round window, that\u2019s the best place.', come: 'Come to the window. He\u2019ll fly past in a minute.', here: 'Tern 1 here, it\u2019s Matti. I\u2019m out. Look out of the round window, I\u2019m coming past.', there: 'There he is! I can see him.', twice: 'Twice. That was him.',
+  front: 'That little light is him. He\u2019s right in front of the planet.', behind: 'Now he\u2019s behind it.', quiet: 'You can\u2019t hear anybody back there. It\u2019s always like that.', back: ['Tern 1 here, it\u2019s Matti. I\u2019m on my way home. Juno, it isn\u2019t a scratch in the glass.', 'And I\u2019ve got something to tell all of you, but not over the radio. Save me some soup.'], scratch: 'Not a scratch. I\u2019ll have to listen to that all evening.', bowl: 'I\u2019ll put his bowl on the table.',
+  home: 'This is the bridge. We can see his lamp again, and it\u2019s getting bigger. He\u2019s almost home.', run: 'He\u2019s coming back! Come to the window!', wait: 'Come here and wait with me. He\u2019s going to wink.', more: 'Look! He still has to do it once more.', brake: 'Now he\u2019s starting to brake.', one: 'One.',
+  only: 'Matti? That was only one. You still have to do the other one.', hold: 'Come here. I\u2019ve got you.', open: 'Somebody has to open the airlock for him.', over: 'I was over her twice.', asks: 'It\u2019s the engine room. He wants to know what that was.', tell: 'I don\u2019t know what to tell him.',
+  lost: ['We\u2019ve lost Tern 1. Matti was on board.'], find: ['This is a tragic incident. I don\u2019t know what happened. Nobody does yet.', 'But this I can promise you: from now on, everything we have goes into finding out. Every instrument, every hour, and every one of us.', 'Until we know, nobody flies.', 'And nobody has to be alone tonight.'], captain: 'This is the captain.',
+  sit: 'Somebody should sit with Dario. He\u2019s on the floor behind the sofa.', near: ['I can\u2019t get up right now. You don\u2019t mind, do you?', 'I go through it in my head, one screw after the other.', 'You don\u2019t say anything. That\u2019s good.', 'Thank you. That helps. I don\u2019t know why, but it helps.'],
 };
-/** One quiet sentence from everybody afterwards. The rest of the story gives them new ones */
-const LAST = {
-  bench: 'I was over her twice. Twice.', rack: 'Sixty-one. I have to change the list, and I cannot.', table1: 'Nobody has sat down in his place.', table2: 'You can stay here tonight, if you like.', cup: 'My tea is cold. I had not noticed.', sofa: 'I have read the same page all evening.', chess: 'It is still his move.', walk1: 'I do not know where I was going.', walk2: 'I have watered everything twice today.',
-  captain: 'I gave him the shuttle. I would like to know what I did not see.', watch: 'I wrote it down. That is all I can do up here.', renzo: 'There is still some of his soup.', juno: 'I can see the window from here. In case.',
-};
-
-// ---- what they do there
-const both = (s, x, y, z) => { s.edge('L', x, y, z); s.edge('R', -x, y, z); };
-/** Stands with the others. s.rail: [how high, how far away] there is an edge to hold on to */
-function guest(s, dt, n, f) {
-  f.rise = 0.12 * n + Math.sin(s.t * 0.6) * 0.012 * n; if (s.step > 0) { f.bow = 0; f.play(s.pace > 0.3 ? 'walk' : 'slow'); s.way = s.step; s.step = 0; s.let('L'); s.let('R'); stand(s, n, f); }
-  else if (!aside(s, dt, n, f)) { const on = s.rail && Math.abs(wrapAngle(f.yaw - s.railed)) < 0.2; f.bow = on ? 0.27 * (1 - n) : 0; f.play('rest'); if (on && !s.flask) both(s, 0.27, s.rail[0], s.rail[1]); else { s.let('R'); if (on && n > 0.05) s.edge('L', 0.2, s.rail[0], s.rail[1]); else s.let('L'); } stand(s, n, f); }
-  if (s.flask) s.hand('R', v.set(-0.25, 1.0 + f.rise, 0.21), [0.32, 0.05, 0.95], [-0.95, 0.05, 0.3], [0.62, 0.62, 0.05]);
-}
-/** The girl at the window. She lets go, as always, and later she waves */
-function child(s, dt, n, f) {
-  const D = s.level.drift, up = D.phase === 'drift'; s.up = damp(s.up || 0, up ? 1 : 0, up ? 0.35 : 1.7, dt); if (!D.floating) s.up *= Math.exp(-6 * dt); const u = s.up; f.back = 0; if (!aside(s, dt, n, f)) f.play('rest'); f.rise = u * (0.42 + Math.sin(s.t * 0.4) * 0.06); f.side = Math.sin(s.t * 0.27) * 0.10 * u; f.bow = 0; f.tip.setFromEuler(s.lies ||= new THREE.Euler()); s.lies.set(0.16 * n + Math.sin(s.t * 0.33) * 0.10 * n, Math.sin(s.t * 0.21) * 0.2 * n, Math.sin(s.t * 0.29 + 1) * 0.14 * n);
-  const h = (s.wave = damp(s.wave || 0, s.waves ? 1 : 0, 4, dt)), e = f.S.eyes.y; if (h > 0.03) { const x = Math.sin(s.t * 6.4); s.hand('R', v.set(-0.25 + 0.07 * x, e * 0.72 + (e * 0.36) * h, 0.16), [0.32 * x, 1, 0.12], [0, 0.1, -1], [0.1, 0.15, 0.5]); } else s.let('R'); s.let('L'); if (n > 0.03) { const y = f.rise * 0.92, t = s.t * 0.7; s.foot('L', 0.08, y + Math.sin(t) * 0.05 * n, -0.10 * n, 0.5 * n); s.foot('R', -0.09, y + 0.12 * n + Math.sin(t + 1.5) * 0.05 * n, -0.22 * n, 0.6 * n); } else s.feet(false);
-}
-/** Has sat down at the long table, with both hands on it */
-function sitter(s, dt, n, f) { f.play('table'); f.rise = 0.08 * n; f.bow = 0.17; s.hand('L', v.set(0.17, 0.772 + f.rise, 0.36), [-0.62, 0, 0.8], [0, 1, 0], [0.16, 0.25, 0.4]); s.hand('R', v.set(-0.15, 0.775 + f.rise, 0.39), [0.7, 0, 0.72], [0, 1, 0], [0.16, 0.25, 0.4]); s.feet(false); if (!f.look) f.look = f.world(w.set(0, 0.76, 0.7)).clone(); }
 
 /** Somebody without weight, seen from the side of a lamp: no edges, no face */
 function shade() {
@@ -54,58 +50,71 @@ function shade() {
 
 export class Farewell extends Toy {
   constructor(level) {
-    super(level, 'farewell'); const G = this.game, C = (this.crew = level.crew); this.over = G.noted('farewell'); this.n = [1, 2, 3, 4].filter((k) => G.noted('fare' + k)).length; this.on = false; this.t = 0; this.tale = this.now = null; if (!this.over) { this.out = new Tern(level); this.#shadow(); }
-    const at = () => { const M = C.matti, him = this.n < 3 && !this.going && M.f.pos, k = him && this.here ? { pos: v.copy(him).setY(Y + 1.9).clone(), label: 'Matti' } : him ? level.lead(new V(0, Y + 1.3, 7), 'The commons') : level.lead(new V(0, Y + 1.3, 11.6), 'The round window, between the two sofas'); return this.beside || (this.n > 3 && this.here) ? [] : [{ x: k.pos.x, y: k.pos.y, z: k.pos.z, near: him ? 2.6 : 2, label: k.label }]; };
-    level.log.add({ id: 'ship:farewell', title: 'A shuttle flies out', from: 'The people in the commons', about: 'Matti takes a shuttle out today, to look at his small light. Everybody has come up to the commons to say goodbye.', begun: () => this.n > 0, done: () => this.over, next: () => (this.beside ? 'Matti is on his way to the shuttle' : !this.here ? 'Everybody is in the commons, on the deck with the 5' : this.n < 2 ? 'Matti goes round the commons and says goodbye' : this.n < 3 && !this.going ? 'He says goodbye to Juno last, at the round window' : this.out?.t >= 0 ? 'Look out of the round window' : this.n > 3 ? 'Everybody waits at the round window, between the two sofas' : 'Go to the round window, between the two sofas. He will fly past'), marks: at }); // It begins like any other one, but nothing announces its end
+    super(level, 'farewell'); const G = this.game, C = (this.crew = level.crew); this.over = G.noted('farewell'); this.n = [1, 2, 3, 4].filter((k) => G.noted('fare' + k)).length; this.on = false; this.t = 0; this.tale = this.now = null; this.ways = {}; this.acts = null; this.tell = new Telling(level); if (!this.over) { this.out = new Tern(level); this.#shadow(); } if (this.n < 3 && !this.over) this.lock = new Lock(level, 105);
+    const F = this, at = () => { const M = C.matti, him = F.n < 3 && !F.going && M.f.pos, k = him && F.here ? { pos: v.copy(him).setY(Y + 1.9).clone(), label: 'Matti' } : him ? level.lead(new V(0, Y + 1.3, 7), 'The commons') : level.lead(new V(0, Y + 1.3, 11.6), 'The round window, between the two sofas'); return F.beside || F.cat.host === F ? [] : [{ x: k.pos.x, y: k.pos.y, z: k.pos.z, near: him ? 2.6 : 2, label: k.label }]; };
+    level.log.add({ id: 'ship:farewell', title: 'A shuttle flies out', from: 'The people in the commons', get about() { return F.over ? 'Tern 1 flew once past the planet, and on the way back there was a white light. She\u2019s lost, and Matti was on board. Nobody knows yet what happened.' : 'Matti takes Tern 1 once past the planet and back. He\u2019s alone on board, and in forty minutes he\u2019ll be home for the soup. Everybody has come up to the commons to say goodbye.'; }, begun: () => F.n > 0, done: () => F.over,
+      next: () => (F.beside ? 'Matti is on his way to Tern 1' : !F.here ? 'Everybody is in the commons, on the deck with the 5' : F.n < 2 ? 'Matti goes around the commons and says goodbye' : F.n < 3 && !F.going ? 'He says goodbye to Juno last, at the round window' : F.out?.t >= 0 || F.out?.sky >= 0 ? 'Look out of the round window' : F.n > 3 ? 'Matti is on his way home. Everybody waits at the round window, between the two sofas' : 'Go to the round window, between the two sofas. Matti flies past there'), marks: at }); // It begins like any other one, but nothing announces its end
+    // A place on the ledge under the window, from where one sees the planet and the whole pane. Whoever sits there has the best view of everything
+    this.seat = new V(0, level.physics.ground(0, 12.22, Y + 1.2).y, 12.2); this.view = { yaw: PI, pitch: 0.02, dist: 2.35, dip: 0.2, fov: 46, look: new V() }; this.exit = 'Hop down'; this.gap = 0; this.near = { t: 0, n: 0, done: G.noted('near_bench') };
   }
   get matti() { return this.level.toys.find((t) => t.id === 'matti'); }
   get chess() { return this.level.toys.find((t) => t.id === 'chess'); }
+  get phone() { return this.level.toys.find((t) => t.id === 'phone'); }
   /** Everything it needs has happened. Whoever is in the middle of the map may finish it first, but not for ever */
   get ready() { const G = this.game, m = this.matti; return ['met_matti', 'met_juno', 'met_captain'].every((k) => G.noted(k)) && G.fulfillment >= 60 && (!m.yes || m.over || G.fulfillment >= 100); }
   get here() { const p = this.cat.pos, k = where(p.x, p.y + 0.3, p.z, 0.2); return Math.abs(p.y - Y) < 3.2 && (k === 'commons' || k === 'door'); }
   /** He is on his way, and she goes along or can still see him */
   get beside() { return !!this.going && this.crew.matti.f.pos.distanceTo(this.cat.pos) < 14; }
   /** Nobody else has her, and no text waits for her */
-  get free() { const G = this.game, h = this.cat.host; return G.state === 'play' && !G.hud.open && (!h || h === this.level.drift.paddler || !!h.holds); }
-  /** The portal waits until it is over */
-  get answers() { return !!this.tale && this.here; }
+  get free() { const G = this.game, h = this.cat.host; return G.state === 'play' && (!G.hud.open || !!this.tell.on) && (!h || h === this || h === this.level.drift.paddler || !!h.holds); }
   /** From where the camera is nobody can see into the commons or into the hold */
   get unseen() { const y = this.game.camera.position.y; return (y > 9.4 && y < 15.6) || y > 24.2; }
   start() { if (this.over) this.#after(true); else { this.out.warm(); if (this.n || this.ready) this.#set(); } }
 
   // ---- the stage
-  #put(k, [x, z, yaw], role = guest, deck = 'commons') { const s = this.crew[k]; s.f.sit = null; s.FL = s.FR = null; /* how the knees were turned on the floor */ s.put(x, z, yaw, deck, role); s.f.play('rest', true); s.railed = yaw; s.met = true; s.said ||= 1; s.owes = 0; s.awe = s.gaze = 0; }
+  #put(k, [x, z, yaw], role = guest, deck = 'commons') { const s = this.crew[k], f = s.f; f.sit = f.back = null; s.feet(false); s.FL = s.FR = null; s.act = null; s.low = 0; s.put(x, z, yaw, deck, role); f.play('rest', true); s.railed = yaw; s.met = true; s.said ||= 1; s.owes = 0; s.awe = s.gaze = 0; }
   #set() {
     const C = this.crew, L = this.level, M = C.matti; this.on = true; this.t = 0; this.homes = Object.fromEntries(['bench', 'rack', 'juno'].map((k) => [k, C[k].home])); for (const s of C.list) if (s.deck === 'commons' || s.deck === 'hold') { s.met = true; s.said ||= 1; s.owes = 0; } C.walker = null;
-    for (const k of ['walk1', 'walk2', 'bench', 'rack']) { this.#put(k, STAND[k]); C[k].rail = [0.765, 0.38]; } C.bench.called = 'The man from the workbench'; C.rack.called = 'The woman from the cargo hold'; for (const k of ['walk1', 'walk2', 'bench', 'rack', 'matti']) C[k].last = ''; /* what they usually say belongs to where they usually are */ this.driver ||= C.bench.f.held.R; C.bench.f.drop('R'); C.rack.board.visible = false; this.#put('juno', STAND.juno, child); C.juno.book.visible = false; C.juno.up = 0;
+    for (const k of ['walk1', 'walk2', 'bench', 'rack']) { this.#put(k, STAND[k]); C[k].rail = [0.765, 0.38]; } C.bench.called = 'The man from the workbench'; C.rack.called = 'The woman from the cargo hold'; for (const k of ['walk1', 'walk2', 'bench', 'rack', 'matti']) C[k].last = ''; /* what they usually say belongs to where they usually are */ this.driver ||= C.bench.f.held.R; C.bench.f.drop('R'); C.rack.board.visible = false; this.#put('juno', STAND.juno, child); C.juno.book.visible = false; C.juno.up = 0; this.radio ||= radio(); if (this.n > 2) this.#gives();
     // He puts down what he was working on, and it lies there from now on
-    for (const q in M.kit) M.kit[q].put.visible = true; M.f.drop('R'); M.held = M.has = M.map = M.at = M.tipAt = null; M.pencil = M.drew = false; M.knee = M.round = M.reach = 0; M.f.back = 0; M.f.free = 0; this.#hang(); if (this.n > 2) this.#gone(true); else { this.#put('matti', this.n < 2 ? [...WAYS.start, -0.6] : [...WAYS.board.at(-1), Math.atan2(-4.11 + 3.34, 7.32 - 7.78)]); M.railed = M.home.yaw; M.rail = [0.72, 0.42]; M.flask ||= L.picture.piece('flask', 'commons', M.f.S.solid); M.f.hold('R', M.flask, new V(0, -0.045, 0.078), turn(0, 0, -PI / 2).multiply(turn(0, -PI / 2, 0))); }
-    this.focus = this.n > 2 ? 'window' : 'matti'; if (this.n > 2) this.#face(true); if (this.n > 3) this.#seat(); this.chess.king();
+    for (const q in M.kit) M.kit[q].put.visible = true; M.f.drop('R'); M.held = M.has = M.map = M.at = M.tipAt = null; M.pencil = M.drew = false; M.knee = M.round = M.reach = 0; M.f.back = 0; M.f.free = 0; if (M.f.S.don) M.f.S.don.value = 0; this.#hang(); if (this.n > 2) this.#gone(true); else { this.#put('matti', this.n < 2 ? [...WAYS.start, -0.6] : [...WAYS.board.at(-1), Math.atan2(-4.11 + 3.34, 7.32 - 7.78)]); M.railed = M.home.yaw; M.rail = [0.72, 0.42]; M.flask ||= L.picture.piece('flask', 'commons', M.f.S.solid); M.grip = [new V(0, -0.045, 0.078), GRIP]; M.puts = false; M.f.hold('R', M.flask, ...M.grip); }
+    this.focus = this.n > 2 ? 'window' : 'matti'; if (this.n > 2) this.#face(true); if (this.n > 3) this.#later(); this.chess.king();
   }
   /** His map, on the notice board beside the door. It is larger than the board */
   #hang() {
-    const L = this.level, C = L.chart, m = this.matti, o = v.set(-Math.sin(STEP), 0, Math.cos(STEP)).clone(), x = o.clone().negate().cross(U); C.group.position.copy(o).multiplyScalar(P.shaft.out + 0.040).setY(Y + 1.58 + 0.44); C.group.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, o, U.clone().negate())); for (const b of m.bands) b.visible = false; C.open = C.want = 1; C.update(0); C.group.updateMatrixWorld(true); if (this.pins) return; const g = new THREE.SphereGeometry(0.009, 10, 8), q = new THREE.MeshStandardMaterial({ color: 0x8c2a1c, roughness: 0.5 }); this.pins = [[-0.46, 0.14], [0.46, 0.14], [-0.46, 0.70], [0.46, 0.70]].map(([i, j]) => { const b = new THREE.Mesh(g, q); b.position.set(i, 0.008, j); b.userData.noWall = true; C.group.add(b); return b; });
+    const L = this.level, C = L.starChart, m = this.matti, o = v.set(-Math.sin(STEP), 0, Math.cos(STEP)).clone(), x = o.clone().negate().cross(U); C.group.position.copy(o).multiplyScalar(P.shaft.out + 0.040).setY(Y + 1.58 + 0.44); C.group.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, o, U.clone().negate())); for (const b of m.bands) b.visible = false; C.open = C.want = 1; C.update(0); C.group.updateMatrixWorld(true); if (this.pins) return; const g = new THREE.SphereGeometry(0.009, 10, 8), q = new THREE.MeshStandardMaterial({ color: 0x8c2a1c, roughness: 0.5 }); this.pins = [[-0.46, 0.14], [0.46, 0.14], [-0.46, 0.70], [0.46, 0.70]].map(([i, j]) => { const b = new THREE.Mesh(g, q); b.position.set(i, 0.008, j); b.userData.noWall = true; C.group.add(b); return b; });
   }
+  /** The girl has the small radio from now on */
+  #gives() { const s = this.crew.juno; this.crew.matti.f.drop('L'); s.radio = this.radio; s.f.hold('L', this.radio, ...PALM); }
   /** They turn to the window, and those who stand let go of the sofas */
-  #face(now) { const C = this.crew; for (const k of ['bench', 'walk2', 'rack', 'walk1', 'juno']) { const s = C[k]; if (s.role === sitter) continue; const q = s.f.pos, yaw = Math.atan2(PANE.x - q.x, PANE.z - q.z); s.home = { pos: s.home.pos, yaw }; if (now) s.f.yaw = yaw; } }
-  #seat() { for (const k in LATER) { const [on, out] = LATER[k], s = this.crew[k], q = place(on, 'commons'); s.f.sit = 0.45; s.put(q.x, q.z, q.yaw + (out ? 0 : PI), 'commons', sitter); s.f.play('table', true); } }
+  #face(now) { for (const k of ['bench', 'walk2', 'rack', 'walk1', 'juno']) this.#to(this.crew[k], PANE, now); }
+  #to(s, at, now) { if (s.f.sit != null) return; const q = s.f.pos, yaw = Math.atan2(at.x - q.x, at.z - q.z); s.home = { pos: s.home.pos, yaw }; if (now) s.f.yaw = yaw; }
+  /** While they wait for him: some have moved, and his bowl stands on the table */
+  #later() { const C = this.crew, s = C.walk2; for (const k in LATER) this.#put(k, LATER[k], k === 'juno' ? child : guest); for (const k of ['rack', 'walk1', 'bench', 'juno']) this.#to(C[k], PANE, true); for (const k of ['rack', 'walk2']) C[k].rail = null; s.f.sit = 0.37; s.low = 1; s.act = 'sofa'; s.put(...LATER.walk2, 'commons', guest); s.f.play('ease', true); s.from = s.f.pos.clone(); s.to3 = new V(WAYS.ruth[0][0], Y, WAYS.ruth[0][1]); this.#bowl(); const w = C.watch; if (w && !w.away) { w.role = guest; w.act = 'receiver'; } }
+  /** His bowl of soup, at his place at the long table. It stays there */
+  #bowl() { if (this.soup) return; const k = place([1, 8.44, -0.98], 'commons', 0.775), b = (this.soup = this.crew.table1.thing('bowl', true)); b.position.set(k.x, k.y, k.z); this.level.scene.add(b); }
   /** Everybody goes back to where they belong */
+  #hangs() { if (!this.held) return; const k = this.crew.rack; this.held = false; this.phone?.lend(null); this.level.sound.tap(); if (k.act === 'phone') { k.act = null; k.rail = null; this.#to(k, this.crew.captain.f.pos); } }
   #home() {
-    const C = this.crew, G = this.game; this.on = false; for (const k of ['bench', 'rack']) { const s = C[k], h = this.homes[k]; s.f.sit = null; s.put(h.pos.x, h.pos.z, h.yaw, 'hold'); s.home = h; s.f.play('rest', true); } const d = this.driver; if (d) C.bench.f.hold('R', d.mesh, d.at, d.turn); C.rack.board.visible = true;
-    const j = C.juno, h = this.homes.juno; j.f.sit = 0; j.put(h.pos.x, h.pos.z, h.yaw, 'commons'); j.home = h; j.f.play('chair', true); j.book.visible = true; j.waves = false; for (const k of ['walk1', 'walk2']) { const s = C[k]; s.role = null; s.feet(false); s.s = s.goal = k === 'walk1' ? 0 : s.path.length; s.rest = 8 + Math.random() * 14; s.f.yaw = s.ends[s.s ? 1 : 0].yaw; } for (const s of C.list) s.sees = s.heeds = s.called = null;
+    const C = this.crew; this.on = false; this.acts = null; this.ways = {}; for (const s of C.list) { s.act = null; s.low = 0; s.pet = s.stays = s.waves = s.hears = s.hugs = s.sinks = s.grips = s.rises = false; s.from = s.mate = null; if (s.role === guest) { s.role = null; s.let('L'); s.let('R'); } } if (C.watch?.line) { C.watch.f.drop('R'); C.watch.line = null; } const spoon = C.table1.f.held.R; if (spoon) spoon.mesh.visible = true; if (C.table2.mug) C.table2.f.hold('R', C.table2.mug, new V(0, -0.060, 0.080), GRIP); this.#hangs(); this.#up();
+    for (const k of ['bench', 'rack']) { const s = C[k], h = this.homes[k]; s.f.sit = s.f.back = null; s.feet(false); s.FL = s.FR = null; s.put(h.pos.x, h.pos.z, h.yaw, 'hold'); s.home = h; s.f.play('rest', true); } const d = this.driver; if (d) C.bench.f.hold('R', d.mesh, d.at, d.turn); C.rack.board.visible = true;
+    const j = C.juno, h = this.homes.juno; j.radio = null; j.f.drop('L'); j.f.sit = 0; j.put(h.pos.x, h.pos.z, h.yaw, 'commons'); j.home = h; j.f.play('chair', true); j.book.visible = true; this.#evening(); for (const k of ['walk1', 'walk2']) { const s = C[k]; s.role = null; s.f.sit = s.f.back = null; s.feet(false); s.FL = s.FR = null; s.s = s.goal = k === 'walk1' ? 0 : s.path.length; s.rest = 8 + Math.random() * 14; s.f.yaw = s.ends[s.s ? 1 : 0].yaw; } for (const s of C.list) s.sees = s.heeds = s.called = null; if (C.hana && this.cat.host?.soul !== C.hana) C.hana.talks = false;
   }
+  /** From this evening on nobody sits alone who does not want to: the man with the mug has moved over to the long table, where the bowl stands. And the radio lies next to the girl */
+  #evening() { const s = this.crew.cup, q = place([1, 9.44, -0.92], 'commons'); this.#bowl(); s.put(q.x, q.z, q.yaw + PI, 'commons'); s.f.play('table', true); if (s.mug) s.f.hold('R', s.mug, new V(0, -0.064, 0.082), GRIP); const j = this.crew.juno, r = (this.radio ||= radio()); this.level.scene.add(r); r.position.copy(j.f.world(v.set(-0.42, 0.016, 0.22))); r.rotation.set(-PI / 2, 0, j.f.yaw + 0.5); }
   /** She follows again what she followed before */
   #back() { const l = this.level.log, was = l.get(this.was); if (this.game.settings.quest === 'ship:farewell') l.follow((l.open(was) ? was : l.active[0])?.id); }
   /** What is different from now on. load: the level has just begun, and everybody is at home */
   #after(load) {
-    const G = this.game, L = this.level, C = this.crew, m = this.matti; C.grave = true; C.matti.leave(); if (load) this.#hang(); this.chess.king(); for (const k in LAST) { const s = C[k]; if (!s) continue; s.met = true; s.said ||= 1; s.owes = 0; s.last = LAST[k]; } if (this.chess.n > 3) C.chess.last = 'The white king is gone. Something has to stand there until it turns up.';
-    const l = L.activities, a = l.find((k) => k.id === 'matti'); if (a && a.got < a.cap) { if (a.got) a.cap = a.got; else l.splice(l.indexOf(a), 1); L.log.all = null; } if (load && !G.noted('fare5')) { this.tale = this.#voice(4); this.now = null; } else if (load) this.#back();
+    const G = this.game, L = this.level, C = this.crew, m = this.matti; C.grave = true; L.picture.panels?.evening(); C.matti.leave(); if (load) { this.#hang(); this.#evening(); } this.chess.king(); for (const k in LATE) { const s = C[k]; if (!s) continue; s.met = true; s.said ||= 1; s.owes = 0; s.late = LATE[k]; s.last = s.late.last; } if (this.chess.n > 3) { C.chess.last = 'The white king is gone. Something has to stand there until it turns up.'; C.chess.late = { ...LATE.chess, more: LATE.chess.more.slice(0, 2) }; } // the game is over, nobody has to sit down there
+    const l = L.activities, a = l.find((k) => k.id === 'matti'); if (a && a.got < a.cap) { if (a.got) a.cap = a.got; else l.splice(l.indexOf(a), 1); L.log.all = null; } if (load && !G.noted('fare5')) { L.parting = true; this.tale = this.#speech(3); this.now = null; } else if (load) this.#back();
   }
 
   // ---- what is in the shaft, and the lamp over the airlock
   #shadow() {
     const map = shade(), g = new THREE.PlaneGeometry(1.15, 2.3); this.shades = [[6, 0.6, -0.28], [5, 0.26, 0.2]].map(([i, k, x]) => { const a = i * STEP, m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0x050304, alphaMap: map, transparent: true, opacity: 0, depthWrite: false })); m.position.set(Math.sin(a) * (P.shaft.in - 0.045) + Math.cos(a) * x, 0, Math.cos(a) * (P.shaft.in - 0.045) - Math.sin(a) * x); m.rotation.y = a + PI; m.userData.noWall = true; m.renderOrder = 1; m.visible = false; m.k = k; this.level.scene.add(m); return m; });
-    const a = 105 * (PI / 180), s = Math.sin(a), c = Math.cos(a), o = (this.lamp = new THREE.Group()), y = DECK.hold.y + 2.34, base = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.07, 0.05, 20), new THREE.MeshStandardMaterial({ color: 0x23272a, roughness: 0.5 })), eye = new THREE.Mesh(new THREE.SphereGeometry(0.048, 18, 12), new THREE.MeshBasicMaterial({ color: 0x2a1406 })); base.rotation.x = PI / 2; eye.position.z = 0.03; eye.scale.z = 0.7; const h = this.out.lamp.clone(); h.material = h.material.clone(); h.material.color.setRGB(2.2, 0.8, 0.12); h.scale.setScalar(0.62); h.position.set(0, 0, 0.09); h.visible = false; o.add(base, eye, h); o.position.set(s * 8.1 - c * 0.07, y, c * 8.1 + s * 0.07); o.rotation.y = Math.atan2(-c, s); for (const k of o.children) k.userData.noWall = true; this.level.scene.add(o); this.red = (on) => { eye.material.color.setRGB(...(on ? [3.2, 1.2, 0.16] : [0.030, 0.012, 0.004])); h.visible = on; }; this.red(false);
+    const a = 105 * (PI / 180), s = Math.sin(a), c = Math.cos(a), o = (this.lamp = new THREE.Group()), y = DECK.hold.y + 2.34, base = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.07, 0.05, 20), new THREE.MeshStandardMaterial({ color: 0x23272a, roughness: 0.5 })), eye = new THREE.Mesh(new THREE.SphereGeometry(0.048, 18, 12), new THREE.MeshBasicMaterial({ color: 0x2a1406 })); base.rotation.x = PI / 2; eye.position.z = 0.03; eye.scale.z = 0.7; o.add(base, eye); o.position.set(s * 8.1 - c * 0.07, y, c * 8.1 + s * 0.07); o.rotation.y = Math.atan2(-c, s); o.updateMatrix(); for (const k of o.children) k.userData.noWall = true; this.level.scene.add(o);
+    const h = glare(this.level.scene), q = h.material.uniforms; v.set(0, 0, 0.10).applyMatrix4(o.matrix); q.uAt.value.set(v.x, v.y, v.z, 1); q.uSize.value = 0.7; q.uTint.value.setRGB(1, 0.42, 0.08); q.uHow.value.set(1.2, 0.05, 0.5, 0.13); this.red = (on) => { eye.material.color.setRGB(...(on ? [3.2, 1.2, 0.16] : [0.030, 0.012, 0.004])); this.lit = on; }; this.halo = h; this.red(false);
   }
   /** Somebody flies down the shaft, and up again. She has to be in the commons when it begins, and the hatch is the only place from where one can see it. His chair is empty for as long as it takes */
   #visit(dt) {
@@ -116,27 +125,32 @@ export class Farewell extends Toy {
   }
   #sees(s) { if (!s) return false; const c = this.game.camera; v.copy(s.f.pos).setY(s.f.pos.y + 1).project(c); return v.z < 1 && Math.abs(v.x) < 1.15 && Math.abs(v.y) < 1.15; }
 
-  // ---- how he walks
-  #walk(list, yaw) { const c = new THREE.CatmullRomCurve3(list.map(([x, z]) => new V(x, 0, z)), false, 'centripetal'); c.arcLengthDivisions = 400; this.way = { c, L: c.getLength(), s: 0, v: 0, yaw, held: 0 }; }
-  #stride(dt) {
-    const W = this.way, M = this.crew.matti, f = M.f, p = this.cat, L = this.level; if (!W || M.away || L.drift.floating) return; const left = W.L - W.s; if (left < 0.02) { M.home = { pos: f.pos.clone(), yaw: W.yaw ?? f.yaw }; this.way = null; return; }
-    const a = W.c.getPointAt(Math.min(1, (W.s + Math.min(0.35, left)) / W.L), v), yaw = Math.atan2(a.x - f.pos.x, a.z - f.pos.z), off = Math.abs(wrapAngle(yaw - f.yaw)), dx = p.pos.x - f.pos.x, dz = p.pos.z - f.pos.z, d = Math.hypot(dx, dz), stop = d < 1.0 && Math.abs(p.pos.y - f.pos.y) < 1.2 && (dx * Math.sin(yaw) + dz * Math.cos(yaw)) / (d || 1) > 0.35 && !p.host;
-    // The cat in his way: he waits, says so, and in the end he goes round her as well as he can
-    if (stop) { W.held += dt; M.gaze = Math.max(M.gaze, 0.6); if (W.held > 1.4 && !W.said && !this.crew.list.some((s) => s.word > 0) && !this.game.hud.open) { W.said = true; M.say(SAY.past); } } else W.held = Math.max(0, W.held - dt * 0.4); if (W.held > 3.6) M.wall.on = false; else if (d > 0.8) M.wall.on = true;
-    W.v = damp(W.v, (stop && W.held < 3.6 ? 0 : Math.min(1.08, 0.25 + left * 1.3)) * (off < 0.9 ? 1 : 0.12), 4, dt); const step = Math.min(W.v * dt, left); W.s += step; W.c.getPointAt(Math.min(1, W.s / W.L), v); f.pos.x = v.x; f.pos.z = v.z; f.yaw = dampAngle(f.yaw, yaw, 5.5, dt); M.step = step; M.pace = W.v; M.home.yaw = f.yaw; L.physics.move(M.wall, v.x, v.z);
+  // ---- how they walk
+  /** who, through which places, and which way they look at the end. most: meters a second */
+  #walk(who, list, yaw, most = 1.08) { const c = new THREE.CatmullRomCurve3(list.map(([x, z]) => new V(x, 0, z)), false, 'centripetal'); c.arcLengthDivisions = 400; this.ways[who] = { c, L: c.getLength(), s: 0, v: 0, yaw, held: 0, most }; }
+  #stride(dt, who, W, M) {
+    const f = M.f, p = this.cat, L = this.level; if (M.away || L.drift.floating) return; const left = W.L - W.s; if (left < 0.02) { M.home = { pos: f.pos.clone(), yaw: W.yaw ?? f.yaw }; delete this.ways[who]; return; }
+    const a = W.c.getPointAt(Math.min(1, (W.s + Math.min(0.35, left)) / W.L), v), yaw = Math.atan2(a.x - f.pos.x, a.z - f.pos.z), off = Math.abs(wrapAngle(yaw - f.yaw)), dx = p.pos.x - f.pos.x, dz = p.pos.z - f.pos.z, d = Math.hypot(dx, dz), stop = d < 1.0 && Math.abs(p.pos.y - f.pos.y) < 1.2 && (dx * Math.sin(yaw) + dz * Math.cos(yaw)) / (d || 1) > 0.35 && !p.host, most = who === 'matti' ? 3.6 : 1.4;
+    // The cat in the way: he waits, says so, and in the end he goes round her as well as he can
+    if (stop) { W.held += dt; M.gaze = Math.max(M.gaze, 0.6); if (who === 'matti' && W.held > 1.4 && !W.said && !this.crew.list.some((s) => s.word > 0) && !this.game.hud.open) { W.said = true; M.say(SAY.past); } } else W.held = Math.max(0, W.held - dt * 0.4); if (W.held > most) M.wall.on = false; else if (d > 0.8) M.wall.on = true;
+    W.v = damp(W.v, (stop && W.held < most ? 0 : Math.min(W.most, 0.25 + left * 1.3)) * (off < 0.9 ? 1 : 0.12), 4, dt); const step = Math.min(W.v * dt, left); W.s += step; W.c.getPointAt(Math.min(1, W.s / W.L), v); f.pos.x = v.x; f.pos.z = v.z; f.yaw = dampAngle(f.yaw, yaw, W.most > 1.5 ? 8 : 5.5, dt); M.step = step; M.pace = W.v; M.home.yaw = f.yaw; L.physics.move(M.wall, v.x, v.z);
   }
-  /** Out through the hatch, along the gallery, into the lift and down to the shuttle. If she comes along she sees all of it. As soon as she is on another deck he is gone */
-  #leave() { this.crew.matti.rail = null; this.#walk(WAYS.out, -PI / 2); this.going = { k: 'out', lost: 0, all: 0, t: 0 }; }
+  /** To the hook with his jacket, back to the hatch, and out: along the gallery, into the lift and down to the shuttle. If she comes along she sees all of it. As soon as she is on another deck he is gone */
+  #leave() { const M = this.crew.matti; M.rail = null; this.#walk('matti', WAYS.hook, 2.88); this.going = { k: 'hook', lost: 0, all: 0, t: 0 }; }
   #goes(dt) {
-    const E = this.going; if (!E) return; const L = this.level, lift = L.lift, M = this.crew.matti, f = M.f, y = this.game.camera.position.y, open = (k) => lift.deck === DECK[k] && lift.gates.some((g) => g.k === DECK[k] && g.open > 0.9), high = (h) => { M.floor = f.pos.y = h; M.wall.b0 = M.wall.b1 = h; M.wall.t0 = M.wall.t1 = h + f.S.tall; }; E.all += dt; E.t += dt;
-    f.thick = E.k === 'in' || E.k === 'ride'; lift.soon = E.k === 'in'; if (E.k === 'out') { if (!lift.to && lift.deck !== DECK.commons && !lift.aboard(this.cat.pos)) lift.go(DECK.commons); if (!this.way && open('commons')) { this.#walk(WAYS.lift, PI / 2); E.k = 'in'; } }
-    else if (E.k === 'in') { if (!this.way && lift.go(DECK.hold)) E.k = 'ride'; }
-    else if (E.k === 'ride') { high(lift.y); M.deck = floorAt(y); if (open('hold')) { high(DECK.hold.y); M.deck = 'hold'; this.#walk(WAYS.hold, -2.88); E.k = 'hold'; } }
-    else if (E.k === 'hold') { if (!this.way) { E.k = 'bye'; E.t = 0; } }
-    else if (E.k === 'bye') { M.turns = 3; if (!E.said && E.t > 0.8 && this.free) { E.said = true; M.say(SAY.far); } if (E.t > 6.2) this.#black(() => this.#gone(), 0.9); }
-    E.lost = Math.abs(y - f.pos.y - 1.5) > 4.2 || (E.k === 'hold' && f.pos.distanceTo(this.cat.pos) > 14) ? E.lost + dt : 0; if (E.lost > 2.5) this.#gone(); else if (E.all > 95) this.#black(() => this.#gone(), 0.9);
+    const E = this.going; if (!E) return; const L = this.level, lift = L.lift, C = this.crew, M = C.matti, f = M.f, K = this.lock, y = this.game.camera.position.y, there = !this.ways.matti, open = (k) => lift.deck === DECK[k] && lift.gates.some((g) => g.k === DECK[k] && g.open > 0.9), high = (h) => { M.floor = f.pos.y = h; M.wall.b0 = M.wall.b1 = h; M.wall.t0 = M.wall.t1 = h + f.S.tall; }, to = (k) => { E.k = k; E.t = 0; }, tells = this.here && this.free; E.all += dt; E.t += dt; f.thick = E.k === 'in' || E.k === 'ride'; lift.soon = E.k === 'in';
+    if (E.k === 'hook') { if (there) { M.act = 'jacket'; M.low = 0; this.game.audio.rustle?.(0.05); to('don'); if (tells) M.say(SAY.orange); } }
+    else if (E.k === 'don') { if (M.low > 7.9) { M.act = null; f.sit = f.back = null; M.feet(false); M.FL = M.FR = null; f.S.don.value = 1; this.#walk('matti', WAYS.door, 0); to('door'); } }
+    else if (E.k === 'door') { if (there && E.t > 0.4) { E.up ??= E.t; if (E.t - E.up < 2.8) { if (!M.act) { M.act = 'hand'; C.juno.waves = true; if (tells) M.say(SAY.bye); } } else { M.act = null; C.juno.waves = false; this.#walk('matti', WAYS.out, -PI / 2); to('out'); } } }
+    else if (E.k === 'out') { if (!lift.to && lift.deck !== DECK.commons && !lift.aboard(this.cat.pos)) lift.go(DECK.commons); if (there && open('commons')) { this.#walk('matti', WAYS.lift, PI / 2); to('in'); } }
+    else if (E.k === 'in') { if (there && lift.go(DECK.hold)) to('ride'); }
+    else if (E.k === 'ride') { high(lift.y); M.deck = floorAt(y); if (open('hold')) { high(DECK.hold.y); M.deck = 'hold'; this.#walk('matti', WAYS.hold, 2.88); to('hold'); } }
+    else if (E.k === 'hold') { const W = this.ways.matti; if ((!W || W.L - W.s < 3.2) && !K.want) { K.want = 1; L.sound.hatch(); } if (there && K.open > 0.98) { this.#walk('matti', [[7.72, -1.35], ...[-0.45, 0.3, 1.05].map((d) => { const q = K.inside(d); return [q.x, q.z]; })], Math.atan2(K.into.x, K.into.z), 0.85); to('step'); } }
+    else if (E.k === 'step') { const d = -v.copy(f.pos).sub(K.at).dot(K.into); high(DECK.hold.y + 0.10 * smooth(-0.25, 0.1, d)); if (there) to('bye'); }
+    else if (E.k === 'bye') { M.act = E.t > 0.9 ? 'hand' : null; if (!E.said && E.t > 1.0 && this.free && f.pos.distanceTo(this.cat.pos) < 9) { E.said = true; M.say(SAY.far); } if (E.t > (E.said ? 6.4 : 3) && K.want) { K.want = 0; L.sound.hatch(); } if (E.t > 3 && !K.want && K.open < 0.01) { this.#gone(); return; } }
+    L.lamp = K.open > 0 && L.picture.from !== 'commons' ? K.light : null; E.lost = Math.abs(y - f.pos.y - 1.5) > 4.2 || (['hold', 'step', 'bye'].includes(E.k) && f.pos.distanceTo(this.cat.pos) > 14) ? E.lost + dt : 0; if (E.lost > 2.5) this.#gone(); else if (E.all > 160) this.#black(() => this.#gone(), 0.9);
   }
-  #gone(now) { const M = this.crew.matti; M.leave(); M.f.drop('R'); this.way = this.going = null; this.level.lift.soon = false; this.focus = 'window'; if (now) return; this.#mark(3); this.#face(); this.red(true); }
+  #gone(now) { const M = this.crew.matti; M.leave(); M.act = null; M.f.sit = M.f.back = null; M.flask?.removeFromParent(); M.f.drop('R'); M.f.drop('L'); if (M.f.S.don) M.f.S.don.value = 1; delete this.ways.matti; this.going = null; this.level.lift.soon = false; this.level.lamp = null; if (this.lock) this.lock.want = this.lock.open = 0; this.crew.juno.waves = false; this.focus = 'window'; if (now) return; this.#mark(3); this.#face(); this.red(true); }
   #mark(k) { if (this.n >= k) return; this.n = k; this.game.note('fare' + k); }
 
   // ---- the picture goes dark for a moment. That runs on its own, whatever she does meanwhile
@@ -144,52 +158,131 @@ export class Farewell extends Toy {
   #dark(dt) { const N = this.night; if (!N) return; const was = N.t; N.t += dt; if (was < 1 && N.t >= 1) N.f?.(); if (N.t > 1 + N.secs) { this.game.hud.fade(false, '#000'); if (N.e) { const e = N.e; setTimeout(() => e.remove(), 900); } this.night = null; } }
 
   // ---- what is said
-  /** to: who it is for. 'cat', 'up' or nobody in particular */
-  #say(who, text, to, gap = 0.7) { const C = this.crew, s = C[who]; let t = -1; return (dt) => { if (t < 0) { if (C.list.some((k) => k.word > 0)) return false; t = s.say(text) + gap; s.mate = C[to] || (to === 'up' ? 'up' : null); if (to === 'cat') s.turns = t + 1; if (C[to]) C[to].mate ||= s; } if ((t -= dt) > 0) return false; s.mate = null; if (C[to]) C[to].mate = null; return true; }; }
+  /** to: who it is for. 'cat', 'up', 'out' for the window, or nobody in particular */
+  #say(who, text, to, gap = 0.7) { const C = this.crew, s = C[who]; let t = -1; return (dt) => { if (t < 0) { if (C.list.some((k) => k.word > 0)) return false; t = s.say(text) + gap; s.mate = C[to] || (to === 'up' || to === 'out' ? to : null); if (to === 'cat' && !s.act) s.turns = t + 1; if (C[to]) C[to].mate ||= s; } if ((t -= dt) > 0) return false; s.mate = null; if (C[to]) C[to].mate = null; return true; }; }
+  /** Somebody who is not here: over the loudspeaker, or out of the small radio */
+  *#air(who, name, list, gap = 0.9) { const G = this.game, C = this.crew, s = C[who]; yield () => !C.list.some((k) => k.word > 0); this.level.sound.speaker(); yield wait(0.6); for (const text of [].concat(list)) { const t = Math.max(1.6, G.audio.murmur(text, s.P.voice, true)); G.hud.say(name, text, t + 2.2, { portrait: C.faces[who] }); if (!s.away) s.word = t; yield wait(t + gap); } }
+  /** Out of the radio in the girl's hand. She holds it to her ear, and its lamp shines */
+  *#radio(list) { const j = this.crew.juno; j.hears = true; this.radio.lamp.material.color.setRGB(0.5, 3.2, 0.9); yield* this.#air('matti', 'Matti, over the radio', list); this.radio.lamp.material.color.setHex(0x14301c); j.hears = false; }
+  *#bridge(list) { yield* this.#air('captain', 'The captain, over the loudspeaker', list); }
   /** Does she look at the window right now? */
   #looks() { const c = this.game.camera; v.copy(PANE).sub(c.position); const d = v.length(); return this.here && v.z > Math.abs(v.x) * 1.1 && d < 8.5 && c.getWorldDirection(w).dot(v) > 0.88 * d; }
   /** Until she looks at the window. The girl calls her now and then, and after the last time it goes on without her */
   *#calls(list, text) { for (const [i, secs] of list.entries()) { let t = 0; yield (dt) => (t += dt) > secs || this.#looks(); if (this.#looks()) return; if (i < list.length - 1) yield this.#say('juno', text, 'cat'); } }
   *#tale() {
-    const D = this.level.drift, G = this.game, M = this.crew.matti, say = (...k) => this.#say(...k), there = () => !this.way;
+    const D = this.level.drift, G = this.game, C = this.crew, M = C.matti, O = this.out, say = (...k) => this.#say(...k), there = () => !this.ways.matti, still = () => { if (G.audio.score) G.audio.score.still = true; };
     if (this.n < 2) {
-      yield wait(0.7); yield say('table1', SAY.now, 'cat'); yield say('renzo', SAY.soup, 'matti'); yield say('matti', SAY.cold, 'renzo'); this.#walk(WAYS.board, Math.atan2(-0.77, -0.46)); yield wait(1.6); yield say('rack', SAY.list, 'matti'); yield there; yield say('matti', SAY.pieces, 'chess'); yield say('chess', SAY.minute, 'matti'); yield wait(1.2);
+      yield wait(0.7); yield say('table1', SAY.now, 'cat'); yield say('renzo', SAY.soup, 'matti'); yield say('matti', SAY.cold, 'renzo'); this.#walk('matti', WAYS.board, Math.atan2(-0.77, -0.46)); yield wait(1.6); yield say('rack', SAY.list, 'matti'); yield there; yield say('matti', SAY.pieces, 'chess'); yield say('chess', SAY.minute, 'matti'); yield wait(1.2);
       // Two notes, and they have not been expected. If she was somewhere else all the time, it comes once more
       for (let i = 0; i < 3 && !this.passed; i++) { if (i) yield wait(14); const c = D.count; D.ring(); yield wait(2.2); if (!i) yield say('cup', SAY.early, 'up'); yield () => D.count > c; if (!i) { yield wait(3); yield say('bench', SAY.her, 'matti'); yield say('matti', SAY.is, 'bench'); } this.chat = true; yield () => D.count > c && D.phase === 'way'; this.chat = false; } this.#mark(2); this.chess.king();
     }
     if (this.n < 3) {
-      yield wait(1.4); yield say('walk2', SAY.grows, 'matti'); yield say('matti', SAY.all, 'walk2'); this.#walk(WAYS.glass, 0.9); yield there; yield say('juno', SAY.which, 'matti'); yield say('matti', SAY.wink, 'juno', 1.1); const m = this.matti; if (m.n > 1 || m.yes) yield say('matti', m.n > 1 ? SAY.lay : SAY.half, 'cat'); yield say('matti', SAY.board, 'juno'); yield wait(0.5); this.#leave(); yield () => M.away;
+      yield wait(1.4); yield say('walk2', SAY.green, 'matti'); yield say('matti', SAY.first, 'walk2'); this.#walk('matti', WAYS.glass, 0.9); yield there; yield say('juno', SAY.which, 'matti'); yield say('matti', SAY.wink, 'juno'); yield say('juno', SAY.between, 'matti');
+      this.#to(M, C.juno.f.pos); M.f.hold('L', this.radio, ...PALM); M.rail = null; M.act = 'gives'; yield say('matti', SAY.radio, 'juno', 0.3); this.#gives(); M.act = null; yield wait(0.7);
+      const m = this.matti; if (m.n > 1 || m.yes) yield say('matti', m.n > 1 ? SAY.lay : SAY.half, 'cat'); yield say('matti', SAY.board, 'juno'); yield wait(0.4); this.#leave(); yield* this.#bridge(SAY.plan); yield () => M.away;
     }
     if (this.n < 4) {
-      this.focus = 'window'; this.#face(); this.show = true; yield wait(1.5); yield say('juno', SAY.come, 'cat'); yield wait(7); yield* this.#calls([14, 22, 30, 30], SAY.come);
-      this.out.pass(); this.red(false); yield wait(2.4); yield say('juno', SAY.there, null, 0); yield () => this.out.t > 6.2 || this.out.done; this.crew.juno.waves = true; yield () => this.out.winked; this.#mark(4); yield say('juno', SAY.twice); this.crew.juno.waves = false; yield () => this.out.done; yield wait(1.5); this.#black(() => { this.out.stop(); this.#seat(); if (G.audio.score) G.audio.score.still = true; }, 2.3, 'Later'); yield () => !this.night;
+      M.leave(); this.focus = 'window'; this.#face(); this.show = PANE; this.sits = true; yield wait(1.5); yield say('juno', SAY.come, 'cat'); yield wait(4); yield* this.#calls([12, 20, 30, 30], SAY.come); yield* this.#radio(SAY.here); yield* this.#calls([8, 14], SAY.come);
+      M.leave(); /* nobody is ever in two places at once */ O.pass(); this.red(false); yield () => O.t > 3.2; yield say('juno', SAY.there, 'out', 0); C.juno.waves = true; yield () => O.winked; yield say('juno', SAY.twice, 'out'); C.juno.waves = false; yield () => O.sky > 4 || O.done; if (!O.done) yield say('juno', SAY.front, 'out'); yield () => O.done; O.stop(); yield say('juno', SAY.behind, 'out'); yield say('bench', SAY.quiet, 'juno'); yield wait(5);
+      O.emerge(); yield wait(1.4); yield* this.#radio(SAY.back); this.#mark(4); yield wait(0.4); yield say('table1', SAY.scratch, 'juno'); yield say('renzo', SAY.bowl, 'up', 1.2); this.#black(() => { O.stop(); this.#later(); G.hud.hush(); still(); }, 2.3, 'Later'); yield () => !this.night;
     }
-    if (G.audio.score) G.audio.score.still = true; this.focus = 'window'; this.show = true; yield wait(3); yield* this.#calls([12, 28, 30, 30, 30], SAY.wait);
+    still(); this.focus = 'window'; this.show = PANE; this.sits = true; M.leave(); yield wait(2.6); yield* this.#bridge(SAY.home); this.#walk('juno', WAYS.juno, 0, 2.3); yield say('juno', SAY.run, 'out', 0.2); yield* this.#calls([10, 16, 26, 30, 40, 50], SAY.wait);
+    O.home(); yield () => O.braking; yield say('bench', SAY.brake, 'out', 0.2); C.juno.waves = true; yield () => O.once; yield say('juno', SAY.one, 'out', 0); yield () => O.there; yield* this.#calls([7, 16, 20], SAY.more);
     // No sound at all. From here on it is over for good
-    this.out.light(); this.over = true; G.note('farewell'); this.#after(); this.show = false; yield wait(1.3); this.blink = 0; yield wait(7); if (this.here) yield say('juno', SAY.back); yield* this.#voice(4.5);
+    yield () => !C.list.some((s) => s.word > 0); yield wait(1.5); G.hud.hush(); O.light(); this.over = true; G.note('farewell'); this.#after(); this.since = 0; this.acts = this.#acts(); this.#hush(0.4); yield wait(1.1); this.blink = 0; yield wait(9.6);
+    yield say('juno', SAY.only, 'out', 2.4); yield say('walk2', SAY.hold, 'juno', 1.6); yield say('walk1', SAY.open, null, 2.2); yield () => C.bench.low > 0.95 || this.since > 60; yield say('bench', SAY.over, null, 1.4); yield () => this.held || this.since > 60; if (this.held) { yield wait(1.2); yield say('rack', SAY.asks, null, 2.2); yield say('rack', SAY.tell, null, 1.6); } yield* this.#speech(1.2);
   }
-  /** The captain, over the loudspeaker. One hears her everywhere on board */
-  *#voice(secs) { const G = this.game, c = this.crew.captain; yield wait(secs); this.level.sound.speaker(); yield wait(0.7); for (const text of SAY.lost) { const t = Math.max(1.6, G.audio.murmur(text, c?.P.voice || 172, true)); G.hud.say('The captain, over the loudspeaker', text, t + 2.6, { portrait: this.crew.faces.captain }); if (c) c.word = t; /* and if she is up there she sees her say it */ yield wait(t + 1); } G.note('fare5'); yield wait(2); }
-  #end() { this.#back(); const D = this.level.drift, C = this.crew; this.level.parting = false; this.focus = null; this.now = null; for (const s of C.list) { s.mate = s.heeds = null; if (!this.on) s.sees = null; } D.t = Math.min(D.t, D.wait - 45); C.quiet = 5; this.level.later(25, () => { const m = this.game.audio.score; if (m) m.still = false; }); }
+  /** The first minute after the light: what each of them does, [seconds, what]. It does not wait for anything */
+  #acts() {
+    const C = this.crew, j = C.juno, put = (k, act) => { const s = C[k]; s.role = guest; s.rail = null; s.act = act; s.low = 0; }, down = (s, x, z) => { const m = s.mug; if (!m) return; const q = s.f.world(v.set(x, 0.775, z)); s.f.drop('R'); this.level.scene.add(m); m.position.copy(q); m.rotation.set(0, s.f.yaw + 0.8, 0); }; j.waves = false; j.stays = true;
+    return [
+      [2.2, () => { C.sofa.sinks = true; }], [3.4, () => { put('cup', 'flat'); down(C.cup, -0.02, 0.50); }], [4.6, () => { C.chess.grips = true; }], [5.4, () => { put('table2', 'mouth'); down(C.table2, -0.22, 0.42); }], [6.4, () => { C.renzo.job = 'stir'; C.renzo.left = 99; }], [8.2, () => { j.stays = false; j.hears = true; }], [9.4, () => { const h = C.table1.f.held.R; if (h) h.mesh.visible = false; put('table1', 'head'); }], [10.4, () => { C.walk2.rises = true; }],
+      [12.2, () => { C.walk2.rail = null; this.#walk('walk2', WAYS.ruth, Math.atan2(j.f.pos.x - 1.42, 0), 0.95); }], [13.4, () => { C.walk1.rail = null; this.#walk('walk1', WAYS.door1, PI, 0.95); }], [13.6, () => { const s = C.renzo, h = s.f.yaw; if (s.job !== 'stir') return; s.f.drop('R'); put('renzo', 'stove'); s.home = { pos: s.home.pos, yaw: h }; this.level.sound.tap(); }], [16.5, () => { j.hears = false; }],
+      [19.5, () => { const s = C.bench; s.rail = null; s.home = { pos: s.home.pos, yaw: PI / 2 }; s.from = s.f.pos.clone(); s.to3 = s.from.clone().setX(2.55); s.act = 'sink'; s.low = 0; }], [21, () => { this.rings = 3; this.#walk('rack', WAYS.phone, -2.2, 1.15); }], [34, () => this.#hush(1)],
+    ];
+  }
+  /** The rumble of the engines steps back while nobody says anything */
+  #hush(k) { const o = this.level.sound.out, c = this.game.audio.ctx; if (o && c) o.gain.setTargetAtTime(k, c.currentTime, 1.6); }
+  /** What moves on its own after the light */
+  #mourns(dt) {
+    if (this.since == null || !this.over) return; const C = this.crew, j = C.juno, r = C.walk2, b = C.bench, k = C.rack, T = (this.since += dt), ph = this.phone; while (this.acts?.length && T > this.acts[0][0]) this.acts.shift()[1]();
+    if (b.act === 'sink') { b.f.pos.lerpVectors(b.from, b.to3, smooth(0, 1, b.low)); this.level.physics.move(b.wall, b.f.pos.x, b.f.pos.z); }
+    // One deck up the gardener has seen it too. For a minute she only looks at the tall window
+    const H = C.hana; if (H && this.cat.host?.soul !== H) { const on = T < 60; H.talks = on; if (on) H.sees = TALL; else if (H.sees === TALL) H.sees = null; }
+    // She is there: she holds the girl, who has turned to her
+    if (T > 13 && !this.ways.walk2 && r.act !== 'holds' && r.f.sit == null && r.f.pos.distanceTo(j.f.pos) < 0.8) { r.act = 'holds'; this.#to(r, j.f.pos); this.#to(j, r.f.pos); this.hug = T; } if (this.hug && T > this.hug + 0.8 && !j.hugs && !(j.word > 0)) { j.hugs = true; j.stays = false; }
+    if (this.show && this.focus !== 'captain') this.show = T > 26 ? k.f.pos : T > 18 ? b.f.pos : T > 6.5 ? j.f.pos : PANE;
+    if (T > 16 && !this.ways.walk1 && C.walk1.act !== 'door' && C.walk1.f.pos.z < 5.2 && !this.heeds) C.walk1.act = 'door';
+    if (this.rings > 0 && (this.gap -= dt) < 0) { this.gap = 1.9; this.rings--; if (this.here) for (let i = 0; i < 8; i++) this.game.audio.tone({ f: i % 2 ? 1030 : 1240, t: 0.09, g: 0.016, delay: i * 0.085, wet: 1 }); }
+    if (T > 22 && !this.ways.rack && ph && !this.call && k.f.pos.z < 3.4) { k.act = 'phone'; this.call = true; this.up = 0; this.rings = 0; } if (k.act !== 'phone' || (this.up += dt) < 1.1 || this.level.drift.floating) return;
+    const m = k.f.mouth(w), e = k.f.world((this.ear ||= new V()).set(m.x + 0.108, m.y - 0.005, m.z - 0.045)); (this.eq ||= new THREE.Quaternion()).setFromEuler(new THREE.Euler(0, k.f.yaw - PI / 2, 0.38, 'YXZ')); if (!this.held) { this.held = true; this.level.sound.tap(); } ph.lend(e, this.eq);
+  }
+  /** The captain comes down herself, which she never does. If the cat is on another deck she hears her over the loudspeaker, as everywhere on board. Each line stays until it has been clicked away */
+  *#speech(secs) {
+    const G = this.game, C = this.crew, c = C.captain, F = this; yield wait(secs); let live = false, cut = false; if (this.on && this.here && this.#comes()) { live = true; yield () => !this.ways.captain || !this.here; live = this.here && !this.ways.captain; this.#hangs(); if (live) { this.heeds = true; C.walk1.act = null; this.#to(C.walk1, c.f.pos); /* he turns round to her */ c.act = 'speaks'; yield wait(1.6); } } this.sits = false; /* from now on nobody sits down there, and whoever does may stay until she has finished */ if (!live) yield* this.#bridge(SAY.captain);
+    const lines = (list) => { let done = false; F.tell.begin(list, { who: () => (live ? c.name : 'The captain, over the loudspeaker'), voice: c.P.voice, face: () => C.faces.captain, end: () => { done = true; }, left: () => { done = cut = true; } }); return () => { c.word = F.tell.word || 0; return done; }; };
+    yield lines(SAY.lost); /* and here one hears that it is hard for her */ c.word = 0; c.down = live; yield wait(cut ? 0.6 : 3.4); c.down = false; yield wait(0.7); yield lines(SAY.find); c.word = 0; G.note('fare5'); this.show = null; this.told = true; yield wait(2.5); if (this.on && this.here && !this.near.done && C.bench.act === 'sink') { yield this.#say('walk2', SAY.sit, 'cat'); C.bench.called = 'Dario'; } yield wait(1);
+  }
+  /** Her chair stays where it is, empty, and she comes in through the hatch */
+  #comes() {
+    const c = this.crew.captain, f = c.f; if (c.deck !== 'bridge' || !c.chair) return false; const g = (this.chair = new THREE.Group()), x = this.game.camera.position.x > 0 ? -1 : 1, W = WAYS.okoro(x); g.position.copy(f.pos); g.rotation.y = f.yaw; g.add(c.chair.clone(), c.foot_.clone(), c.book.clone()); this.level.scene.add(g); this.chaired = { x: f.pos.x, z: f.pos.z, yaw: f.yaw, play: c.P.do }; for (const m of [c.chair, c.foot_, c.book, c.pen]) m.visible = false; this.#put('captain', [...W[0], 0]); c.rail = null; c.last = ''; this.#walk('captain', W, 0.12, 0.95); this.focus = 'captain'; this.show = f.pos; return true;
+  }
+  #up() { const c = this.crew.captain, k = this.chaired; if (!k) return; this.chair.removeFromParent(); this.chaired = null; for (const m of [c.chair, c.foot_, c.book, c.pen]) m.visible = true; c.f.sit = c.P.sit; c.f.back = null; c.put(k.x, k.z, k.yaw, 'bridge'); c.f.play('ease', true); c.down = false; c.last = c.late?.last; }
+  #end() { this.#back(); const D = this.level.drift, C = this.crew; this.level.parting = false; this.focus = null; this.now = null; for (const s of C.list) { s.mate = s.heeds = null; if (!this.on) s.sees = null; } D.t = Math.min(D.t, D.wait - 70); C.quiet = 5; this.#hush(1); this.level.later(25, () => { const m = this.game.audio.score; if (m) m.still = false; }); }
 
   /** Whom they look at */
   #eyes() {
-    const C = this.crew, M = C.matti, top = (s, out) => out.copy(s.f.pos).setY(s.f.pos.y + s.f.rise + (s.f.sit != null ? s.f.sit + 0.78 : s.f.S.eyes.y)), to = this.focus === 'window' ? PANE : this.focus && !M.away && M.deck === 'commons' && !this.level.drift.floating ? top(M, (this.mid ||= new V())) : null;
-    for (const s of C.list) { if (s.away || s.deck !== 'commons') continue; const m = s.mate, f = s.f; if (m) { const h = (s.eye3 ||= new V()); if (m === 'up') h.set(f.pos.x * 0.8, Y + 3.2, f.pos.z * 0.85); else top(m, h); s.heeds = h; } else s.heeds = null; const near = s.awe > 0.5; s.sees = to && s !== M && !near && Math.abs(wrapAngle(Math.atan2(to.x - f.pos.x, to.z - f.pos.z) - f.yaw)) < 1.75 && (this.focus === 'window' || (s.t + s.ph * 3) % 13 < 8) ? to : null; }
+    const C = this.crew, M = C[this.focus], top = (s, out) => out.copy(s.f.pos).setY(s.f.pos.y + s.f.rise + (s.f.sit != null ? s.f.sit + 0.78 : s.f.S.eyes.y)), to = this.focus === 'window' ? PANE : M && !M.away && M.deck === 'commons' && !this.level.drift.floating ? top(M, (this.mid ||= new V())) : null;
+    for (const s of C.list) { if (s.away || s.deck !== 'commons') continue; const m = s.mate, f = s.f; if (m) { const h = (s.eye3 ||= new V()); if (m === 'out') h.copy(PANE); else if (m === 'up') h.set(f.pos.x * 0.8, Y + 3.2, f.pos.z * 0.85); else top(m, h); s.heeds = h; } else s.heeds = null; s.sees = to && s !== M && !(s.awe > 0.5) && !/head|stove|door|sink|holds/.test(s.act) && Math.abs(wrapAngle(Math.atan2(to.x - f.pos.x, to.z - f.pos.z) - f.yaw)) < 1.75 && (this.focus !== 'matti' || (s.t + s.ph * 3) % 13 < 8) ? to : null; }
   }
-  /** While she stands near the window and does nothing, the view comes round to it by itself, slowly */
-  #turns(dt) { const R = this.game.rig, p = this.cat; if (!this.show || !R || p.host || this.level.drift.floating || !(R.idle > 1.2) || p.speed > 0.1 || !this.here || p.pos.z < 9.2 || Math.abs(p.pos.x) > 1.6) return; const yaw = Math.atan2(p.pos.x - PANE.x, p.pos.z - PANE.z), k = (this.eased = damp(this.eased || 0, 1, 1, dt)); R.yaw = dampAngle(R.yaw, yaw, 1.1 * k, dt); R.pitch = damp(R.pitch, 0.06, 1.1 * k, dt); }
+  /** While she stands near the window and does nothing, the view comes round to it by itself, slowly. Later the same with the captain, wherever in the room she is */
+  #turns(dt) { const R = this.game.rig, p = this.cat, S = this.show, far = S && Math.hypot(p.pos.x - S.x, p.pos.z - S.z); if (!S || !R || p.host || this.level.drift.floating || !(R.idle > 1.2) || p.speed > 0.1 || !this.here || (S === PANE ? p.pos.z < 9.2 || Math.abs(p.pos.x) > 1.9 : far < 0.8 || far > 9)) { this.eased = 0; return; } const yaw = Math.atan2(p.pos.x - S.x, p.pos.z - S.z), k = (this.eased = damp(this.eased || 0, 1, 1, dt)); R.yaw = dampAngle(R.yaw, yaw, 1.1 * k, dt); R.pitch = damp(R.pitch, S === PANE ? 0.04 : 0.02, 1.1 * k, dt); }
   update(dt) {
-    const G = this.game, L = this.level, C = this.crew, D = L.drift; this.#dark(dt); this.out?.update(dt); if (this.blink != null) { const t = (this.blink += dt); L.dip = t < 0.1 ? 0.25 : t < 0.2 ? 0.85 : t < 0.42 ? 0.12 : t < 0.52 ? 0.6 : t < 0.62 ? 0.4 : 1; if (t > 0.7) { this.blink = null; L.dip = 1; } } if (G.state !== 'play') return;
-    if (!this.on && !this.over) { if (this.unseen && this.ready && this.free && !L.dinner.has && !D.floating) this.#set(); return; } if (this.on && this.over && !this.tale && this.unseen) return this.#home();
+    const G = this.game, L = this.level, C = this.crew, D = L.drift; this.#dark(dt); this.out?.update(dt); this.lock?.update(dt); if (this.halo) this.halo.visible = !!this.lit && L.picture.from !== 'commons'; this.rest = Math.max(0, (this.rest || 0) - dt); if (this.side > 0 && !this.cat.host) { const R = G.rig; this.side -= dt; if (R.idle > 0.3) R.yaw = dampAngle(R.yaw, -0.9, 2.2, dt); } if (this.cat.host !== this) { if (this.tell.on && D.floating) this.tell.stop(); this.tell.update(dt); }
+    if (this.blink != null) { const t = (this.blink += dt); L.dip = t < 0.1 ? 0.25 : t < 0.2 ? 0.85 : t < 0.42 ? 0.12 : t < 0.52 ? 0.6 : t < 0.62 ? 0.4 : t < 1.5 ? 1 : t < 1.58 ? 0.45 : 1; if (t > 1.6) this.blink = null; } if (G.state !== 'play') return;
+    if (!this.on && !this.over) { if (this.unseen && this.ready && this.free && !L.dinner.has && !D.floating) this.#set(); return; }
+    if (this.on && this.over && !this.tale && !this.night && this.cat.host !== this) { // back to where they belong as soon as nobody looks, or after a while in the dark
+      if (this.unseen) return this.#home(); const p = this.cat.pos, way = [this.homes.juno.pos, C.walk1.ends[0].pos, C.walk2.path.at(C.walk2.path.length, v)]; if (this.here && this.free && D.phase === 'way' && !L.dinner.has && way.every((q) => Math.hypot(q.x - p.x, q.z - p.z) > 1.5)) this.still = (this.still || 0) + dt; if (this.still > (this.near.done ? 8 : 45)) { this.still = -99; this.#black(() => { this.#home(); G.hud.hush(); C.next = null; C.quiet = 2; }, 2, 'Later that evening'); }
+    }
     if (this.on && !this.tale && !this.over && this.here && this.free && D.phase === 'way' && !L.dinner.has && !C.list.some((s) => s.word > 0) && (this.t += dt) > 0.4) { if (!this.n) { this.#mark(1); this.was = G.settings.quest; L.log.began('ship:farewell'); L.log.follow('ship:farewell'); } L.parting = true; C.next = null; this.tale = this.#tale(); this.now = null; }
-    if (this.on) { this.#stride(dt); this.#goes(dt); this.#visit(dt); this.#eyes(); this.#turns(dt); } if (!this.tale) return; C.quiet = this.chat ? C.quiet : Math.max(C.quiet, 1);
+    if (this.on) { for (const k in this.ways) this.#stride(dt, k, this.ways[k], C[k]); this.#goes(dt); this.#visit(dt); this.#mourns(dt); this.#eyes(); this.#turns(dt); } if (!this.tale) return; C.quiet = this.chat ? C.quiet : Math.max(C.quiet, 1);
     if (this.free && (this.here || this.over) && (!this.now || this.now(dt))) { const k = this.tale.next(); if (k.done) { this.tale = null; this.#end(); } else this.now = k.value; }
   }
+
+  // ---- what the cat can do: sit on the ledge under the window, or lie down next to somebody who should not be alone
+  target(p) {
+    if (p.host) return null; if (this.tell.on) return { pos: p.pos, label: null, range: 9, weight: -9, act: () => this.tell.click() }; if (this.rest > 0 || this.level.drift.floating || !this.on) return null; const b = this.crew.bench, B = b.f.pos;
+    if (this.sits && Math.hypot(p.pos.x, p.pos.z - 11.9) < 1.9 && Math.abs(p.pos.y - Y) < 1.2) return { pos: new V(0, Y + 0.75, 12.0), label: 'Sit down at the window', range: 2, weight: -0.4, act: () => this.#sit(p, 'pane') };
+    if (this.over && b.act === 'sink' && b.low > 0.95 && !this.sits && Math.hypot(p.pos.x - B.x, p.pos.z - B.z) < 2.1) return { pos: B.clone().setY(Y + 0.4), label: 'Lie down next to Dario', range: 2.1, weight: -0.8, act: () => this.#sit(p, 'near') }; return null;
+  }
+  #sit(p, at) { const f = this.crew.bench.f; this.at = at; this.sat = 0; this.from3 = p.pos.clone(); this.loose = false; if (at === 'pane') { this.shot = null; this.#shot('window', 0); this.goal = this.seat; this.exit = 'Hop down'; this.game.audio.jump(); } else { this.shot = null; this.#shot('near', 0); this.goal = f.world(new V(0.46, 0, 0.36)).setY(Y); this.crew.bench.called = 'Dario'; this.exit = 'Get up'; this.near.t = 0; this.game.hud.hush(); } p.attach(this); }
+  control(dt, p, input, mv) {
+    const t = (this.sat += dt), T = this.tell, G = this.game, pane = this.at === 'pane', b = this.crew.bench; if (input.hit('act') && T.on) T.click(); T.update(dt); p.hostSpeed = 0; if (mv.mag < 0.2) this.loose = true;
+    if (pane) { const k = smooth(0, 0.5, t); p.pos.lerpVectors(this.from3, this.goal, k); p.pos.y += Math.sin(k * PI) * 0.22; const T = this.over ? this.since ?? 99 : 0, view = this.crew.captain?.act === 'speaks' ? 'captain' : T > 17 ? 'room' : T > 6.5 ? 'juno' : 'window', to = { window: 0, juno: 2.0 }[view] ?? PI; this.#shot(view, dt); p.yaw = dampAngle(p.yaw, to, t < 1 ? 8 : 2.4, dt); p.pose = t < 0.55 ? 'rise' : t < 0.8 || Math.abs(wrapAngle(to - p.yaw)) > 0.3 ? 'stand' : 'sit'; if (this.told && t > 1) return this.#hops(p); }
+    else {
+      const N = this.near, x = this.goal.x - p.pos.x, z = this.goal.z - p.pos.z, d = Math.hypot(x, z); if (d > 0.04 && !N.t && t < 4) { const k = Math.min(d, dt); p.yaw = dampAngle(p.yaw, Math.atan2(x, z), 7, dt); p.pos.x += (x / d) * k; p.pos.z += (z / d) * k; p.hostSpeed = 1; p.pose = 'walk'; }
+      else { N.t += dt; p.pose = N.t < 0.5 ? 'stand' : N.t < 1.4 ? 'loaf' : 'sleep'; p.yaw = dampAngle(p.yaw, b.f.yaw + 0.25, 5, dt); b.pet = N.t > 2.2; if (N.t > 1.2 && N.t < 5) b.gaze = Math.max(b.gaze, 0.4); const k = [2.6, 10, 18, 25].filter((s) => N.t > s).length; if (k > N.n && !G.hud.open && !(b.word > 0)) { b.say(SAY.near[N.n++]); if (N.n === 4 && !N.done) { N.done = true; G.note('near_bench'); G.treat(4, 'He isn\u2019t alone', b.f.pos.clone().setY(Y + 0.8)); } } }
+    }
+    if (t > 0.7 && (input.hit('jump') || (this.loose && mv.mag > 0.4))) { if (pane) return this.#hops(p); p.vel.set(0, 0, 0); return false; } return true;
+  }
+  /** Down from the ledge, and into the room rather than against the wall. The camera comes from the side, because there is none behind her */
+  #hops(p) { p.vel.set(0, 2.2, -2.6); if (this.over) this.side = 1.6; return false; }
+  /** Goes over to one of the views from the ledge, in two and a half seconds */
+  #shot(k, dt) {
+    const S = this.view, [c, to, fov] = SHOTS[k], first = !this.shot; if (this.shot !== k) { this.shot = k; this.turned = first ? 9 : 0; this.look0 = S.look.clone(); this.dist0 = S.dist; } const n = first ? 1 : smooth(0, 2.6, (this.turned += dt)), d = k === 'window' ? 2.35 : 1.2; v.set(...c).sub(w.set(...to)); const l = v.length(); v.divideScalar(l); S.yaw = Math.atan2(v.x, v.z); S.pitch = Math.asin(v.y); S.fov = fov; w.addScaledVector(v, l - d); w.y += Y; if (first) S.look.copy(w); else S.look.lerpVectors(this.look0, w, n); S.dist = first ? d : this.dist0 + (d - this.dist0) * n; S.dip = k === 'window' ? 0.2 : 0;
+  }
+  released(p) { this.rest = 0.8; this.crew.bench.pet = false; p.hostSpeed = 0; if (this.near.n < 4) this.near.n = 0; }
 }
 function turn(x, y, z) { return new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z)); }
+/** How a mug and the flask stand in a right hand, and how the small radio lies in a left one */
+const GRIP = turn(0, 0, -PI / 2).multiply(turn(0, -PI / 2, 0)), PALM = [new V(0.006, -0.040, 0.060), turn(PI / 2 - 0.25, 0, 0)];
 
-/** For ?level=ship&story=farewell: everything that has to be there before it, and the progress is not saved */
-export function rehearse(game) {
-  const Q = game.progress; Q.save = () => {}; Q.points = 60; Q.got = { juno: 18, dinner: 24, hold: 8, mugs: 10 }; Q.notes = new Set(['arrived', 'up', 'been_up', 'bridge', 'led', 'met_matti', 'met_juno', 'met_captain', 'met_renzo', 'juno_ask', 'juno_yes', 'juno1', 'juno2', 'juno3', 'juno4', 'din_ask', 'din_yes', 'din_beans', 'din_salt', 'din_onion', 'din_done', 'hold_ask', 'hold_yes', 'hold1', ...['bench', 'rack', 'table1', 'table2', 'cup', 'sofa', 'chess', 'matti', 'walk1', 'walk2', 'captain', 'watch', 'renzo', 'juno'].map((k) => 'cr_' + k)]);
+/** For ?level=ship&story=farewell: everything that has to be there before it, and the progress is not saved. story=goodbye begins after the pause, story=flown when he is gone, story=return when he is on his way back, story=lost right after the light, before the captain has spoken; story=evening begins after all of it, and the others further on, see CASES */
+export function rehearse(game, story) {
+  const Q = game.progress; Q.save = () => {}; Q.points = 66; Q.got = { juno: 18, dinner: 24, hold: 24 }; Q.notes = new Set(['arrived', 'up', 'been_up', 'bridge', 'led', 'met_matti', 'met_juno', 'met_captain', 'met_renzo', 'juno_ask', 'juno_yes', 'juno1', 'juno2', 'juno3', 'juno4', 'din_ask', 'din_yes', 'din_beans', 'din_salt', 'din_onion', 'din_done', 'hold_ask', 'hold_yes', 'hold1', 'hold2', 'hold_done', ...['bench', 'rack', 'table1', 'table2', 'cup', 'sofa', 'chess', 'matti', 'walk1', 'walk2', 'captain', 'watch', 'renzo', 'juno'].map((k) => 'cr_' + k)]); const n = CASES.indexOf(story); for (const k of ['fare1', 'fare2', 'fare3', 'fare4', 'farewell'].slice(0, { goodbye: 2, flown: 3, return: 4, lost: 5 }[story] || 0)) Q.notes.add(k); if (n >= 0) for (const k of ['fare1', 'fare2', 'fare3', 'fare4', 'farewell', 'fare5', ...['case_call', 'case1', 'case_screw', 'case_red', 'case_pin', 'case_list', 'case_three', 'lint_call', 'lint_ask', 'lint_open', 'lint_flat', 'lint_full', 'lint_on', 'lint_done'].slice(0, n), ...(n > 2 ? ['met_bench'] : []), ...(n > 5 ? ['met_rack'] : [])]) Q.notes.add(k); const m = WHENS.indexOf(story); if (m >= 0) for (const k of ['fare1', 'fare2', 'fare3', 'fare4', 'farewell', 'fare5', 'met_bench', 'met_rack', 'case_call', 'case1', 'case_screw', 'case_red', 'case_pin', 'case_list', 'case_three', ...['when_call', 'when_ask', 'when_ears', 'when_line', 'when_phone', 'when_who', 'when_run', 'when_strip', 'when_done'].slice(0, m + 1)]) Q.notes.add(k);
+  if (m >= 0 || n > 0) game.settings.quest = m >= 0 ? 'ship:when' : n > 7 ? 'ship:lint' : 'ship:case'; // its marker is on from the beginning
 }
+/** evening: the girl will call in a moment. call: she has called. case: he sits in front of the airlock. vent: the screw is where it belongs. ribbon: it is in her mouth. rack: he has seen it. notebook: back to the girl. three: all of it is done. And after that, for what rattles (lint.js): rattles: he has called. listen: she helps him. machine: the vent is open. empty: she has the empty battery. charged: she has the other one. lint: it goes with her. quiet: he has thanked her */
+const CASES = ['evening', 'call', 'case', 'vent', 'ribbon', 'rack', 'notebook', 'three', 'rattles', 'listen', 'machine', 'empty', 'charged', 'lint', 'quiet'];
+/** The first of the three questions (when.js). when: she has called. table: under the long table. line: back to her, one line is wrong. ring: the telephone. who: everybody is drawn. clock: from the bridge to the airlock and back. strip: the drone. paper: it is in her mouth. whendone: she has thanked her */
+const WHENS = ['when', 'table', 'line', 'ring', 'who', 'clock', 'strip', 'paper', 'whendone'];

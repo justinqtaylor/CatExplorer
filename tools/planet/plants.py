@@ -29,6 +29,15 @@ class Mesh:
         o = 0; T = []
         for p, t, *_ in self.L: T.append(t + o); o += len(p)
         p = np.concatenate([l[0] for l in self.L]); t = np.concatenate(T); n = np.concatenate([l[6] if l[6] is not None else normals(l[0], l[1]) for l in self.L]); uv = np.concatenate([l[2] for l in self.L]); self.p, self.t, self.n, self.uv = p, t, n, uv; self.tone = np.stack([np.ones(len(p)), *(np.concatenate([l[k] for l in self.L]) for k in (3, 4, 5))], 1); return self
+class Far(Mesh):
+    """The small plants for further away. Every leaf is one triangle and every petal two, and they cover as much as the whole leaf did. Only what hangs over keeps a bend"""
+    def blade(self, C, w, S, fold=0., own=.5, along=(0, 1), flex=(0, 0), puff=None):
+        C = np.asarray(C, float); w = np.broadcast_to(w, (len(C),)).astype(float); S = np.asarray(S, float); S = S if S.ndim == 1 else S[0]; g = np.linalg.norm(np.diff(C, axis=0), axis=1); d = np.linalg.norm(C[-1] - C[0]); a = (g * (w[1:] + w[:-1])).sum() / 2 / d
+        if along == (3, 3): return super().blade(C[[0, -1]], [2 * a, 0], S, 0, own, along, flex)
+        if len(C) == 2 and 0 < w[0] < w[1] * .5: return super().blade(C[::-1], [2 * a, 0], S, 0, own, along[::-1], flex[::-1])
+        m = len(C) // 2; bent = len(C) > 2 and np.linalg.norm(C[m] - (C[0] + C[-1]) / 2 * 1.) > .14 * d and np.linalg.norm(np.cross(C[m] - C[0], C[-1] - C[0])) / d > .10 * d
+        if bent: return super().blade(C[[0, m, -1]], [a * 1.33, a * 1.33, 0] if w[-1] == 0 else a, S, 0, own, along, flex)
+        return super().blade(C[[0, -1]], [2 * a, 0] if w[-1] == 0 else [a * .7, a * 1.3] if w[-1] > w[0] else a, S, 0, own, along, flex)
 def pack(P, name, lv, wood, leaf, reach=2.2, count=26, soft=.8, both=.6, **info):
     """Works out together how open both parts are, and writes them down. `both`: a leaf gets this much of what its better side gets"""
     parts = [m.done() for m in (wood, leaf) if m and m.L]; o = 0; T = []
@@ -157,8 +166,8 @@ def cushion(v, lv):
     p = p * (.80 + f + fbm(p * 5 + v, 3) * .016)[:, None] * [[1.25, .62, 1.0], [1.0, .74, 1.05], [1.5, .46, 1.15]][v]; p[:, 1] -= .10; ok = (p[t][:, :, 1] > -.16).any(1); t = t[ok]; u, i = np.unique(t, return_inverse=True); p, t = p[u], i.reshape(-1, 3); p, t = fewer(p, t, 2200 if not lv else 260); W = Mesh(); W.add(p, t, p[:, :2], np.clip(p[:, 1], 0, 1), .3 + .2 * v, 0.); return W, None
 
 # ---- Small ones, drawn by the thousand (src/levels/planet/meadow.js) ----
-def small(name):
-    r = rng(sum(map(ord, name))); L = Mesh(); ring = lambda a: np.array([np.sin(a), 0, np.cos(a)]); side = lambda a: [np.cos(a), 0, -np.sin(a)]
+def small(name, far=False):
+    r = rng(sum(map(ord, name))); L = Far() if far else Mesh(); ring = lambda a: np.array([np.sin(a), 0, np.cos(a)]); side = lambda a: [np.cos(a), 0, -np.sin(a)]
     if name == 'grass':
         for i in range(13): a = i * GOLD; h = .07 + r.random() ** 1.4 * .19; o = ring(a); m = 4 if h > .15 else 3; t = np.linspace(0, 1, m)[:, None]; b = .25 + .75 * r.random(); L.blade(o * (.008 + .060 * r.random()) + o * h * b * t ** 1.8 + UP * h * (t - .28 * b * t ** 2.6), np.array([.0026, .0026, .0019, 0] if m > 3 else [.0024, .0022, 0]), side(a), 0, r.random(), (0, 1), (0, 1))
     if name == 'moss': # soft low stems, the fur of the ground
@@ -190,18 +199,19 @@ def small(name):
     if name == 'plume': # feather grass
         for i in range(5):
             a = i * GOLD; H = .30 + r.random() * .22; o = ring(a); t = np.linspace(0, 1, 4)[:, None]; C = o * .02 + o * H * .22 * t ** 2 + UP * H * t; L.blade(C, .0018, side(a), 0, r.random(), (0, .5), (0, .7)); d = unit(C[-1] - C[-2])
-            for k in range(23): q = k / 23; c = C[-1] + d * .20 * (q - .45); g = unit(d * (.8 + q) + ring(k * GOLD) * .42 - UP * .1); s = .070 * np.sin(np.pi * (q * .85 + .12)) + .018; t = np.linspace(0, 1, 2)[:, None]; L.blade(c + g * s * t, [.0018, 0.], np.cross(g, UP) + ring(k) * .4, 0, r.random(), (1., 2.), (.7, 1))
+            for k in range(0, 23, 2 if far else 1): q = k / 23; c = C[-1] + d * .20 * (q - .45); g = unit(d * (.8 + q) + ring(k * GOLD) * .42 - UP * .1); s = .070 * np.sin(np.pi * (q * .85 + .12)) + .018; t = np.linspace(0, 1, 2)[:, None]; L.blade(c + g * s * t, [.0018, 0.], np.cross(g, UP) + ring(k) * .4, 0, r.random(), (1., 2.), (.7, 1))
+            if far: r.random(11) # as many numbers as the near one uses, so that both look alike
     if name == 'fern':
-        for i in range(8): a = i * GOLD; e = .95 - .07 * i; o = ring(a); frond(L, o * .02, o * np.cos(e) + UP * np.sin(e), .62 + .22 * r.random(), 17, r, .42, .15, r.random(), (.1, 1), None, 2, .4)
+        for i in range(8): a = i * GOLD; e = .95 - .07 * i; o = ring(a); frond(L, o * .02, o * np.cos(e) + UP * np.sin(e), .62 + .22 * r.random(), 9 if far else 17, r, .42, .15, r.random(), (.1, 1), None, 2, .4); far and r.normal(size=8)
     if name == 'pebble':
         from shapes import ball, fewer
-        p, t = ball(2); p = p * (1 + fbm(p * 1.3 + 4, 2) * .42)[:, None] * [1.0, .62, .82]; p, t = fewer(p, t, 44); L.add(p, t, p[:, :2], .5, .5, 0.)
+        p, t = ball(2); p = p * (1 + fbm(p * 1.3 + 4, 2) * .42)[:, None] * [1.0, .62, .82]; p, t = fewer(p, t, 18 if far else 44); L.add(p, t, p[:, :2], .5, .5, 0.)
     return L
 def main(out):
     P = Pack()
     for name, f, n in (('sunleaf', sunleaf, 3), ('parasol', parasol, 3), ('stilt', stilt, 3), ('reeds', reeds, 3), ('pad', pad, 3), ('tier', tier, 3), ('spire', spire, 3), ('cushion', cushion, 3)):
         for v in range(n):
             for lv in (0, 1): W, L = f(v, lv); pack(P, f'{name}{v}', lv, W, L, reach=dict(cushion=.8, pad=.5, reeds=1.2, spire=.9).get(name, 2.4), count=24)
-    for name in ('grass', 'moss', 'carpet', 'cup', 'star', 'bell', 'cotton', 'rosette', 'plume', 'fern', 'pebble'): pack(P, name, 0, None, small(name), reach=.12 if name != 'fern' else .4, count=20)
+    for name in ('grass', 'moss', 'carpet', 'cup', 'star', 'bell', 'cotton', 'rosette', 'plume', 'fern', 'pebble'): [pack(P, name, int(far), None, small(name, far), reach=.12 if name != 'fern' else .4, count=20) for far in (False, True)]
     P.write(f'{out}/planet_plants.bin')
 if __name__ == '__main__': main(sys.argv[1])

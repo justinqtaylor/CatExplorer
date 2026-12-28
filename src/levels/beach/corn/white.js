@@ -11,7 +11,7 @@ import { Gate, HUE } from './gate.js';
 /** How high above the sea it is, and how far from the ring one can get: whoever goes on is held there, as if the ground went along with him. */
 export const HIGH = SEA + 1400, ROOM = 24;
 /** The light in there, in the simple picture and in Photo. */
-const LIGHT = { plain: { sun: 1.55, hemi: 1.55, env: 0.42, expose: 0.80, dome: 3.6 }, real: { sun: 1.15, hemi: 0.4, env: 0.5, expose: 0.92, dome: 2.05, open: 1.55 } };
+const LIGHT = { plain: { sun: 1.55, hemi: 1.55, env: 0.42, expose: 0.80, dome: 3.6, ring: 0.34 }, real: { sun: 1.15, hemi: 0.4, env: 0.5, expose: 0.92, dome: 2.05, ring: 0.45, open: 1.55 } };
 const DOWN = new THREE.Vector3(-0.16, 0.97, -0.19).normalize(), F = new THREE.Vector3(), W = new THREE.Color(1, 1, 1);
 
 export class White {
@@ -25,7 +25,7 @@ export class White {
     this.floor = new THREE.Mesh(new THREE.PlaneGeometry(600, 600).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ color: 0x4b5168, opacity: 0.32, fog: false })); this.floor.material.depthWrite = true; this.floor.receiveShadow = true; this.floor.renderOrder = -10; this.floor.position.y = HIGH; this.group.add(this.floor);
     // The soft dark right under whoever stands here: [half as wide, half as long, how dark]
     const soft = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2); this.spots = [[0.24, 0.46, 0.42], [0.58, 1.05, 0.40]].map(([w, l, k]) => { const m = new THREE.Mesh(soft, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, uniforms: { uK: { value: k } }, vertexShader: 'varying vec2 vQ; void main(){ vQ = position.xz; gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.); }', fragmentShader: 'varying vec2 vQ; uniform float uK; void main(){ float r = dot(vQ, vQ), a = pow(max(0., 1. - r), 2.2)*uK; if (a < .002) discard; gl_FragColor = vec4(.17, .18, .25, a); }' })); m.userData = { w, l, k }; m.renderOrder = -9; this.group.add(m); return m; });
-    this.gate = new Gate(this.group, SPOT, () => HIGH, { lum: L.dome * 0.52 }); s.add(this.group);
+    this.gate = new Gate(this.group, SPOT, () => HIGH, { lum: L.dome * L.ring }); s.add(this.group);
     this.under = { ground: () => ({ y: HIGH, col: null }), ceiling: () => Infinity, resolve: () => false, normal: (p, n) => n.set(0, 1, 0), solid: (x, y, z, pad) => y < HIGH + pad };
   }
   /** The island goes away and this is there instead. */

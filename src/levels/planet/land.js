@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { shared } from '../../world/materials.js';
-import { N, R, SIDES, TAN, W, heightTo, heights, survey } from './ball.js';
+import { N, R, SIDES, TAN, W, heightTo, heights } from './ball.js';
 import { world } from './air.js';
-import { cover, survey2 } from './cover.js';
+import { cover } from './cover.js';
 import { groundMaterial, waterMaterial } from './ground.js';
 
 // The ground and the water, in squares of 32 by 32 meters. A square is drawn when it can be seen over the curve of the ball, and further away with a sixteenth of its triangles.
@@ -12,15 +12,14 @@ const C = 32, M = N / C, Q = C + 3, V = THREE.Vector3, tmp = new V(), up = new V
 
 export class Land {
   constructor(level) { this.level = level; this.group = new THREE.Group(); this.seas = []; this.list = []; }
-  /** All six sides, one after the other. `rest` gives the browser a moment in between. */
+  /** All six sides, one after the other, from what survey.js has worked out. `rest` gives the browser a moment in between. */
   async build(rest, mirror) {
     const mat = groundMaterial(), full = [], thin = [], id = (i, j) => j * Q + i; for (let j = 0; j < Q - 1; j++) for (let i = 0; i < Q - 1; i++) { const a = id(i, j); full.push(a, a + 1, a + Q, a + 1, a + Q + 1, a + Q); } const st = [0, ...Array.from({ length: C / 4 + 1 }, (_, i) => 1 + i * 4), Q - 1]; for (let j = 0; j < st.length - 1; j++) for (let i = 0; i < st.length - 1; i++) { const a = id(st[i], st[j]), b = id(st[i + 1], st[j]), c = id(st[i], st[j + 1]), d = id(st[i + 1], st[j + 1]); thin.push(a, b, c, b, d, c); }
     this.full = new THREE.BufferAttribute(new Uint16Array(full), 1); this.thin = new THREE.BufferAttribute(new Uint16Array(thin), 1); this.wet = waterMaterial(mirror); this.ripples = 0;
-    for (let s = 0; s < 6; s++) { survey(s); await rest(s / 24); } for (let s = 0; s < 6; s++) { survey2(s); await rest((6 + s) / 24); }
     for (let s = 0; s < 6; s++) {
       const H = heights.subarray(s * W * W, (s + 1) * W * W), O = cover.subarray(s * W * W * 4, (s + 1) * W * W * 4), [n, u, v] = SIDES[s], P = new Float32Array(W * W * 3), G = new Float32Array(W * W * 3); for (let j = 0, k = 0; j < W; j++) for (let i = 0; i < W; i++, k++) { const a = TAN[i], b = TAN[j], l = (R + H[k]) / Math.sqrt(1 + a * a + b * b); for (let c = 0; c < 3; c++) P[k * 3 + c] = (n[c] + u[c] * a + v[c] * b) * l; }
       for (let j = 1; j < W - 1; j++) for (let i = 1; i < W - 1; i++) { const k = (j * W + i) * 3, e = k + 3, o = k - 3, f = k + W * 3, g = k - W * 3, ax = P[e] - P[o], ay = P[e + 1] - P[o + 1], az = P[e + 2] - P[o + 2], bx = P[f] - P[g], by = P[f + 1] - P[g + 1], bz = P[f + 2] - P[g + 2], x = ay * bz - az * by, y = az * bx - ax * bz, z = ax * by - ay * bx, l = 1 / Math.hypot(x, y, z); G[k] = x * l; G[k + 1] = y * l; G[k + 2] = z * l; }
-      for (let cj = 0; cj < M; cj++) for (let ci = 0; ci < M; ci++) this.#square(s, ci, cj, H, P, G, O, mat); await rest((s + 7) / 12);
+      for (let cj = 0; cj < M; cj++) for (let ci = 0; ci < M; ci++) this.#square(s, ci, cj, H, P, G, O, mat); if (s % 2) await rest((s + 1) / 6);
     }
   }
   #square(s, ci, cj, H, P, G, O, mat) {

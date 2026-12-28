@@ -19,14 +19,14 @@ const RISE = 1.3, OVER = 4.2;
 /** The shaders are made once for both of them. */
 function look() {
   if (look.made) return look.made; const over = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendEquation: THREE.AddEquation, premultipliedAlpha: true };
-  const ring = () => new THREE.ShaderMaterial({ ...over, side: THREE.DoubleSide, uniforms: { uTime: shared.uTime, uFlash: { value: 0 }, uLum: { value: 1 }, uWide: { value: 0 } }, vertexShader: 'varying vec2 vQ; varying float vNear; void main(){ vQ = position.xy*2.; vec4 m = modelViewMatrix*vec4(position, 1.); vNear = mix(.22, 1., smoothstep(1.0, 2.6, length((modelViewMatrix*vec4(0., 0., 0., 1.)).xyz))); gl_Position = projectionMatrix*m; }',
-    fragmentShader: `varying vec2 vQ; varying float vNear; uniform float uTime, uFlash, uLum, uWide; ${HUE}
+  const ring = () => new THREE.ShaderMaterial({ ...over, side: THREE.DoubleSide, uniforms: { uTime: shared.uTime, uFlash: { value: 0 }, uLum: { value: 1 }, uWide: { value: 0 }, uThru: { value: 0 } }, vertexShader: 'varying vec2 vQ; varying float vNear; void main(){ vQ = position.xy*2.; vec4 m = modelViewMatrix*vec4(position, 1.); vNear = mix(.22, 1., smoothstep(1.0, 2.6, length((modelViewMatrix*vec4(0., 0., 0., 1.)).xyz))); gl_Position = projectionMatrix*m; }',
+    fragmentShader: `varying vec2 vQ; varying float vNear; uniform float uTime, uFlash, uLum, uWide, uThru; ${HUE}
       void main(){ vec2 q = vQ*${EDGE.toFixed(2)}; float t = uTime, r = length(q), a = atan(q.y, q.x); vec2 s = vec2(cos(a), sin(a)); float slow = n2(s*1.7 + vec2(t*.21, -t*.17)) - .5, fine = n2(s*4.3 + vec2(-t*.33, t*.27) + r*2.) - .5; r += (slow*.10 + fine*.045)*smoothstep(.35, .9, r);
         float k = (1. - r)/.50, in1 = smoothstep(1.03, .90, r); vec3 c = bow(k*.98 + fine*.16 + slow*.10); c = mix(c, vec3(1.02, 1., .98), .14 + .30*smoothstep(-.1, .45, fine + slow*.6)); c *= .86 + .40*n2(vec2(a*1.9 - t*.35, r*5. + t*.2));
         // Behind the colors it is white, and the white moves slowly, like milk in water, with a breath of the colors in it
         vec2 w = q*1.6; w += vec2(n2(w*1.3 + t*.16), n2(w*1.3 - t*.13 + 7.))*1.1; float m = n2(w + vec2(t*.10, -t*.08)); vec3 milk = mix(vec3(1.), .5 + .75*bow(abs(fract(m*.9 + r*.2 - t*.02)*2. - 1.)), .30 + .22*smoothstep(.2, .9, r))*(.86 + .22*m); vec3 body = mix(c*1.05, milk*1.18, smoothstep(.50, 1.20, k + slow*.45));
         body += c*.28*exp(-pow((r - .90)*11., 2.)); float out1 = exp(-max(0., r - .97)*6.5)*(1. - in1)*smoothstep(${EDGE.toFixed(2)}, 1.25, r); vec3 halo = bow(.02 + (r - 1.)*-.4 + .10*slow)*.55 + bow(abs(fract(a*.159 + t*.02)*2. - 1.))*.30;
-        vec3 col = body*in1 + halo*out1*.55; float al = in1*.97 + out1*.10; col += vec3(2.2)*uFlash*(in1 + out1); gl_FragColor = vec4(col*uLum, al)*vNear; }` });
+        vec3 col = body*in1 + halo*out1*.55; float al = in1*.97 + out1*.10; col += vec3(2.2)*uFlash*(in1 + out1); gl_FragColor = vec4(col*uLum, al)*vNear*(1. - uThru); }` });
   const glow = () => new THREE.ShaderMaterial({ ...over, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, uniforms: { uTime: shared.uTime, uFlash: { value: 0 }, uLum: { value: 1 }, uWide: { value: 0 } }, vertexShader: 'attribute vec2 at; varying vec2 vA; void main(){ vA = at; gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.); }',
     fragmentShader: `varying vec2 vA; uniform float uTime, uFlash, uLum, uWide; ${HUE}
       void main(){ float r = length(vA), t = uTime, a = n2(vA*2.6 + vec2(t*.22, t*.15)), b = n2(vA*2.6*1.7 - vec2(t*.19, -t*.24)); float net = pow(1. - abs(a - b), 9.); vec3 c = bow(abs(fract(.05 + r*.55 + a*.18 - t*.013)*2. - 1.)); float k = pow(max(0., 1. - r), 1.7); gl_FragColor = vec4(c*k*(.20 + .62*net + uFlash*.9)*uLum*(1. + uWide*.7), 0.); }` });
@@ -56,8 +56,11 @@ export class Gate {
   through(q, more = 0.05) {
     const [u, w] = this.local(q), l = this.last, [a, b] = this.size, up = q.y - this.y; this.last = [u, w]; if (!l || Math.abs(w) > 4 || Math.abs(l[1]) > 4 || l[1] > 0 === w > 0) return 0; const k = l[1] / (l[1] - w), at = l[0] + (u - l[0]) * k; return Math.abs(at) < a + more && up > -0.4 && up < b * 2 ? (w > 0 ? 1 : -1) : 0;
   }
-  /** `h`: how many pixels high the picture is, for the size of the specks. */
-  update(dt, h) {
+  /** Does one look through it at somebody? From `eye` to `q`. 0: past it, 1: right through the middle. */
+  thru(eye, q) { const [u, w] = this.local(eye), [v, z] = this.local(q); if (w > 0 === z > 0) return 0; const k = w / (w - z), [a, b] = this.size; return smooth(1.75, 1.05, Math.hypot((u + (v - u) * k) / a, (lerp(eye.y, q.y + 0.25, k) - this.y - b) / b)); }
+  /** `h`: how many pixels high the picture is, for the size of the specks. `eye`: the camera, `q`: the cat. When she stands behind it one sees her through it, and not a green cat in a fog. */
+  update(dt, h, eye, q) {
+    if (eye) { const U = this.ring.material.uniforms.uThru; U.value = damp(U.value, this.thru(eye, q) * 0.9, 7, dt); }
     this.wide = this.want > this.wide ? Math.min(this.want, this.wide + dt * 1.9) : Math.max(this.want, this.wide - dt * 0.9); this.flash = damp(this.flash, 0, 3.2, dt); const [a, b] = this.size; this.ring.scale.set(a * 2 * EDGE, b * 2 * EDGE, 1); this.ring.position.y = b + 0.035; for (const u of this.all) { u.uFlash.value = this.flash; u.uWide.value = this.wide; } this.motes.material.uniforms.uH.value = h;
   }
 }

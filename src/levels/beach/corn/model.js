@@ -12,7 +12,7 @@ const V = THREE.Vector3;
 
 /** Its coat in the simple picture, and in Photo. The numbers mean the same as those of the other donkeys, see COATS in entities/island.js and WOOL in photo/beasts.js. */
 const PLAIN = { c: [0.55, 0.55, 0.585], dark: [0.36, 0.36, 0.42], pale: [0.68, 0.66, 0.66], cross: 0, leg: 0.25 };
-const REAL = { name: 'pearl', base: 'pearl', look: [5.2, 0, 0, 0.8], ink: [0.90, 0.885, 0.90], dark: [0.60, 0.60, 0.66], pale: [0.95, 0.91, 0.90], gloss: 1.0, sky: 0.7, long: [0.74, 0.74, 0.78], lid: [0.42, 0.38, 0.39] };
+const REAL = { name: 'pearl', base: 'pearl', look: [5.2, 0, 0, 0.8], ink: [0.62, 0.61, 0.635], dark: [0.44, 0.44, 0.50], pale: [0.67, 0.64, 0.635], gloss: 0.45, sky: 0.7, long: [0.74, 0.74, 0.78], lid: [0.42, 0.38, 0.39] };
 
 // ---- Horn
 /** Slender, with a ridge that winds round it to the tip. */
@@ -24,6 +24,12 @@ function hornGeo() {
 /** Mother-of-pearl: pale, smooth, and the color changes with the angle one looks from. */
 const nacre = () => patch(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.27, metalness: 0, envMapIntensity: 0.95 }), { key: 'corn-horn', vertHead: 'attribute vec3 ridge; varying vec3 vRidge;', vert: { begin_vertex: 'vRidge = ridge;' }, fragHead: 'varying vec3 vRidge;',
   frag: { map_fragment: 'diffuseColor.rgb = mix(vec3(.60,.55,.545), vec3(.90,.875,.85), smoothstep(0., .8, vRidge.x))*mix(.90, 1.04, vRidge.y);', emissivemap_fragment: `{ float nv = clamp(dot(normalize(vNormal), normalize(vViewPosition)), 0., 1.); vec3 f = .5 + .5*cos(6.28318*(vec3(0., .33, .67) + (1. - nv)*1.25 + vRidge.y*1.3 + vRidge.x*.14)); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb*(.62 + .72*f), .30 + .38*(1. - nv)); totalEmissiveRadiance += diffuseColor.rgb*f*.035; }` } });
+
+/** For Photo, where all the other animals have dark, still eyes: the same ones, with the light of the sky as a small window in them. In the simple picture every eye has its glint already. */
+const eye = () => patch(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.05, envMapIntensity: 1.1 }), { key: 'corn-eye', vertHead: 'varying vec3 vEye, vAxis;', vert: { begin_vertex: 'vEye = position; vAxis = normalMatrix*vec3(1., 0., 0.);' }, fragHead: 'varying vec3 vEye, vAxis;',
+  frag: { map_fragment: 'vec3 e = normalize(vEye); float ir = length(e.yz), pu = length(e.yz*vec2(1.9, 1.)); vec3 iris = mix(vec3(.034,.020,.022), vec3(.012,.007,.008), smoothstep(.45,.80,ir)); diffuseColor.rgb = mix(vec3(.0025), iris, smoothstep(.42,.50,pu)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.045,.030,.026), smoothstep(.86,.95,ir));',
+    // It lies between where she looks and where one looks from, so that the lids do not hide it, and it moves a little when one goes round her
+    lights_fragment_end: '{ vec3 n = normalize(vNormal), m = normalize(normalize(vAxis) + normalize(vViewPosition)*.55 + vec3(-.05, .34, 0.)), l = normalize(m + vec3(.10, -.52, 0.)); float a = smoothstep(.976, .990, dot(n, m)) + .20*smoothstep(.985, .998, dot(n, l)); reflectedLight.directSpecular += a*(irradiance + iblIrradiance)*.6; }' } });
 
 // ---- Mane and tail
 /** Which bones hair grows from. Each of them has its own idea of where down is, see hang(). */
@@ -70,6 +76,7 @@ const Q = new THREE.Quaternion(), T = new V();
 export function makeCorn(low) {
   const a = photo.beasts?.pearl ? photo.beasts.pearl(REAL) : makeFoal(0, PLAIN, 'pearl'), U = { uHang: { value: ROOTS.map(() => new V(0, -1, 0)) }, uGust: { value: 0 }, uTime: shared.uTime }, head = a.b.head, names = a.mesh.skeleton.bones.map((b) => b.name); a.group.scale.setScalar(SIZE);
   const horn = (a.horn = new THREE.Mesh(hornGeo(), nacre())), rest = new V(0, 1.118, 0.488); horn.position.set(...FOREHEAD).sub(rest); horn.rotation.x = 0.66; horn.castShadow = horn.receiveShadow = true; head.add(horn);
+  if (a.eyes?.balls) { const m = eye(); for (const e of a.eyes.balls) e.material = m; }
   const mane = (a.mane = new THREE.SkinnedMesh(hairGeo({ ...CREST, names }), hair(U, low))); mane.bind(a.mesh.skeleton, a.mesh.bindMatrix); mane.boundingSphere = a.mesh.boundingSphere; mane.customDepthMaterial = hairShade(U); mane.castShadow = mane.receiveShadow = true; a.mesh.add(mane);
   const detail = a.detail.bind(a), pose = a.pose.bind(a); a.detail = (d) => { detail(d); mane.visible = d < 90; mane.castShadow = d < 40; if (a.locks) a.locks.visible = false; };
   a.wind = new V(); a.air0 = new V(0, -1, 0); a.airV = new V(); a.squat = 0;

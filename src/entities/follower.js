@@ -78,7 +78,7 @@ export class Follower {
   dash(seat = null) {
     const P = this.pos, p = this.game.player, how = { speed: 0, look: new V() }; let t = 0, lost = 0; this.hello(0.6);
     this.send((dt) => {
-      const h = p.host, q = (h && seat) || h?.feet || p.pos, d = flat(P, q); t += dt; if (d < (!h ? this.girth + 0.68 : seat ? 0.12 : 2) || (h && !seat && !h.chase)) return null; if (lost > 0.5 || t > 7) { if (h && !seat) { this.group.visible = false; this.far = true; this.gone = 1; } return null; }
+      const h = p.host, q = (h && seat) || h?.feet || p.pos, d = flat(P, q); t += dt; if (d < (!h ? this.girth + 0.68 : seat ? 0.12 : 2) || (h && !seat && !h.chase) || (!h && d < 2.4 && !this.free(P.x, P.z))) return null; /* nor into the other one, who has just come too */ if (lost > 0.5 || t > 7) { if (h && !seat) { this.group.visible = false; this.far = true; this.gone = 1; } return null; }
       how.speed = clamp(d * 2.5, seat ? 1 : 2.5, Math.max(9, p.speed * 1.3)); lost = this.walk(q, how.speed, dt) ? 0 : lost + dt; how.look.set(p.pos.x, p.pos.y + 0.38, p.pos.z); return how;
     });
   }

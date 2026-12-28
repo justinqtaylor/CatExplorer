@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { LIGHT, RAIL, GLSL_HERE, GLSL_WAY } from './light.js';
+import { LIGHT, RAIL, GLSL_HERE, GLSL_STAR, GLSL_WAY } from './light.js';
 
 // How the ship is drawn. The light on every wall and every bag is already known, so this only has to know what things are made of: a layer of the picture stack, a tint, how much it shines, and how far its paint is gone.
 
@@ -15,7 +15,13 @@ attribute vec4 more, tint; varying vec3 vP, vN; centroid varying vec3 vTint, vMo
 #elif !defined(MOVES)
   attribute vec2 uv1; varying vec2 vU1;
 #endif
+#ifdef LEAF
+  uniform mat4 uLeaf;
+#endif
 void main(){ vP = uLo + position*uSize; vN = normal;
+  #ifdef LEAF
+    vP = (uLeaf*vec4(vP, 1.)).xyz; vN = mat3(uLeaf)*normal;
+  #endif
   #ifdef MOVES
     vP = (modelMatrix*vec4(vP, 1.)).xyz; vN = mat3(modelMatrix)*normal;
   #endif
@@ -45,6 +51,7 @@ precision highp sampler2DArray; uniform sampler2DArray uTc, uTn; uniform vec3 uM
   ${GLSL_HERE}
 #else
   ${GLSL_WAY}
+  ${GLSL_STAR}
 #endif
 #ifdef DOTS
   centroid varying vec4 vLit;
@@ -95,6 +102,7 @@ void main(){
   #endif
   #ifndef MOVES
   vec4 w = wayAt(vP + N*.22); float wl = length(w.xyz); l *= clamp(max(1. + dot(w.xyz, n), .45)/max(1. + dot(w.xyz, N), .45), .3, 2.); l *= pow(standIn(vP, N, w.xyz/max(wl, 1e-4), min(wl/2., 1.)), 1.7);
+  { vec4 s; float q = starAt(vP, s); if (q + s.w > 0.) l += vec3(1., .97, .92)*(q*max(dot(n, uStar.xyz), 0.)*smoothstep(-.05, .1, dot(N, uStar.xyz)) + s.w*(.12 + max(dot(n, s.xyz), 0.))*clamp(open*5., .25, 1.)); }
   #endif
   float nv = clamp(dot(n, v), .02, 1.); vec3 f0 = mix(vec3(.04), al, metal); vec4 e = ro*vec4(-1., -.0275, -.572, .022) + vec4(1., .0425, 1.04, -.04); float a004 = min(e.x*e.x, exp2(-9.28*nv))*e.x + e.y; vec2 ab = vec2(-1.04, 1.04)*a004 + e.zw;
   vec3 m = vLay == 2 ? normalize(N + (n - N)*.35) : n; // brushed metal would sparkle

@@ -5,13 +5,14 @@ import { SUN, hour, regions } from './hours.js';
 import { cushionMaterial, leafMaterial } from './leaves.js';
 import { fetchShapes } from './shapes.js';
 import { fetchRockSkins, rockMaterial, shapeMaterial } from './stone.js';
-import { shuttle } from './things.js';
+import { bare, shuttle } from './things.js';
+import { layStones } from './warm.js';
 
 // Where everything stands: the places that one can tell apart, all the way around, and the stones in between.
 
 const V = THREE.Vector3, Y = new V(0, 1, 0), up = new V(), o = {};
 /** Everything that has to be fetched for it. */
-export async function fetchAll(renderer, fine) { const [rocks, shapes, plants] = await Promise.all([fetchShapes('planet_rocks.bin').then(async (r) => { await fetchRockSkins(renderer, r.head, fine); return r; }), fetchShapes('planet_shapes.bin'), fetchShapes('planet_plants.bin')]); return { rocks, shapes, plants }; }
+export async function fetchAll(renderer, fine) { const [rocks, shapes, plants] = await Promise.all(['rocks', 'shapes', 'plants'].map((k) => fetchShapes(`planet_${k}.bin`))), skins = fetchRockSkins(renderer, rocks.head, fine); skins.catch(() => {}); return { rocks, shapes, plants, skins /* their pictures take longer, and are only needed when something is drawn */ }; }
 
 /** Which rocks lie where. The same one is never seen twice at the same time (see `pick`). */
 const LIE = { noon: ['lens', 'white', 'layers', 'rose', 'smooth', 'prow'], morning: ['back', 'block', 'wedge', 'hulk', 'smooth', 'crag'], dawn: ['pitted', 'mottled', 'prow', 'crumble', 'slab', 'dark'], evening: ['white', 'lens', 'smooth', 'blocks', 'layers', 'rose'], night: ['crag', 'dark', 'slab', 'crumble', 'back', 'mottled'] };
@@ -30,7 +31,7 @@ export function furnish(T, { rocks, shapes, plants }) {
   const last = {};
   const rest = (n, d, s, sink) => { (last[n] ||= []).push(d); lean(d, up); const q = new THREE.Quaternion().setFromUnitVectors(Y, d).invert(); up.applyQuaternion(q); const yaw = r() * 6.283, c = Math.cos(yaw), e = Math.sin(yaw), a = up.x * c - up.z * e, b = up.x * e + up.z * c; T.put(n, d, { yaw, s, up: -s * sink, tip: [b * 0.7 + (r() - 0.5) * 0.3, -a * 0.7 + (r() - 0.5) * 0.3] }); };
   // The highest point: a flat stone that stays free, and a few others below it
-  { const top = summit(); place('peak', 'The highest point', top, 1.6); { /* deep in the ground, because the peak is round */ lean(top, up).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(Y, top).invert()); const c = Math.cos(0.7), e = Math.sin(0.7); T.put('plate', top, { yaw: 0.7, s: 1.05, up: -0.42, tip: [(up.x * e + up.z * c) * 0.6, -(up.x * c - up.z * e) * 0.6] }); } ['layers', 'white', 'lens', 'prow', 'rose'].forEach((n, i) => rest(n, round(top, i * 1.26 + 0.4, 3.8 + (i % 2) * 1.5), 0.45 + (i % 3) * 0.32, 0.3)); }
+  { const top = summit(); place('peak', 'The highest point', top, 1.6); /* large enough for what will stand on it, level, and deep in the ground, because the peak is round */ T.put('plate', top, { yaw: 0.7, s: 2.1, up: -0.93, tip: [-0.046, 0.218] }); ['layers', 'white', 'lens', 'prow', 'rose'].forEach((n, i) => rest(n, round(top, i * 1.26 + 0.4, 3.8 + (i % 2) * 1.5), 0.45 + (i % 3) * 0.32, 0.3)); }
   place('stones', 'The standing stones', at(478, -24), 5); for (let i = 0; i < 7; i++) T.put('pillar' + (i % 3), round(at(478, -24), i * 0.898, 7.5), { yaw: i * 1.7, s: 0.72 + r() * 0.42, up: -0.15, tip: [(r() - 0.5) * 0.16, (r() - 0.5) * 0.16] });
   place('lake', 'The lake', at(655, 8), 1.2); for (let i = 0; i < 9; i++) T.put('egg' + ((i * 2) % 3), at(628 + i * 6.2, 24 + Math.sin(i * 1.1) * 3), { yaw: i * 2.1, s: 0.8 + r() * 0.6, up: -0.35, tip: [r() * 0.5, r() * 0.5] });
   place('trees', 'The tall trees', at(806, 26), 6); place('steps', 'The stone steps', at(968, -26), 6); T.put('steps', at(968, -26), { yaw: 1.2 });
@@ -41,7 +42,7 @@ export function furnish(T, { rocks, shapes, plants }) {
   // ---- What grows tall ----
   const G = plants.shapes, bark = (a, b, l, k, bands = 0.8) => shapeMaterial({ a, b, l, k, bands, deep: 0.8, moss: 0.45 }), wood = { sunleaf: bark([0.30, 0.13, 0.085], [0.20, 0.27, 0.085], 10, 2.2, 1.2), parasol: bark([0.42, 0.33, 0.245], [0.58, 0.50, 0.40], 10, 0.8), stilt: bark([0.26, 0.20, 0.165], [0.36, 0.285, 0.23], 10, 1.3), tier: bark([0.56, 0.55, 0.50], [0.68, 0.66, 0.58], 11, 0.9), spire: bark([0.16, 0.19, 0.09], [0.60, 0.44, 0.36], 10, 2) };
   const leaves = { sunleaf: leafMaterial('sunleaf', { sway: 0.05 }), parasol: leafMaterial('parasol', { rough: 0.5, sway: 0.03 }), stilt: leafMaterial('stilt', { rough: 0.8, sway: 0.13 }), reeds: leafMaterial('reeds', { rough: 0.8, sway: 0.16 }), pad: leafMaterial('pad', { rough: 0.42, sway: 0 }), tier: leafMaterial('tier', { rough: 0.55, sway: 0.14 }), spire: leafMaterial('spire', { rough: 0.55, sway: 0.03 }) }, moss = cushionMaterial();
-  for (const [n, reach] of [['sunleaf', 18], ['parasol', 13], ['stilt', 16], ['tier', 18], ['spire', 16]]) for (const v of [0, 1, 2]) { const w = G[`${n}${v}_wood`].levels, l = G[`${n}${v}_leaf`].levels; T.kind(n + v, [{ near: w[0], far: w[1], mat: wood[n], wall: n === 'sunleaf' ? w[1] : w[0] }, { near: l[0], far: l[1], mat: leaves[n], solid: false }], { reach, fine: n === 'spire' ? 3 : 2 }); }
+  /* the last number: how thick a branch has to be for a weak computer to draw it from far away */ for (const [n, reach, thick] of [['sunleaf', 18], ['parasol', 13, 0.14], ['stilt', 16, 0.085], ['tier', 18], ['spire', 16]]) for (const v of [0, 1, 2]) { const w = G[`${n}${v}_wood`].levels, l = G[`${n}${v}_leaf`].levels; T.kind(n + v, [{ near: w[0], far: w[1], least: thick && bare(w[1], thick), mat: wood[n], wall: n === 'sunleaf' ? w[1] : w[0] }, { near: l[0], far: l[1], mat: leaves[n], solid: false }], { reach, fine: n === 'spire' ? 3 : 2 }); }
   for (const v of [0, 1, 2]) { const at_ = (n) => G[n].levels; T.kind('reeds' + v, [{ near: at_(`reeds${v}_leaf`)[0], far: at_(`reeds${v}_leaf`)[1], mat: leaves.reeds, solid: false }], { reach: 12 }); T.kind('pad' + v, [{ near: at_(`pad${v}_leaf`)[0], far: at_(`pad${v}_leaf`)[1], mat: leaves.pad }], { reach: 14, fine: 3, foot: 'soft' }); T.kind('cushion' + v, [{ near: at_(`cushion${v}_wood`)[0], far: at_(`cushion${v}_wood`)[1], mat: moss }], { reach: 12, fine: 4, foot: 'soft' }); }
   const tall = [], any = () => { const z = r() * 2 - 1, w = r() * Math.PI * 2, l = Math.sqrt(1 - z * z); return new V(l * Math.sin(w), z, l * Math.cos(w)); }, toSun = (d) => { up.copy(SUN).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(Y, d).invert()); return Math.atan2(up.x, up.z); };
   const wide = { sunleaf: 2.6, parasol: 3.6, stilt: 3.2, tier: 2.4, spire: 0.9 }, grow = (n, d, s = 0.8 + r() * 0.45) => { tall.push(d); T.put(n + Math.floor(r() * 3), d, { yaw: n === 'sunleaf' ? toSun(d) + (r() - 0.5) * 0.5 : r() * 6.283, s, up: n === 'spire' ? 0 : -0.12 }); };
@@ -64,4 +65,5 @@ export function furnish(T, { rocks, shapes, plants }) {
     const z = r() * 2 - 1, w = r() * Math.PI * 2, l = Math.sqrt(1 - z * z), d = new V(l * Math.sin(w), z, l * Math.cos(w)), h = heightTo(d.x, d.y, d.z), s = 0.35 + r() ** 3.2 * 2.5; if (!free(d, 7 + s) || h < 0.15 || noise3(d.x * 9, d.y * 9, d.z * 9) < -0.08 + r() * 0.2) continue; const a = pick(d); if (!a) continue; rest(a, d, s, 0.17 + r() * 0.25); n++;
     for (let k = Math.floor(r() * 3.6 - 0.6), j = 0; j < k; j++) { const e = round(d, r() * 6.283, s * 1.15 + 0.3 + r() * 1.6), b = pick(e), t = Math.max(0.16, s * (0.18 + r() * 0.4)); if (b && free(e, 6.5 + t)) rest(b, e, t, 0.1 + r() * 0.2); }
   }
+  layStones(T, S);
 }

@@ -5,14 +5,15 @@ const b = new THREE.Vector3(), l = new THREE.Vector3(), poly = new Float64Array(
 
 /**
  * What stops a walker on a round world. It answers the same questions as core/physics.js, in the walker's own x, y and z (see Frame in ball.js), so she does not notice.
+ * `floor`: how high the ground is for this one, if it is not the ground itself that carries it (see salt.js).
  * Everything that stands around is what is drawn: she walks on the triangles themselves and bumps into them (see things.js), so any shape can be climbed and nothing needs boxes of its own.
  */
 export class RoundPhysics {
-  constructor(frame, things) { this.f = frame; this.things = things; this.colliders = []; this.heightAt = this.heightAt.bind(this); }
+  constructor(frame, things, floor = heightTo) { this.f = frame; this.things = things; this.floor = floor; this.colliders = []; this.heightAt = this.heightAt.bind(this); }
   /** The ground straight down from x, z. A little way off the ball curves away, so where that line meets it depends on the height itself: two or three looks are enough. */
   heightAt(x, z) {
-    const f = this.f, m = f.m, X = x - f.x, Z = z - f.z, s = Math.min(X * X + Z * Z, R * R * 0.9); let y = (this.y || 0) - s / (2 * R); if (s < 1e-8) return (this.y = heightTo(m[3], m[4], m[5]));
-    for (let i = 0; i < 5; i++) { const Y = y + R, r = R + heightTo(m[0] * X + m[3] * Y + m[6] * Z, m[1] * X + m[4] * Y + m[7] * Z, m[2] * X + m[5] * Y + m[8] * Z), n = Math.sqrt(r * r - s) - R, d = n - y; y = n; if (d < 1e-3 && d > -1e-3) break; } if (s < 4) this.y = y; return y;
+    const f = this.f, floor = this.floor, m = f.m, X = x - f.x, Z = z - f.z, s = Math.min(X * X + Z * Z, R * R * 0.9); let y = (this.y || 0) - s / (2 * R); if (s < 1e-8) return (this.y = floor(m[3], m[4], m[5]));
+    for (let i = 0; i < 5; i++) { const Y = y + R, r = R + floor(m[0] * X + m[3] * Y + m[6] * Z, m[1] * X + m[4] * Y + m[7] * Z, m[2] * X + m[5] * Y + m[8] * Z), n = Math.sqrt(r * r - s) - R, d = n - y; y = n; if (d < 1e-3 && d > -1e-3) break; } if (s < 4) this.y = y; return y;
   }
   normalAt(x, z, out = new THREE.Vector3()) { const e = 0.5, H = this.heightAt; return out.set(H(x - e, z) - H(x + e, z), 2 * e, H(x, z - e) - H(x, z + e)).normalize(); }
 
@@ -33,7 +34,7 @@ export class RoundPhysics {
    * Only the ground: the camera and her nose keep out of everything else by looking at the triangles (`Things` stands in for core/walls.js).
    * The camera also asks from where she will be in a moment, at the height she has now. Uphill that is close to the ground, and it would dart forward for nothing: so in front of her it may be close.
    */
-  solid(x, y, z, pad = 0.12) { const C = this.rig, F = C?.focus; if (F && pad > 0.05 && (x - F.x) * Math.sin(C.yaw) + (z - F.z) * Math.cos(C.yaw) < 0.3) pad = 0.05; this.f.ball(x, y, z, b); return b.length() < R + heightTo(b.x, b.y, b.z) + pad; }
+  solid(x, y, z, pad = 0.12) { const C = this.rig, F = C?.focus; if (F && pad > 0.05 && (x - F.x) * Math.sin(C.yaw) + (z - F.z) * Math.cos(C.yaw) < 0.3) pad = 0.05; this.f.ball(x, y, z, b); return b.length() < R + this.floor(b.x, b.y, b.z) + pad; }
   trunk() { return false; }
   lee() { return 0; }
 }

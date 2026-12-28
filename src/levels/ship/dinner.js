@@ -9,18 +9,26 @@ import { place } from './furnish.js';
 
 const V = THREE.Vector3, v = new V(), w = new V(), COUNT = ['No jar', 'One jar', 'Two jars', 'Three jars'];
 const JARS = [
-  { id: 'beans', piece: 'jarbeans', on: [1, 8.28, 1.32], y: 0, name: 'the beans', where: 'Under the long table next to the plants', short: 'under a long table', back: 'The beans. There is a tooth mark in the string, and I will not say a word about it.' },
+  { id: 'beans', piece: 'jarbeans', on: [1, 8.28, 1.32], y: 0, name: 'the beans', where: 'Under the long table next to the plants', short: 'under a long table', back: 'The beans. There\u2019s a tooth mark in the string, and I won\u2019t say a word about it.' },
   { id: 'salt', piece: 'jarsalt', on: [-1, 11.55, 1.9], y: 0, name: 'the salt', where: 'On the floor in front of the cabinet with the games, next to the round window', short: 'in front of the cabinet with the games', back: 'The salt! Everybody has walked past it, and nobody has said a word.' },
-  { id: 'onion', piece: 'jaronion', on: [0, 11.12, 1.9], y: 0.42, name: 'the onions', where: 'On the empty sofa next to the round window', short: 'on the empty sofa', back: 'The onions. They did not even spill.' },
+  { id: 'onion', piece: 'jaronion', on: [0, 11.12, 1.9], y: 0.42, name: 'the onions', where: 'On the empty sofa next to the round window', short: 'on the empty sofa', back: 'The onions. They didn\u2019t even spill.' },
 ];
 const SAY = {
-  hello: ['So I did not dream it. There is a cat on my stool.', 'I am Renzo. I cook for sixty-two people, and in eleven years nobody has come in here on four feet.'],
-  again: ['You are back. Good. I had begun to think that I made you up.'],
-  tell: ['I do not know what a cat wants on a ship. But I know what I want. I want my jars back.', 'Somebody left the cupboard open, and the last time the engines rested three jars floated out: beans, salt and onions. I cannot leave the pot, and I cannot get under a table with this back.'],
-  ask: 'You are the right size to look under things. Will you look for my jars?', yes: ['You look as if you had understood every word.', 'They have a loop of string round the neck. Bring them here to the counter, one after the other. There is no hurry, beans take three hours.'], no: ['Well. It was worth asking. You know where I am.'],
-  none: ['Nothing yet? They cannot have left the ship.', 'One of them went under a table. The other two went toward the round window.'], some: (n) => (n === 1 ? 'One is still out there.' : 'Two are still out there.'),
-  done: ['Beans, salt, onions. So there will be dinner for sixty-two.', 'For sixty-three. Wait.', 'This is the only thing on board that smells of fish. It is seaweed and yeast. The others leave it on the plate.'], bye: ['For eleven years people have told me what is wrong with the soup. You just eat. I am glad that you are here.'],
-  after: ['Sixty-three. I have changed it on the list.', 'It is bean soup again. But it has salt in it.', 'Sit as long as you like. That stool was always free.', 'If you see the captain, tell her dinner is at seven.'],
+  hello: ['So I didn\u2019t dream it. There\u2019s a cat on my stool.', 'I\u2019m Renzo. I cook for sixty-two people, and in eleven years nobody has come in here on four feet.'],
+  again: ['You\u2019re back. Good. I\u2019d begun to think that I made you up.'],
+  tell: ['I don\u2019t know what a cat wants on a ship. But I know what I want. I want my jars back.', 'Somebody left the cupboard open, and the last time the engines rested three jars floated out: beans, salt and onions. I can\u2019t leave the pot, and I can\u2019t get under a table with this back.'],
+  ask: 'You\u2019re the right size to look under things. Will you look for my jars?', yes: ['You look as if you had understood every word.', 'They have a loop of string around the neck. Bring them here to the counter, one after the other. There\u2019s no hurry, beans take three hours.'], no: ['Well. It was worth asking. You know where I am.'],
+  none: ['Nothing yet? They can\u2019t have left the ship.', 'One of them went under a table. The other two went toward the round window.'], some: (n) => (n === 1 ? 'One is still out there.' : 'Two are still out there.'),
+  done: ['Beans, salt, onions. So there\u2019ll be dinner for sixty-two.', 'For sixty-three. Wait.', 'This is the only thing on board that smells of fish. It\u2019s seaweed and yeast. The others leave it on the plate.'], bye: ['For eleven years people have told me what\u2019s wrong with the soup. You just eat. I\u2019m glad that you\u2019re here.'],
+  after: ['Sixty-three. I\u2019ve changed it on the list.', 'It\u2019s bean soup again. But it has salt in it.', 'Sit as long as you like. That stool was always free.', 'If you see the captain, tell her dinner is at seven.'],
+};
+/** The same on the evening after the light. He cooks all the same, for one less */
+const LATE = {
+  ...SAY, hello: ['There\u2019s a cat on my stool. Good. Stay there.', 'I\u2019m Renzo. I cook for everybody on board.'], again: ['You\u2019re back. Good. Sit down for a moment.'],
+  tell: ['People have to eat. Tonight more than ever.', 'Three jars floated out of the cupboard, before all of this: beans, salt and onions. I can\u2019t leave the pot, and I can\u2019t get under a table with this back.'], ask: 'Will you look for my jars?', yes: ['Thank you.', 'They have a loop of string around the neck. Bring them here to the counter, one after the other. There\u2019s no hurry.'], no: ['That\u2019s all right. You know where I am.'],
+  none: ['One of them went under a table.', 'Two of them went toward the round window.'], done: ['Beans, salt, onions. So there\u2019ll be dinner for sixty-two.', 'No. For sixty-one.', 'Wait. This one\u2019s for you. It\u2019s the only thing on board that smells of fish.'], bye: ['You just eat. That was the best thing that anybody has done here today.', 'Thank you. I\u2019m glad that you\u2019re here.'],
+  after: ['Sit as long as you like. That stool was always free.', 'I\u2019ve cooked too much. I always cook for sixty-two.', 'I filled his flask up to the top.', 'If you see the captain, tell her that I\u2019ve kept a plate for her.'],
+  back: { beans: 'The beans. Thank you.', salt: 'The salt. Thank you.', onion: 'And the onions. They didn\u2019t even spill.' },
 };
 
 export class Dinner extends Seat {
@@ -28,8 +36,13 @@ export class Dinner extends Seat {
     const q = place([-2, 8.9, 0.5], 'commons', 0.62), yaw = q.yaw; super(level, 'dinner', level.crew.renzo, new V(q.x, q.y, q.z), yaw, { yaw: yaw + Math.PI + 0.55, pitch: 0.12, dist: 1.9, dip: 0.3, look: null }); const l = place([-2, 9.6, 0.42], 'commons', 1.18); this.view.look = new V(l.x, l.y, l.z); const G = this.game; this.has = null; this.asked = G.noted('din_yes'); this.over = G.noted('din_done');
     this.list = JARS.map((j, i) => { const m = level.picture.piece(j.piece, 'commons'), p = place(j.on, 'commons', j.y + 0.0905), t = place([-2, 9.62, -0.62 - i * 0.16], 'commons', 1.0905); m.matrixAutoUpdate = true; m.rotation.y = p.yaw + i; const o = { ...j, m, i, home: new V(p.x, p.y, p.z), shelf: new V(t.x, t.y, t.z), yaw: t.yaw, back_: j.back, brought: G.noted('din_' + j.id), glow: new Glow(level.scene, undefined, { r: 0.3 }), cord: this.#cord() }; m.add(o.cord); level.scene.add(m); this.#put(o); return o; });
     this.bowl = level.picture.piece('supper', 'commons'); this.bowl.matrixAutoUpdate = true; const b = place([-2, 9.44, 0.5], 'commons', 1.033); this.bowl.position.set(b.x, b.y, b.z); this.bowl.visible = false; level.scene.add(this.bowl); this.mouth = new V(b.x, b.y, b.z);
-    level.log.add({ id: 'ship:dinner', title: 'Dinner for sixty-two', get from() { return level.crew.renzo.name; }, act: 'dinner', about: 'Three jars floated out of the galley the last time the engines rested. The cook cannot leave his pot.', begun: () => this.asked, done: () => this.over, offer: () => !this.asked && G.noted('din_ask'), take: () => this.#take(), count: () => [this.n, 3], next: () => this.#next(), marks: () => this.#marks() });
+    const self = this; Object.defineProperty(level.activities.find((a) => a.id === 'dinner'), 'name', { get: () => this.name }); level.log.add({ id: 'ship:dinner', get title() { return self.name; }, get from() { return level.crew.renzo.name; }, act: 'dinner', about: 'Three jars floated out of the galley the last time the engines rested. The cook can\u2019t leave his pot.', begun: () => this.asked, done: () => this.over, offer: () => !this.asked && G.noted('din_ask'), take: () => this.#take(), count: () => [this.n, 3], next: () => this.#next(), marks: () => this.#marks() });
   }
+  /** What he says depends on the evening */
+  get words() { return this.level.crew.grave ? LATE : SAY; }
+  /** What the quest is called */
+  get name() { return `Dinner for sixty-${this.late ? 'one' : 'two'}`; }
+  get late() { const G = this.game; return G.noted('din_late') || (this.level.crew.grave && !this.over); }
   get n() { return this.list.filter((o) => o.brought).length; }
   get free() { return this.level.drift.phase === 'way' || this.level.drift.phase === 'warn'; }
   /** A loop of string to carry it by */
@@ -39,22 +52,22 @@ export class Dinner extends Seat {
   #next() { const o = this.list.find((k) => k === this.has); if (o) return `Take ${o.name} to the counter with the four stools`; if (this.n === 3) return `${this.free ? 'Sit down at the counter.' : 'Sit down at the counter as soon as the engines run again.'} ${this.soul.name} has something for you`; const l = this.list.filter((k) => !k.brought), t = l.map((k) => k.short); return l.length === 1 ? l[0].where : `Still missing: ${t.slice(0, -1).join(', ')} and ${t.at(-1)}`; }
   #marks() { const L = this.level, at = (p, label) => { const k = L.lead(p, label); return { x: k.pos.x, y: k.pos.y, z: k.pos.z, near: 1.6, label: k.label }; }; if (this.has || this.n === 3 || !this.asked) return [at(this.seat, 'The counter in the galley')]; return this.list.filter((o) => !o.brought).sort((a, b) => a.home.distanceTo(this.cat.pos) - b.home.distanceTo(this.cat.pos)).map((o) => at(o.home, o.where)); }
 
-  heard(text) { if (text.includes('I am Renzo')) this.game.note('met_renzo'); }
+  heard(text) { if (text.includes('Renzo. I cook')) this.game.note('met_renzo'); }
   greet() {
-    const G = this.game, L = [], ask = () => ({ ask: SAY.ask, answers: [{ label: 'Look for the jars', then: () => { this.#take(); return SAY.yes; } }, { label: 'Not now', then: () => SAY.no }] }); if (!G.noted('met_renzo')) L.push(...SAY.hello); if (this.over) { this.after = ((this.after ?? -1) + 1) % SAY.after.length; this.talk([...L, SAY.after[this.after]]); return; }
-    if (!this.asked) { G.note('din_ask'); this.talk([...L, ...(L.length ? [] : SAY.again), ...SAY.tell, ask()], () => { this.bye = true; }); return; }
-    if (this.n === 3) { this.talk(SAY.done, () => this.#serve()); return; } this.talk([...L, this.n ? `${COUNT[this.n]} ${this.n > 1 ? 'are' : 'is'} back. ${SAY.some(3 - this.n)}` : SAY.none[(this.none = ((this.none ?? -1) + 1) % 2)]], () => { this.bye = true; });
+    const G = this.game, S = this.words, L = [], ask = () => ({ ask: S.ask, answers: [{ label: 'Look for the jars', then: () => { this.#take(); return S.yes; } }, { label: 'Not now', then: () => S.no }] }); if (!G.noted('met_renzo')) L.push(...S.hello); if (this.over) { this.after = ((this.after ?? -1) + 1) % S.after.length; this.talk([...L, S.after[this.after]]); return; }
+    if (!this.asked) { G.note('din_ask'); this.talk([...L, ...(L.length ? [] : S.again), ...S.tell, ask()], () => { this.bye = true; }); return; }
+    if (this.n === 3) { this.talk(S.done, () => this.#serve()); return; } this.talk([...L, this.n ? `${COUNT[this.n]} ${this.n > 1 ? 'are' : 'is'} back. ${S.some(3 - this.n)}` : S.none[(this.none = ((this.none ?? -1) + 1) % 2)]], () => { this.bye = true; });
   }
   #serve() { this.bowl.visible = true; this.bowl.scale.setScalar(1); this.eats = { t: 0, n: 0 }; this.game.audio.tick(1); }
   /** Bite by bite, and then it is over for good */
   eat(dt, p) {
     const B = this.eats, n = Math.floor(((B.t += dt) - 0.9) / 0.45); (p.gaze ||= new V()).copy(this.mouth); if (n > B.n && n < 9) { B.n = n; this.game.audio.hiss({ f0: 1500, f1: 800, t: 0.05, g: 0.05 }); } if (n < 9) return;
-    this.eats = null; p.gaze = null; p.happy = 4; this.over = true; this.game.note('din_done'); this.bowl.visible = false; this.game.audio.fanfare?.(); this.earn(9, 'Dinner for sixty-three', this.mouth); this.level.log.ended('ship:dinner'); this.talk(SAY.bye, () => { this.bye = true; });
+    this.eats = null; p.gaze = null; p.happy = 4; const late = this.level.crew.grave; if (late) this.game.note('din_late'); this.over = true; this.game.note('din_done'); this.bowl.visible = false; if (!late) this.game.audio.fanfare?.(); this.earn(9, late ? 'Dinner for everybody' : 'Dinner for sixty-three', this.mouth); this.level.log.ended('ship:dinner'); this.talk(this.words.bye, () => { this.bye = true; });
   }
   gone() { this.bowl.visible = false; }
 
   target(p) {
-    if (p.host && p.host !== this.level.drift.paddler) return null; const fly = p.host === this.level.drift.paddler, s = this.seat, d = Math.hypot(s.x - p.pos.x, s.z - p.pos.z), up = Math.abs(p.pos.y - s.y) < 1.4;
+    if ((p.host && p.host !== this.level.drift.paddler) || this.level.inquiry?.has || this.level.lint?.has || this.level.when?.has /* her mouth is full */) return null; const fly = p.host === this.level.drift.paddler, s = this.seat, d = Math.hypot(s.x - p.pos.x, s.z - p.pos.z), up = Math.abs(p.pos.y - s.y) < 1.4;
     if (this.has) { const c = v.copy(s).lerp(this.soul.home.pos, 0.42).setY(s.y + 0.45), n = Math.hypot(c.x - p.pos.x, c.z - p.pos.z); if (up && n < 2.0) return { pos: c.clone(), label: `Give ${this.game.noted('met_renzo') ? 'Renzo' : 'the cook'} ${this.has.name}`, range: 2.0, weight: -3, act: () => this.#give(p) }; return null; }
     if (this.asked && !this.over) for (const o of this.list) if (!o.brought && o.home.distanceTo(w.copy(p.pos).setY(p.pos.y + 0.2)) < (fly ? 1.4 : 1.3)) return { pos: o.m.position, label: `Take ${o.name}`, range: 1.5, weight: -2, act: () => this.#grab(o, p) };
     if (fly || this.rest > 0 || !this.free || !up || d > 1.7) return null; const known = this.game.noted('met_renzo'); return { pos: s, label: this.asked && this.n === 3 && !this.over ? 'Sit down. He has something for you' : known ? 'Talk to Renzo' : 'Hop onto the stool in front of the cook', range: 1.7, weight: this.asked && this.n === 3 && !this.over ? -2 : 0, act: () => this.sit(p) };
@@ -63,7 +76,7 @@ export class Dinner extends Seat {
   #hangs(o) { o.m.removeFromParent(); this.cat.model.carry(o.m); o.m.position.set(0, -0.128, 0.112); o.m.rotation.set(0, 0, 0); }
   #grab(o, p) { this.has = o; p.swat(); this.#hangs(o); this.game.audio.trill(); this.game.hud.hint(`Take ${o.name} to the counter with the four stools`, 4); this.level.log.moved('ship:dinner'); }
   #give() {
-    const o = this.has, S = this.soul; this.has = null; this.cat.model.carry(null); o.brought = true; this.game.note('din_' + o.id); this.#put(o); this.level.sound.tap(); this.earn(5, o.name[0].toUpperCase() + o.name.slice(1), o.shelf); S.gaze = 4; S.said ||= 1; const t = S.say(o.back_); this.level.crew.quiet = t + 5; if (this.n === 3) { this.level.log.follow('ship:dinner'); this.level.later(t + 1.2, () => { if (!this.over) this.game.hud.hint(`All three are back. He has something for you: sit down on the stool in front of him${this.free ? '' : ' as soon as the engines run again'}`, 7); }); } else this.level.log.moved('ship:dinner');
+    const o = this.has, S = this.soul; this.has = null; this.cat.model.carry(null); o.brought = true; this.game.note('din_' + o.id); this.#put(o); this.level.sound.tap(); this.earn(5, o.name[0].toUpperCase() + o.name.slice(1), o.shelf); S.gaze = 4; S.said ||= 1; const t = S.say(this.words.back?.[o.id] || o.back_); this.level.crew.quiet = t + 5; if (this.n === 3) { this.level.log.follow('ship:dinner'); this.level.later(t + 1.2, () => { if (!this.over) this.game.hud.hint(`All three are back. He has something for you: sit down on the stool in front of him${this.free ? '' : ' as soon as the engines run again'}`, 7); }); } else this.level.log.moved('ship:dinner');
   }
   update(dt) {
     super.update(dt); const D = this.level.drift, t = this.level.time, fl = (this.fl = damp(this.fl || 0, D.phase === 'drift' ? 1 : 0, D.phase === 'drift' ? 0.8 : 4, dt)), on = this.asked && !this.over && Math.abs(this.cat.pos.y - this.seat.y) < 4; for (const o of this.list) { if (o === this.has) { if (this.cat.model.held !== o.m) this.#hangs(o); /* another cat has taken her place, see the menu */ o.glow.at(o.home, false, dt); continue; } if (!o.brought) { o.m.position.copy(o.home).setY(o.home.y + fl * (0.10 + 0.05 * Math.sin(t * 0.6 + o.i * 2))); o.m.rotation.set(Math.sin(t * 0.5 + o.i) * 0.35 * fl, o.i * 2 + t * 0.15 * fl, Math.sin(t * 0.37 + o.i) * 0.3 * fl); } o.glow.at(o.m.position, on && !o.brought, dt); }

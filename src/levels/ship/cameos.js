@@ -1,12 +1,14 @@
 import * as THREE from 'three';
 import { brightAt } from './light.js';
 
-/** For what has no face: a book, and a voice from the telephone */
+/** For what has no face: the tablet with the ship's log, and a voice from the telephone */
 export const medal = (back, inside) => `<svg class="cameo" viewBox="0 0 100 120" aria-hidden="true"><ellipse cx="50" cy="60" rx="41" ry="51" fill="${back}"/>${inside}<ellipse cx="50" cy="60" rx="41" ry="51" fill="none" stroke="#caa95c" stroke-width="2.4"/></svg>`;
-export const BOOK = medal('#5d6b52', '<path d="M50 44c-8-6-19-7-29-5v41c10-2 21-1 29 5 8-6 19-7 29-5V39c-10-2-21-1-29 5z" fill="#3b2a1c"/><path d="M50 46c-7-5-16-6-25-5v36c9-1 18 0 25 5zM50 46c7-5 16-6 25-5v36c-9-1-18 0-25 5z" fill="#f3ead2"/><path d="M50 46v36M30 49l14 2M30 56l14 2M30 63l14 2M70 49l-14 2M70 56l-14 2M70 63l-8 1" stroke="#8b7a5c" stroke-width="1.6" fill="none"/>');
+export const TABLET = medal('#4b5650', '<path d="M38 31q0-6 6-6h12q6 0 6 6" stroke="#a9aca9" stroke-width="4" fill="none"/><rect x="17" y="32" width="66" height="54" rx="6" fill="#858a82"/><rect x="23" y="38" width="46" height="42" rx="2" fill="#120b05"/><path d="M28 46h22" stroke="#ffc27a" stroke-width="3"/><path d="M28 55h34M28 62h30M28 69h33" stroke="#c98a45" stroke-width="2.4"/><rect x="73" y="42" width="6" height="6" rx="1" fill="#c9a13b"/><rect x="73" y="52" width="6" height="6" rx="1" fill="#d9d3c0"/><rect x="73" y="62" width="6" height="6" rx="1" fill="#a5443a"/>');
 /** Two arrows, for the buttons in the lift */
 export const LIFT = medal('#4b5a63', '<path d="M50 24l17 22H56v8H44v-8H33zM50 96L33 74h11v-8h12v8h11z" fill="#f3ead2"/>');
 export const PHONE = medal('#b8705c', '<g transform="rotate(-28 50 60)"><path d="M41 30h18c5 0 7 3 7 8s-3 8-7 8h-3v28h3c4 0 7 3 7 8s-2 8-7 8H41c-5 0-7-3-7-8s2-8 7-8V46c-5 0-7-3-7-8s2-8 7-8z" fill="#26262a"/><path d="M40 35h16M40 85h16M46 48v24" stroke="#55555c" stroke-width="2" stroke-linecap="round"/></g>');
+
+export const STRIP = medal('#5c4a45', '<path d="M33 18h34v80q-17-9-34 0z" fill="#efe6d0"/><path d="M33 30h34M33 46h34M33 62h34M33 78h34" stroke="#c9bda0" stroke-width="1.4"/><path d="M58 20v18l-16 4 16 4v20l-16 4 16 4v18" stroke="#a8332a" stroke-width="2.6" fill="none"/>');
 
 const V = new THREE.Vector3(), eye = new THREE.Vector3(), way = new THREE.Vector3();
 /** A small picture of everybody's face, taken once before the level begins, for the frame in which their words appear */

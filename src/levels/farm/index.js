@@ -82,6 +82,7 @@ export class FarmLevel {
   arrive(p, other, model) { this.friend.arrive(other, model); this.toys.find((t) => t.id === 'shelves').arrive(p); }
 
   setQuality(q, early) {
+    this.quality = q; this.scarecrow?.setQuality(q);
     const part = { high: 1, medium: 0.7, low: 0.35 }[q]; for (const [m, n] of this.flowers) m.count = Math.ceil(n * part);
     const size = { high: 4096, medium: 2048, low: 1024 }[q], sh = this.sun.shadow; if (sh.mapSize.x !== size) { sh.mapSize.set(size, size); sh.bias = -0.41 / size; /* no more than it takes: shadows begin at the feet, or everybody floats */ sh.map?.dispose(); sh.map = null; }
     if (!early && this.grass) { const k = { high: 1, medium: 0.6, low: 0.28 }[q]; this.grass.forEach((g, i) => { g.geometry.instanceCount = Math.round(this.grassCount[i] * k); }); }
@@ -96,12 +97,14 @@ export class FarmLevel {
     this.gulls = Array.from({ length: 9 }, (_, i) => { const g = makeBird(true); g.o = i * 1.7; this.scene.add(g.group); return g; });
   }
 
+  /** A plain one for the first moments; the real one comes over the network, see scarecrow.js. */
   #scarecrow(M) {
     const { x, z } = PLACES.plough, y = this.heightAt(x, z), g = new THREE.Group(), add = (geo, m, px, py, pz, rz = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(px, py, pz); o.rotation.z = rz; o.castShadow = o.receiveShadow = true; g.add(o); return o; };
     add(new THREE.CylinderGeometry(0.04, 0.05, 2.4, 7), M.wood, 0, 1, 0); add(new THREE.CylinderGeometry(0.03, 0.03, 1.7, 7), M.wood, 0, 1.6, 0, Math.PI / 2 + 0.06);
     const coat = new THREE.MeshStandardMaterial({ color: 0x5b4632, roughness: 1, side: THREE.DoubleSide }); add(new THREE.CylinderGeometry(0.22, 0.36, 0.95, 12, 1, true), coat, 0, 1.3, 0); for (const s of [-1, 1]) { add(new THREE.CylinderGeometry(0.09, 0.13, 0.62, 9, 1, true), coat, s * 0.45, 1.6, 0, s * 1.5); add(new THREE.ConeGeometry(0.09, 0.26, 7), M.hay, s * 0.84, 1.6 + s * -0.05, 0, s * 1.6); }
     add(new THREE.SphereGeometry(0.17, 14, 10), M.card, 0, 1.98, 0); add(new THREE.CylinderGeometry(0.36, 0.38, 0.03, 18), M.black, 0, 2.1, 0, 0.08); add(new THREE.CylinderGeometry(0.15, 0.19, 0.24, 14), M.black, 0.01, 2.22, 0, 0.08);
     g.position.set(x, y, z); g.rotation.y = -0.4; this.scene.add(g); this.physics.addCylinder({ x, z, r: 0.15, top: y + 2.2, bottom: y, tag: 'nocam' });
+    import('./scarecrow.js').then((k) => k.dress(this, g)).then((k) => { this.scarecrow = k; k.setQuality(this.quality); }).catch((e) => console.warn('The scarecrow keeps his old clothes:', e.message));
   }
 
   /** Wishes tied to the fairy tree. */

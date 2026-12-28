@@ -3,7 +3,6 @@ import { clamp, damp, smooth, wrapAngle } from '../../core/util.js';
 import { aim } from '../../core/aim.js';
 import { makeNoiseTexture } from '../../world/synth.js';
 import { shared } from '../../world/materials.js';
-import { Portal } from '../../world/portal.js';
 import { ShipPhysics } from './physics.js';
 import { DECK, LIVE, P, RIM, STORY, TEST, deckAt, structure, walled, where } from './plan.js';
 import { ROOMS, furnish, place } from './furnish.js';
@@ -39,14 +38,23 @@ import { Keys } from './keys.js';
 import { Logbook } from './logbook.js';
 import { Arrival } from './arrival.js';
 import { Farewell, rehearse } from './farewell.js';
+import { CARD, Inquiry } from './inquiry.js';
+import { CARD as RATTLES, Lint } from './lint.js';
+import { CARD as FIRST, When } from './when.js';
+import { Garden, beds, cards as greens } from './garden.js';
+import { Out } from './out.js';
+import { Company } from './company.js';
+import { AWAY, GOAL } from './goal.js';
 
-const V = new THREE.Vector3(), DARK = new THREE.Color(0, 0, 0), GLOW = new THREE.Color(), CALM = { hold: 0.36, shaft: 0.36, door: 0.6, commons: 0.8, bridge: 0.7 };
+/** How many seconds ahead the view looks for something that it has to rise over */
+const AHEAD = [0, 0.15, 0.3, 0.45, 0.6];
+const V = new THREE.Vector3(), DARK = new THREE.Color(0, 0, 0), CALM = { hold: 0.36, shaft: 0.36, door: 0.6, commons: 0.8, bridge: 0.7, garden: 0.5 };
 
 /** Level 5: a large ship a long way out, with 62 people on board who have not seen an animal for eleven years. See LEVEL5.md. */
 export class ShipLevel {
   constructor(game) {
-    this.game = game; this.name = 'The Kittiwake'; this.tagline = 'A ship a long way out, eleven years from Earth'; this.scene = new THREE.Scene(); this.scene.background = new THREE.Color(0x020203); this.time = 0; this.shared = shared; this.goal = 150; this.score = ShipMusic; this.found = {}; this.beacon = null; this.spawn = TEST === 'in' ? { x: 0, z: 4.7, yaw: 0 } : STORY ? { x: 0, z: 2.85, yaw: 0 } : { x: 4.9, z: 8, yaw: -2.05 }; this.dust = [0.6, 0.6, 0.58]; this.dim = 0.3; this.timers = []; this.toys = []; this.walled = { x0: -14, z0: -14, w: 28, d: 28 }; this.photo = ship.photo = !!game.photo; this.picture = new Picture(this); this.last = new THREE.Vector3();
-    this.text = { lead: 'You are a cat on a ship between the stars. Nobody on board has seen an animal for eleven years.', portal: 'Look at the big window on the bridge', time: 'Time on board', stay: 'Stay on board', far: 'There is nothing out there' };
+    this.game = game; this.name = 'The Kittiwake'; this.tagline = 'A ship a long way out, eleven years from Earth'; this.scene = new THREE.Scene(); this.scene.background = new THREE.Color(0x020203); this.time = 0; this.shared = shared; this.goal = GOAL; this.score = ShipMusic; this.found = {}; this.beacon = null; this.spawn = TEST === 'in' ? { x: 0, z: 4.7, yaw: 0 } : STORY ? { x: 0, z: 2.85, yaw: 0 } : { x: 4.9, z: 8, yaw: -2.05 }; this.dust = [0.6, 0.6, 0.58]; this.dim = 0.3; this.timers = []; this.toys = []; this.walled = { x0: -14, z0: -14, w: 28, d: 28 }; this.photo = ship.photo = !!game.photo; this.picture = new Picture(this); this.last = new THREE.Vector3();
+    if (STORY) rehearse(game, STORY); this.text = { lead: 'You are a cat on a ship between the stars. Nobody on board has seen an animal for eleven years.', time: 'Time on board', stay: 'Stay on board', far: 'There is nothing out there' };
     this.activities = [
       { id: 'boxes', name: 'Open boxes', hint: 'Seven of them in the cargo hold: in front of the workbench, on two crates, and on top of a container, with a gray crate as the step up', cap: 35 },
       { id: 'water', name: 'The tap in the galley', hint: 'In the commons, next to the stove. It is something else while the engines rest', cap: 36 },
@@ -59,8 +67,9 @@ export class ShipLevel {
       { id: 'dot', name: 'The red dot', hint: 'In the shaft, on the gallery in front of the commons', cap: 15 },
       { id: 'phone', name: 'The telephone', hint: 'In the commons, on the pink wall next to the list of dishes. The cord hangs down', cap: 12 },
       { id: 'chains', name: 'Paper chains', hint: 'Three of them, under the ceiling of the commons. She has to come up there first', cap: 12 },
-      { id: 'logbook', name: 'The logbook', hint: 'It lies open on the table with the ship', cap: 5 },
-    ]; for (const a of this.activities) a.got = 0; if (STORY) rehearse(game);
+      { id: 'logbook', name: 'The ship\u2019s log', hint: 'In the commons, on the tablet that lies on the table with the ship', cap: 5 },
+      ...(game.noted('case_call') ? [CARD()] : []), ...(game.noted('when_call') ? [FIRST()] : []), ...(game.noted('lint_call') ? [RATTLES()] : []), ...greens(game),
+    ]; for (const a of this.activities) a.got = 0;
   }
   get cat() { return this.game.player; }
   later(secs, f) { this.timers.push({ t: secs, f }); }
@@ -72,12 +81,12 @@ export class ShipLevel {
 
   async build(step) {
     const { game, scene } = this, r = game.renderer; await step(0.06); shared.uNoise.value = makeNoiseTexture(r); shared.uSun.value.set(0.3, 0.8, 0.5).normalize(); this.sunDir = shared.uSun.value;
-    this.heightAt = this.height = () => 0; this.surfaceAt = () => 0; const ph = (this.physics = new ShipPhysics(this.heightAt)), add = (o) => { const c = ph.addBox(o); if (o.tag === 'back') { c.tag = 'nocam'; c.back = true; } c.foot = o.tag === 'sofa' ? 'soft' : 'hard'; return c; }; ph.roof = (TEST === 'in' ? DECK.bridge.y : STORY ? DECK.commons.y : DECK.hold.y) + 2; structure(add); furnish(add);
+    this.heightAt = this.height = () => 0; this.surfaceAt = () => 0; const ph = (this.physics = new ShipPhysics(this.heightAt)), add = (o) => { const c = ph.addBox(o); if (o.tag === 'back') { c.tag = 'nocam'; c.back = true; } c.foot = o.tag === 'sofa' ? 'soft' : 'hard'; return c; }; ph.roof = (TEST === 'in' ? DECK.bridge.y : STORY ? DECK.commons.y : DECK.hold.y) + 2; structure(add); furnish(add); beds(add);
     this.terrain = { group: new THREE.Group(), normalAt: (x, z, out = new THREE.Vector3()) => out.set(0, 1, 0), coverAt: () => 1, heightAt: this.heightAt };
     await this.picture.load(step); this.drift = new Drift(this); this.nets = new Nets(this); this.sound = new Sound(this); plain(this); this.lift = new Lift(this); gear(this); this.loose = new Loose(this); for (const o of ROOMS.loose) { if (!DECK[o.deck].open) continue; const [m, how] = thing(o.k, this.picture, o.deck), at = place(o.on, o.deck), y = ph.ground(at.x, at.z, DECK[o.deck].y + 1.6).y; m.position.set(at.x, y + how.h[1], at.z); m.rotation.y = Math.random() * 6; scene.add(m); this.loose.add(m, how); }
     this.drift.on.warn.push(() => { this.sound.chime(); game.hud.hint('The engines are about to rest', 5); }); this.drift.on.soon.push(() => { this.sound.chime(true); game.hud.hint('The engines are about to start again', 4); }); this.drift.on.drift.push(() => { if (this.drift.count === 1) game.hud.hint('Nothing has any weight now. Space pushes off and goes up, C goes down, W A S D paddles', 8); });
-    const B = P.bow, tilt = Math.atan2(B.z0 - B.z1, B.y1 - B.y0); this.portal = new Portal(game, scene, { pos: new THREE.Vector3(0, DECK.bridge.y + 0.5, B.z0 - 0.6), yaw: Math.PI, w: 2.55, h: 3.35, ice: true }); this.portal.beam.removeFromParent(); this.portal.light.visible = false; this.window = new THREE.Vector3(0, DECK.bridge.y + (B.y0 + B.y1) / 2, (B.z0 + B.z1) / 2); { const d = this.portal.disc; d.position.copy(this.window); d.position.z += 0.05; d.rotation.set(tilt, Math.PI, 0, 'YXZ'); } this.pane = new THREE.Vector3(0, Math.sin(tilt), Math.cos(tilt)); // It fills the pane in the middle, which leans in. `pane`: the way out of it. `portal.center` is where the marker is: the window itself, or the lift as long as she is on another deck
-    this.water = new Water(this); this.crew = new Crew(this); this.chart = new Chart(this); await Promise.all([this.crew.load(), this.chart.load()]); this.dinner = new Dinner(this); this.toys = [this.lift, ...['commons', 'hold', 'bridge'].filter((k) => LIVE.includes(k)).map((k) => new Intercom(this, k)), new Hatches(this), this.dinner].map((t) => Object.assign(t, { jar: true })).concat([new Boxes(this), this.water, new Mugs(this), new Phone(this), new Chains(this), new Chess(this), new Juno(this), new Matti(this), new Dot(this), ...(this.crew.captain ? [new Captain(this), new Keys(this)] : []), new Logbook(this), (this.farewell = new Farewell(this))]); for (const t of this.toys) { const f = t.target.bind(t); t.target = (p) => { const k = f(p); return k && walled(p.pos, k.pos) ? null : k; }; } /* no paw reaches through a wall */ this.arrival = new Arrival(this); this.captain = this.toys.find((t) => t.id === 'hold'); this.crew.portraits(); this.farewell.start(); await step(0.9);
+    const B = P.bow; this.window = new THREE.Vector3(0, DECK.bridge.y + (B.y0 + B.y1) / 2, (B.z0 + B.z1) / 2); this.portal = { isOpen: false, get elsewhere() { return AWAY(game); }, amount: 0, center: this.window, update() {}, open() {} }; // the portal of this level stands on the small world, see goal.js
+    this.water = new Water(this); this.crew = new Crew(this); this.starChart = new Chart(this); await Promise.all([this.crew.load(), this.starChart.load()]); this.dinner = new Dinner(this); this.toys = [this.lift, ...['commons', 'hold', 'bridge', 'garden'].filter((k) => LIVE.includes(k)).map((k) => new Intercom(this, k)), new Hatches(this), this.dinner].map((t) => Object.assign(t, { jar: true })).concat([new Boxes(this), this.water, new Mugs(this), new Phone(this), new Chains(this), new Chess(this), new Juno(this), new Matti(this), new Dot(this), ...(this.crew.captain ? [new Captain(this), new Keys(this)] : []), new Logbook(this), (this.farewell = new Farewell(this)), (this.inquiry = new Inquiry(this)), (this.when = new When(this)), (this.lint = new Lint(this)), (this.garden = new Garden(this)), (this.out = new Out(this)), new Company(this)]); for (const t of this.toys) { const f = t.target.bind(t); t.target = (p) => { const k = f(p); return k && walled(p.pos, k.pos) ? null : k; }; } /* no paw reaches through a wall */ this.arrival = new Arrival(this); this.captain = this.toys.find((t) => t.id === 'hold'); this.crew.portraits(); this.farewell.start(); this.inquiry.start(); this.when.start(); await this.lint.start(); await this.garden.start(); await step(0.9);
   }
   /** Nobody on board has seen an animal, so the cat who was not chosen is not here either */
   arrive(p, other, model) { model?.group.removeFromParent(); }
@@ -86,48 +95,45 @@ export class ShipLevel {
   footing() { return 'hard'; }
   /** She never leaves the ship. If anything goes wrong she is back where she was a moment ago */
   hold(p) { if (where(p.x, p.y + 0.25, p.z, 0.02)) { this.last.copy(p); return false; } if (this.last.y) p.copy(this.last); return false; }
-  /** Nobody talks over it */
-  openPortal() { this.portal.open(); if (this.game.hud.open) return; this.game.hud.hush(); this.crew.quiet = 9; this.crew.next = null; }
-  /** While the portal opens the camera would fly through three decks to get there. Here it gets dark for a moment instead, and then one looks at the big window from inside the bridge */
+  openPortal() {}
+  /** On the gallery the view comes from over the hole in the middle, and the rail is right in front of it. What is that near is left out of the picture */
   below(renderer, camera) {
-    // On the gallery the view comes from over the hole in the middle, and the rail is right in front of it. What is that near is left out of the picture
     const e = camera.position, q = this.cat.pos; if (!this.drift.floating && Math.hypot(e.x, e.z) < RIM + 0.3 && Math.hypot(q.x, q.z) > RIM) { camera.near = clamp(e.distanceTo(q) * 0.35, camera.near, 0.5); camera.updateProjectionMatrix(); }
-    const g = this.game, t = g.state === 'cutscene' ? g.cut.t : -1, dark = t >= 0 && (t < 1 || t > 5.65); if (dark !== !!this.dark) g.hud.fade((this.dark = dark), '#000'); if (t < 0) return;
-    if (t < 1) { camera.position.copy(g.cut.from); camera.lookAt(g.cut.look); return; } const c = this.window, k = smooth(1, 6.6, t); camera.position.set(1.25 - k * 0.55, c.y - 0.05 - k * 0.15, c.z - 6.1 + k * 1.5); camera.lookAt(c.x, c.y - 0.25, c.z);
   }
   /** What throws a soft shadow: she, whoever came along, and the loose things near her */
   shadows(bodies) {
     const m = this.cat.model, b = m.bones; if (b && m.group.visible) { m.group.updateMatrixWorld(true); bodies.bone(b.chest, 0.112, V.set(0, 0, 0.05)); bodies.bone(b.hips, 0.112, V.set(0, 0, 0)); bodies.bone(b.head, 0.082, V.set(0, 0.03, 0.04)); for (const n of ['fFootL', 'fFootR', 'hFootL', 'hFootR']) bodies.bone(b[n], 0.034, V.set(0, -0.02, 0.01)); }
     for (const k of this.game.buddies.all) this.game[k]?.shade?.(bodies); this.loose?.shade(bodies, this.cat.pos);
   }
-  /** With a jar in her mouth she can take the lift, call the engine room, scratch at a hatch and bring the jar back, and nothing else */
-  bestTarget(p) { return p.host && p.host !== this.drift.paddler ? (p.host.clicks ? { pos: p.gaze || this.window, label: p.host.clicks, act() {} } : null) : aim(this.dinner?.has ? { physics: this.physics, toys: this.toys.filter((t) => t.jar) } : this, p); }
+  /** With a jar, a ribbon or a battery in her mouth she can take the lift, call the engine room, scratch at a hatch and bring it to whom it is for, and nothing else */
+  bestTarget(p) { return p.host && p.host !== this.drift.paddler ? (p.host.clicks ? { pos: p.gaze || this.window, label: p.host.clicks, act() {} } : null) : aim(this.dinner?.has || this.inquiry?.has || this.lint?.has || this.when?.has ? { physics: this.physics, toys: this.toys.filter((t) => t.jar) } : this, p); }
 
   update(dt) {
     this.time += dt; const p = this.cat; shared.uTime.value = this.time; shared.uCat.value.copy(p.pos); this.physics.roof = deckAt(p.pos.y + 0.3).y + 2;
     for (const k of this.timers) if ((k.t -= dt) <= 0) { k.done = true; k.f(); } if (this.timers.some((k) => k.done)) this.timers = this.timers.filter((k) => !k.done);
     this.drift.update(dt); if (this.drift.phase === 'drift') floaters(this); this.nets.update(dt); for (const t of this.toys) t.update(dt); this.loose.update(dt, this.drift.weight); this.crew.update(dt); this.sound.update(dt); this.dim = damp(this.dim || 0, where(p.pos.x, p.pos.y + 0.3, p.pos.z, 0.2) === 'bridge' ? 1 : 0, 1.5, dt); this.game.renderer.toneMappingExposure = 1.3 + 0.35 * this.dim; /* on the dim bridge the eye opens a little */
-    this.arrival.update(dt); if (this.portal.isOpen) this.portal.center.copy(this.game.state === 'cutscene' ? this.window : this.lead(this.window, '').pos); if (this.game.pending > 0 && (this.game.hud.open || this.captain?.phase || this.captain?.line.length || (this.film && !this.film.rests) || this.toys.some((t) => t.answers) || this.crew.list.some((s) => s.word > 0))) this.game.pending = Math.max(this.game.pending, 1); /* the portal waits until a talk is over, until the captain has looked, and until the rain has stopped */ this.picture.update(dt); this.#back(dt, p); this.#rise(dt);
+    this.arrival.update(dt); this.picture.update(dt); this.#back(dt, p); this.#rise(dt);
     // In the shaft the view stays inside the hole in the middle, or every gallery she floats past would push it
     if (this.drift.floating && this.game.rig && where(p.pos.x, p.pos.y + 0.3, p.pos.z, 0.2) === 'shaft') this.game.rig.near = 0.55;
-    // In the air she has to touch the pane. From the ledge she jumps in by herself as soon as she walks toward it, because the sill is in between. The portal itself only knows places on the floor
-    this.portal.update(dt, p); const q = V.set(p.pos.x, p.pos.y + 0.3, p.pos.z).sub(this.window); RAIL.uDay.value.copy(this.film?.day || DARK).add(GLOW.setRGB(0.05, 0.10, 0.17).multiplyScalar(this.portal.amount)); return this.portal.amount > 0.6 && Math.abs(q.x) < 1.2 && Math.abs(q.y) < 1.8 && this.#leaps(p, q);
-  }
-  /** Is she through? */
-  #leaps(p, q) {
-    if (p.host && p.host !== this.drift.paddler) return !!this.gone; this.gone = false; if (this.drift.floating) return Math.abs(q.dot(this.pane)) < 0.5; if (p.pos.y < DECK.bridge.y + 0.35 || p.pos.z < 10.95 || p.vel.z < 0.25) return false;
-    const from = p.pos.clone(), to = new THREE.Vector3(clamp(p.pos.x, -0.5, 0.5), DECK.bridge.y + 1.2, 11.75); let t = 0; this.game.audio.jump(); p.attach({ exit: [], stands: true, control: (dt) => { const u = smooth(0, 0.55, (t += dt)); p.pos.lerpVectors(from, to, u); p.pos.y += Math.sin(u * Math.PI) * 0.12; p.yaw = Math.atan2(to.x - from.x, to.z - from.z); p.pose = 'rise'; if (u > 0.9) this.gone = true; return true; }, released() {} }); return false;
+    RAIL.uDay.value.copy(this.film?.day || DARK); /* the film on the big window lights the rails of the bridge */
   }
   /** When she sits down somewhere with a view of its own, that view may be on the other side of a counter. So it first stays with her, and moves over there as fast as it comes round */
   #over(dt, R, h) {
     let S = this.turn; if (S && S.h !== h) { S.h.look = S.to; S = this.turn = null; } if (h !== this.seen) { this.seen = h; if (h?.look && !h.soft && R.focus.distanceTo(h.look) > 0.5) { S = this.turn = { h, to: h.look, from: R.focus.clone(), d: Math.max(0.3, Math.abs(wrapAngle(R.yaw - h.yaw))), k: 0 }; h.look = S.from.clone(); } } if (!S) return;
     const want = 1 - clamp((Math.abs(wrapAngle(R.yaw - h.yaw)) - 0.12) / S.d, 0, 1); S.k += clamp(want - S.k, 0, 1.3 * dt); h.look.lerpVectors(S.from, S.to, smooth(0.25, 1, S.k)); h.look.y = S.from.y + (S.to.y - S.from.y) * smooth(0, 0.5, S.k); /* up first, and then over it */ if (S.k > 0.999) { h.look = S.to; this.turn = null; }
   }
-  /** On the bridge a console or the back of a chair between her and the eye would hide her. The view rises over it, a little and slowly, instead of coming close */
+  /** A console, a crate or the counter between her and the eye would hide her, or push the view right up to her. So it rises over whatever is low enough, a little and slowly. It looks half a second ahead: where she will be by then, and where the view is turning to */
   #rise(dt) {
-    const R = this.game.rig, F = R?.focus; if (!F) return; this.desks ||= this.physics.colliders.filter((c) => c.tag === 'desk' || c.back); if (R.was === undefined) this.up = 0; /* the view has just been put behind her */ const t = R.pitch - (this.up || 0); let to = 0; const p = this.cat, sy = Math.sin(R.yaw), cy = Math.cos(R.yaw), up = this.up || 0;
-    if (this.desks.length && !p.host?.view && !this.drift.floating /* there she goes where the view looks */ && where(p.pos.x, p.pos.y + 0.3, p.pos.z, 0.2) === 'bridge') for (const on of p.speed > 1 ? [0, 0.2, 0.4, 0.6] : [0]) /* and where she will be in a moment, so that it is up there in time */ for (let d = 0.4; d < R.wantDist * 0.85; d += 0.12) for (const c of this.desks) if (c.t0 + (c.back ? -0.1 : 0.16) > F.y && ShipPhysics.over(c, F.x + p.vel.x * on + sy * d, F.z + p.vel.z * on + cy * d, 0.1)) to = Math.max(to, Math.atan2(c.t0 + 0.2 - F.y, d) - t);
-    to = clamp(to, 0, 0.7); this.rises = damp(this.rises || 0, clamp((to - up) * (to > up ? 5 : 1), -0.5, 1.6), 10, dt); this.up = clamp(up + this.rises * dt, 0, 0.7); if (this.up < 1e-4) this.up = 0; R.pitch = t + this.up;
+    const R = this.game.rig, F = R?.focus; if (!F) return; this.lows ||= this.physics.colliders.filter((c) => c.back || (c.low && c.t0 - deckAt(c.t0).y < 1.3)); if (R.was === undefined) this.up = 0; /* the view has just been put behind her */ const p = this.cat, up = this.up || 0, t = R.pitch - up, spin = R.spin || 0, far = R.wantDist * 0.85, D = this.drift; let to = 0;
+    if (!p.host?.view && (!D.floating || D.phase === 'back') /* without weight she goes where the view looks */) for (const c of this.lows) {
+      const h = c.t0 - F.y; if (h < (c.back ? 0.1 : -0.16) || h > 1.3 || Math.abs(c.x - F.x) + Math.abs(c.z - F.z) > far + c.reach + 3) continue;
+      for (const on of AHEAD) { const d = this.#gap(c, F.x + p.vel.x * on, F.z + p.vel.z * on, R.yaw + spin * Math.min(on, 0.3)); if (d < far) to = Math.max(to, Math.atan2(h + 0.2, Math.max(d, 0.25)) - t); }
+    }
+    to = clamp(to, 0, Math.max(0, Math.min(0.75, 0.95 - t))); this.rises = damp(this.rises || 0, clamp((to - up) * (to > up ? 6 : 1), -0.5, 1.6 + Math.min(1.2, Math.abs(spin) * 0.5)), 10, dt); this.up = clamp(up + this.rises * dt, 0, 0.75); if (this.up < 1e-4) this.up = 0; R.pitch = t + this.up;
+  }
+  /** How far it is from a place to something on the floor, in the direction of the view */
+  #gap(c, x, z, yaw) {
+    const s = Math.sin(yaw), k = Math.cos(yaw), X = x - c.x, Z = z - c.z, px = X * c.cos - Z * c.sin, pz = X * c.sin + Z * c.cos, dx = s * c.cos - k * c.sin, dz = s * c.sin + k * c.cos; let a = 0, b = 99; for (const [q, e, h] of [[px, dx, c.hx + 0.14], [pz, dz, c.hz + 0.14]]) { if (Math.abs(e) < 1e-5) { if (Math.abs(q) > h) return 99; continue; } const m = -q / e, w = h / Math.abs(e); a = Math.max(a, m - w); b = Math.min(b, m + w); } return a < b ? a : 99;
   }
   /** When she gets up from where the view was a fixed one and there is nothing but floor around her (`soft`), it comes back to her slowly. The camera itself would be there at once */
   #back(dt, p) {

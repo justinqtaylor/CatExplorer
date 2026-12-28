@@ -33,6 +33,8 @@ export class Audio {
   }
   setVolume(v) { this.volume = v; if (this.ctx) this.master.gain.setTargetAtTime(v, this.ctx.currentTime, 0.05); }
   setMusic(on) { this.music = on; if (this.ctx) for (const b of [this.musicBus, this.musicWet]) b.gain.setTargetAtTime(on ? 0.76 : 0, this.ctx.currentTime, 0.4); }
+  /** Music that belongs to the place, like a band she sits right in front of: a little louder, and heard even when the music is switched off. */
+  stage(on) { if (this.ctx) for (const b of [this.musicBus, this.musicWet]) b.gain.setTargetAtTime(on ? 1.15 : this.music ? 0.76 : 0, this.ctx.currentTime, on ? 0.1 : 0.6); }
   #bed(type, f, q, g, to = this.master) { const c = this.ctx, s = c.createBufferSource(), fl = c.createBiquadFilter(), gn = c.createGain(); s.buffer = this.noise; s.loop = true; fl.type = type; fl.frequency.value = f; fl.Q.value = q; gn.gain.value = g; s.connect(fl).connect(gn).connect(to); s.start(Math.random()); gn.filter = fl; return gn; }
   /** A turf fire: a low breath with snaps and pops scattered over it. */
   #crackle() {

@@ -31,7 +31,7 @@ const r=await g.evaluate(async(ats,near)=>{const [X,Z]=ats[ats.length-1];const G
   for(const t of fresh)done.add(t.i+','+t.j)}
  run(30);const M=new Map();L.scene.updateMatrixWorld(true);L.scene.traverse(o=>{if(o.isMesh)M.set(o,o.matrixWorld.elements.slice())});run(900);L.scene.updateMatrixWorld(true);for(const f of L.fades)f.m.visible=f.from===0;
  const still=o=>{const a=M.get(o);if(!a)return false;const e=o.matrixWorld.elements;for(let i=0;i<16;i++)if(Math.abs(a[i]-e[i])>1e-3)return false;for(let p=o;p;p=p.parent)if(!p.visible)return false;return true};
- const live=new Set();for(const k of ['carts','foals','roam','boats','friend','buoy','afar','lizards','hermits','elder','flamingos'])L[k]?.list?.forEach?.(c=>{for(const v of Object.values(c||{}))if(v?.isObject3D)live.add(v);if(c?.k?.group)live.add(c.k.group)});if(P0.model.group)live.add(P0.model.group);for(const m of Object.values(G.cats))live.add(m.group);for(const m of L.wall?.pair||[])live.add(m.group);
+ const live=new Set();for(const k of ['carts','foals','roam','boats','friend','buoy','afar','lizards','hermits','elder','flamingos'])L[k]?.list?.forEach?.(c=>{for(const v of Object.values(c||{}))if(v?.isObject3D)live.add(v);if(c?.k?.group)live.add(c.k.group)});if(L.diveboat)live.add(L.diveboat.group);if(P0.model.group)live.add(P0.model.group);for(const m of Object.values(G.cats))live.add(m.group);for(const m of L.wall?.pair||[])live.add(m.group);
  for(const s of F.sets)if(s.mesh)live.add(s.mesh);live.add(village.group);live.add(land.near);
  const inLive=o=>{for(let p=o;p;p=p.parent)if(live.has(p))return true;return false};
  const all=[];L.scene.traverse(o=>{if(o.isMesh)all.push(o)});const im=new (P0.model.group.matrix.constructor)();

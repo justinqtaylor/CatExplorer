@@ -114,7 +114,7 @@ export class Hud {
   say(who, text, secs = 4, { portrait, gloss = {}, next, leave } = {}) {
     this.leave = leave; this.open = !!next;     const b = $('say'), p = b.querySelector('p'), pic = b.querySelector('.cameo'); this.own ||= pic.outerHTML; if (this.pic !== portrait) { this.pic = portrait; pic.outerHTML = portrait || this.own; } b.querySelector('small').textContent = Object.entries(gloss).map(([w, m]) => `${w}: ${m}`).join('  \u00b7  '); b.querySelector('h3').textContent = who; $('sayLive').textContent = `${who}: ${text}`; b.classList.remove('all'); b.querySelector('.next')?.remove(); b.querySelector('.answers')?.remove(); if (next) { const e = document.createElement('span'); e.className = 'next'; e.innerHTML = '<kbd>Click</kbd>'; e.append(next); b.append(e); } p.innerHTML = ''; const words = text.split(' '), pace = Math.min(0.28, (secs - 2.2) / words.length); words.forEach((w, i) => { const s = document.createElement('span'); s.textContent = w + ' '; s.style.animationDelay = 0.25 + i * pace + 's'; p.append(s); });
     b.classList.add('on'); this.root.classList.add('talk'); this.root.style.setProperty('--say', b.offsetHeight + 'px'); // a prompt goes above it, however long the line
-    clearTimeout(this.st); if (!next) this.st = setTimeout(() => this.hush(), secs * 1000); return 0.6 + pace * (words.length - 1);
+    clearTimeout(this.st); this.due = 0; if (!next) this.#shut(secs * 1000); return 0.6 + pace * (words.length - 1);
   }
   /** A question in the same box, with answers to choose from. It stays until hush(). point() marks one of them. */
   ask(who, text, answers, o = {}) {
@@ -124,8 +124,11 @@ export class Hud {
   /** Shows the rest of the words at once. */
   sayAll() { $('say').classList.add('all'); }
   /** The next line is about to follow in the same box. Should it not come after all, because the cat has walked off, the box closes by itself. */
-  linger() { clearTimeout(this.st); this.st = setTimeout(() => this.hush(), 500); }
-  hush() { this.leave = null; this.open = false; clearTimeout(this.st); $('say').classList.remove('on'); this.root.classList.remove('talk'); }
+  linger() { this.#shut(500); }
+  #shut(ms) { clearTimeout(this.st); this.due = performance.now() + ms; this.st = setTimeout(() => this.hush(), ms); }
+  /** The menu is open: a line that is being said waits, its words too, and goes on where it was. */
+  wait(on) { this.root.classList.toggle('waiting', on); if (!this.due) return; if (on) { clearTimeout(this.st); this.left = Math.max(400, this.due - performance.now()); } else if (this.left) { this.#shut(this.left); this.left = 0; } }
+  hush() { this.leave = null; this.open = false; clearTimeout(this.st); this.due = this.left = 0; $('say').classList.remove('on'); this.root.classList.remove('talk'); }
   /** How warm the cat is, from 1 down to 0. null hides the gauge. The edges of the view freeze over as it falls. */
   warmth(v) {
     const e = $('warmth'); e.classList.toggle('on', v !== null); $('frost').style.opacity = v === null ? 0 : Math.max(0, 0.75 - v) * 1.33; if (v === null) return; e.classList.toggle('low', v < 0.35); e.querySelector('i').style.width = v * 100 + '%'; e.querySelector('b').textContent = v > 0.66 ? 'Chilly' : v > 0.35 ? 'Cold' : 'Freezing!';

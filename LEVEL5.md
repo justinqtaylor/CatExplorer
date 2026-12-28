@@ -31,7 +31,7 @@ One tower with a shaft through the middle. The shaft is 7 m wide, has a ladder a
 
 | Deck | What is there | What can be seen there today |
 |---|---|---|
-| 7 · Bridge | The captain, a half circle of consoles, and the big window forward | the room is finished, two people are in it, and the portal at the end opens here (see "The bridge") |
+| 7 · Bridge | The captain, a half circle of consoles, and the big window forward | the room is finished, and two people are in it (see "The bridge") |
 | 6 · Garden | The highest room of the ship: beds of soil, vegetables, three real trees, a fish tank, mist in the morning | nothing yet: a closed hatch |
 | 5 · Commons | Galley, two long tables, a corner with sofas, a round window to the side | the room is finished, and ten people are in it |
 | 4 · Cabins | Twelve doors, some of them ajar. What people took along from Earth | nothing yet: a closed hatch |
@@ -60,15 +60,15 @@ The commons are the warm opposite of the hold: oak, cork, wool, lamps with shade
 
 It is the only dim room, because whoever looks out of a bright room sees nothing but the room. The light comes from the edge of the low ceiling, from strips at the foot of the consoles, from the lamp on the charts, from a small reading lamp on the arm of the captain's chair, which lights her book and her face, and from the screens. The lamps along the handrails are turned down there, and come up in amber when the engines rest. It takes 90° of the deck. Forward is up on this ship, so the window leans in over her. Seen from the hatch:
 
-- **The consoles** (straight ahead): five in a half circle, with screens under a hood, square keys in groups, levers, a receiver with a cord. The keyboard that a cat can lie down on is on the one in the middle. On its hood stand a brass clock, a logbook and a kittiwake made of tin. The screens show what is true: the time, the day, whether the engines run, and when they rest next
+- **The consoles** (straight ahead): five in a half circle, with screens under a hood, square keys in groups, levers, a receiver with a cord. The keyboard that a cat can lie down on is on the one in the middle. On its hood stand a brass clock, a closed green folder and a kittiwake made of tin. The screens show what is true: the time, the day, whether the engines run, and when they rest next
 - **Three chairs** of brown leather. The captain's has arms and a blanket and runs on two short rails in the floor, and the captain sits in it. The man on watch has the one on the right. The third is free, and a cat can sit on it
-- **The window** (three sides, nine panes, the two outermost with their shutters closed): under the middle pane two orange cushions, the place to lie and look out. Somebody marks with a white pencil on the glass where the planet stood every fourth day. The crosses fit when one looks from where the captain sits. Outside are shutters that can show a film (see "Keys"). **The portal opens in the middle pane**, above the cushions
+- **The window** (three sides, nine panes, the two outermost with their shutters closed): under the middle pane two orange cushions, the place to lie and look out. Somebody marks with a white pencil on the glass where the planet stood every fourth day. The crosses fit when one looks from where the captain sits. Outside are shutters that can show a film (see "Keys").
 - **The table with the charts** (left): flat drawers, a lamp on an arm, a curtain that keeps its light out of everybody's eyes, one large chart that is being drawn. She can jump onto it. Next to it the folders of eleven years, a kettle, and a tape with an hour of rain on a tin roof
 - **The rack** (right): instruments up to 2.1 m, and on top of it two folded blankets over a grille with warm air. That is the high place. The way up is a chest, then a locker, then the rack
 
 Loose are two mugs, a pair of binoculars, a book, an apple, two pencils, a pair of dividers, a roll of tape and a flashlight. Everything else is tied down.
 
-**The camera.** Behind a console or the back of a chair the view rises until it can see over it, instead of coming close (`#rise` in `index.js`). It does not do that while she floats, because there she goes where the view looks. An invisible wall along the rail keeps her away from the glass, or there would be no place for the view when it looks back into the room.
+**The camera.** Behind a console, a crate, a counter, a workbench or the back of a chair the view rises until it can see over it, instead of coming close (`#rise` in `index.js`). It looks half a second ahead, so that it has begun before the thing is in between. It does not do that while she floats, because there she goes where the view looks. An invisible wall along the rail keeps her away from the glass, or there would be no place for the view when it looks back into the room.
 
 **Room for people.** Sixty-two live here, so two alone would look abandoned. Ten are in the commons at once, two work in the hold, and two are on the bridge (see "The people"). Only one of the three rooms is ever drawn, which leaves enough for them.
 
@@ -110,7 +110,7 @@ Sixty-two on board. So far she talks to four of them: Renzo, Juno, Matti and the
 | The woman on the sofa | next to the round window | reads and turns a page | goes on reading, a little above the sofa |
 | The woman at the chessboard | the stool that faces the shaft | thinks, a hand on her chin | holds on to the table |
 | The man with the ponytail, the woman with the gray hair | between the bookshelves, the galley and the cabinet | walk from one to the other, only one of them at a time, and stop when she stands in the way | hold on to a shelf, or pull themselves along the rail under the ceiling hand over hand |
-| **Hold:** the man at the workbench, the woman at the rack | | he repairs a fan, she counts bags | a hand on the bench, a hand on the rack |
+| **Hold:** the man at the workbench, the woman at the rack | | he repairs a fan, she counts bags. For a part of the case he sits on the floor in front of the empty airlock | a hand on the bench, a hand on the rack |
 | **Bridge: Captain Okoro** | in the chair in the middle, in front of the big window | writes in a book on her knees, looks up at the planet. What is behind her she sees in the window, as in a mirror | a hand on the arm of her chair, her feet on the rest |
 | **Bridge:** the man on watch | at the console on the right | types, reads the screens, looks at the planet through his binoculars | both hands on the edge of the console, the binoculars float beside him |
 
@@ -137,7 +137,7 @@ No action comes twice, neither from this level nor from the other four. A star m
 | ★ **A game of chess** | Commons | Somebody left in March, and it is still his move. She sits down on his stool and pushes a man, the woman on the other side answers, four times. 16 points |
 | ★ **The telephone** | Commons | The cord hangs down to where a cat can reach it. She bats it twice, the third time the receiver comes off, somebody in the engine room says hello, and she can say something too. 12 points |
 | ★ **Paper chains** | Commons | Three of them under the ceiling. She only reaches them while the ship drifts: then one end comes loose, and afterwards the chain hangs down to the floor. 12 points |
-| ★ **The logbook** | Commons | It lies open on the table with the ship. Whoever was on watch has written down what happened in the hold that night: a blue light at six minutes past two, four kilos more on board, nobody missing, and two people who say that it is a cat. The captain has not been woken up for it. 5 points |
+| ★ **The ship’s log** | Commons | It is on the tablet that lies on the table with the model ship, a heavy one with rubber corners and two buttons. She swipes to the next entry with a paw. Whoever was on watch has written down what happened in the hold that night: a blue light at six minutes past two that was gone after nine seconds, four kilos more on board, nobody missing, and two people who say that it is a cat. The captain has not been woken up for it. After the accident it goes on. 5 points |
 | ★ **The girl with the book** | Commons | Four chapters of a book about how to meet a cat, see below. 18 points |
 | **Loose parts** | Engines | Tomek's toolbox was open when the engines stopped. She catches the parts in the air and pushes them into the net |
 | **The warm place** | Laboratory | The top of the big computer is the warmest place on board. She has to drift up there |
@@ -147,9 +147,9 @@ No action comes twice, neither from this level nor from the other four. A star m
 | **The fish** | Garden | They swim differently while the ship drifts |
 | **Eleven years** | Cabins | Behind each door that is ajar lies one thing from Earth. If she carries something from an earlier level, somebody recognizes it |
 
-Together with *Dinner for sixty-two* (24 points) and *An unfinished map* (12 points) these are worth 255 points. The portal opens at 150.
+Together with *Dinner for sixty-two* (24 points) and *An unfinished map* (12 points) these are worth 255 points, and 275 as soon as Juno has asked her question (*What happened to Tern 1*, 20 points), and 295 with the robot (*What rattles*, 20 points), and 305 with the first of Juno's questions (*When?*, 10 points). Two small ones are on no list: 4 points for lying down next to Dario after the accident, and 4 for lying down with Juno. With the garden (14 points) and the lights in the commons (2) that makes 329. Everything on board together stays below 390, so that Tabby with her quarter more does not fill the meter there either. The goal is 500, and the portal is not on board, see "The end".
 
-**Rules for every talk and quest.** She can leave at any time, a way out is always on the screen, and walking away closes the talk. A quest is offered, can be turned down, ends with a thank-you or a reward, and is then over for good. Nobody has a name before they have said it. Whoever has said it once keeps it. **Nothing may wait for something that nobody ends:** whatever holds up the engines, the lift or the portal has to end by itself when she leaves the room, reloads the page, is caught by a drift, opens the menu or changes the cat or a buddy there.
+**Rules for every talk and quest.** She can leave at any time, a way out is always on the screen, and walking away closes the talk. A quest is offered, can be turned down, ends with a thank-you or a reward, and is then over for good. Nobody has a name before they have said it. Whoever has said it once keeps it. **Nothing may wait for something that nobody ends:** whatever holds up the engines or the lift has to end by itself when she leaves the room, reloads the page, is caught by a drift, opens the menu or changes the cat or a buddy there.
 
 **What is said and done.**
 
@@ -172,20 +172,18 @@ Together with *Dinner for sixty-two* (24 points) and *An unfinished map* (12 poi
 
 In the log, as in the other levels. Each is offered, can be turned down, can be left at any time, and ends with a thank-you or a reward.
 
-1. ★ **Something in the hold** (the captain): the logbook says that something alive has come on board, and the two in the hold say that it is a cat. The captain has to sign every night that there is no animal on the bridge, and she does not sign what is not true. So she asks the cat to see to it that she does not find one: she closes her eyes and counts to twelve, and then she turns round once in her chair and looks at everything. She does it twice, the second time the other way round and with a look back in between, and she then begins where the cat was the first time, so that is no good any more. **What the cat does here is hide**: behind a console, behind the table with the charts, on top of the rack, or simply behind the captain's back all the way round. The screen always says whether she could be seen where she is, and *Hide here* makes her crouch and shows her and the captain at the same time. If she has had enough she goes back to the captain or leaves the bridge, and it begins again whenever she likes. Whoever is found has lost nothing, the captain says that it may have been a shadow, and counts again. After the third time in a row she writes for a while, and counts again when she is asked, because while she counts neither the engines rest nor the portal opens. At the end she signs, says her name, and moves her chair a little, so that there is room for a cushion next to it: nobody has ever written down a rule about that place. There the cat can lie down whenever she likes. 8, 10 and 6 points. If Kevin or the pup are in the room, she signs that she has seen no cat, but a dog
+1. ★ **Something in the hold** (the captain): the log says that something alive has come on board, and the two in the hold say that it is a cat. The captain has to sign every night that there is no animal on the bridge, and she does not sign what is not true. So she asks the cat to see to it that she does not find one: she closes her eyes and counts to twelve, and then she turns round once in her chair and looks at everything. She does it twice, the second time the other way round and with a look back in between, and she then begins where the cat was the first time, so that is no good any more. **What the cat does here is hide**: behind a console, behind the table with the charts, on top of the rack, or simply behind the captain's back all the way round. The screen always says whether she could be seen where she is, and *Hide here* makes her crouch and shows her and the captain at the same time. If she has had enough she goes back to the captain or leaves the bridge, and it begins again whenever she likes. Whoever is found has lost nothing, the captain says that it may have been a shadow, and counts again. After the third time in a row she writes for a while, and counts again when she is asked, because while she counts the engines do not rest. At the end she signs, says her name, and moves her chair a little, so that there is room for a cushion next to it: nobody has ever written down a rule about that place. There the cat can lie down whenever she likes. 8, 10 and 6 points. If Kevin or the pup are in the room, she signs that she has seen no cat, but a dog
 2. **Dinner for sixty-two** (Renzo)
 3. **The missing ladybug** (Hana)
-4. **What rattles** (Tomek): there has been a noise in the ducts for three years. Only somebody very small could find out what it is. The reward is the lever
+4. ★ **What rattles** (Dario): there has been a noise in the ducts for three years. Only somebody very small could find out what it is. See "The robot behind the vent"
 5. **A complete examination** (Dr. Sen): she has to weigh a cat, on a ship where things weigh nothing for a part of the time
 6. **The book about cats** (Juno): five things are in it that she has never seen one do
 
 ## The end
 
-The goal is 150 points, out of 255 so far and more with every room that is added.
+The goal is 500 points (`GOAL` in `goal.js`). It is one meter for the ship, for what is outside and for the small world, and it is more than everything on board together (329 so far).
 
-**The portal opens on the bridge, in the middle pane of the big window**, and its light falls into the room. The camera shows it once when it opens, the marker shows the way from every deck, and the log has it as *The big window*. It waits until a talk is over, until the captain has stopped looking for a cat, and until the film has ended, also for a move in the game of chess, a chapter with Juno or the last bite of a meal, but not if she just stays sitting there: after eight seconds without a click it opens. From the ledge with the cushions she jumps into it as soon as she walks toward it, and while the ship drifts she can float through it. If she stays on board, she stands in front of the window afterwards.
-
-After the portal comes the same page as at the end of Level 4 (*One fulfilled cat*), with *Stay on board* and *Play again*. It names ideas for later, but no next level.
+**There is no portal on board.** It stands on the small world, at its highest place, so she needs the card and the shuttle first. If the meter is full before that, the game only says where the portal is not (`AWAY` in `goal.js`), and later where it is.
 
 ## The case, the shuttle and the small world
 
@@ -201,25 +199,97 @@ After the first hour on board the level becomes a **murder mystery**, a quiet on
 
 **One small planet is within reach.** She can dive into its air and land, and then its map is loaded: a strange and beautiful world on a sphere so small that one sees it curve, and that one can ride around in a few minutes on an animal that lives there.
 
-**A small robot comes along** *(wished on 2026-12-28, not begun)*. A quest leads to it, and after that it is a buddy like the pup, the lizard and Kevin: it can be chosen in the menu in every level, two at most, and it has its own scenes with each of the other three.
+**A small robot comes along** *(wished on 2026-12-28, the way to it is built)*. A quest leads to it, and after that it is a buddy like the pup, the lizard and Kevin: it can be chosen in the menu in every level, two at most, and it has its own scenes with each of the other three.
 
 **Buddies can help** *(wished on 2026-12-28)*. On board, outside and on the small world there are things that one buddy, or two together, make easier or find by themselves: the pup has a nose, the lizard fits into gaps and climbs walls, Kevin is strong and loud, the robot can talk to doors and lamps. None of that is ever needed for the case, the card, the shuttle or the landing. A cat who comes alone gets everywhere, by a longer way. So whoever she has with her decides what she discovers, and a second round with other company finds other things. A few finds belong to one buddy or one pair alone; the log does not list them as missing.
 
-### The farewell, built on 2026-12-28
+### The accident, built on 2026-12-28
 
-`farewell.js` is the scene, `tern.js` is what passes outside the window. What is behind it is in `MYSTERY.md` and not here.
+`farewell.js` is the scene, `guests.js` what the people in it do with their hands, `lock.js` the inner hatch of the airlock, and `tern.js` what passes outside the window. What is behind it is in `MYSTERY.md` and not here.
 
+- **What happens.** Matti flies *Tern 1* once past the planet and back, alone, out at 18:40 and back at 19:20: *forty minutes*, everybody says it, the captain too, over the loudspeaker. He says goodbye, gives Juno a small radio, puts on the orange flight jacket with his name, takes the lift down, goes into the airlock, and the hatch closes. She can go along all the way. Then *Tern 1* passes close in front of the round window with him behind the glass, he raises his hand and winks twice with the lamp. The small light crosses in front of the planet, goes behind it and comes out again. **Later** (the picture goes dark for a moment) everybody sits at the tables, his bowl stands there, and the bridge says that he is on his way home. The light grows, winks once, and before the second time there is the white light, without a sound.
+- **Everybody has something of their own** in the minute after it: a long silence first, and what they do instead of talking. Then short sentences, the telephone, and the captain, who comes down into the commons in person. She speaks in two parts, and each line stays until it is clicked away.
+- **What the cat can do:** sit on the ledge under the round window, from where the view goes by itself to what matters, and afterwards lie down next to Dario on the floor behind the sofa.
 - **When:** she has met Matti, Juno and the captain and has 60 points, and she is not in the middle of the map (with 100 points it no longer waits for that). The stage is set while the camera is in the shaft or on the bridge, or while the level loads, so that nobody is seen jumping to another place. It begins the next time she comes into the commons.
-- **She may do what she likes.** What is said and what happens next waits until she is in the commons and nobody else has her: a talk, the menu, a stool at the counter. If she leaves, it goes on when she comes back. Only Matti does not wait: once he has said goodbye he goes, and she can go along as far as the airlock. If she stands in his way he says so, and after a moment he gets past her.
-- **The two things in the window** wait until she looks at it. Juno calls her now and then, and after about two minutes it happens anyway.
-- **After a reload** it goes on from the last of these notes: `fare1` it has begun, `fare2` the engines have rested, `fare3` he is gone, `fare4` the shuttle has passed, `farewell` the light has been seen and it is over for good, `fare5` the captain has spoken.
+- **She may do what she likes.** What is said and what happens next waits until she is in the commons and nobody else has her: a talk, the menu, a stool at the counter. If she leaves, it goes on when she comes back. Only Matti does not wait: once he has said goodbye he goes. If she is on another deck when the captain speaks, it comes over the loudspeaker. A click on *Leave* skips only the part that is being said.
+- **What is in the window** waits until she looks at it, or stands or sits near it. Juno calls her now and then, the view turns there by itself if she stands near it and does nothing, and after a while it happens anyway: he flies past after about two minutes, and the light comes after about four and a half.
+- **He is never in two places.** `M.leave()` takes his figure off the ship before *Tern 1* can be seen. The man with the mug, who looked like him, now has white hair and a green jacket.
+- **After a reload** it goes on from the last of these notes: `fare1` it has begun, `fare2` the engines have rested, `fare3` he is gone, `fare4` he is on his way back, `farewell` the light has been seen and it is over for good, `fare5` the captain has spoken.
 - **While it runs** the engines do not rest by themselves, and the engine room says no when she calls.
-- **Afterwards** Matti is gone, his ship stands there as he left it, his map hangs next to the door, and a steel nut stands in for the white king (until the note `o_king`). Everybody has one quiet sentence, once, and nobody smiles (`crew.grave`). The points of his map that nobody has fetched are taken off the list.
-- **To look at it:** `/?level=ship&story=farewell` begins on the gallery in front of the commons, right before it. Nothing is saved there.
+- **Afterwards** Matti is gone, his ship stands there as he left it, his map hangs next to the door, and a steel nut stands in for the white king (until the note `o_king`). Everybody has one quiet sentence, once, and nobody smiles (`crew.grave`). The points of his map that nobody has fetched are taken off the list. If the map was begun and is not finished, its card stays open until she has looked at it on the board, where Juno has a sentence about it (`matti3`).
+- **The evening** stays for as long as the case is open. From now on everybody speaks with other words: `LATE` in `words.js`, and `late` in the files of Juno, the captain, Renzo, the telephone and the game of chess. What could be played before can still be played, without a fanfare. Whoever has not cooked with Renzo yet cooks for sixty-one (`din_late`)
+- **To look at it:** `/?level=ship&story=` and then `farewell` (on the gallery in front of the commons, right before it), `goodbye` (after the pause of the engines), `flown` (he has just gone), `return` (he is on his way back), `lost` (after the light, before the captain has spoken; this is what comes after a reload) or `evening` (after all of it). Nothing is saved there.
+
+### A question from Juno, built on 2026-12-28
+
+`inquiry.js` is the story, `scene.js` how she sits down with somebody and listens, `ribbon.js` the ribbon, `notebook.js` the notebook on Juno's knees and in the menu. This is where the case begins, and it plays in the commons and in the cargo hold.
+
+- **When:** the evening after the light. If she stays in the commons the picture goes dark for a moment (*Later that evening*), and everybody is back in their place. If she leaves, that happens while she is away. A little later Juno calls her, through the room or over the loudspeaker, and it is in the log as *A question from Juno*. She can say *Not now* and come back whenever she likes.
+- **What there is to do** (*What happened to Tern 1*, 20 points in five steps): the man from the workbench sits on the floor of the hold, in front of the empty airlock, with a screw in his hand that he has left over. She takes it, bats it to the fan that stands next to him, and there it fits. Something red flutters at the air vent next to the airlock, and she catches it with a leap. She carries it in her mouth to him and then to the woman at the rack with the bags. Juno writes three questions on a new page and turns the notebook round for her.
+- **How it ends:** Juno thanks her, says that she will look into it and that it can wait, and the card is closed. Nothing is left open in the log until the next part is built.
+- **Juno's notebook** is a page of the pause menu as soon as Juno has asked. It holds only what has been found, a sentence for each thing with a small drawing, and later the three questions. What to do next is on the card of the quest.
+- **Nothing can get lost.** The screw is back in his hand if she leaves the hold or goes too far away, and it always comes back out of corners. The ribbon stays in her mouth until somebody takes it, also after a reload, with the other cat, and while the ship drifts. With the ribbon she cannot carry a jar, and the other way round. A talk can be left at any moment, and what was half done begins again.
+- **The engines** give her 45 seconds after every step before they rest. If they do rest, the card says that she has to wait for a moment.
+- **After a reload** it goes on from the last of these notes: `case_call` Juno has called, `case1` she has asked, `case_screw` the screw is in the fan, `case_red` the ribbon is caught, `case_pin` the man on the floor has seen it, `case_list` it hangs on its hook, `case_three` the questions are written down.
+- **To look at it:** `/?level=ship&story=` and then `evening` (Juno calls after a few seconds), `call`, `case` (he sits in front of the airlock), `vent` (something red), `ribbon` (it is in her mouth), `rack`, `notebook` (back to Juno) or `three` (all of it done). Nothing is saved there.
+
+### When?, built on 2026-12-28
+
+The first of Juno's three questions. `when.js` is the story, `drawn.js` what is on the pages of the notebook, and `strip.js` the paper strip of the survey drone. What comes out of it is in `MYSTERY.md`.
+
+- **When:** about a minute after the third question has been written down, in which nothing else happens. Juno calls, through the room or over the loudspeaker. She can say *Not now*.
+- **What there is to do** (*When?*, 10 points in seven steps): lie under the long table and listen, put a paw on an answer and on a line in the notebook, ring up the engine room and meow, put a paw on those who were not there, go from the bridge to the hatch of the empty airlock and back while the engines rest, pull on the drone's paper strip, and carry a piece of it to Juno in her mouth. Afterwards the answer stands under the first question, in the notebook and in the menu.
+- **Choosing on the page:** W A S D or the wheel, and a click puts her paw there. A wrong one costs nothing, and Juno says why it does not fit.
+- **The one pause that is longer:** for this the intercom on the bridge always gets her a pause, and it has 95 seconds instead of 75 (`drift.more`). A good way takes 60 seconds with Shift and 80 without. Down twice in time, or three tries, is enough. While the clock runs nobody else begins to talk.
+- **The drone** comes to the gallery and holds still there (`stay` in `dot.js`), and the red dot is off as long as it does.
+- **Nothing can get lost.** The strip hangs there until she takes it, and then it stays in her mouth until it lies on the page, also after a reload.
+- **After a reload** it goes on from the last of these notes: `when_call` Juno has called, `when_ask` she helps, `when_ears` she has listened, `when_line` the wrong line is found, `when_phone` she has rung, `when_who` it is clear who was not there, `when_run` it can be done, `when_strip` it is in her mouth, `when_done` Juno has thanked her.
+- **To look at it:** `/?level=ship&story=` and then `when`, `table`, `line`, `ring`, `who`, `clock`, `strip`, `paper` or `whendone`. Nothing is saved there.
+
+### The robot behind the vent, the way to it is built
+
+*The chapter after the first part of the case, wished on 2026-12-28.*
+
+`robot.js` is the robot, `lint.js` the quest (*What rattles*, 20 points in four steps). Built: Dario asks her to listen with him, she finds out which vent it comes from, opens it, takes the empty battery out of a small machine and brings it to him, puts the charged one in, and it wakes up and goes with her. To look at it: `/?level=ship&story=` and then `rattles`, `listen`, `machine`, `empty`, `charged`, `lint` or `quiet`. Still a design are its scenes with the others and most of what follows here.
+
+A small service robot, as big as a shoe box, with two tracks, one round lamp for an eye and a soft brush in front. It was built to keep the air ducts clean, and it has been standing behind the air vent next to the inner airlock for three years, because its battery ran down there. That is also what has been rattling in the ducts (*What rattles*).
+
+- **How she finds it.** Once the ribbon is gone from the vent she hears something behind the slats when she passes: two short tones, and a lamp lights up and goes out again. She scratches at the vent, it opens like a small door, and she can look in.
+- **What it needs.** A battery. Its own is flat, and Dario has a charged one at his workbench, next to the fan.
+- **How it thanks her.** It goes once round her in a circle, brushes the floor in front of her paws, and follows her. From then on it is in the menu under the buddies, like the pup, the lizard and Kevin.
+- **How it talks.** Tones and its lamp only, no words. Its eye looks where she looks. It is afraid of nothing, and it is careful with everybody's feet.
+- **While the ship drifts** it holds on to the floor with a magnet, and is the only one on board for whom nothing changes. It lets her hold on to it.
+- **With the others.** With the pup: the pup chases the light of the lamp on the floor, and the robot lets it win. With the lizard: the lizard sits down on the warm back of the robot and rides along. With Kevin: he brings a ball, the robot brushes it and gives it back, and so on. With two of them at once nobody is left out: whoever is not playing sits down beside them and watches.
+- **In the other levels** it does what it can do there: on snow it leaves a cleared track that is good for walking, on the beach it rakes the sand, on the farm the hens follow it.
+
+**Things that buddies make easier**, never needed for the case, and not listed as missing:
+
+- **The lizard** goes into the vent and comes out again somewhere else on the same deck. Behind it a flap stays open, and there lies something that somebody has lost.
+- **The pup** smells which of the gray crates in the hold has something in it, and sits down in front of it.
+- **Kevin** pushes a pallet with bags aside, and behind it there is a place on the wall where the crew wrote their names on the day they left.
+- **The pup and Kevin together:** one finds the crate, the other gets the lid open.
+- **The robot** can talk to doors and lamps: it opens a hatch that is ajar all the way, and it makes the lamps along the handrails blink on the way to something.
 
 The garden, the laboratory, the cabins and the engine room wait until this is done.
+
+### The thread around the small world, built on 2026-12-28
+
+The old woman's thread (T) does something of its own on the planet (`planet/yarn.js`, loaded the first time it is used). The ball rolls straight ahead, all the way around, and comes back from behind after about a minute. Then a thread of light lies around the world for eight minutes. Touched, it sounds, and the light runs around it both ways. The first time, some seconds later, a second and lower note comes that she did not play. On the other side somebody has lain in the moss, just as long as a cat, with a little cream and gray fur in it. Lying down there gives 8 points and the tuft of fur, once, and then the low note comes again from where she began. The hollow is only there while the thread is.
+
+Nobody ever says who it was: it is one of the hints that others go through the portals too. No mark, no entry, no achievement. T again winds the thread up.
 
 ## Not decided yet
 
 - Where does the portal lead after this?
+- Tabby gets a quarter more for everything. So that she doesn't fill the meter on board either, everything on board together has to stay at or below 390 points.
 - Is there a moment when the engines stop and it was not planned?
+
+## When it goes on the website
+
+Until the user says so, none of this is on the website. Everything that keeps it out is listed here:
+
+- `src/levels/index.js`: `ship` (with `by: 'reverie'`), `reverie`, `space` and `planet` move from `DRAFTS` to `LEVELS`. There `draft('/src/...')` becomes `import('./...')`, and the pictures are imported like the others. `UPCOMING` loses what is there by then.
+- `import.meta.env.DEV` goes from the robot in `src/core/buddies.js`, from the robot and the bubble maker in `src/core/pockets.js`, and from the two lines about diving in `src/levels/beach/index.js`.
+- The pictures and shapes for diving are in `src/levels/beach/dive/data` (about 10 MB). They only become part of the website when the line above goes.
+- `src/levels/planet/survey.worker.js`: see that the build makes a file of it and that it starts under `/cat/`.
+- Every level is started once in the finished build, and the whole story is played through once.

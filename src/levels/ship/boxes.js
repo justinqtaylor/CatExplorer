@@ -6,7 +6,7 @@ import { ROOMS, place } from './furnish.js';
 const V = THREE.Vector3, a = new V(), PI = Math.PI;
 // How she sits in each of them: her pose, how high above the bottom, which way she faces (0: along the depth of the box, 1: along its width), how tight she curls her tail, from how far above one looks into it, what it is like, and where it stands
 const FIT = {
-  x1: ['sleep', 0.02, 1, 1.2, 0.92, 'Room to turn round', 'An open box in front of the workbench'],
+  x1: ['sleep', 0.02, 1, 1.2, 0.92, 'Room to turn around', 'An open box in front of the workbench'],
   x2: ['sit', 0.03, 1, 1.7, 0.42, 'A good fit', 'An open box in front of the workbench'],
   x3: ['sit', 0.02, 0, 1.7, 0.66, 'Room for two', 'The big box in front of the workbench'],
   x4: ['sit', 0.05, 1, 0, 0.3, 'Most of her fits', 'The smallest box, in front of the workbench'],

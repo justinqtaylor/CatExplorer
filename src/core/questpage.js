@@ -8,7 +8,7 @@ export class QuestPage {
   get count() { return this.log.active.length; }
   /** The reason for all of it: the meter, and then the portal. */
   get #aim() {
-    const G = this.level.game, L = this.level, open = L.portal?.isOpen; return { id: 'aim', title: open ? 'Step through the portal' : 'Fill the meter', from: `Level ${G.levelIndex + 1}, ${L.name}`, about: open ? 'You are completely fulfilled, and a portal has opened. It stays open, so there is no hurry.' : 'Everything you play with makes you a little happier. When the meter at the bottom of the screen is full, a portal opens to the next level.',
+    const G = this.level.game, L = this.level, open = L.portal?.isOpen; return { id: 'aim', title: open ? 'Step through the portal' : 'Fill the meter', from: `Level ${G.levelIndex + 1}, ${L.name}`, about: open ? 'You are completely fulfilled, and a portal has opened. It stays open, so there is no hurry.' : 'Everything you play with makes you a little happier. When the meter at the bottom of the screen is full, a portal opens to the next level' + (L.text.where ?? (L.portal?.elsewhere ? ', somewhere farther out' : '')) + '.',
       done: () => false, next: () => (open ? L.text.portal : 'Play with whatever you like. You do not need all of it'), count: () => [Math.floor(G.fulfillment), G.goal] };
   }
   get #todo() { return [this.#aim, ...this.log.active, ...this.log.offered, ...this.log.todo]; }

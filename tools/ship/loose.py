@@ -43,12 +43,15 @@ def wool(a): import commons as cm; cm.ball_of_wool(a.goods, (0, 0, 0), .052, (.5
 
 # ---- what the crew has in its hands, and what belongs to the small things to do
 INK = (.10, .10, .12); PAPER = (.62, .585, .49)
-def open_book(a, w, h, cover, seed=3, fat=.011):
+def open_book(a, w, h, cover, seed=3, fat=.011, blank=False):
     """An open book, lying on its back: x across, z down the page, y up"""
     g = a.goods; q = np.random.default_rng(seed)
     for s in (-1, 1):
         g.box((s * (w / 2 + .002), -.006, 0), (w + .004, .003, h + .008), 'cloth', cover, b=.001, gloss=.2); f = lambda u, v, s=s: (s * w * u, .002 + fat * (np.sin(np.clip(u * 1.25, 0, 1) * PI) ** .7 * .55 + .45 * (1 - u)) * (u > .004), (v - .5) * h); g.sheet(f, 16, 2, 'card', PAPER, both=True, gloss=.06, flip=s > 0)
-        [strip(g, [(s * w * u, .0022 + fat * (math.sin(min(1, u * 1.25) * PI) ** .7 * .55 + .45 * (1 - u)) + .0004, z) for u in np.linspace(.13, (.90 if k % 5 != 3 else q.uniform(.4, .8)) if s > 0 else .90, 9)], (0, 1, 0), .0022, layer='card', tint=INK, both=False, t=.0001) for k, z in enumerate(np.linspace(-h * .38, h * .38, 13))]; g.box((s * w * .985, -.0005, 0), (.002, .006, h), 'card', PAPER, b=0)
+        up = lambda u: .0022 + fat * (math.sin(min(1, u * 1.25) * PI) ** .7 * .55 + .45 * (1 - u)) + .0003
+        if blank: [strip(g, [(s * w * u, up(u), z) for u in np.linspace(.03, .985, 12)], (0, 1, 0), .0007, layer='card', tint=(.26, .36, .50), both=False, t=.00005) for z in np.arange(-h * .5 + .024, h * .5 - .008, .0095)]; g.beam((s * w * (.2 if s > 0 else .86), up(.2 if s > 0 else .86) + .0001, -h * .495), (s * w * (.2 if s > 0 else .86), up(.2 if s > 0 else .86) + .0001, h * .495), .0008, .0002, 'card', (.62, .20, .17), b=0)
+        else: [strip(g, [(s * w * u, .0022 + fat * (math.sin(min(1, u * 1.25) * PI) ** .7 * .55 + .45 * (1 - u)) + .0004, z) for u in np.linspace(.13, (.90 if k % 5 != 3 else q.uniform(.4, .8)) if s > 0 else .90, 9)], (0, 1, 0), .0022, layer='card', tint=INK, both=False, t=.0001) for k, z in enumerate(np.linspace(-h * .38, h * .38, 13))]
+        g.box((s * w * .985, -.0005, 0), (.002, .006, h), 'card', PAPER, b=0)
 def board(a): import fittings as F; F.clipboard(a, (0, 0, 0), 'list2')
 def knife(a): g = a.goods; g.box((0, 0, .035), (.0022, .040, .175), 'metal', (.55, .55, .54), b=.0008, gloss=.85); g.beam((0, -.010, .118), (0, .012, .150), .0020, .022, 'metal', (.55, .55, .54), gloss=.85, b=0); g.box((0, .008, -.105), (.017, .026, .115), 'wood', (.10, .055, .025), b=.006, gloss=.4); [g.tube([(-.0092, .008, z), (.0092, .008, z)], .0032, 8, 'metal', (.5, .5, .48), gloss=.7) for z in (-.135, -.105, -.075)]
 def cutting(a):
@@ -58,10 +61,15 @@ def ladle(a): g = a.goods; g.lathe([(.001, -.030), (.026, -.024), (.040, -.004),
 def driver(a): g = a.goods; g.tube([(0, 0, -.095), (0, 0, -.09), (0, 0, -.02), (0, 0, -.004)], [.010, .0135, .0135, .008], 10, 'plast', (.52, .07, .03), gloss=.6); g.tube([(0, 0, -.004), (0, 0, .105)], .0030, 8, 'metal', (.55, .55, .54), gloss=.8)
 def fan(a):
     """A fan out of an air duct, with its cover off"""
-    g = a.goods; r = .105; g.lathe([(r, -.05), (r + .008, -.05), (r + .008, .05), (r, .05), (r, -.05)], 36, 'paint', (.46, .47, .45), gloss=.4, hard=(1, 2, 3)); g.lathe([(.001, .032), (.030, .032), (.034, .024), (.034, -.040), (.001, -.040)], 24, 'metal', (.36, .36, .35), gloss=.55)
+    g = a.goods; r = .105; g.lathe([(r, -.05), (r + .008, -.05), (r + .008, .05), (r, .05), (r, -.05)], 36, 'paint', (.46, .47, .45), gloss=.4, hard=(1, 2, 3)); g.lathe([(.001, -.018), (.030, -.018), (.032, -.022), (.034, -.040), (.001, -.040)], 24, 'metal', (.36, .36, .35), gloss=.55); [g.beam((0, -.034, 0), (r * math.cos(t), -.034, r * math.sin(t)), .012, .008, 'paint', (.30, .31, .30), gloss=.4) for t in (0, PI / 2, PI, 3 * PI / 2)]
+    for k in range(4):  # it stands on four feet. In three of them there is a screw, and the fourth has only the hole
+        t = PI / 4 + k * PI / 2; x, z = math.cos(t) * .122, math.sin(t) * .122; g.box((x, -.043, z), (.036, .013, .036), 'paint', (.46, .47, .45), b=.002, gloss=.4)
+        with a.at((x, -.0365, z)): g.lathe([(.0125, .0), (.0125, .004), (.010, .0055), (.001, .0055)], 18, 'metal', (.55, .55, .54), gloss=.7) if k else g.lathe([(.0072, .0004), (.001, .0004)], 18, 'rubber', (.004, .004, .004), gloss=0); g.lathe([(.0105, .0002), (.0072, .0008)], 18, 'metal', (.55, .55, .54), gloss=.7) if not k else None
+    cables(g, [(.06, -.020, .02), (.10, -.036, .03), (.135, -.040, .05), (.15, -.045, .08), (.19, -.046, .10)], n=2, r=.0028, wide=.006, seed=4)
+def rotor(a):
+    """What turns in it"""
+    g = a.goods; g.lathe([(.001, .034), (.010, .034), (.012, .030), (.030, .030), (.034, .022), (.034, -.016), (.001, -.016)], 24, 'metal', (.30, .30, .29), gloss=.55); g.box((0, .0345, 0), (.017, .003, .005), 'rubber', (.05, .05, .05), b=0)
     for k in range(5): t = k * 2 * PI / 5; g.poly([(math.cos(t + e) * r_, y, math.sin(t + e) * r_) for r_, e, y in ((.033, -.22, .016), (.098, -.30, .022), (.098, .26, -.016), (.033, .30, -.012))], 'plast', (.09, .10, .11), gloss=.4, m=None); g.poly([(math.cos(t + e) * r_, y - .002, math.sin(t + e) * r_) for r_, e, y in ((.033, .30, -.012), (.098, .26, -.016), (.098, -.30, .022), (.033, -.22, .016))], 'plast', (.09, .10, .11), gloss=.4)
-    for k in range(4): t = PI / 4 + k * PI / 2; x, z = math.cos(t) * .118, math.sin(t) * .118; g.box((x, -.044, z), (.026, .010, .026), 'paint', (.46, .47, .45), b=.002, gloss=.4)
-    cables(g, [(.06, .030, .02), (.10, .058, .03), (.135, .03, .05), (.15, -.045, .08), (.19, -.046, .10)], n=2, r=.0028, wide=.006, seed=4)
 def jar_(a, cell, what, y1=.035):
     """One of the jars the cook is looking for: larger than the others"""
     k = 1.25; g = a.goods; g.lathe([(.001, -.070 * k), (.040 * k, -.070 * k), (.045 * k, -.063 * k), (.045 * k, y1 * k), (.038 * k, .050 * k), (.038 * k, .056 * k)], 32, 'plast', what, gloss=.93); g.lathe([(.0415 * k, .052 * k), (.0430 * k, .055 * k), (.0430 * k, .069 * k), (.040 * k, .072 * k), (.001, .073 * k)], 32, 'metal', (.40, .07, .04), gloss=.6); [card(g, 'books', cell, (0, -.012 * k, s * .0462 * k), .082, n=(0, 0, s), right=(s, 0, 0), gloss=.12, lift=.0012) for s in (-1, 1)]
@@ -124,9 +132,28 @@ def nut(a):
     for i in range(6):
         (x0, z0), (x1, z1), (u0, w0), (u1, w1) = H_[i], H_[i + 1], C_[i], C_[i + 1]; g.poly([(x0, 0, z0), (x1, 0, z1), (x1, h_, z1), (x0, h_, z0)], 'metal', T, gloss=.62); g.poly([(u0, h_, w0), (u1, h_, w1), (u1, 0, w1), (u0, 0, w0)], 'metal', (.2, .2, .2), gloss=.4)
         g.poly([(x0, h_, z0), (x1, h_, z1), (u1, h_, w1), (u0, h_, w0)], 'metal', T, gloss=.62)
+def screw(a):
+    """The one that was left over. It lies along y, its head at the top"""
+    g = a.goods; T = (.56, .55, .52); n = 15; g.lathe([(.001, .0345), (.0100, .0345), (.0125, .0325), (.0125, .0260), (.0066, .0258), (.0066, .0140), *[(.0066 if k % 2 else .0052, .0130 - k * .0016) for k in range(n * 2)], (.0030, -.0355), (.001, -.0360)], 20, 'metal', T, gloss=.72); [g.box((0, .0346, 0), s, 'rubber', (.02, .02, .02), b=0) for s in ((.0135, .0010, .0028), (.0028, .0010, .0135))]
+def pin(a):
+    """The pin of a fuel valve: a ring to pull it out by, and a ball at the end that holds it in"""
+    g = a.goods; T = (.60, .59, .56); t = ring(33); g.tube(np.stack([.021 * np.cos(t), .052 + .021 * np.sin(t), 0 * t], 1), .0026, 8, 'metal', T, caps=False, gloss=.75); g.lathe([(.001, .033), (.0085, .033), (.0095, .031), (.0095, .021), (.0060, .019), (.0060, -.040), (.0045, -.044), (.001, -.045)], 20, 'metal', T, gloss=.72); g.lathe([(.0097, .024), (.0097, .028)], 20, 'paint', (.55, .05, .03), gloss=.4); [g.ball((s * .0052, -.034, 0), (.0028, .0028, .0028), 'metal', T, 10, 6, gloss=.8) for s in (-1, 1)]
+def hooks(a):
+    """Two hooks on a plate that hangs on the rack, for the pins of the two shuttles"""
+    g = a.goods; g.box((0, .055, 0), (.36, .13, .006), 'paint', (.50, .32, .04), b=.002, gloss=.45, snow=.35)
+    for s in (-1, 1): x = s * .085; q = ring(11, -PI, 0); g.tube(np.r_[[[x, .030, .002], [x, .030, .018]], np.stack([0 * q + x, .018 + .012 * np.sin(q), .030 + .012 * np.cos(q)], 1), [[x, .030, .043]]], .0026, 7, 'metal', (.55, .55, .54), gloss=.7); [g.tube([(e * .165, .055, .003), (e * .165, .055, .006)], .005, 12, 'metal', (.55, .55, .54), gloss=.7) for e in (-1, 1)]
+def vent(a):
+    """Where the air comes in: a frame in the wall, and slats that send it into the room. It looks along +z"""
+    g = a.goods; w, h_ = .56, .40; F = (.46, .47, .45); g.box((0, 0, .002), (w - .03, h_ - .03, .004), 'rubber', (.006, .006, .007), b=0, gloss=0)
+    for s in (-1, 1): g.box((s * (w / 2 - .018), 0, .015), (.036, h_, .030), 'paint', F, b=.005, gloss=.42, snow=.3); g.box((0, s * (h_ / 2 - .018), .015), (w - .06, .036, .030), 'paint', F, b=.005, gloss=.42, snow=.3); [g.tube([(s * (w / 2 - .018), e * (h_ / 2 - .018), .028), (s * (w / 2 - .018), e * (h_ / 2 - .018), .033)], .007, 12, 'metal', (.55, .55, .54), gloss=.6) for e in (-1, 1)]
+    for k in range(8): y = -h_ / 2 + .062 + k * .0395; g.beam((-w / 2 + .034, y, .015), (w / 2 - .034, y, .015), .026, .0022, 'paint', (.42, .43, .41), gloss=.42, b=0, roll=PI / 4)
+    g.beam((0, -h_ / 2 + .03, .008), (0, h_ / 2 - .03, .008), .008, .004, 'paint', (.36, .37, .36), gloss=.4)
+def cahier(a):
+    """A school notebook, open, with nothing in it: lines and a red margin"""
+    open_book(a, .148, .210, (.07, .13, .20), 11, .006, blank=True)
 def lid(a): import shaft; r, a.room = a.room, a.goods; shaft.leaf(a, False); a.room = r  # the closed hatch of a deck whose room is there, but not open yet
 def lidsign(a): card(a.ink, 'ink', 's4', (0, .30, .125 - .076), .34, tint=(.35, .05, .03), gloss=.2)  # and what is written on it
-ALL = dict(mug=mug, mugb=lambda a: mug(a, (.055, .10, .21), (.50, .49, .45)), mugc=lambda a: mug(a, (.44, .16, .06), (.50, .49, .45)), bowl=bowl, plate=dish, spoon=spoon, can=can, book=book, ball=ball_, cushion=cushion, wrench=wrench, tape=tape, torch=torch, carton=box_, strap=strap, apple=apple, appleb=lambda a: apple(a, (.52, .33, .05), (.22, .33, .05)), jar=jar, pot=pot, wool=wool, novel=lambda a: open_book(a, .105, .165, (.05, .12, .22)), tale=lambda a: open_book(a, .135, .205, (.36, .10, .045), 8), log=lambda a: open_book(a, .165, .235, (.045, .10, .075), 5, .016), board=board, knife=knife, cutting=cutting, ladle=ladle, driver=driver, fan=fan, jarbeans=lambda a: jar_(a, 'j0', (.30, .10, .045)), jaronion=lambda a: jar_(a, 'j5', (.58, .40, .13)), jarsalt=lambda a: jar_(a, 'j6', (.66, .65, .62)), supper=supper, drone=drone, handset=handset,
+ALL = dict(mug=mug, mugb=lambda a: mug(a, (.055, .10, .21), (.50, .49, .45)), mugc=lambda a: mug(a, (.44, .16, .06), (.50, .49, .45)), bowl=bowl, plate=dish, spoon=spoon, can=can, book=book, ball=ball_, cushion=cushion, wrench=wrench, tape=tape, torch=torch, carton=box_, strap=strap, apple=apple, appleb=lambda a: apple(a, (.52, .33, .05), (.22, .33, .05)), jar=jar, pot=pot, wool=wool, novel=lambda a: open_book(a, .105, .165, (.05, .12, .22)), tale=lambda a: open_book(a, .135, .205, (.36, .10, .045), 8), log=lambda a: open_book(a, .165, .235, (.045, .10, .075), 5, .016), board=board, knife=knife, cutting=cutting, ladle=ladle, driver=driver, fan=fan, rotor=rotor, screw=screw, pin=pin, hooks=hooks, vent=vent, cahier=cahier, jarbeans=lambda a: jar_(a, 'j0', (.30, .10, .045)), jaronion=lambda a: jar_(a, 'j5', (.58, .40, .13)), jarsalt=lambda a: jar_(a, 'j6', (.66, .65, .62)), supper=supper, drone=drone, handset=handset,
     pawn=lambda a: man(a, 1, True), rook=lambda a: man(a, 3, True), bishop=lambda a: man(a, 2, True), pawnd=lambda a: man(a, 1, False), bishopd=lambda a: man(a, 2, False), kingd=lambda a: man(a, 5, False), car=car, gate=gate, web=web, lid=lid, lidsign=lidsign, lath=lath, sand=sand, flask=flask, king=lambda a: man(a, 5, True), nut=nut, tern=tern, ternsign=lambda a: tern(a, True))
 OWN = dict(glasses=lambda a: __import__('bridge').glasses(a, -.034), dividers=lambda a: __import__('bridge').dividers(a), pencil=lambda a: pencil(a), boss=lambda a: __import__('bridge').chair(a, (.62, 1.0, .66), 0), spy=lambda a: __import__('bridge').glasses(a, -.034, False), bossfoot=lambda a: __import__('bridge').foot(a))  # only on the bridge, and only in its file
 def pencil(a): g = a.goods; g.tube([(0, 0, -.085), (0, 0, .070)], .0042, 6, 'plast', (.62, .36, .03), gloss=.5); g.tube([(0, 0, .070), (0, 0, .085)], [.0042, .0008], 6, 'wood', (.52, .36, .20)); g.tube([(0, 0, -.085), (0, 0, -.096)], .0042, 8, 'rubber', (.45, .16, .13))

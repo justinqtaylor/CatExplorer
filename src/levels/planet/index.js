@@ -4,40 +4,47 @@ import { STAR } from '../../core/particles.js';
 import { lerp, smooth } from '../../core/util.js';
 import { shared } from '../../world/materials.js';
 import { makeNoiseTexture } from '../../world/synth.js';
-import { Toy } from '../toy.js';
 import { Frame, R, apart, at } from './ball.js';
 import { RoundPhysics } from './physics.js';
+import { LAKE, footing, onSalt } from './salt.js';
 import { Air, slopes, world } from './air.js';
 import { Land } from './land.js';
-import { Things } from './things.js';
+import { Things, shuttle } from './things.js';
 import { fetchAll, furnish } from './furnish.js';
 import { shareLand } from './stone.js';
 import { Meadow } from './meadow.js';
+import { fetchBody } from './coat.js';
 import { Herd } from './mount.js';
+import { share } from './walker.js';
 import { Compass } from './compass.js';
+import { Finds } from './finds.js';
+import { Company } from './company.js';
+import { Warm } from './warm.js';
+import { Seeds } from './seeds.js';
+import { Rings } from './rings.js';
+import { Tracks } from './tracks.js';
+import { Story } from './story.js';
 import { Landing, came, eye, fetchModels } from './landing.js';
 import { planet } from './look.js';
 import { fetchSkin } from './skin.js';
+import { surveyed } from './survey.js';
+import { standIns } from './early.js';
 import { Mirror } from './mirror.js';
 import { film } from '../space/film.js';
+import { GOAL } from '../ship/goal.js';
 
 const V = THREE.Vector3, N = new V();
 /** No music yet: only the wind. */
 class Quiet { schedule() {} }
 
-/** The places that can be told apart. For now being there is all there is to it; it shows that the marks lead somewhere. */
-class Places extends Toy {
-  constructor(level) { super(level, 'places'); this.been = new Set(['start']); this.t = 0; }
-  markers() { const T = this.level.things, left = T.places.filter((p) => !this.been.has(p.id)); return (left.length ? left : T.places).map((p) => ({ pos: this.level.compass.place(p.d, p.high, p.id), label: p.name })); }
-  update(dt) { if ((this.t -= dt) > 0) return; this.t = 0.3; for (const p of this.level.things.places) if (!this.been.has(p.id) && apart(p.d, this.level.top) < 13) { this.been.add(p.id); this.earn(3, p.name, this.cat.pos); } }
-}
-
 /** The small world: a ball of land that one can run around. Not finished, and not part of the website. ball.js says how the round ground works, and why nobody else has to know. */
 export class PlanetLevel {
   constructor(game) {
-    this.game = game; this.name = 'A small world'; this.tagline = 'Whoever goes straight ahead comes back'; this.scene = new THREE.Scene(); this.scene.background = null; this.time = 0; this.goal = 150; /* the same as on the ship, whose points these are */ this.score = Quiet; this.found = {}; this.beacon = null; this.dust = [0.44, 0.38, 0.29]; this.toys = []; this.photo = planet.photo = !!game.photo; this.top = new V(0, 1, 0); this.high = 0;
-    this.text = { lead: 'You are a cat on a world so small that you can see it curve.', portal: '', time: 'Time on the small world', stay: 'Stay here', far: '' }; this.walled = { x0: 0, z0: 0, w: 1, d: 1 }; /* core/walls.js finds nothing: things.js answers in its place */ this.portal = { isOpen: false, center: new V() };
-    this.activities = [{ id: 'ride', name: 'Around the world', hint: 'A large calm animal stands near the place where you began. Ride it, and keep straight ahead', cap: 28 }, { id: 'places', name: 'Places on the way', hint: 'Nine of them, all around the world. Press F to see where they are', cap: 27 }]; for (const a of this.activities) a.got = 0;
+    this.game = game; this.name = 'A small world'; this.tagline = 'Whoever goes straight ahead comes back'; this.scene = new THREE.Scene(); this.scene.background = null; this.time = 0; this.goal = GOAL; /* one meter for all of Level 5 */ this.score = Quiet; this.found = {}; this.beacon = null; this.dust = [0.44, 0.38, 0.29]; this.toys = []; this.photo = planet.photo = !!game.photo; this.top = new V(0, 1, 0); this.high = 0;
+    this.text = { lead: 'You are a cat on a world so small that you can see it curve.', portal: 'Look for the flat stone at the highest point', where: ' at the highest point of the small world', time: 'Time on the small world', stay: 'Stay here', far: '' }; this.walled = { x0: 0, z0: 0, w: 1, d: 1 }; /* core/walls.js finds nothing: things.js answers in its place */ this.portal = { isOpen: false, center: new V() };
+    this.activities = [{ id: 'ride', name: 'Around the world', hint: 'A large calm animal stands near the place where you began. Ride it, and keep straight ahead. If you sit still for a while, one of them comes to you', cap: 28 }, { id: 'places', name: 'An unfinished map', hint: 'Matti drew nine places from far away. Press F to see where they are', cap: 52 }, { id: 'warm', name: 'The last warm stone', hint: 'Flat stones lie between the lake and the tall trees, where the evening ends. Some of them are still warm', cap: 24 }, { id: 'seeds', name: 'Carry morning into the night', hint: 'Tall seed heads stand open in the sun, near the shuttle. Take one along and shake it off where it\u2019s always night', cap: 26 }, { id: 'rings', name: 'Walk on the mirror', hint: 'A thin skin of salt lies on the lake where the evening is. It carries a cat, but none of the large animals', cap: 26 }, { id: 'tracks', name: 'Follow her own tracks', hint: 'Moss keeps a pawprint for a long time. Go far enough, and she comes back to her own', cap: 20 }]; for (const a of this.activities) a.got = 0;
+    // Whatever comes from outside, or is worked out beside the page or by the graphics driver, begins right now: after this the page has more than a second to do for the cats. The lights come first, because the shaders depend on how many there are
+    const r = game.renderer, f = this.photo; film(r); this.air = new Air(this); this.#prime(standIns(f)); this.soon = { land: surveyed(), skins: fetchSkin(r, f), ship: fetchModels(r, f), models: fetchAll(r, f), body: fetchBody(r) }; for (const k in this.soon) this.soon[k].catch(() => {}); // whoever waits for it below gets the error
   }
   get cat() { return this.game.player; }
   /** Whoever asks for the beginning gets the world turned back to it. */
@@ -50,27 +57,36 @@ export class PlanetLevel {
   #remember(p, f) { const S = (this.keep ||= { on: new V(1e9, 0, 0), ball: new V() }); if (!S.on.equals(p.safe)) f.ball(p.safe.x, p.safe.y, p.safe.z, S.ball); return S; }
 
   async build(step) {
-    const { game, scene } = this, r = game.renderer, t0 = performance.now(), time = (n) => (this.times[n] = Math.round(performance.now() - t0)); this.times = {}; film(r); await step(0.05); const skins = fetchSkin(r, this.photo), ship = fetchModels(r, this.photo), models = fetchAll(r, this.photo); shared.uNoise.value = makeNoiseTexture(r); world.uSlope.value = slopes(shared.uNoise.value); this.frame = new Frame(); this.globe = new THREE.Group(); scene.add(this.globe); this.air = new Air(this); this.env = this.air.mirror(r); this.mirror = new Mirror(this); this.ground = new Land(this); this.globe.add(this.ground.group); await this.ground.build((k) => step(0.05 + k * 0.6), this.mirror.uniforms); time('land'); shareLand(); await skins; time('skins'); await this.air.sow(); time('stars');
-    this.things = new Things(this); const all = await models; time('models'); furnish(this.things, all); this.meadow = new Meadow(this, all.plants.shapes, this.photo); this.globe.add(this.meadow.group); this.things.settle(); this.globe.add(this.things.group); { const P = (this.parked = new THREE.Group()); this.things.parked.matrix.decompose(P.position, P.quaternion, P.scale); this.globe.add(P); } /* the shuttle stands here from the start. The real one: parked.add(make('boat')), and things.kinds.shuttle.hidden = true, so that the simple shape only stops her */ time('things'); await step(0.75); this.physics = new RoundPhysics(this.frame, this.things); this.heightAt = this.physics.heightAt; this.terrain = { group: this.globe, heightAt: this.heightAt, normalAt: (x, z, o) => this.physics.normalAt(x, z, o), coverAt: () => 0 }; this.water = { ripple: (x, z) => this.ground.ripple(x, z) }; this.compass = new Compass(this);
-    { const P = game.particles, emit = P.emit.bind(P); P.emit = (o) => { const k = o.shape >= STAR ? 1 : lerp(0.12, 1, this.air.day ?? 1); emit({ ...o, r: (o.r ?? 1) * k, gr: (o.gr ?? 1) * k, b: (o.b ?? 1) * k }); }; } // dust and drops have no light of their own and would glow at night
-    this.herd = new Herd(this); this.landing = new Landing(this, await ship); this.toys = [this.herd, new Places(this), this.landing]; if (came()) this.landing.arrive(); time('ship'); await step(0.88);
+    const { game, scene } = this, r = game.renderer, t0 = performance.now(), time = (n) => (this.times[n] = Math.round(performance.now() - t0)); this.times = {}; await step(0.05); const { land, skins, ship, models, body } = this.soon; this.soon = null; shared.uNoise.value = makeNoiseTexture(r); world.uSlope.value = slopes(shared.uNoise.value); time('noise'); this.frame = new Frame(); this.globe = new THREE.Group(); scene.add(this.globe); this.env = this.air.mirror(r); this.mirror = new Mirror(this); const cat = game.cats?.[game.who]?.group; if (cat) { cat.traverse((o) => { if (o.material?.isMeshStandardMaterial) o.material.envMap ||= this.env; }); /* as CatModel.skylight does it later */ this.#prime(cat); } this.ground = new Land(this); this.globe.add(this.ground.group); const stars = this.air.sow(); await land; time('survey'); await this.ground.build((k) => step(0.1 + k * 0.3), this.mirror.uniforms); shareLand(); time('land');
+    this.things = new Things(this); const all = await models; time('models'); furnish(this.things, all); const rocks = all.skins; this.things.settle(); this.globe.add(this.things.group); await step(0.5); this.meadow = new Meadow(this, all.plants.shapes, this.photo); this.globe.add(this.meadow.group); { const P = (this.parked = new THREE.Group()); this.things.parked.matrix.decompose(P.position, P.quaternion, P.scale); this.globe.add(P); } /* the shuttle stands here from the start. The real one: parked.add(make('boat')), and things.kinds.shuttle.hidden = true, so that the simple shape only stops her */ time('things'); await step(0.65); this.physics = new RoundPhysics(this.frame, this.things, footing); this.heightAt = this.physics.heightAt; this.terrain = { group: this.globe, heightAt: this.heightAt, normalAt: (x, z, o) => this.physics.normalAt(x, z, o), coverAt: () => 0 }; this.water = { ripple: (x, z) => this.ground.ripple(x, z) }; this.compass = new Compass(this);
+    { const P = game.particles, emit = P.emit.bind(P); P.emit = (o) => { const k = o.shape >= STAR ? 1 : lerp(0.12, 1, this.air.day ?? 1); emit({ ...o, r: (o.r ?? 1) * k, gr: (o.gr ?? 1) * k, b: (o.b ?? 1) * k }); }; const dust = P.dust.bind(P); P.dust = (p, ...o) => { if (p.y > 0.05 || !onSalt(this.top)) dust(p, ...o); }; /* a flooded lake has none */ } // dust and drops have no light of their own and would glow at night
+    share(await body, all.plants.shapes); this.herd = new Herd(this); this.#prime(this.scene); time('herd'); await step(0.75); await skins; await rocks; await stars; time('skins'); const make = await ship; this.landing = new Landing(this, make); this.story = new Story(this, make); this.#prime(this.story.group); this.toys = [this.herd, this.story, new Warm(this), new Seeds(this), new Rings(this), this.landing, new Tracks(this), (this.finds = new Finds(this)), new Company(this)]; if (came()) this.landing.arrive(); time('ship'); await step(0.88);
   }
+  /** Hands the shaders of a group over to be translated, while the page goes on building. Translating them is the longest wait of all. They are made for a picture that is drawn into a buffer, as the game does. */
+  #prime(group) { const r = this.game.renderer, was = r.getRenderTarget(); r.setRenderTarget((this.buffer ||= new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }))); r.compile(group, this.game.camera, this.scene);
+    // And what throws a shadow is drawn a second time, with a plain material that turns its inside out, as WebGLShadowMap has it
+    const plain = (this.plain ||= [THREE.BackSide, THREE.FrontSide, THREE.DoubleSide].map((side) => new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side }))), own = []; group.traverse((o) => { if (o.isMesh && o.castShadow && !o.customDepthMaterial && !Array.isArray(o.material)) { own.push([o, o.material]); o.material = plain[o.material.side]; } }); r.compile(group, this.game.camera, this.scene); for (const [o, m] of own) o.material = m; r.setRenderTarget(was); }
   arrive(p, other, model) { model?.group.removeFromParent(); }
-  setQuality(q) { const low = (this.things.low = q === 'low'), S = this.air.key.shadow, n = this.photo ? 4096 : low ? 1024 : 2048; this.meadow.sizes(low); if (S.mapSize.x !== n) { S.mapSize.set(n, n); S.map?.dispose(); S.map = null; } this.air.wide(this.photo ? 34 : low ? 20 : 27); }
-  footing(p) { return p.y > 17 ? 'hard' : 'grass'; }
+  setQuality(q) { const low = (this.things.low = q === 'low'), S = this.air.key.shadow, n = this.photo ? 4096 : low ? 1024 : 2048; this.meadow.sizes(low); this.#shades(low); if (S.mapSize.x !== n) { S.mapSize.set(n, n); S.map?.dispose(); S.map = null; } this.air.wide(this.photo ? 34 : low ? 20 : 27); }
+  /** What throws a shadow costs as much again as it does in the picture. On a weak computer the hills throw none, and for the many small parts of the shuttle a simple shape does it, a little smaller than they are. */
+  #shades(low) { for (const o of this.ground.list) o.m.castShadow = !low; const S = (this.shades ||= this.#stand(this.landing.boat)); for (const o of S.parts) o.castShadow = !low; S.shape.visible = low; }
+  #stand(boat) { const parts = [], shape = new THREE.Mesh(shuttle(), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })); boat.traverse((o) => { if (o.isMesh && o.castShadow) parts.push(o); }); shape.scale.setScalar(0.95); shape.castShadow = true; boat.add(shape); return { parts, shape }; }
+  /** What the old woman's thread does here (T, see entities/thread.js and yarn.js). Only loaded when somebody uses it. */
+  async spin() { if (!this.yarn) { const { Yarn } = await (this.spool ||= import('./yarn.js')); if (!this.yarn) this.toys.push((this.yarn = new Yarn(this))); } this.yarn.cast(); }
+  footing(p) { return Math.abs(p.y - 0.004) < 0.002 ? 'ice' : p.y > 17 ? 'hard' : 'grass'; }
   /** There is no edge. */
   hold() { return false; }
-  openPortal() {}
+  openPortal() { this.story.opens(); }
   bestTarget(p) { return p.host ? null : aim(this, p); }
   /** A mark that leads to a place on the ball, also around the curve. */
   lead(b, label, id = label) { return { pos: this.compass.at(b, id), label }; }
 
   update(dt) {
     this.time += dt; const p = this.cat, f = this.frame, G = this.game; shared.uTime.value = this.time; if (G.rig.walls !== this.things) { G.rig.walls = this.things; this.physics.rig = G.rig; }
-    const S = this.#remember(p, f); f.roll(p.pos); f.here(S.ball, p.safe); S.on.copy(p.safe); this.globe.position.set(f.x, -R, f.z); this.globe.quaternion.copy(f.q); this.top.set(f.m[3], f.m[4], f.m[5]); shared.uCat.value.copy(p.pos); this.air.update(); for (const t of this.toys) t.update(dt); return false;
+    const S = this.#remember(p, f); f.roll(p.pos); f.here(S.ball, p.safe); S.on.copy(p.safe); this.globe.position.set(f.x, -R, f.z); this.globe.quaternion.copy(f.q); this.top.set(f.m[3], f.m[4], f.m[5]); shared.uCat.value.copy(p.pos); this.air.update(); for (const t of this.toys) t.update(dt); return !!this.story.through;
   }
   /** Right before the picture is drawn, when the camera has its final place. */
-  below(renderer, camera) { this.air.look(camera); const e = world.uEye.value; this.high = e.length() - R; this.ground.update(e, camera); this.things.update(e); this.meadow.update(e, camera); this.mirror.draw(renderer, camera, this.ground.sea && this.high < 30 && !this.things.low, [this.air.dome, this.air.stars, this.meadow.group, ...this.ground.seas]); eye(renderer, camera); }
+  below(renderer, camera) { this.story.film(camera); const low = this.things.low, salt = apart(this.top, LAKE) < 95; /* on the salt the picture is worth more */ this.mirror.scale = low ? 0.4 : salt ? (this.photo ? 0.85 : 0.65) : 0.5; this.air.look(camera); const e = world.uEye.value; this.high = e.length() - R; this.ground.update(e, camera); this.things.update(e); this.meadow.update(e, camera); this.mirror.draw(renderer, camera, this.ground.sea && this.high < 30 && (!low || salt), [this.air.dome, ...(salt && !low ? [] : [this.air.stars]), this.meadow.group, ...this.herd.hairs, ...this.ground.seas]); eye(renderer, camera); }
   ambience() { return { sea: 0, stream: 0, height: smooth(8, 26, this.cat.pos.y), wind: 0.12, birds: 0, indoor: 0, clock: 0, fire: 0 }; }
   /** From outside, slowly around it: day on one side, night on the other. */
   titleCamera(cam, t) { const f = this.frame, w = 0.9 + t * 0.03, d = R * 2.55; cam.position.set(f.x + Math.sin(w) * d, -R + Math.sin(0.35 + Math.sin(t * 0.05) * 0.2) * d, f.z + Math.cos(w) * d); cam.lookAt(f.x, -R, f.z); }

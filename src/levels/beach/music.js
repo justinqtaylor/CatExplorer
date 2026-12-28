@@ -25,6 +25,8 @@ const PROGRAMME = [
   { t: 'lateShade', p: 'A', lead: 'guitar', drum: 0.6 }, { t: 'lateShade', p: 'A', lead: 'reed', saw: 0.7, drum: 0.8 }, { t: 'lateShade', p: 'B', lead: 'reed', two: 1, saw: 1, drum: 0.9 }, { t: 'lateShade', p: 'A', lead: 'reed', two: 1, saw: 0.5, drum: 0.6 }, { rest: 19 },
 ];
 const STEP = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+/** How long a quaver of each tune is, in seconds. */
+export const QUAVER = Object.fromEntries(Object.entries(TUNES).map(([k, t]) => [k, t.quaver]));
 /** What the scraping hand does in a bar: [quaver, which stroke, how strong]. */
 const SAW = [[[0, 0, 0.8], [1, 1, 0.45], [1.5, 1, 0.6], [2, 0, 1], [3, 1, 0.5], [4, 0, 0.8], [5, 1, 0.45], [5.5, 1, 0.6], [6, 0, 1], [7, 1, 0.5]], [[0, 0, 0.8], [1.5, 1, 0.6], [2, 2, 1], [4, 0, 0.8], [5, 1, 0.45], [5.5, 1, 0.6], [6, 2, 1]]];
 /** And the drum: 0 is the flat hand in the middle, 1 the fingers at the edge. */
@@ -38,7 +40,7 @@ function parse([abc, chords]) {
 /** Same interface as the farm's Music. Plays through any audio context, so tests can render it to a buffer. */
 export class BeachMusic {
   constructor(ctx, out, reverb, noise) {
-    this.c = ctx; this.noise = noise; this.joy = 0; this.storm = 0; this.i = 0; this.bar = 0; this.next = ctx.currentTime + 1.4; this.strings = new Map(); this.tunes = {}; this.scrapes = []; this.built = ctx.currentTime;
+    this.c = ctx; this.noise = noise; this.joy = 0; this.storm = 0; this.i = 0; this.bar = 0; this.busy = 0; this.bars = []; this.next = ctx.currentTime + 1.4; this.strings = new Map(); this.tunes = {}; this.scrapes = []; this.built = ctx.currentTime;
     const bus = (gain, wet) => { const g = this.#gain(gain, out); g.connect(this.#gain(wet, reverb)); return g; }, eq = (f, db, to, q = 0.9, type = 'peaking') => { const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; b.gain.value = db; b.Q.value = q; b.connect(to); return b; };
     // A guitar made from a box: less at the bottom, a bump in the middle
     this.guitar = eq(110, -4, eq(430, 4, eq(2600, -4, bus(0.74, 0.35))), 0.7, 'lowshelf'); this.saw = eq(1500, 0, eq(6800, -5, bus(0.42, 0.22), 0.7, 'highshelf'), 0.6, 'highpass'); this.drum = eq(900, 0, bus(0.52, 0.30), 0.5, 'lowpass'); this.edge = eq(1300, 0, bus(0.27, 0.35), 0.7, 'bandpass');
@@ -69,15 +71,19 @@ export class BeachMusic {
     const now = this.c.currentTime; if (this.todo.length && now > this.built + 0.12) { this.built = now; this.#string(this.todo.shift()); }
     while (this.next < until) {
       if (this.next < now + 0.05) this.next = now + 0.1; const S = PROGRAMME[this.i]; if (S.rest) { this.next += S.rest; this.#advance(); continue; }
-      const T = TUNES[S.t], tune = (this.tunes[S.t + S.p] ||= parse(T[S.p])), n = tune.chords.length, b = this.bar, len = 8 * T.quaver * (b === n - 1 ? 1.1 : 1); this.#play(S, T, tune, b, this.next); this.next += len; if (++this.bar >= n) this.#advance();
+      const T = TUNES[S.t], tune = (this.tunes[S.t + S.p] ||= parse(T[S.p])), n = tune.chords.length, b = this.bar, len = 8 * T.quaver * (b === n - 1 ? 1.1 : 1); this.#play(S, T, tune, b, this.next); this.bars.push({ S, b, q: T.quaver, t0: this.next }); if (this.bars.length > 3) this.bars.shift(); this.busy = this.next += len; if (++this.bar >= n) this.#advance();
     }
   }
+  /** Somebody else plays now: the programme stops after the bar that is on its way, and goes on with another tune, not before `until`. Returns when it is quiet. */
+  hold(until) { const begun = () => this.bar || !PROGRAMME[(this.i + PROGRAMME.length - 1) % PROGRAMME.length].rest; while (begun()) this.#advance(); this.next = Math.max(this.next, until); return this.busy; }
+  /** One bar for a band that is there to be seen: the b-th of a part of a tune, at the time `when`. S: as in the programme, plus box: how loud the guitar is, and end: the last bar of all. */
+  one(S, b, when) { const T = TUNES[S.t]; this.#play(S, T, (this.tunes[S.t + S.p] ||= parse(T[S.p])), b, when); this.busy = Math.max(this.busy, when + 8 * T.quaver); }
   #advance() { this.bar = 0; this.i = (this.i + 1) % PROGRAMME.length; }
   #play(S, T, tune, b, t0) {
-    const q = T.quaver, ch = tune.chords[b], joy = clamp(this.joy), notes = tune.notes.filter((k) => k.at >= b * 8 && k.at < b * 8 + 8), last = b === tune.chords.length - 1 && !!PROGRAMME[(this.i + 1) % PROGRAMME.length].rest, R = (x = 0.012) => (Math.random() - 0.5) * x, on = (a) => t0 + (a + (a % 2 ? T.swing : 0)) * q;
+    const q = T.quaver, ch = tune.chords[b], joy = clamp(this.joy), notes = tune.notes.filter((k) => k.at >= b * 8 && k.at < b * 8 + 8), last = b === tune.chords.length - 1 && (S.end ?? !!PROGRAMME[(this.i + 1) % PROGRAMME.length].rest), box = S.box ?? 1, R = (x = 0.012) => (Math.random() - 0.5) * x, on = (a) => t0 + (a + (a % 2 ? T.swing : 0)) * q;
     for (const k of notes) { const w = on(k.at - b * 8), len = k.len * q, beat = k.at % 8 === 0; if (S.lead === 'reed') { this.reed(0, k.m, w, len, beat ? 0.36 : 0.30); if (S.two && k.len > 1) this.reed(1, k.m + this.#below(ch, k.m), w + 0.008, len, 0.17); } else { this.pluck(k.m, (beat ? 0.46 : 0.38) + R(0.04), w + R()); if (k.len > 2) this.pluck(k.m + this.#below(ch, k.m), 0.15, w + 0.012); } }
     // The guitar: the root, then small dry chords after the beat
-    const bass = 38 + ((ch.root + 10) % 12), root = bass > 47 ? bass - 12 : bass, up = []; for (let m = 55; up.length < 3; m++) if (ch.tones.includes(m % 12)) up.push(m); this.pluck(root, 0.34, t0 + R(), last ? 0 : q * 2.4); if (last) { up.forEach((m, i) => this.pluck(m, 0.17, t0 + 0.05 + i * 0.07)); } else { this.pluck(root + 7 > 50 ? root - 5 : root + 7, 0.24, on(4) + R(), q * 1.8); for (const [a, v] of (b % 2 ? [[2, 0.12], [3, 0.08], [6, 0.12]] : [[2, 0.12], [5, 0.08], [6, 0.12], [7, 0.06]])) up.forEach((m, i) => this.pluck(m, v * lerp(0.85, 1.1, joy) + R(0.02), on(a) + i * 0.011 + R(0.006), q * 0.75)); }
+    const bass = 38 + ((ch.root + 10) % 12), root = bass > 47 ? bass - 12 : bass, up = []; for (let m = 55; up.length < 3; m++) if (ch.tones.includes(m % 12)) up.push(m); this.pluck(root, 0.34 * box, t0 + R(), last ? 0 : q * 2.4); if (last) { up.forEach((m, i) => this.pluck(m, 0.17 * box, t0 + 0.05 + i * 0.07)); } else { this.pluck(root + 7 > 50 ? root - 5 : root + 7, 0.24 * box, on(4) + R(), q * 1.8); for (const [a, v] of (b % 2 ? [[2, 0.12], [3, 0.08], [6, 0.12]] : [[2, 0.12], [5, 0.08], [6, 0.12], [7, 0.06]])) up.forEach((m, i) => this.pluck(m, v * box * lerp(0.85, 1.1, joy) + R(0.02) * box, on(a) + i * 0.011 + R(0.006), q * 0.75)); }
     if (S.saw) for (const [a, k, v] of last ? [[0, 2, 0.8]] : SAW[b % 2]) this.rasp(k, on(a) + R(0.01), v * S.saw * 0.30 * lerp(0.8, 1, joy)); if (S.drum) for (const [a, k, v] of last ? [[0, 0, 0.8]] : DRUM[b % 4 === 3 ? 1 : 0]) this.thump(k, on(a) + R(0.008), v * S.drum * 0.34);
   }
   /** How many steps down to the next note of the chord, for a second voice. */

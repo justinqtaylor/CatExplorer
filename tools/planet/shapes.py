@@ -65,9 +65,13 @@ def egg(i):
     for _ in range(6): d = p @ s.T; w = d.argmax(1); s = np.array([p[w == k].mean(0) if (w == k).any() else s[k] for k in range(len(s))]); s /= np.linalg.norm(s, axis=1, keepdims=True)
     q = p + np.stack([noise(p * 3 + k * 9 + i) for k in range(3)], -1) * .13; e, w = cells(q, s); lift = r.random(len(s)); gone = (lift < [.0, .16, .30][i]) & (s[:, 1] > -.2); h = -.055 * smooth(.055, .0, e) - .012 * smooth(.14, .0, e) + (lift[w] - .5) * .028 - gone[w] * .075 * smooth(.0, .035, e) + fbm(p * 2.2 + i * 3, 5) * .035
     k = [1, .93, .97][i]; return p * (1 + h)[:, None] * [1.04, k, 1] + [0, k * .97, 0], tri, dict(bed=np.where(gone[w], 0., .4 + lift[w] * .6) * smooth(.0, .05, e), want=(4200, 320), reach=1.0)
+def bedstone(i):
+    """A flat stone, worn smooth and a little hollow on top, as rivers leave them and as cats like them"""
+    p, tri = ball(6); r = np.hypot(p[:, 0], p[:, 2]); k = (r ** 3.4 + np.abs(p[:, 1]) ** 3.4) ** (-1 / 3.4); p = p * k[:, None]; r = r * k; w = np.arctan2(p[:, 2], p[:, 0]); o = np.stack([np.cos(w) * 1.1, np.sin(w) * 1.1, np.full(len(w), i * 4.7)], -1); e = 1 + noise(o) * .30 + noise(o * 2.3 + 5) * .12
+    p = p * np.array([[.80, .205, .60], [.74, .235, .64], [.88, .185, .57]][i]) * np.stack([e, np.where(p[:, 1] < 0, 1.3, 1), e], -1); up = smooth(.02, .12, p[:, 1]); q = np.minimum(1, r); p[:, 1] += up * (-.040 * (1 - q * q) ** 1.5 + noise(p * [1.7, 0, 1.7] + i * 3) * .035); n = normals(p, tri); side = np.clip(1 - np.abs(n[:, 1]) * 1.2, 0, 1); b, v = beds(p[:, 1] + p[:, 0] * .08, 11 + i, .055); return p + n * (fbm(p * 3.1 + i * 7, 4) * .020 + side * (b - .4) * .030)[:, None], tri, dict(bed=np.clip(.5 + noise(p * 2.1 + i) * .8, 0, 1), want=(1500, 200), reach=.6)
 def main(out):
     P = Pack(); ball(1)
-    for name, f, a in [('arch', arch, ()), ('steps', steps, ()), *[(f'pillar{i}', pillar, (i,)) for i in range(3)], ('needle', needle, ()), *[(f'egg{i}', egg, (i,)) for i in range(3)]]:
+    for name, f, a in [('arch', arch, ()), ('steps', steps, ()), *[(f'pillar{i}', pillar, (i,)) for i in range(3)], ('needle', needle, ()), *[(f'egg{i}', egg, (i,)) for i in range(3)], *[(f'bed{i}', bedstone, (i,)) for i in range(3)]]:
         p, tri, o = f(*a); bed = o['bed']
         from scipy.spatial import cKDTree; near = cKDTree(p)
         for lv, want in enumerate(o['want']):

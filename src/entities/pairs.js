@@ -115,7 +115,7 @@ export class Pairs {
 // ---------------------------------------------------------------- who does what
 
 /** Round her on a circle: the next step for somebody at `a`, closer to her where the camera is */
-const round = (s, a, dir, R, v) => { const c = s.game.camera.position, m = s.p.pos, w = Math.atan2(a.pos.x - m.x, a.pos.z - m.z) + dir * (0.85 / R), cx = c.x - m.x, cz = c.z - m.z, cd = Math.hypot(cx, cz) || 1, k = smooth(0.1, 0.8, (Math.sin(w) * cx + Math.cos(w) * cz) / cd), r = R + (clamp(cd - 1.5, 0.8, R) - R) * k; return a.f.walk(tmp.set(m.x + Math.sin(w) * r, a.pos.y, m.z + Math.cos(w) * r), v, s.dt, true); };
+export const round = (s, a, dir, R, v) => { const c = s.game.camera.position, m = s.p.pos, w = Math.atan2(a.pos.x - m.x, a.pos.z - m.z) + dir * (0.85 / R), cx = c.x - m.x, cz = c.z - m.z, cd = Math.hypot(cx, cz) || 1, k = smooth(0.1, 0.8, (Math.sin(w) * cx + Math.cos(w) * cz) / cd), r = R + (clamp(cd - 1.5, 0.8, R) - R) * k; return a.f.walk(tmp.set(m.x + Math.sin(w) * r, a.pos.y, m.z + Math.cos(w) * r), v, s.dt, true); };
 /** How far b is behind a on that circle, in radians */
 const behind = (s, a, b, dir) => { const m = s.p.pos, w = (q) => Math.atan2(q.x - m.x, q.z - m.z), d = dir * (w(a.pos) - w(b.pos)); return ((d % (2 * PI)) + 2 * PI) % (2 * PI); };
 

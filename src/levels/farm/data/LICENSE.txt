@@ -1,0 +1,10 @@
+The clothes of the scarecrow (*_c.avif, *_n.avif). His shape and the picture of the straw are made by tools/farm.
+
+From Poly Haven (https://polyhaven.com), CC0 1.0, free for any use, no credit needed. Thank you all the same:
+
+  tweed    poly_wool_herringbone
+  cord     ribbed_corduroy
+  sack     hessian_230
+  felt     caban
+
+Changed: a part of each picture, made smaller and brought to one brightness; the colors come from the model.

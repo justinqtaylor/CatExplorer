@@ -1,0 +1,46 @@
+The things in this folder (*.bin, *_c.avif, *_n.avif, fish.json) are used under water. They were changed: turned, scaled, cut out of
+larger scans, given fewer triangles, repainted, brought back to the colors they have in daylight, and put onto new sheets.
+tools/dive makes them.
+
+From Sketchfab, license CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Whoever passes these files on
+has to keep these names, links and the note that they were changed:
+
+  barrel, reefb, reef "Giant Barrel Sponge" by Patric Lengacher (patric_ocean); reefb and reef are the ground around it
+                      https://sketchfab.com/3d-models/14302a1d886d415c926476185dc64c85
+  elkhorn             "Elkhorn Coral / Acropora palmata" by Patric Lengacher (patric_ocean)
+                      https://sketchfab.com/3d-models/ce0fdf05ab8c4a0e94015cf3798cbc45
+  lettuce             "Lettuce coral / Agaricia agaricites" by Patric Lengacher (patric_ocean)
+                      https://sketchfab.com/3d-models/52202eac97e341b68ce3bb0933bc59fd
+  boulder             "Lobed Star Coral / Orbicella annularis" by Patric Lengacher (patric_ocean)
+                      https://sketchfab.com/3d-models/c0cd7232d2d94ffe994fdc2850625fc2
+  reefa               "Pillar Coral (SCTLD) / Dendrogyra cylindricus" by Patric Lengacher (patric_ocean); the ground around it
+                      https://sketchfab.com/3d-models/9bffdf5527ef44efbc388aff747de9b2
+  reefc               "Great Star Coral (SCTLD) / Montastrea cavernosa" by Patric Lengacher (patric_ocean); the ground around it
+                      https://sketchfab.com/3d-models/4df3355143f8471189c8856daccaffc2
+  tubes               "#9: Aplysina fistularis" by Lauren Olinger
+                      https://sketchfab.com/3d-models/e927c82f433b42f08d12f7e72d1c8e85
+  finger              "#39: Ptilocaulis walpersii" by Lauren Olinger
+                      https://sketchfab.com/3d-models/50ba9217e3e04c518843870b8f5ca0d7
+  greentube           "#49: Aplysina insularis" by Lauren Olinger
+                      https://sketchfab.com/3d-models/652890c4613743ba99bad66709cfa81d
+  whale               "High-Poly Humbpack Whale" by K9239; straightened, mouth closed, repainted, with barnacles of our own
+                      https://sketchfab.com/3d-models/5a6a09f1c27e4d0f890f2a30c10d7a81
+  hawksbill           "Hawksbill Turtle" by Bindestrek (KNUT-OLAV_UTISTOG)
+                      https://sketchfab.com/3d-models/bd6c9327fd52469782f055a182659bd2
+  shark               "Model 9A - Blacktip Shark" by DigitalLife3D
+                      https://sketchfab.com/3d-models/3bdfcf9c47134d4b9dc9888963622be9
+  stingray            "Common Stingray" by Ian Christopher
+                      https://sketchfab.com/3d-models/87fc0c78eafa4a9f95b5739d9b9a23c0
+  barracuda           "Barracuda Fish" by BlueMesh (VapTor)
+                      https://sketchfab.com/3d-models/d67b17fefee840a7a120058e1181bcab
+  plane               "Cessna 421 Golden Eagle" by helijah; without engines and propellers, opened, with one seat, overgrown
+                      https://sketchfab.com/3d-models/3d933b6fd5b447dfbc65d05228bbe902
+
+The fish (fish_c.avif, fish.json) are photos from this article, license CC BY 2.5 (https://creativecommons.org/licenses/by/2.5/),
+found on Wikimedia Commons; cut out, their living colors brought back:
+
+  Williams JT, Carpenter KE, Van Tassell JL, Hoetjes P, Toller W, Etnoyer P, Smith M (2010) Biodiversity Assessment of the
+  Fishes of Saba Bank Atoll, Netherlands Antilles. PLoS ONE 5(5): e10676. https://doi.org/10.1371/journal.pone.0010676
+
+Our own, drawn by tools/dive/surfaces.py: sand, crust (what grows on the rock), plants_c (sea fans, sea plumes, algae).
+Our own, worked out by tools/dive/make.py: brain (the brain coral).

@@ -32,7 +32,7 @@ All from Poly Haven (polyhaven.com) and ambientCG (ambientcg.com), both CC0: fre
 
 ## people: `public/photo/people`
 
-Mr. Lightbourne, the two on the sea wall, the people in the golf carts, the pilot, the driver of the fire truck, the hat maker and the man with the boxes at the airport, as models with skin, faces, hands and clothes. They stand in for the figures of `src/entities/islander.js` in Photo and in High; `src/photo/folk.js` fetches them, `src/photo/people.js` moves them.
+Mr. Lightbourne, the two on the sea wall, the people in the golf carts, the pilot, the driver of the fire truck, the hat maker, the man with the boxes at the airport, the man of the dive shop and the four people at Willy's Place, as models with skin, faces, hands and clothes. They stand in for the figures of `src/entities/islander.js` in Photo and in High; `src/photo/folk.js` fetches them, `src/photo/people.js` moves them.
 
 Made from avatars of the Microsoft Rocketbox Avatar Library (https://github.com/microsoft/Microsoft-Rocketbox, MIT license, Copyright (c) 2020 Microsoft). **`public/photo/people/LICENSE.txt` has to stay next to the models.** From its folder `Assets/Avatars` these are used:
 
@@ -43,15 +43,18 @@ Made from avatars of the Microsoft Rocketbox Avatar Library (https://github.com/
 - the pilot: Pilot_Male_03; the driver of the fire truck: Male_Adult_11 (body), Military_Male_01 (head)
 - the hat maker: Female_Adult_01 and Female_Adult_02 (body), Medical_Female_01 (head)
 - the man with the boxes: Male_Adult_01 (body), Fire_Male_06 (head)
+- the man of the dive shop: Male_Adult_01 (body), Male_Adult_17 (head)
+- the men at Willy's Place: Male_Adult_01 (body), Male_Adult_18 (behind the counter), Construction_Male_08 (at the counter), Security_Male_01 (in the straw hat; heads)
+- the woman at Willy's Place: Female_Adult_01 and Female_Adult_02 (body), Pilot_Female_02 (head)
 - the woman in the little store: Female_Adult_01 and Female_Adult_02 (body), Business_Female_01 (head)
 
 Needs Python 3.11 with `bpy` 4.5 (Blender as a module), numpy, scipy, numba, opencv-python and Pillow. In any work folder, with `P` for the path of `tools/people`:
 
 1. Put `Export/*_facial.fbx` and `Textures/*.tga` of each avatar together into `dl/rb/<avatar>/`.
 2. `python -I $P/extract.py -- dl/rb/Male_Adult_11/Male_Adult_11_facial.fbx ...` turns them into plain arrays in `work/npz`.
-3. `OUT=<game>/public/photo/people python -I $P/build.py elder sitterA sitterB cart0 cart1 cart1b cart2 cart3 pilot fire weaver shopper keeper` shapes, dresses, seats and paints them and writes models and pictures, up to a minute each. `-g` at the end leaves the pictures as they are.
+3. `OUT=<game>/public/photo/people python -I $P/build.py elder sitterA sitterB cart0 cart1 cart1b cart2 cart3 pilot fire weaver shopper keeper diver tender barman barlady lapman` shapes, dresses, seats and paints them and writes models and pictures, up to a minute each. `-g` at the end leaves the pictures as they are.
 
-`figure.py` holds the figure and writes the files, `build.py` shapes, seats and shades, `elder.py` paints Mr. Lightbourne, `sitters.py` the two on the wall, `crew.py` everybody who drives or rides along, the hat maker and the man with the boxes, `hair.py` lays hair, `skin.py` has the brushes. A `.bin` is a GLB packed with gzip, with a near and a far model in it.
+`figure.py` holds the figure and writes the files, `build.py` shapes, seats and shades, `elder.py` paints Mr. Lightbourne, `sitters.py` the two on the wall, `crew.py` everybody who drives or rides along, the hat maker, the man with the boxes, the man of the dive shop and the people at Willy's Place, `hair.py` lays hair, `skin.py` has the brushes. A `.bin` is a GLB packed with gzip, with a near and a far model in it.
 
 ## things: `public/photo/things`
 
@@ -76,3 +79,19 @@ It has to be made again when the ground, the paths, the plants or the runway cha
 2. `node crowns.cjs <work>` takes the pictures of the plants, 8 sides and 3 heights each.
 3. `node ground.cjs <work>` takes the ground straight from above, square by square; about half an hour. It goes on where it stopped.
 4. `python pack.py <work> ../../public/photo/air` packs all of it, `pack.py <work> <folder> sea` only the sea.
+
+## dive: `src/levels/beach/dive/data`
+
+What lives under water. `make.py` (Blender as a Python module, `make.py <folder with the downloads> [names]`) cuts the corals and sponges out of the scans, makes three coarser meshes of each and bakes color and relief; it also prepares the animals and the plane, and works out the brain coral, which comes from no scan. `fish.py` makes the sheet of fish from photos taken from the side, `surfaces.py` draws the sand, the growth on the rock, the sea fans and the algae. **`src/levels/beach/dive/data/LICENSE.txt` has to stay next to the files.**
+
+## reverie: `src/levels/reverie/data`
+
+`node grains.cjs` makes the clouds of points for the places she remembers between Level 4 and Level 5. It needs the game on a local server and puppeteer; the first lines of the file say how to call it.
+
+## farm: `src/levels/farm/data`
+
+The scarecrow in the ploughed field. Needs Python 3.11 with `bpy` 4.5, numpy, scipy and Pillow. In any work folder, with `P` for the path of `tools/farm`:
+
+1. `python P/drape.py cache` cuts out trousers, jacket and sack, puts them on a stuffed body and lets them fall (Blender's cloth, about four minutes; `python P/drape.py cache jacket` only one of them).
+2. The four cloth pictures from Poly Haven into `dl`, 1K JPG each: `<name>_Diffuse`, `_nor_gl`, `_Rough`. The names are in `src/levels/farm/data/LICENSE.txt`.
+3. `python P/scarecrow.py cache dl` sews on what belongs on them, adds hat, ropes, straw and poles, works out shade and dirt, and writes `scarecrow.bin` and the pictures (a good minute; `RAYS=8` in front for a quick look). `src/levels/farm/scarecrow.js` reads it.

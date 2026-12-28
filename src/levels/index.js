@@ -21,8 +21,9 @@ export const LEVELS = [
 //   const draft = (path) => import(/* @vite-ignore */ path);
 //   export const DRAFTS = import.meta.env.DEV ? [{ id: 'lava', name: 'The Lava Level', picture: '/src/levels/lava/lava.jpg', create: async (game) => new (await draft('/src/levels/lava/index.js')).LavaLevel(game) }] : [];
 const draft = (path) => import(/* @vite-ignore */ path);
-export const DRAFTS = import.meta.env.DEV ? [{ id: 'ship', name: 'The Kittiwake', picture: '/src/levels/ship/ship.jpg', photo: true, scans: () => draft('/src/levels/ship/look.js'), create: async (game) => new (await draft('/src/levels/ship/index.js')).ShipLevel(game) },
-  /* two more places that belong to the ship: `part` says whose points and notes they share */
+export const DRAFTS = import.meta.env.DEV ? [{ id: 'ship', by: 'reverie', name: 'The Kittiwake', picture: '/src/levels/ship/ship.jpg', photo: true, scans: () => draft('/src/levels/ship/look.js'), create: async (game) => new (await draft('/src/levels/ship/index.js')).ShipLevel(game) },
+  /* what she thinks on the way there (`by` in the line above), and two more places that belong to the ship: `part` says whose points and notes they share */
+  { id: 'reverie', part: 'ship', name: 'Somewhere in between', picture: '/src/levels/ship/ship.jpg', photo: true, scans: () => draft('/src/levels/reverie/look.js'), create: async (game) => new (await draft('/src/levels/reverie/index.js')).ReverieLevel(game) },
   { id: 'space', part: 'ship', name: 'Outside the Kittiwake', picture: '/src/levels/ship/ship.jpg', photo: true, scans: () => draft('/src/levels/space/look.js'), create: async (game) => new (await draft('/src/levels/space/index.js')).SpaceLevel(game) },
   { id: 'planet', part: 'ship', name: 'A small world', picture: '/src/levels/ship/ship.jpg', photo: true, scans: () => draft('/src/levels/planet/look.js'), create: async (game) => new (await draft('/src/levels/planet/index.js')).PlanetLevel(game) }] : [];
 export const ALL = [...LEVELS, ...DRAFTS];

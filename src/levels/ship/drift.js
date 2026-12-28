@@ -9,10 +9,10 @@ export const TIMES = { first: 70, way: 180, warn: 10, float: 75, soon: 6, back: 
 const V3 = THREE.Vector3, Q4 = THREE.Quaternion, UP = new V3(0, 1, 0), a = new V3(), b = new V3(), f = new V3(), u = new V3(), n = new V3(), was = new V3(), q = new Q4(), a4 = new Q4(), E = new THREE.Euler(), M = new THREE.Matrix4();
 
 export class Drift {
-  constructor(level) { this.level = level; this.phase = 'way'; this.t = 0; this.wait = TIMES.first; /* how much there is of it, from 0 to 1 */ this.weight = 1; this.amber = 0; this.count = 0; this.paddler = new Paddler(this); this.on = { warn: [], drift: [], soon: [], back: [], way: [] }; }
+  constructor(level) { this.level = level; this.phase = 'way'; this.t = 0; this.wait = TIMES.first; /* how much there is of it, from 0 to 1 */ this.weight = 1; this.amber = 0; this.count = 0; this.more = 0; /* seconds that this one pause is longer, see when.js */ this.paddler = new Paddler(this); this.on = { warn: [], drift: [], soon: [], back: [], way: [] }; }
   get floating() { return this.phase === 'drift' || this.phase === 'back'; }
   /** Seconds until the weight goes, or comes back */
-  get left() { return { way: this.wait, warn: TIMES.warn, drift: TIMES.float, back: TIMES.back }[this.phase] - this.t; }
+  get left() { return { way: this.wait, warn: TIMES.warn, drift: TIMES.float + this.more, back: TIMES.back }[this.phase] - this.t; }
   /** Somebody has asked for it. Not twice in a row */
   get ready() { return this.phase === 'way' && this.t >= TIMES.least && !this.level.parting; }
   ask() { if (!this.ready) return false; this.#to('warn'); return true; }
@@ -24,7 +24,7 @@ export class Drift {
       // Nobody is torn out of a conversation or a seat: it waits until she is on her own feet again. Where she is held anyway (`holds`), such as in a box, it does not matter
       const busy = p.host && p.host !== this.paddler && !p.host.holds; if (this.phase !== 'way' || !(busy || this.level.still || this.level.parting) || this.t < this.wait - 1) this.t += dt;
       if (this.phase === 'drift' && this.left < TIMES.soon !== !!this.near) { this.near = !this.near; if (this.near) for (const k of this.on.soon) k(); }
-      if (this.left <= 0) { if (this.phase === 'way') this.#to('warn'); else if (this.phase === 'warn') { this.count++; this.#to('drift'); if (!p.host?.holds) this.paddler.begin(p); } else if (this.phase === 'drift') this.#to('back'); else { this.wait = TIMES.way; this.#to('way'); this.paddler.end(p); } }
+      if (this.left <= 0) { if (this.phase === 'way') this.#to('warn'); else if (this.phase === 'warn') { this.count++; this.#to('drift'); if (!p.host?.holds) this.paddler.begin(p); } else if (this.phase === 'drift') this.#to('back'); else { this.wait = TIMES.way; this.more = 0; this.#to('way'); this.paddler.end(p); } }
     }
     this.weight = this.phase === 'drift' ? 1 - smooth(0, 1.3, this.t) : this.phase === 'back' ? smooth(0, TIMES.back, this.t) : 1; this.amber = damp(this.amber, this.phase === 'way' ? 0 : 1, 2.2, dt); this.paddler.settle(dt, p); if (game.rig && play) this.paddler.sink(dt, game.rig);
   }

@@ -26,6 +26,8 @@ const MADE = [
   { id: 'cottageC', x: 131, z: 64, yaw: 0, hw: 5.4, hd: 5, y: 2 },
   // The Coral Reef Bar & Grill at the foot of the north jetty, see town/reef.js: the house with the lower porch, then the high porch, where the sand lies a little lower, the shelter beside it and the kayaks on the beach
   { id: 'reefhouse', x: 91.3, z: -3.75, yaw: 0, hw: 5.6, hd: 4.9, y: 2.2 }, { id: 'reefside', x: 87.3, z: -13.4, yaw: 0, hw: 4.6, hd: 5.2, y: 2.2 }, { id: 'reefunder', x: 94.9, z: -15.2, yaw: 0, hw: 2.9, hd: 6.4, y: 1.75 }, { id: 'reefnook', x: 101.4, z: -17.4, yaw: 0, hw: 2, hd: 2.2, y: 2.2 }, { id: 'reefboats', x: 94.2, z: -25.7, yaw: 0, hw: 2.1, hd: 1.9, flat: false }, { id: 'reefsand', x: 101.6, z: -9.9, yaw: 0, hw: 2, hd: 1.6, flat: false },
+  { id: 'divers', x: 87.2, z: 6.9, yaw: 0, hw: 3.7, hd: 3.4, y: 2.2 }, { id: 'diverstables', x: 82.6, z: 1.4, yaw: 0, hw: 2, hd: 3, flat: false }, // Salt Cay Divers behind the bar, see town/divers.js, and the picnic tables on the sand
+  { id: 'willy', x: -8, z: -8.8, yaw: 0.06, hw: 3.5, hd: 3.1, y: 2.15 }, { id: 'willychairs', x: -2.3, z: -12, yaw: 0.06, hw: 2.7, hd: 2.4, flat: false }, // Willy's Place, see town/willy.js, and its chairs toward the sea
   { id: 'mill', x: -805.8, z: 116, yaw: 0, hw: 1.2, hd: 1.6, y: 1.72 }, // the restored windmill, on the bank beside the causeway
   { id: 'cannon', x: 572, z: -94, yaw: 0, hw: 1.7, hd: 1.9, y: 7.45 }, // top of Little Bluff
   { id: 'anole', x: 604, z: -47, yaw: 0, hw: 4.6, hd: 4.6, flat: false, pears: [[-3.1, 1.7, 0, 1.45, 0.4], [2.9, -2.3, 1, 1.35, 2.1], [1.6, 3.5, 0, 1.2, 4.0]] }, // the big stone beside the path up Little Bluff, see anole.js. Its cactus: [x, z, shape, size, turn]
@@ -60,7 +62,7 @@ const MADE = [
   { id: 'gr_bread', x: -3050, z: 107, yaw: 0, hw: 2, hd: 2, flat: false }, { id: 'gr_beans', x: -2550, z: 620, yaw: 0, hw: 2.4, hd: 2.4, flat: false }, { id: 'gr_rice', x: -661, z: 196, yaw: 0, hw: 2, hd: 0.9, flat: false },
   { id: 'gr_tea', x: -600, z: 900, yaw: 0, hw: 2.4, hd: 2.4, flat: false, pears: Array.from({ length: 7 }, (_, i) => { const a = 0.35 + i * 0.9 + [0, 0.1, -0.08, 0.06, -0.05, 0.12, -0.1][i], r = [1.32, 1.5, 1.28, 1.42, 1.55, 1.3, 1.46][i]; return [Math.cos(a) * r, Math.sin(a) * r, i % 2, [1.3, 1.1, 1.45, 1.2, 1.35, 1.05, 1.25][i], i * 1.9]; }) },
   { id: 'pitch', x: 295, z: 140, yaw: 0, hw: 13, hd: 5, y: 2.2 }, // where they play cricket
-  { id: 'dominoes', x: 177, z: 320.5, yaw: 3.5, hw: 2.6, hd: 2.5, y: 2.2 }, { id: 'band', x: 110, z: 350, yaw: 3.39, hw: 2.7, hd: 2.4, y: 2.2 },
+  { id: 'dominoes', x: 177, z: 320.5, yaw: 3.5, hw: 2.6, hd: 2.5, y: 2.2 }, { id: 'band', x: 110, z: 350, yaw: 3.39, hw: 3.4, hd: 3.4, y: 2.2 },
   { id: 'weaver', x: -1292, z: 372, yaw: Math.PI, hw: 2.7, hd: 2.4, y: 2.24 }, { id: 'bucket', x: 430, z: -72, yaw: 0.2, hw: 1.9, hd: 1.6, flat: false },
   { id: 'truck', x: 677.3, z: 1282.8, yaw: 3.62, hw: 2.7, hd: 3.7, y: 2.12 }, // the old pickup beside the road, see isle/truck.js
   { id: 'turks', x: 737.5, z: 1838.5, yaw: 0.5, hw: 4.3, hd: 4.1, flat: false }, // the Turk's head cactus by the pond on the road to Taylor's Hill, see isle/turks.js

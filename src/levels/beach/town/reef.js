@@ -25,7 +25,7 @@ export const chairsAt = (t) => [[-0.38, 0.84, Math.PI], [0.38, 0.84, Math.PI], [
 const facing = (s, list) => faces(list.map((q) => (((q[1][2] - q[0][2]) * (q[2][0] - q[0][0]) - (q[1][0] - q[0][0]) * (q[2][2] - q[0][2])) * s < 0 ? [...q].reverse() : q)));
 
 /** Garden lattice from a to b (local x, z) between two heights: slats both ways, cut off level at the edges. One piece. */
-function lattice(k, mat, a, b, y0, y1, { gap = 0.135, w = 0.036, t = 0.008 } = {}) {
+export function lattice(k, mat, a, b, y0, y1, { gap = 0.135, w = 0.036, t = 0.008 } = {}) {
   const l = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / l, uz = (b[1] - a[1]) / l, h = y1 - y0, L = [], hw = w * 0.71, at = (u, v, d) => new THREE.Vector3(a[0] + ux * u - uz * d, y0 + v, a[1] + uz * u + ux * d);
   for (const s of [1, -1]) for (let c = -h + 0.03; c < l; c += gap) {
     const v0 = Math.max(0, -c), v1 = Math.min(h, l - c); if (v1 - v0 < 0.02) continue; const p = (v, o, d) => at(Math.min(l, Math.max(0, c + v + o)), s > 0 ? v : h - v, d), d0 = s > 0 ? 0 : -t, d1 = s > 0 ? t : 0, q = (...r) => L.push(s > 0 ? r : r.reverse());

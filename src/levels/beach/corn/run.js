@@ -30,6 +30,8 @@ export class Runner {
     if (x > 50 + AT.bluff[0] && x < 78 + AT.bluff[0] && z < AT.bluff[1] && whole(x, z) + SEA - ground > 0.7) return false; if (L.town?.indoors?.({ x, y: g, z }) > 0.02) return false;
     const s = siteAt(x, z); if (!s.s || s.d > 0.2) return true; const id = s.s.id; if (id !== 'basin' && id !== 'slip' && g - ground > (HIGH[id] || 1.3) && g > y - 0.05) return false; return id === 'brown' || ph.ceiling(x, z, y + 1.05) > y + 7.5;
   }
+  /** Has somebody's roof over it, as #may() sees it. For places from another day: a house may have been built there since. */
+  roofed(x, z, y) { const s = siteAt(x, z); return !!s.s && s.d <= 0.2 && s.s.id !== 'brown' && this.level.physics.ceiling(x, z, y + 1.05) <= y + 7.5; }
   /** Good ground to stand on and to come down on: open to the sky, dry, not on top of anything, and never where the cat could not get away. `stay`: also when the tide is in. */
   good(x, z, stay = false) {
     const L = this.level, ph = L.physics, h = L.heightAt(x, z); if (!inLand(x, z, 10)) return false; const out = outAt(x, z); if (out > -3 || this.water(x, z) - h > (stay ? 0 : 0.3)) return false; if (stay && out > -26 && h - SEA < 1.25) return false;
@@ -47,7 +49,7 @@ export class Runner {
   /** Goes round the big animals, softly, and off the good things of other people. */
   #crowd(a) {
     const F = this.level.town?.folk; if (!F || a.inside) return; const P = a.pos, s = Math.sin(a.yaw), c = Math.cos(a.yaw), push = (o, [r, along]) => { if (Math.abs(o.pos.x - P.x) > 2 || Math.abs(o.pos.z - P.z) > 2 || Math.abs(o.pos.y - P.y) > 1.3) return; const S = Math.sin(o.yaw || 0), C = Math.cos(o.yaw || 0); for (const k of along) for (const m of [0.3, -0.24]) { const dx = P.x + s * m - o.pos.x - S * k, dz = P.z + c * m - o.pos.z - C * k, d = Math.hypot(dx, dz), w = r + 0.26; if (d < w && d > 1e-4) { const f = Math.min(w - d, 0.05 + (w - d) * 0.25) / d; P.x += dx * f; P.z += dz * f; } } };
-    for (const o of F.donkeys?.list || []) push(o, BULK.donkey); for (const o of F.cattle?.list || []) push(o, o.calf ? BULK.calf : BULK.cow); for (const o of F.foals?.list || []) push(o, BULK.foal);
+    for (const o of F.donkeys?.list || []) push(o, BULK.donkey); for (const o of F.cattle?.all || []) push(o, o.calf ? BULK.calf : BULK.cow); for (const o of F.foals?.list || []) push(o, BULK.foal);
   }
   /** Out of walls, posts and trunks. */
   #fit(a) { const ph = this.level.physics, s = Math.sin(a.yaw), c = Math.cos(a.yaw), P = a.pos, y = P.y; let hit = false; for (const [k, r] of BODY) { const x = P.x + s * k, z = P.z + c * k; if (ph.resolve(q.set(x, y, z), r, TALL, a.up ? 0.14 : STEP)) { P.x += q.x - x; P.z += q.z - z; hit = true; } } return hit; }

@@ -12,8 +12,8 @@ export class Telling {
   begin(list, how) { this.on = { list: [...list], i: 0, wait: 0.3, ...how }; }
   stop() { const S = this.on; if (!S) return; this.on = null; this.word = 0; this.game.audio.hushSpeech(); this.game.hud.hush(); S.left?.(); }
   #show(x) {
-    const S = this.on, G = this.game, o = { portrait: S.face?.() }, text = x.ask || x; S.heard?.(text); this.word = S.voice ? Math.max(1.3, G.audio.murmur(text, S.voice, true)) : 1.6; if (!G.audio.ctx) this.word = 2; S.line = true; S.age = 0; S.quiz = null;
-    if (x.ask) { S.quiz = { ...x, n: 0 }; S.full = 0.4; G.hud.ask(S.who(), text, x.answers.map((k) => k.label), o); } else S.full = G.hud.say(S.who(), text, this.word + 2.6, { ...o, next: S.i < S.list.length ? S.next || 'Continue' : 'Done' }); G.hud.leave = () => this.stop();
+    const S = this.on, G = this.game, text = x.ask || x; S.heard?.(text); /* which may say who is talking now */ const o = { portrait: S.face?.() }; this.word = S.voice ? Math.max(1.3, G.audio.murmur(text, S.voice, true)) : 1.6; if (!G.audio.ctx) this.word = 2; S.line = true; S.age = 0; S.quiz = null;
+    if (x.ask) { S.quiz = { ...x, n: 0 }; S.full = 0.4; G.hud.ask(S.who(), text, x.answers.map((k) => k.label), o); } else S.full = G.hud.say(S.who(), text, this.word + 2.6, { ...o, next: S.i < S.list.length ? S.next || 'Continue' : S.last || 'Done' }); G.hud.leave = () => this.stop();
   }
   /** A click: first all the words, then the next line, or the answer that is marked */
   click() { const S = this.on, G = this.game; if (!S?.line) return; if (S.age < S.full) { S.age = S.full; G.hud.sayAll(); return; } if (S.quiz && S.age < 0.4) return; const more = S.quiz ? S.quiz.answers[S.quiz.n].then?.() : null; S.line = false; S.quiz = null; this.word = 0; G.audio.hushSpeech(); if (more) S.list.splice(S.i, 0, ...more); S.wait = 0.05; if (S.i < S.list.length) G.hud.linger(); else G.hud.hush(); }
@@ -41,8 +41,6 @@ export class Seat extends Toy {
     const was = this.t, t = (this.t += dt), u = smooth(0, 0.5, t), T = this.tell; if (t < 0.6) { p.pos.lerpVectors(this.from, this.seat, u); p.pos.y += Math.sin(u * Math.PI) * (0.12 + Math.abs(this.seat.y - this.from.y) * 0.35); p.pose = 'rise'; } else { if (was < 0.6) { p.pos.copy(this.seat); this.game.audio.land(0.35); } p.pose = this.eats ? 'stalk' : t < 0.8 ? 'stand' : 'sit'; } p.yaw = dampAngle(p.yaw, this.yaw, 8, dt); if (!this.open && t > 0.85) { this.open = true; this.greet(p); } const quiz = !!T.on?.quiz; T.update(dt, input); this.soul.word = T.word; this.soul.gaze = Math.max(this.soul.gaze, 1);
     if (this.eats) this.eat(dt, p); else if (t > 0.9 && input.hit('act') && T.on) T.click(); if (this.bye && !T.on && !this.eats) return this.off(p); if (t > 0.8 && (input.hit('jump') || (mv.mag > 0.4 && !this.eats && (!quiz || (Math.abs(input.move.x) > 0.5 && Math.abs(input.move.y) < 0.5))))) return this.off(p); return true;
   }
-  /** The portal does not open while somebody has something to say to her, or to eat for her */
-  get answers() { return this.cat.host === this && !!(!this.open || this.tell.on || this.eats || this.bye); }
   off(p) { const a = this.yaw + Math.PI; p.vel.set(Math.sin(a) * 2, 2.2, Math.cos(a) * 2); return false; }
   released(p) { this.tell.stop(); this.eats = null; p.gaze = null; this.soul.talks = false; this.soul.word = 0; this.rest = 1.2; this.gone?.(p); }
   update(dt) { this.rest -= dt; }

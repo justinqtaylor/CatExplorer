@@ -118,14 +118,15 @@ def parts(n):
     f = build.load(n, 'body'); c = skin.load(n, 'body_color*'); I = f.islands(); W = lambda *k: f.w[:, [i for i, b in enumerate(f.bones) if any(q in b for q in k)]].sum(1)[f.t].mean(1); up, leg, foot, hand = W('Spine', 'Clavicle', 'UpperArm', 'Forearm', 'Neck'), W('Thigh', 'Calf'), W('Foot', 'Toe'), W('Hand', 'Finger'); L = np.zeros((N, N), np.uint8); P = np.stack([f.uv[..., 0] * N, (1 - f.uv[..., 1]) * N], -1)
     for i in np.unique(I): t = I == i; q = [x[t].mean() for x in (hand, up, leg, foot)]; k = int(np.argmax(q)) + 1; [cv2.fillPoly(L, [x], k) for x in np.round(P[t]).astype(np.int32)]
     h = np.zeros((N, N), np.uint8); [cv2.fillPoly(h, [x], 1) for x in np.round(P[hand > .8]).astype(np.int32)]; m = (h > 0) & (lum(c) > .1); tone = np.median(c[m], 0); q = c / np.maximum(c.sum(-1, keepdims=True), .02); d = np.abs(q - tone / tone.sum()).sum(-1); bare = (d < .075) & (lum(c) > .55 * lum(tone)) & (lum(c) < 1.7 * lum(tone)); bare = cv2.morphologyEx(cv2.morphologyEx(bare.astype(np.uint8), cv2.MORPH_OPEN, np.ones((7, 7))), cv2.MORPH_CLOSE, np.ones((15, 15))) > 0; L = skin.fill(L[..., None], L > 0, 30)[..., 0]; return bare | (h > 0), (L <= 2) & ~bare & (h == 0), (L == 3) & ~bare, (L == 4) & ~bare
-def hand_(who, n, top=None, legs=None, flat=(), over=None, smile=.25, lids=.03, k=.35, tone=None, shape=None, keep=0., wear=.3, p=1.2, body=None, cuffs=None):
-    """top, legs: the color of the clothes, washed. flat: prints that go away, as places (x, y, width, height). over: paints on the face. tone: other hair"""
+def hand_(who, n, top=None, legs=None, flat=(), over=None, smile=.25, lids=.03, k=.35, tone=None, shape=None, keep=0., wear=.3, p=1.2, body=None, cuffs=None, white=None):
+    """top, legs: the color of the clothes, washed. flat: prints that go away, as places (x, y, width, height). over: paints on the face. tone: other hair. white: what is brighter than this is a shirt under it and stays"""
     w = n.startswith(('Female', 'Medical_F')); b = build.load(n, 'body'); body and body(b); f = b.join(head(n, smile, lids, shape)); o = loose_hair(n); f.avatar = n; keys = list(f.k); f = f.join(o) if o else f; f.refine(f.mat == 'head'); mats = ['body', 'head'] + (['opacity'] if o else []); near = done(who, f, mats, dict(body=1500, head=900, **({'opacity': 9999} if o else {})), keys)
     if PICS:
         def paint(c, h, rough): c = over(c, h, rough) if over else c; return c
         def dress(c, rough, _):
             bare, up, low, foot = parts(n)
             if cuffs: up = up | (PY > cuffs[0]) & (PY < cuffs[1]) & (np.abs(PX - 1024) > 500) & (lum(c) > .01) & (lum(c) < .5) & (np.abs(c[..., 0] - c[..., 2]) < .06)  # the ribs at the wrists, where the mesh counts them to the hands
+            if white: shirt = up & (blur(lum(c), 9) > white); up = up & ~shirt; c = np.where(blur(shirt.astype(np.float32), 2)[..., None] > .5, c * np.array([.80, .775, .71]), c).astype(np.float32)
             for x, y, rx, ry in flat: g = np.clip(1.3 * spot(x, y, rx, ry, 3), 0, 1)[..., None]; q = blur(c, 46); c = c * (1 - g) + q * (1 + .05 * fractal(5, 40, 4)[..., None]) * g
             if top is not None: c = worn(dye(c, up, A(*top), p, keep), up, wear, 2)
             if legs is not None: c = worn(dye(c, low, A(*legs), 1.0), low, wear * .7, 3)
@@ -149,7 +150,28 @@ def capped(c, tint):
     """The cap of Wood_Male_01 in another color. His hair and his face stay as they are"""
     w = (((PY < 590) & ((PX < 690) | (PX > 1326))) | ((PX > 380) & (PY > 1450) & ~((PX < 580) & (PY < 1650) & (PY - 1450 < (PX - 540) * 1.2)))) & (lum(c) > .16) & ~((np.abs(PX - 385) < 185) & (np.abs(PY - 1465) < 185)); return worn(dye(c, w, A(*tint), 1.0), w, .30, 4)
 
+def grayed(c, h, rough):
+    """The man with the mug: hair that is nearly white, brows that are going gray, and the lines of sixty years. Nobody else on board looks like him, and least of all Matti, so that nobody takes one for the other"""
+    L = lum(c); mid = np.clip(1.5 * spot(1024, 640, 370, 330, 4), 0, 1); hair = blur(smooth(.24, .16, blur(L, 7)) * smooth(930, 860, PY) * (1 - smooth(690, 600, np.abs(PX - 1024)) * smooth(620, 700, PY)) * (1 - mid) * (1 - np.clip(1.4 * spot(518, 716, 80, 128, 3) + 1.4 * spot(1530, 716, 80, 128, 3), 0, 1)), 3)[..., None]; c = aged(.7)(c, h, rough)
+    fine = np.clip(L / np.maximum(blur(L, 22), .02), .35, 2.2)[..., None]; c = c * (1 - hair) + np.clip(.46 * fine ** .55 * np.array([1.0, .975, .93], np.float32), 0, 1) * hair; hairs(c, 71, 26000, hair[..., 0] ** 2, lambda x, y, r: r.uniform(0, TAU, np.shape(x)), (7, 15), (.7, 1.3), lambda r: np.array([.80, .785, .75]) * r.uniform(.45, 1.1))
+    brow = np.clip(1.3 * (spot(880, 500, 100, 16, 2) + spot(1168, 500, 100, 16, 2)), 0, 1); hairs(c, 72, 900, brow, lambda x, y, r: np.where(x < 1024, np.pi, 0) + r.normal(0, .3, np.shape(x)), (8, 18), (.7, 1.2), lambda r: np.array([.40, .385, .36]) * r.uniform(.4, 1.1)); return np.clip(c, 0, 1).astype(np.float32)
+
 # ---- Matti, 54: a short gray beard, and a cardigan that has been washed for eleven years
+def jacket(n):
+    """What he puts on before he flies: the same cut in orange cloth, with pale bands and TERN 1 on the back. A second picture for the same body"""
+    from PIL import ImageDraw, ImageFont; bare, up, low, foot = parts(n); c0 = skin.load(n, 'body_color*'); up = up | (PY > 1560) & (PY < 1730) & (np.abs(PX - 1024) > 500) & (lum(c0) > .01) & (lum(c0) < .5) & (np.abs(c0[..., 0] - c0[..., 2]) < .06); m = blur(up.astype(np.float32), 1.5)[..., None]; L = lum(c0); front = (np.abs(PX - 1024) < 330) & (PY > 940) & (PY < 1660)
+    fold = np.where(front, 1 + .03 * fractal(9, 40, 3), np.clip(L / np.maximum(blur(np.where(up, L, .3), 90), .05), .6, 1.4) ** .8); weave = 1 + .035 * np.sin(PX * 1.9) * np.sin(PY * 1.9); tone = (fold * weave * (1 + .04 * fractal(4, 300, 3)))[..., None]; o = np.array([.70, .285, .080], np.float32) * tone; dark = np.array([.115, .130, .150], np.float32) * tone; pale = np.array([.80, .80, .74], np.float32) * (1 + .05 * np.sign(np.sin(PY * .9)))[..., None]
+    side = np.abs(PX - 1024) > 360; band = lambda a, b, w: ((PY > a) & (PY < b) & w)[..., None]; put = lambda c, k, q: np.where(k, q, c)
+    o = put(o, band(1240, 1296, ~side), pale); o = put(o, band(560, 616, ~side), pale); o = put(o, band(1330, 1386, side), pale); o = put(o, band(1580, 1900, side), dark); o = put(o, band(1600, 1735, ~side) | band(0, 180, ~side) | band(1740, 2048, np.abs(PX - 1024) < 420), dark); zip_ = (np.abs(PX - 1024) < 11) & front; o = put(o, zip_[..., None], dark * .7)
+    def print_(o, text, at, size, tint, back=None, turn=False):
+        f = ImageFont.truetype('arialbd.ttf', size); q = Image.new('L', (900, 300)); d = ImageDraw.Draw(q); d.text((450, 150), text, 255, f, 'mm'); x0, y0, x1, y1 = q.getbbox(); q = q.crop((x0 - 16, y0 - 14, x1 + 16, y1 + 14)); q = q.rotate(180) if turn else q; w, h = q.size; x, y = int(at[0] - w / 2), int(at[1] - h / 2); a = np.asarray(q, np.float32)[..., None] / 255; s = np.s_[y:y + h, x:x + w]
+        if back is not None: o[s] = np.array(back, np.float32)
+        o[s] = o[s] * (1 - a * .92) + np.array(tint, np.float32) * a * .92; return o
+    o = print_(o.astype(np.float32), 'TERN 1', (1024, 430), 118, (.88, .87, .80), turn=True); o = print_(o, 'MATTI', (1190, 1180), 40, (.90, .86, .70), (.10, .125, .16)); c = np.clip(c0 * (1 - m) + worn(np.clip(o, 0, 1), up, .22, 6) * m, 0, 1); low_ = blur(low.astype(np.float32), 1.2)[..., None]; d = worn(dye(c0, low, A(.150, .120, .080), 1.0), low, .28, 3); return c * (1 - low_) + d * low_
+def matti(pics=True):
+    n = 'Male_Adult_13'; f = hand_('matti', n, (.105, .150, .165), (.150, .120, .080), over=bearded, smile=.25, lids=.07, p=.50, wear=.40, cuffs=(1560, 1730))
+    if PICS: a = skin.fill(jacket(n).astype(np.float32), lum(skin.load(n, 'body_color*')) > .004, 48); Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8)).resize((1024, 1024), Image.LANCZOS).save(OUT + 'matti_suit_c.avif', quality=52, speed=3); small('matti_suit_c', 512, 50)
+    return f
 def bearded(c, h, rough):
     """Gray hair at the sides, and a beard that he cuts himself. The lips stay free"""
     L = lum(c); q = np.zeros((N, N), np.float32); side = [(610, 740), (640, 830), (720, 905), (830, 900), (886, 842), (884, 778), (944, 748), (1024, 756)]; low = [(1024, 1120), (860, 1092), (730, 1020), (640, 925), (596, 800)]; P = side + [(2048 - x, y) for x, y in side[::-1]] + [(2048 - x, y) for x, y in low[::-1]] + low; cv2.fillPoly(q, [np.array(P, np.int32)], 1.); lips = np.clip(1.6 * spot(1024, 824, 112, 34, 2), 0, 1); q = blur(q, 15) * (1 - lips)
@@ -177,12 +199,12 @@ PICS = True
 CREW = dict(
     table1=lambda: hand_('table1', 'Male_Adult_08', (.24, .115, .060), (.050, .052, .050), smile=.15),
     table2=lambda: hand_('table2', 'Female_Adult_08', (.072, .030, .050), None, [(1010, 1130, 150, 170)], smile=.35),
-    cup=lambda: hand_('cup', 'Male_Adult_14', (.060, .085, .130), (.16, .13, .085), over=aged(.55), smile=.2, lids=.08),
+    cup=lambda: hand_('cup', 'Male_Adult_12', (.030, .078, .055), (.120, .105, .080), over=grayed, smile=.2, lids=.08, p=.9, white=.6),
     sofa=lambda: hand_('sofa', 'Female_Adult_04', (.105, .120, .070), (.115, .095, .070), smile=.2, p=1.0),
     chess=lambda: hand_('chess', 'Medical_Female_01', (.060, .110, .110), (.075, .085, .095), smile=.2, p=2.2),
     walk1=lambda: hand_('walk1', 'Male_Adult_09', (.30, .28, .235), None, [(1010, 1240, 190, 190)], over=lambda c, h, r: np.clip(c * np.array([1.05, .97, .89], np.float32), 0, 1), smile=.3, p=.9),
     walk2=lambda: hand_('walk2', 'Female_Adult_17', (.21, .072, .050), (.080, .090, .105), over=lambda c, h, r: (lambda q: q * (1 - hairmask(c)) + ashen(q, .85, .98) * hairmask(c))(aged(.5, True)(c, h, r)), tone=lambda c: ashen(c, .85, .98), smile=.35, p=1.5),
-    matti=lambda: hand_('matti', 'Male_Adult_13', (.105, .150, .165), (.150, .120, .080), over=bearded, smile=.25, lids=.07, p=.50, wear=.40, cuffs=(1560, 1730)),
+    matti=matti,
     bench=lambda: hand_('bench', 'Male_Adult_04', (.055, .100, .155), (.105, .085, .060), smile=.25, p=1.0),
     rack=lambda: hand_('rack', 'Female_Adult_12', (.27, .075, .060), None, [(1150, 1240, 90, 110)], smile=.3, p=.9),
     watch=lambda: hand_('watch', 'Wood_Male_01', (.175, .165, .145), (.070, .062, .055), over=lambda c, h, r: capped(aged(.25)(c, h, r), (.042, .052, .072)), smile=.25, lids=.06, p=1.1))

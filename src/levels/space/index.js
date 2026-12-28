@@ -3,6 +3,7 @@ import { shared } from '../../world/materials.js';
 import { makeNoiseTexture } from '../../world/synth.js';
 import { Physics } from '../../core/physics.js';
 import { ShipMusic } from '../ship/music.js';
+import { AWAY, GOAL } from '../ship/goal.js';
 import P from './plan.json';
 import { PLANET, SUN, Sky } from './sky.js';
 import { far, kittiwake, on } from './hull.js';
@@ -15,6 +16,7 @@ import { Beam } from './beam.js';
 import { AtTheWindow, Dish, Dock, LIST, Lost, Net, Paws } from './tasks.js';
 import { Radio } from './radio.js';
 import { PLACE, World } from './world.js';
+import { Walk } from './walk.js';
 import { space } from './look.js';
 
 const V = THREE.Vector3, v = new V();
@@ -22,8 +24,8 @@ const V = THREE.Vector3, v = new V();
 /** Level 5, outside: Tern 2, the Kittiwake, and whatever drifts around her. The points and the notes are those of the ship. See LEVEL5.md */
 export class SpaceLevel {
   constructor(game) {
-    this.game = game; this.name = 'Outside'; this.tagline = 'Tern 2, night watch on board'; this.scene = new THREE.Scene(); this.scene.background = new THREE.Color(0); this.time = 0; this.shared = shared; this.goal = 150; this.score = ShipMusic; this.found = {}; this.beacon = null; this.spawn = { x: 0, z: 0, yaw: 0 }; this.dust = [0.6, 0.6, 0.58]; this.timers = []; this.walled = { x0: -8, z0: -8, w: 16, d: 16 }; this.photo = space.photo = !!game.photo; this.solids = []; this.middle = new V(0, 5, 0); this.wide = 260; this.toys = [];
-    this.text = { lead: 'You are a cat in a very small boat, and there\u2019s a great deal of room around it.', portal: '', time: 'Time outside', stay: 'Stay out here', far: '' }; this.spots = []; this.every = []; this.far = far; this.activities = LIST.map((a) => ({ ...a, got: 0 })); /* the way out is on the bridge, inside: from here one only sees the window */ const L = this; this.portal = { get isOpen() { return game.fulfillment >= L.goal; }, amount: 0, center: new V(0, P.hull.y1 + 2.4, P.hull.r - 0.8), update() {}, open() {} };
+    this.game = game; this.name = 'Outside'; this.tagline = 'Tern 2, night watch on board'; this.scene = new THREE.Scene(); this.scene.background = new THREE.Color(0); this.time = 0; this.shared = shared; this.goal = GOAL; this.score = ShipMusic; this.found = {}; this.beacon = null; this.spawn = { x: 0, z: 0, yaw: 0 }; this.dust = [0.6, 0.6, 0.58]; this.timers = []; this.walled = { x0: -8, z0: -8, w: 16, d: 16 }; this.photo = space.photo = !!game.photo; this.solids = []; this.middle = new V(0, 5, 0); this.wide = 260; this.toys = [];
+    this.text = { lead: 'You are a cat in a very small boat, and there\u2019s a great deal of room around it.', portal: '', time: 'Time outside', stay: 'Stay out here', far: '' }; this.spots = []; this.every = []; this.far = far; this.activities = LIST.map((a) => ({ ...a, got: 0 })); /* it stands on the small world, never out here */ const L = this; this.portal = { isOpen: false, get elsewhere() { return AWAY(game); }, amount: 0, center: new V(0, P.hull.y1 + 2.4, P.hull.r - 0.8), update() {}, open() {} };
   }
   get cat() { return this.game.player; }
   later(secs, f) { this.timers.push({ t: secs, f }); }
@@ -35,7 +37,7 @@ export class SpaceLevel {
     // One hard light, a little of it back from the planet, and next to nothing from everywhere else
     const S = (this.sun = new THREE.DirectionalLight(new THREE.Color(1, 0.80, 0.58), 5.2)); S.castShadow = true; S.shadow.mapSize.setScalar(space.photo ? 4096 : 2048); S.shadow.bias = -0.0004; S.shadow.normalBias = 0.03; scene.add(S, S.target); const p = new THREE.DirectionalLight(new THREE.Color(0.62, 0.74, 0.86), 0.34); p.position.copy(PLANET); scene.add(p, new THREE.AmbientLight(0x9fb0c8, 0.10));
     const pm = new THREE.PMREMGenerator(r), t = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType }), c = new THREE.CubeCamera(0.1, 100, t); c.position.set(0, 0, 0); scene.add(c); this.sky.update({ position: c.position }); const tm = r.toneMapping; r.toneMapping = THREE.NoToneMapping; c.update(r, scene); r.toneMapping = tm; scene.remove(c); scene.environment = pm.fromCubemap(t.texture).texture; scene.environmentIntensity = 1; pm.dispose(); t.dispose();
-    this.make = await fetchModels(r, space.photo); this.hull = kittiwake(this.make); scene.add(this.hull); await step(0.6); this.tern = new Tern(this); this.flight = new Flight(this); this.adrift = new Adrift(this); this.beam = new Beam(this); this.radio = new Radio(this); this.net = new Net(this); const paws = new Paws(this); this.batted = (k) => paws.hit(k); this.toys = [new Dish(this), new Lost(this), new AtTheWindow(this), paws, new Dock(this), (this.world = new World(this))]; let by = ''; try { by = sessionStorage.getItem('catexplorer.by'); sessionStorage.removeItem('catexplorer.by'); } catch { /* the same */ } if (by === 'planet') { /* she has just come up from the small world: behind her the ground, in front of her, far away, the ship */ const at = PLACE.clone().addScaledVector(v.copy(PLACE).negate().normalize(), 250 + 420); this.flight.put(at, Math.atan2(-at.x, -at.z), Math.asin(at.y / at.length())); this.told = true; this.later(6, () => game.hud.hint('The warm light straight ahead is the Kittiwake. Hold Shift', 6)); } else { const at = on(P.dock.side, P.hull.r + 16, P.dock.y); this.flight.put(at, Math.atan2(-at.x, -at.z) + 0.5, 0); } await step(0.85);
+    this.make = await fetchModels(r, space.photo); this.hull = kittiwake(this.make); scene.add(this.hull); await step(0.6); this.tern = new Tern(this); this.flight = new Flight(this); this.adrift = new Adrift(this); this.beam = new Beam(this); this.radio = new Radio(this); this.net = new Net(this); const paws = new Paws(this); this.batted = (k) => paws.hit(k); this.toys = [new Dish(this), new Lost(this), new AtTheWindow(this), paws, new Dock(this), (this.world = new World(this)), new Walk(this)]; let by = ''; try { by = sessionStorage.getItem('catexplorer.by'); sessionStorage.removeItem('catexplorer.by'); } catch { /* the same */ } if (by === 'planet') { /* she has just come up from the small world: behind her the ground, in front of her, far away, the ship */ const at = PLACE.clone().addScaledVector(v.copy(PLACE).negate().normalize(), 250 + 420); this.flight.put(at, Math.atan2(-at.x, -at.z), Math.asin(at.y / at.length())); this.told = true; this.later(6, () => game.hud.hint('The warm light straight ahead is the Kittiwake. Hold Shift', 6)); } else { const at = on(P.dock.side, P.hull.r + 16, P.dock.y); this.flight.put(at, Math.atan2(-at.x, -at.z) + 0.5, 0); } await step(0.85);
   }
   arrive(p, other, model) { model?.group.removeFromParent(); }
   setQuality() {}

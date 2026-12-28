@@ -1,6 +1,8 @@
 import { Physics } from '../../core/physics.js';
 import { clamp } from '../../core/util.js';
 
+/** What the view rises over instead of coming close (index.js, #rise). The camera may pass closer to it than to a wall */
+const LOW = ['desk', 'crate', 'pallet', 'chest', 'bench', 'plot', 'files', 'island', 'counter'];
 const CELL = 3, PAD = 0.85, NONE = [], f = (v) => Math.floor(v / CELL), key = (i, j, k) => ((i + 64) * 128 + j + 64) * 64 + k + 8;
 
 /**
@@ -14,7 +16,7 @@ export class ShipPhysics extends Physics {
   #bin(c, add = true) { const [i0, i1, k0, k1, j0, j1] = add ? (c.room = this.#cells(c)) : c.room; for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) for (let k = Math.max(-3, k0); k <= Math.min(16, k1); k++) { if (c.type === 'box' && add && !this.#meets(c, i, j)) continue; const q = key(i, j, k); let l = this.bins.get(q); if (!l) this.bins.set(q, (l = [])); if (add) l.push(c); else { const n = l.indexOf(c); if (n >= 0) l.splice(n, 1); } } }
   /** Does a box reach into this column of cells at all? Long ones at an angle would be in far too many */
   #meets(c, i, j) { const x = (i + 0.5) * CELL - c.x, z = (j + 0.5) * CELL - c.z, h = CELL / 2 + PAD, w = h * (Math.abs(c.cos) + Math.abs(c.sin)); return Math.abs(x * c.cos - z * c.sin) < c.hx + w && Math.abs(x * c.sin + z * c.cos) < c.hz + w; }
-  #take(c, o) { if (o.moves) this.loners.push(c); else this.#bin(c); return c; }
+  #take(c, o) { c.low = c.type === 'box' && LOW.includes(c.tag); if (o.moves) this.loners.push(c); else this.#bin(c); return c; }
   addBox(o) { return this.#take(super.addBox(o), o); }
   addCylinder(o) { return this.#take(super.addCylinder(o), o); }
   move(c, x, z) { super.move(c, x, z); if (!this.loners.includes(c)) { this.#bin(c, false); this.#bin(c); } }
@@ -39,7 +41,7 @@ export class ShipPhysics extends Physics {
       if (d2 > 1e-8) { const k = r / Math.sqrt(d2); lx = qx + ex * k; lz = qz + ez * k; } else if (c.hx - Math.abs(lx) < c.hz - Math.abs(lz)) lx = Math.sign(lx || 1) * (c.hx + r); else lz = Math.sign(lz || 1) * (c.hz + r); p.x = c.x + lx * c.cos + lz * c.sin; p.z = c.z - lx * c.sin + lz * c.cos; hit = true;
     } return hit;
   }
-  solid(x, y, z, pad = 0.12, all = false) { if (y < this.heightAt(x, z) + pad) return true; for (const l of [this.#at(x, y, z), this.loners]) for (const c of l) { const w = c.tag === 'cupboard' ? Math.min(pad, 0.03) : pad; /* she stands close under them, and the camera has to get out from there */ if (c.on && y < c.t0 + w && y > c.b0 - w && (all || (c.tag !== 'nocam' && c.tag !== 'trunk')) && ShipPhysics.over(c, x, z, w)) return true; } return false; }
+  solid(x, y, z, pad = 0.12, all = false) { if (y < this.heightAt(x, z) + pad) return true; for (const l of [this.#at(x, y, z), this.loners]) for (const c of l) { const w = c.tag === 'cupboard' ? Math.min(pad, 0.03) : c.low && !all ? Math.min(pad, 0.06) : pad; /* she stands close under them, and the camera has to get out from there */ if (c.on && y < c.t0 + w && y > c.b0 - w && (all || (c.tag !== 'nocam' && c.tag !== 'trunk')) && ShipPhysics.over(c, x, z, w)) return true; } return false; }
 
   /** Everything nearer to a point than `reach`: f(nx, ny, nz, distance, collider), with the way out of it. Inside something the distance is negative */
   touch(x, y, z, reach, see) {

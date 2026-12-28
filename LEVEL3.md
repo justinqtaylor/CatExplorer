@@ -70,6 +70,10 @@ Behind the house is the pool, in a garden with palms, bougainvillea and a white 
 
 **The Coral Reef Bar & Grill** stands at the foot of the long breakwater on North Side, after two photographs: a house where people order at a window, a high porch on posts with a purple panel toward the sea, a lower one of concrete beside it with an orange awning, and two kayaks on the beach. A cat orders like everybody else, from the bench below the window. She can sit beside a guest and beg, but only the moment in which the guest looks down counts. Another guest has lost a room key between the boards of the floor: under the porch, where only a cat fits, there is the key, and four other things that have dropped through over the years. The blue rail goes all the way round. She stays on it by herself as long as she does not turn off, and at a corner she waits a moment. By way of a crate and the water tank she gets onto the roof, and the fox pup and Kevin come along.
 
+**Salt Cay Divers** is the shop right behind it, on the land side, after photographs: pale yellow boards, blue frames, a low sloping roof, and a banner on the wall toward the dock, with picnic tables on the sand in front. The door is open. Inside, the tanks stand in rows, and a wetsuit and a vest hang on a dark wooden wall. On the bench by the door sits the man who runs it. He would love to take the cat out on his boat for a dive, but he has nothing that lets a cat breathe under water. So he scratches her ears instead, and after that he has something else to tell every time she sits down beside him. A tank rings when she taps it, a mouthpiece hisses, there is a mask to look through, and a towel in the sun to sleep on.
+
+**Willy's Place** is a little bar under the casuarinas on the shore, just south of the Brown House, after photographs: a counter all the way round, flaps of corrugated iron held up by sloping posts, a string of lights, and green boards inside. One man stands behind the counter, two guests sit at it, and a third looks at the sea from a row of beach chairs. A cat can walk once round on the counter between the glasses, turn on a stool, and lie on a lap with a view of the sea.
+
 ## Further out
 
 It is a big island. From the Brown House to the White House is almost a kilometer, to the airport one and a half, to either end three and a half. Golf carts and foals make it shorter, and the map takes her straight to places she knows: North East Point, Balfour Town and the south end from the beginning, and Taylor's Hill, Little Bluff, the airport, the watering hole and Pirates Hideaway once she has found her own way there. Donkeys always wait there, a foal among them (`src/levels/beach/stops.js`). Nothing far away is needed to open the portal.
@@ -83,7 +87,7 @@ It is a big island. From the Brown House to the White House is almost a kilomete
 - **The kite** flies over Long Bay, and its tail comes down to the sand now and then.
 - **The rocky shore.** Most of the east and south coast ends in a shelf of gray coral rock, as high as a person and hollow underneath, with deep water in front. A cat that falls in swims along and leaps back up.
 - **The blowhole** in the rocks at North East Point breathes in before it blows. A coconut goes up quite high. So does a cat.
-- **Every place on the map** counts once. There are twenty-two, and all of them are an achievement.
+- **Every place on the map** counts once. There are twenty-four, and all of them are an achievement.
 
 ## On the way
 
@@ -91,7 +95,8 @@ Smaller things that belong to life on these islands, in places where there was n
 
 - **Five conch horns** stand on posts by the sea, far from the houses. The cat turns the shell with A and D until the wind blows into its cut tip and it sounds. All five are an achievement.
 - **Three stumps** stand on the flat ground behind Balfour Town, with a ball and lines at 5, 10 and 15 meters. She aims with A and D and bats. Hitting them from the farthest line is an achievement.
-- **Dominoes and a drum.** On a table in Balfour Town somebody has stood a whole set of dominoes on end, but the row stops at a gap: the double six is missing. It has fallen into the drum on the small stage by the pond, and comes out if she drums. Back in the row it brings down all twenty-eight, and that is an achievement.
+- **Dominoes and a drum.** On a table in Balfour Town somebody has stood a whole set of dominoes on end, but the row stops at a gap: the double six is missing. It has fallen into the drum on the stage by the pond, and comes out if she drums. Back in the row it brings down all twenty-eight, and that is an achievement.
+- **The stage by the pond** (`isle/band.js`). A man with a carpenter's saw and one with a concertina sit there, and the drum between them is free. She keeps the time: a ring closes on the drum with every beat, and they play one of the island's three tunes to it, bar by bar on the clock of the sound. A click beside the beat does no harm, clicking fast does not count, and after eight in time they go round once more with everything they have. The first tune has the reward, the others are for fun. When the music of the level plays and she is near, it is these two who play it. They are heard even if the music is switched off
 - **The hat maker** sits under an old sail in the South District and plaits. Whoever catches the strip of straw five times when it hangs still gets a small straw hat. She has no name.
 - **Empty shells** lie in a heap on the beach south of the power station. One of the loose ones rattles. A pink pearl rolls out of it and down to the sea, and she has to catch it. The sea gives it back with a later wave. It is an achievement too.
 - **Somebody's catch**: a bucket of small striped fish at the end of a track. A paw has to come down just before one swims past.
@@ -186,10 +191,10 @@ The code is in `src/levels/beach/open/`, one file each. The two small birds are 
 ## The ring in the brush
 A secret, in `src/levels/beach/corn/`. Nothing in the game may mention it before she has found it: no label, no mark, no quest, no remark. All there is is a steady low thrum that begins 300 m away and gets louder on the way there (`sound.js`), and in the list of achievements an entry that reads `???`.
 - `place.js` has the spot, the small clearing it stands in, and the low bushes along its edge. The workers read it too, so there is no three.js in there.
-- `gate.js` draws the ring. It is 1.2 m high and opens wider for somebody bigger. A few specks of color rise above the bushes, and from some twenty metres away they are what one sees of it.
+- `gate.js` draws the ring. It is 1.2 m high and opens wider for somebody bigger. A few specks of color rise above the bushes, and from some twenty metres away they are what one sees of it. When the cat stands behind it as the camera sees her, it turns almost clear. `shine.js` puts its light on the leaves of the bushes beside it: the same leaves once more, with only what the ring adds to them. From more than some fifteen metres away there is nothing of that.
 - `white.js` is the other side. It lies high above the ring in the same scene. While she is in there the island stands still: a few functions of the level are replaced, and put back when she leaves.
 - `model.js` makes the donkeycorn out of the foal: coat, horn, mane, tail, and how it runs when it is fast. `run.js` is how it gets about, `trail.js` the faint band of color behind it, `mark.js` its mark on the maps.
-- `index.js` holds it all together. The donkeycorn trusts her when she sits still or comes slowly. After it has followed her out it stays where she leaves it, also after a reload (`catexplorer_corn` in the browser). Fast travel brings it along from wherever it is, and if she was riding she still is (`along`), and only from then on it is on the maps.
+- `index.js` holds it all together. The donkeycorn trusts her when she sits still or comes slowly. After it has followed her out it stays where she leaves it, also after a reload (`catexplorer_corn` in the browser). Fast travel brings it along from wherever it is, and if she was riding she still is (`along`), and only from then on it is on the maps. When the sea comes in round it, it walks to dry land by itself. A place from an earlier visit that is no good any more, in the sea or under somebody's roof, becomes the nearest good one. Donkeys and cows stop in front of it, and step aside when it comes running.
 
 ## What there is to play with
 
@@ -216,6 +221,8 @@ A secret, in `src/levels/beach/corn/`. Nothing in the game may mention it before
 | The pool | Always | In the garden behind Pirates Hideaway: an air mattress to cross on, a beach ball to bat to the other side, and a drink at the edge |
 | The window, a guest's lunch, a kayak | Always | At the Coral Reef Bar & Grill, see above |
 | The lost key, the blue rail, the lattice, menus and salt on the empty tables | Always | On its porch and under it, see above |
+| Salt Cay Divers | Always | Behind the Coral Reef Bar & Grill, see above. A talk on the bench, tanks that ring, a mouthpiece, a mask and a towel |
+| Willy's Place | Always | On the shore south of the Brown House, see above. Once round the counter, a stool that turns, and a lap |
 | The little store | Always | Behind the house next to Pirates Hideaway, down the far lane. A newspaper on the counter, loose cans, beads in a doorway, the top shelf, the floor in front of the refrigerator and the basket of a bicycle. The woman at the counter has a quest, "A mouse in the flour", and a dish for her afterwards |
 | The school | Always | On the sea side of the street, just north of Dunscombe Point. Dots on the blackboard to be joined, a globe that spins and can be stopped, a paper airplane on the desk of the teacher, nine desks to cross without touching the floor, and the bell in the yard |
 | Open doors | Always | The houses whose doors stand ajar, see above. In Balfour Town a radio, sea glass in a window, and a hermit crab in a bottle cap. In the South District a skirt that swings, a spool of thread, and a sewing machine. North of the airport a telephone, a tap that drips, and a hen that wants to be shown out |
@@ -241,9 +248,9 @@ A secret, in `src/levels/beach/corn/`. Nothing in the game may mention it before
 
 Without points, just to be seen: two pairs of oystercatchers at the edge of the water, pelicans that plunge, an osprey with a nest on an old windmill, and cattle with their egrets.
 
-The goal is 400 points, about a third of what there is. (It was 150 until the island had grown so much. Whoever had the portal open by then keeps it, see `before` in the level.) Everything together is worth 1318, or 1342 for a cat that comes with the fox pup. What can be done at any tide is worth 1276, so nobody has to wait for the sea.
+The goal is 400 points, a bit more than a fifth of what there is. (It was 150 until the island had grown so much. Whoever had the portal open by then keeps it, see `before` in the level.) Everything together is worth 1846, or 1870 for a cat that comes with the fox pup. What can be done at any tide is worth 1804, so nobody has to wait for the sea.
 
-When the cat first comes near the White House, St. John's Church, Pirates Hideaway, the Coral Reef Bar & Grill, the Salt Raker House, Little Bluff Lookout, the Town Salina, the airport or the power station, the name appears with one sentence about the place.
+When the cat first comes near the White House, St. John's Church, Pirates Hideaway, the Coral Reef Bar & Grill, Salt Cay Divers, Willy's Place, the Salt Raker House, Little Bluff Lookout, the Town Salina, the airport or the power station, the name appears with one sentence about the place.
 
 ## What is true to the place
 
@@ -261,6 +268,7 @@ When the cat first comes near the White House, St. John's Church, Pirates Hideaw
 
 - **The other houses.** They stand where real ones stand and are as big, but how each of them looks is made up from a handful of kinds.
 - **The pool behind Pirates Hideaway.** That there is one, that it has fresh water, a garden around it and a shallow part for children is known, and its outline follows a satellite picture, as does the deck at the far end. The tiles, the stones around it, the loungers, the umbrella, the path, the air mattress and the ball are made up.
+- **Salt Cay Divers and Willy's Place.** Both are real, and stand where a map shows them. The outside of the shop, its sign, the tanks and the dark wall inside follow photographs. The rest of the inside, the man and what he says are made up, though all the animals he talks about do live on these reefs. The bar follows two photographs taken in the evening, so its colors by day are a guess, and so are its painted board, the chairs in their colors and everybody there.
 - **The hills.** Heights are estimated from pictures and texts, not measured.
 - **The tide.** The real one is under a metre. It uncovers far more here, because the game needs it to.
 - **The sea cave** in Little Bluff and the blowhole at North East Point are invented. So are the back wall and the inside of the Salt Raker House, and what happens at the nine places he asks about: the shot from the gun, the skeleton, the bowl, the well behind the ponds, and how the windmill looks.
@@ -272,7 +280,7 @@ When the cat first comes near the White House, St. John's Church, Pirates Hideaw
 - **Out in the empty country.** Where each of these things is was made up. Most young turtles come out at night and most land crabs in the evening; here they do it by day. Small animals are larger than life, so that they can be seen. No source was found for this one leafwing on Salt Cay itself, only for the Turks Islands, and none for so many yellow butterflies at once. In life many young turtles are lost, and here none is.
 - **The eagle ray** is a common sight in the shallows of these islands and really does jump. That one comes into this very bay was made up.
 - **The seasons are mixed.** Humpback whales pass from January to April. Young turtles, nesting birds and land crabs belong to the summer.
-- **Left out:** the Methodist church, and the smaller herons and stilts. The inside of the church is closed. The only real names on signs are those of the Salt Raker House, Pirates Hideaway, the Coral Reef Bar & Grill and the little store (the sign of the school only says what it is), and nobody in the game has the name of a real person.
+- **Left out:** the Methodist church, and the smaller herons and stilts. The inside of the church is closed. The only real names on signs are those of the Salt Raker House, Pirates Hideaway, the Coral Reef Bar & Grill, Salt Cay Divers, Willy's Place and the little store (the sign of the school only says what it is), and nobody in the game has the name of a real person.
 
 ## Still to decide
 

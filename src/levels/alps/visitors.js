@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { clamp, dampAngle, smooth } from '../../core/util.js';
 import { sigh, sniffs, whimper } from '../../entities/kevinMoves.js';
+import { bows } from './bows.js';
+import { clock } from './clock.js';
 
 // What friends from later levels find on the mountain. How it works is in levels/visits.js.
 
@@ -48,4 +50,4 @@ const urs = {
 /** Where he sits beside the chair, and where he lies: meters to the left of Urs and in front of him */
 const BY = [-0.58, 0.78], BED = [-0.42, 1.12];
 
-export const VISITS = [urs];
+export const VISITS = [urs, clock, bows];

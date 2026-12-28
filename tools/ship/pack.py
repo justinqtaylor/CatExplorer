@@ -2,7 +2,7 @@
 import sys, os, json, gzip, math, pickle, struct, numpy as np
 from PIL import Image
 W, OUT = sys.argv[1:3]; os.makedirs(OUT, exist_ok=True); w = pickle.load(open(W + '/world.pkl', 'rb')); pack = os.path.dirname(os.path.abspath(W)) + '/tex/pack'; out = bytearray(); size = {}
-GRIDS = ('hold', 'all', 'commons', 'bridge')
+GRIDS = w.get('grids', ('hold', 'all', 'commons', 'bridge'))
 def enc(a, T, name):
     """Rows of numbers, one column after the other and split into bytes, because that packs well"""
     a = np.ascontiguousarray(np.asarray(a), dtype=T).reshape(len(a), -1); b = np.dstack([a[:, c] for c in range(a.shape[1])])[0].T; o = len(out); raw = b''.join(b[c].tobytes() if a.itemsize == 1 else np.frombuffer(b[c].tobytes(), np.uint8).reshape(-1, a.itemsize).T.tobytes() for c in range(a.shape[1])); out.extend(raw); size[name] = size.get(name, 0) + len(raw); return [o, len(a), a.shape[1], np.dtype(T).name]
@@ -17,9 +17,11 @@ def picture(a, f, q, gray=False, deep=False):
 def file(name):
     """One file with shapes and light. The bridge has its own, which is only fetched when its hatch is open"""
     global out, head; out, head = bytearray(), dict(parts=[], uv=8192)
-    for k, d in [*w['G'].items(), *w['free'].items()]:
+    if 'leaves' in w: import leaves; head['leaves'] = leaves.table(w['leaves'], enc, pack)
+    for k, d, small in [(k, d, q) for k, d in [*w['G'].items(), *w['free'].items()] for q in ((False, True) if k in w.get('small', ()) else (None,))]:  # small: what the setting Low leaves out is a part of its own
+        if k.startswith('leaf'): continue
         if (k.split('_')[1] in ('bridge', *w.get('own', ()))) != (name == 'bridge'): continue
-        kind, area = k.split('_'); p, T = d['p'], d['tri']; sect = np.zeros(len(T), int) if kind == 'loose' else np.floor((np.degrees(np.arctan2(*p[T].mean(1)[:, [0, 2]].T)) + 15) / 30).astype(int) if area != 'shaft' else np.floor(p[T].mean(1)[:, 1] / 7.3).astype(int); order = np.argsort(sect, kind='stable'); T, sect = T[order], sect[order]; deep = area == 'bridge' and kind != 'loose'; H = dict(name=k, kind=kind, area=area, pieces=[], **(dict(deep=True) if deep else {}), **(dict(ink=True) if k.endswith('sign') else {}), **(dict(px=w['size'][k]) if kind == 'room' else {})); V, I = [], []
+        kind, area = k.split('_'); p, T = d['p'], d['tri'] if small is None else d['tri'][w['small'][k] == small]; sect = np.zeros(len(T), int) if kind == 'loose' else np.floor((np.degrees(np.arctan2(*p[T].mean(1)[:, [0, 2]].T)) + 15) / 30).astype(int) if area != 'shaft' else np.floor(p[T].mean(1)[:, 1] / 7.3).astype(int); order = np.argsort(sect, kind='stable'); T, sect = T[order], sect[order]; deep = area == 'bridge' and kind != 'loose'; H = dict(name=k, kind=kind, area=area, pieces=[], **(dict(deep=True) if deep else {}), **(dict(small=True) if small else {}), **(dict(ink=True) if k.endswith('sign') else {}), **(dict(px=w['size'][k]) if kind == 'room' else {})); V, I = [], []
         if kind == 'room': uv = np.load(f'{W}/uv_{k}.npy')[order].reshape(-1, 2); key = np.c_[T.ravel(), np.round(uv * 65535)].astype(np.int64); _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); src = T.ravel()[first]; uv1 = uv[first]; T = inv.reshape(-1, 3)
         else: src = np.arange(len(p)); uv1 = None
         n0 = i0 = 0
@@ -44,10 +46,12 @@ def file(name):
         head['grid'].append(dict(name=g, o=b['o'], s=b['s'], n=b['n'], K=round(K, 4), Kr=round(Kr, 4), data=enc(t.reshape(-1, 4), np.uint8, 'grid'))); print('grid', b['n'], 'K', round(K, 3), round(Kr, 3))
     if name == 'bridge': head['spots'] = w['spots']  # where the screens and the print of panels.js belong
     if name == 'ship': head['stack'] = json.load(open(pack + '/stack.json'))
+    if name == 'garden': head['stack'] = {k: v[21:] if isinstance(v, list) else v for k, v in json.load(open(pack + '/stack.json')).items()}
     j = json.dumps(head, separators=(',', ':')).encode(); j += b' ' * (-len(j) % 4); z = gzip.compress(struct.pack('<I', len(j)) + j + bytes(out), 6, mtime=0); open(f'{OUT}/{name}.bin', 'wb').write(z); print(name + '.bin', round(len(z) / 1e6, 2), 'MB')
-file('ship'); file('bridge'); NAMES = json.load(open(pack + '/stack.json'))['names']
+[file(n) for n in w.get('files', ('ship', 'bridge'))]; NAMES = json.load(open(pack + '/stack.json'))['names']
 for i in range(len(NAMES)):
     for c, q, sub in (('c', 66, '4:2:0'), ('n', 70, '4:4:4')):
+        if 20 < i < 27: q -= 24  # soil and bark are rough anyway
         f = f'{OUT}/s{i}{c}.avif'; g = f'{pack}/{i}{c}.png'
         if not os.path.exists(f) or os.path.getmtime(f) < os.path.getmtime(g): Image.open(g).save(f, quality=q, subsampling=sub, speed=5)
 print(' '.join(f'{k}:{v // 1024}' for k, v in size.items())); print('all', round(sum(os.path.getsize(f'{OUT}/{f}') for f in os.listdir(OUT)) / 1e6, 1), 'MB')

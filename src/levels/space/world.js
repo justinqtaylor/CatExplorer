@@ -13,10 +13,12 @@ const V = THREE.Vector3, v = new V(), w = new V(), n = new V(), FAR = 24000, DRA
 export const PLACE = new V(0.48, 0.10, 0.87).normalize().multiplyScalar(FAR);
 const back = OUTSIDE.clone().invert();
 
+/** High hills are drawn lower and rounder than they are, or the highest would be a point on the edge of the ball */
+const low = (h) => (h > 12 ? 12 + 9 * (1 - Math.exp((12 - h) / 9)) : h);
 /** The ball, its color by height and by chance: lichen, moss in the low places, dust, slate on the mountain */
 function ball(fine) {
   const N = fine ? 160 : 88, W = N + 1, g = new THREE.BufferGeometry(), pos = new Float32Array(6 * W * W * 3), h = new Float32Array(6 * W * W), ix = []; let k = 0;
-  for (const [o, a, b] of SIDES) { const s = k; for (let j = 0; j < W; j++) for (let i = 0; i < W; i++, k++) { const x = Math.tan(((i / N) * 2 - 1) * Math.PI / 4), y = Math.tan(((j / N) * 2 - 1) * Math.PI / 4); v.set(o[0] + a[0] * x + b[0] * y, o[1] + a[1] * x + b[1] * y, o[2] + a[2] * x + b[2] * y).normalize(); h[k] = shape(v.x, v.y, v.z); v.multiplyScalar(R + Math.max(0, h[k])).toArray(pos, k * 3); if (i < N && j < N) { const q = s + j * W + i; ix.push(q, q + 1, q + W, q + 1, q + W + 1, q + W); } } }
+  for (const [o, a, b] of SIDES) { const s = k; for (let j = 0; j < W; j++) for (let i = 0; i < W; i++, k++) { const x = Math.tan(((i / N) * 2 - 1) * Math.PI / 4), y = Math.tan(((j / N) * 2 - 1) * Math.PI / 4); v.set(o[0] + a[0] * x + b[0] * y, o[1] + a[1] * x + b[1] * y, o[2] + a[2] * x + b[2] * y).normalize(); h[k] = shape(v.x, v.y, v.z); v.multiplyScalar(R + low(Math.max(0, h[k]))).toArray(pos, k * 3); if (i < N && j < N) { const q = s + j * W + i; ix.push(q, q + 1, q + W, q + 1, q + W + 1, q + W); } } }
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('high', new THREE.BufferAttribute(h, 1)); g.setIndex(ix); g.computeVertexNormals(); v.fromBufferAttribute(g.attributes.normal, 0); if (v.dot(w.fromBufferAttribute(g.attributes.position, 0)) < 0) { for (let i = 0; i < ix.length; i += 3) [ix[i], ix[i + 1]] = [ix[i + 1], ix[i]]; g.setIndex(ix); g.computeVertexNormals(); } g.computeBoundingSphere(); return g;
 }
 const NOISE = /* glsl */`

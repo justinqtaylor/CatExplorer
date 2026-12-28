@@ -10,7 +10,7 @@ import { Rain } from './rain.js';
 const V = THREE.Vector3, F = DECK.bridge.y, PI = Math.PI, SEAT = new V(0.02, F + 0.832, 8.90), FAR = new V(0, F + 2.1, 11.6), F0 = 7.75, LASTS = 32;
 /** From close by, while she makes herself comfortable, and then over the captain's shoulder, for the window */
 const NEAR = { yaw: PI + 0.62, pitch: 0.34, dist: 1.75, fov: 46, dip: 0, soft: true }, WIDE = { yaw: PI - 0.29, pitch: 0.20, dist: 2.42, fov: 62, dip: 0 };
-const SAY = { watch: 'Captain, the shutters are coming down. I have not touched anything.', captain: ['That is the pond behind the shipyard, on our last day.', 'They filmed it for this window, so that we would have some weather.', 'I had forgotten about it. Leave it on for a while.'] };
+const SAY = { watch: 'Captain, the shutters are coming down. I haven\u2019t touched anything.', captain: ['That\u2019s the pond behind the shipyard, on our last day.', 'They filmed it for this window, so we\u2019d have some weather.', 'I\u2019d forgotten about it. Leave it on for a while.'] };
 
 export class Keys extends Toy {
   constructor(level) { super(level, 'keys'); this.rain = level.film = new Rain(level); this.exit = 'Get up'; this.stands = true; this.rest = 0; this.line = []; this.known = this.game.noted('keys'); this.told = this.game.noted('keys_told'); this.view = { ...NEAR, look: new V(0, F + 1.0, 8.95) }; this.near = this.view.look.clone(); this.wide = new V(-0.1, F + 0.98, 8.52); }

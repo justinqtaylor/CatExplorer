@@ -30,7 +30,7 @@ export class Picture {
   }
   update(dt) {
     const L = this.level, d = L.drift, cam = L.game.camera; this.amber = d.amber; RAIL.uRail.value.lerpColors(WHITE, AMBER, this.amber); QUIET.value.copy(RAIL.uRail.value).multiplyScalar(0.25 + 0.75 * this.amber); /* on the bridge the lamps along the handrails are turned down until they are needed */ RAIL.uMain.value = (1 - 0.3 * this.amber) * (L.dip ?? 1); /* dip: the lamps flicker */
-    const c = L.lift.car?.position; if (c) RAIL.uCar.value.set(0, c.y + 2.05, (P.lift.z0 + P.lift.z1) / 2, 0.75);
+    const c = L.lift.car?.position, k = L.lamp /* in an airlock that stands open, see lock.js */; if (k) RAIL.uCar.value.set(k.x, k.y, k.z, 0.9); else if (c) RAIL.uCar.value.set(0, c.y + 2.05, (P.lift.z0 + P.lift.z1) / 2, 0.75);
     // Whoever is in one of the rooms cannot see into the others. From the shaft all of them can be seen
     const room = floorAt(cam.position.y), from = depth(cam.position.x, cam.position.z) > P.shaft.out - 0.1 ? room : null; fine(room); if (from !== this.from) { this.from = from; for (const o of this.parts) o.visible = !from || o.userData.area === 'shaft' || o.userData.area === from; } this.outside.update(cam); this.panels?.update(room === 'bridge', dt);
     LOOK.uPx.value = (2 * Math.tan((cam.fov * Math.PI) / 360)) / (L.game.renderer.domElement.height || 900); bodies.start(); L.shadows?.(bodies); bodies.end();

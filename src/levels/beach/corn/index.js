@@ -9,6 +9,7 @@ import { Gate } from './gate.js';
 import { Sounds } from './sound.js';
 import { makeCorn } from './model.js';
 import { BACK, EASY, FULL, Runner, rnd } from './run.js';
+import { Shine } from './shine.js';
 import { Trail } from './trail.js';
 import { HIGH, ROOM, White } from './white.js';
 
@@ -23,7 +24,7 @@ export class Corn extends Toy {
   exit = ['Click', 'Get off'];
   constructor(level) {
     super(level, 'corn'); level.corn = this; const G = this.game, s = level.scene, low = G.settings.quality === 'low'; this.free = true; this.rest = 0; this.feet = new V(); this.t = 0; this.saveT = 0; this.group = new THREE.Group(); s.add(this.group);
-    this.runner = new Runner(level); this.sounds = new Sounds(G); this.gate = new Gate(s, SPOT, level.heightAt, { lum: photo.on ? 1.0 : 1.1, over: true }); this.trail = new Trail(this.group, photo.on ? 1.0 : 1.2);
+    this.runner = new Runner(level); this.sounds = new Sounds(G); this.gate = new Gate(s, SPOT, level.heightAt, { lum: photo.on ? 1.0 : 1.1, over: true }); this.shine = new Shine(level, this.gate, photo.on ? 1.6 : 1.1); this.trail = new Trail(this.group, photo.on ? 1.0 : 1.2);
     const a = (this.a = makeCorn(low)); Object.assign(a, { pos: new V(SPOT.x, HIGH, SPOT.z), back: new V(), yaw: 0, v: 0, vy: 0, up: false, bend: 0, lean: 0, roll: 0, h: HIGH, held: 0, tried: 0, hops: 0, block: 0, deep: -9, spin: 0, look: 0, ears: 0, sniff: 0, state: 'wild', t: 3, wait: 0, skip: 0, inside: true, bulk: [0.44, [0.44, -0.07, -0.56]], vel: new V(), chased: 0, calm: 0 }); this.group.add(a.group);
     this.white = new White(this); this.#recall(); level.town?.folk?.foals?.others.push(a); addEventListener('pagehide', () => { if (!G.leaving) this.#save(); });
   }
@@ -44,7 +45,7 @@ export class Corn extends Toy {
   }
   /** Puts it there, or if that is no place to stand, on the nearest one that is. */
   #stand(x, z, y) {
-    const a = this.a, ph = this.level.physics, R = this.runner, fine = () => { if (!inLand(x, z, 8)) return false; const g = ph.ground(x, z, y + 0.6).y; if (Math.abs(g - y) > 1.2 || R.water(x, z) - g > 0.35 || g < this.level.heightAt(x, z) - 0.3) return false; tmp.set(x, g, z); ph.resolve(tmp, 0.26, 1.4, 0.45); return Math.hypot(tmp.x - x, tmp.z - z) < 0.3; };
+    const a = this.a, ph = this.level.physics, R = this.runner, fine = () => { if (!inLand(x, z, 8)) return false; const g = ph.ground(x, z, y + 0.6).y; if (Math.abs(g - y) > 1.2 || R.water(x, z) - g > 0.35 || g < this.level.heightAt(x, z) - 0.3 || this.level.town?.indoors?.({ x, y: g, z }) > 0.02 || R.roofed(x, z, g)) return false; tmp.set(x, g, z); ph.resolve(tmp, 0.26, 1.4, 0.45); return Math.hypot(tmp.x - x, tmp.z - z) < 0.3; };
     if (!fine()) { const [X, Z] = this.#front(1, 3.2), q = R.spot(x, z, { far: 160, stay: true }) || R.spot(X, Z, { stay: true }) || { x: X, z: Z }; x = q.x; z = q.z; y = this.level.heightAt(x, z); } a.pos.set(x, ph.ground(x, z, y + 0.6).y, z); a.h = a.pos.y; a.v = a.vy = 0; a.up = false;
   }
   #save() { const a = this.a, q = a.pos; if (!a.knows) return; if (!this.out) { store(KEEP, 'in'); return; } if (a.inside) { const [x, z] = this.#front(1, 3); store(KEEP, `${x.toFixed(2)}_${z.toFixed(2)}_${SPOT.yaw}_${this.level.heightAt(x, z).toFixed(2)}`); return; } if (a.up) return; store(KEEP, `${q.x.toFixed(2)}_${q.z.toFixed(2)}_${wrapAngle(a.yaw).toFixed(2)}_${q.y.toFixed(2)}`); }
@@ -94,7 +95,7 @@ export class Corn extends Toy {
     // The camera follows a little closer than it would, or it would be left far behind
     const f = this.game.rig.focus, k = 0.6 * smooth(8, 24, Math.hypot(a.v, a.up ? a.vy : 0)) * dt; f.x += p.vel.x * k; f.z += p.vel.z * k; if (a.up) f.y += a.vy * k * 0.8; return true;
   }
-  #sync(p, a, dt, u) { this.#seat(a, this.feet); p.pos.copy(this.feet); if (u < 1) { p.pos.lerpVectors(this.from, this.feet, u); p.pos.y += Math.sin(u * Math.PI) * 0.36; } this.feet.y -= BACK; p.yaw += wrapAngle(a.yaw - p.yaw) * (1 - Math.exp(-13 * dt)); p.speed = u < 1 ? 0 : a.v; p.hostSpeed = 0; p.happy = Math.max(p.happy, 0.4); p.vel.set(Math.sin(a.yaw) * a.v, 0, Math.cos(a.yaw) * a.v); p.pose = u < 1 ? 'rise' : a.up || a.v > 5 ? 'stalk' : a.v > 0.6 || this.still < 1.2 ? 'loaf' : 'sit'; }
+  #sync(p, a, dt, u) { this.#seat(a, this.feet); p.pos.copy(this.feet); if (u < 1) { p.pos.lerpVectors(this.from, this.feet, u); p.pos.y += Math.sin(u * Math.PI) * 0.36; } this.feet.y -= BACK; p.yaw += wrapAngle(a.yaw - p.yaw) * (1 - Math.exp(-13 * dt)); p.speed = u < 1 ? 0 : a.v; p.hostSpeed = 0; p.happy = Math.max(p.happy, 0.4); p.vel.set(Math.sin(a.yaw) * a.v, 0, Math.cos(a.yaw) * a.v); p.pose = u < 1 ? 'rise' : a.up || a.v > 5 ? 'cling' : a.v > 0.6 || this.still < 1.2 ? 'loaf' : 'sit'; }
   /** The middle of its back, without the bounce. */
   #seat(a, out) { return out.set(a.pos.x - Math.sin(a.yaw) * 0.06, a.h + BACK, a.pos.z - Math.cos(a.yaw) * 0.06); }
   /** Down again, on whichever side there is room, and rather on dry land. */
@@ -108,9 +109,11 @@ export class Corn extends Toy {
     a.inside = false; a.yaw = y; a.bend = a.look = 0; a.dry = a.here = a.out = a.to = null; this.after = null; this.#stand(q.x, q.z, this.level.heightAt(q.x, q.z)); a.state = 'stay'; a.t = 20; this.trail.clear(); this.saveT = 0.1; if (riding === this) { this.ride(); this.t = UP; this.from.copy(p.pos); }
   }
   released(p) { const a = this.rider; for (const k of [p.model, ...Object.values(this.game.cats || {})]) k.group.rotation.x = k.group.rotation.z = 0; this.rider = null; this.rest = 0.7; this.trail.clear(); if (a) { a.state = a.inside ? 'friend' : 'stay'; a.t = 5; a.ears = 1; this.saveT = 0.4; } }
+  /** On its way to dry land: has it hardly come any nearer for a while, because there is a wall of rock in between? Then it leaps. */
+  #stuck(a, dt) { const l = flat(a.pos, a.dry); if (a.near == null || a.up) { a.near = l; a.nearT = 0; return false; } if ((a.nearT += dt) < 2.5) return false; const s = l > a.near - 1.2; a.near = l; a.nearT = 0; return s; }
   /** The tide has come in round it: to where it can stand, by itself. */
   #ashore(a, dt) {
-    if (a.inside || a.up) return false; const deep = this.runner.deep(a); if (a.dry ? deep < 0.15 : deep < 0.80) { a.dry = null; return false; } if (!a.dry) { const q = this.runner.spot(a.pos.x, a.pos.z, { far: 160, stay: true }); if (!q) return false; a.dry = q; a.dryT = 0; } a.dryT += dt; if (a.dryT > 9) { this.runner.leave(a); a.dry = null; return false; } this.runner.go(a, dt, 7.5, toward(a.pos, a.dry), { swim: true }); return true;
+    if (a.inside || a.up) return false; const deep = this.runner.deep(a); if (a.dry ? deep < 0.15 : deep < 0.80) { a.dry = null; return false; } if (!a.dry) { const q = this.runner.spot(a.pos.x, a.pos.z, { far: 160, stay: true }); if (!q) return false; a.dry = q; a.near = null; } if (this.#stuck(a, dt)) { this.runner.leave(a); a.dry = null; return false; } this.runner.go(a, dt, 7.5, toward(a.pos, a.dry), { swim: true }); return true;
   }
 
   // ---- By itself ----
@@ -138,7 +141,7 @@ export class Corn extends Toy {
   }
   #alone(a, dt) {
     const d = flat(a.pos, this.cat.pos); if (a.state === 'wild') this.#wild(a, dt); else if (a.state === 'friend') this.#follow(a, dt); else if (a.state === 'emerge') { a.ears = 1; a.look = 0; a.eat = false; a.sniff = 0; a.t -= dt; const l = flat(a.pos, a.to); this.runner.go(a, dt, l > 0.35 ? clamp(l * 1.8, 0.9, 2.8) : 0, l > 0.35 ? toward(a.pos, a.to) : null); if ((l < 0.35 && a.v < 0.1) || a.t < 0) { a.to = null; a.state = 'stay'; a.t = 20; this.saveT = 0.1; } }
-    else if (a.state === 'wade') { a.eat = false; a.dry ||= this.runner.spot(a.pos.x, a.pos.z, { far: 160, stay: true }); a.dryT = (a.dryT || 0) + dt; if (!a.dry || a.dryT > 20) { this.#stand(a.pos.x, a.pos.z, a.pos.y); a.state = 'stay'; a.dry = null; a.dryT = 0; this.saveT = 0.1; } else { const l = flat(a.pos, a.dry); this.runner.go(a, dt, l > 0.6 ? 3.2 : 0, l > 0.6 ? toward(a.pos, a.dry) : null, { swim: true }); if (l < 0.6 && a.v < 0.2) { a.state = 'stay'; a.dry = null; a.dryT = 0; this.saveT = 0.1; } } }
+    else if (a.state === 'wade') { a.eat = false; a.dry ||= this.runner.spot(a.pos.x, a.pos.z, { far: 160, stay: true }); a.dryT = (a.dryT || 0) + dt; if (a.dryT <= dt) a.near = null; if (a.dry && this.#stuck(a, dt)) { this.runner.leave(a); a.dry = a.out || a.dry; } if (!a.dry || a.dryT > 20) { this.#stand(a.pos.x, a.pos.z, a.pos.y); a.state = 'stay'; a.dry = null; a.dryT = 0; this.saveT = 0.1; } else { const l = flat(a.pos, a.dry); this.runner.go(a, dt, l > 0.6 ? 3.2 : 0, l > 0.6 ? toward(a.pos, a.dry) : null, { swim: true }); if (l < 0.6 && a.v < 0.2) { a.state = 'stay'; a.dry = null; a.dryT = 0; this.saveT = 0.1; } } }
     else this.#stay(a, dt, d);
   }
 
@@ -150,13 +153,21 @@ export class Corn extends Toy {
     const here = a.inside === inside, d = flat(a.pos, p.pos); a.group.visible = here && d < 420; if (a.group.visible) {
       if (ride) { a.eat = false; a.sniff = 0; a.look = clamp(a.bend * 0.16, -0.5, 0.5); a.ears = a.v > 9 ? -0.35 : 0.5; } else this.#alone(a, dt); const F = this.level.town?.folk?.foals?.folk;
       if (!ride) { F?.block(a, p, 0.42, 0.78, [0.30, -0.02, -0.34]); if (a.knows && !p.host && !p.grounded && p.vel.y < 0 && !this.rest && G.state === 'play' && !this.going) { const dx = p.pos.x - a.pos.x, dz = p.pos.z - a.pos.z, s = Math.sin(a.yaw), c = Math.cos(a.yaw); if (Math.abs(dx * c - dz * s) < 0.4 && Math.abs(dx * s + dz * c + 0.05) < 0.55 && p.pos.y > a.pos.y + 0.7 && p.pos.y < a.pos.y + 1.55) this.ride(); } }
-      this.#show(a, dt, d);
+      this.#show(a, dt, d); if (!a.inside) this.#berth(a, dt);
     }
     if (this.out && (this.saveT -= dt) < 0) { this.saveT = ride ? 3 : 1e9; this.#save(); }
     // The rings. They open for whoever is big and comes near
-    const big = ride && a.inside === inside, px = G.renderer.domElement.height, g = this.gate, far = g.far(p.pos); if (!this.after || this.after.t > 0.6) g.want = (big && g.far(a.pos) < 16) || (a.state === 'emerge' && !a.inside && g.far(a.pos) < 2.2) ? 1 : 0; const seen = !inside && far < 150; g.group.visible = seen; g.update(dt, px); if (inside) { const w = W.gate; w.want = big ? 1 : 0; w.update(dt, px); }
+    const big = ride && a.inside === inside, px = G.renderer.domElement.height, g = this.gate, far = g.far(p.pos); if (!this.after || this.after.t > 0.6) g.want = (big && g.far(a.pos) < 16) || (a.state === 'emerge' && !a.inside && g.far(a.pos) < 2.2) ? 1 : 0; const seen = !inside && far < 150; g.group.visible = seen; g.update(dt, px, G.camera.position, p.pos); this.shine.update(G.camera, seen); if (inside) { const w = W.gate; w.want = big ? 1 : 0; w.update(dt, px, G.camera.position, p.pos); }
     // What is heard of it
     const c = G.camera; tmp.set(1, 0, 0).applyQuaternion(c.quaternion); const dx = g.x - c.position.x, dz = g.z - c.position.z, l = Math.hypot(dx, dz) || 1; this.sounds.near(live && !inside ? Math.hypot(far, Math.max(0, Math.abs(p.pos.y - g.y) - 2)) : 1e9, ((dx * tmp.x + dz * tmp.z) / l) * smooth(0, 5, l) * 0.8); this.sounds.white.set(inside ? 0.030 : 0); this.sounds.wind(ride ? smooth(16, 64, Math.hypot(a.v, a.vy)) : 0);
+  }
+  /** Donkeys and cows do not walk into it: they stop in front of it, and if two of them stand too close they shift a little. When it comes at a run they look up, and whoever stands in its way steps aside. */
+  #berth(a, dt) {
+    const F = this.level.town?.folk, K = F?.donkeys?.folk; if (!K) return; const s = Math.sin(a.yaw), c = Math.cos(a.yaw), P = a.pos, now = this.level.time; for (const o of [...F.donkeys.list, ...F.cattle.all]) {
+      const dx = o.pos.x - P.x, dz = o.pos.z - P.z, d = Math.hypot(dx, dz); if (d > 60 || d < 1e-3 || Math.abs(o.pos.y - P.y) > 3) continue; const w = o.calf ? 1.35 : o.hark == null ? 1.95 : 1.5;
+      if (d < w) { const k = Math.min(w - d, 0.6 * dt) / d, x = o.pos.x + dx * k, z = o.pos.z + dz * k; if (K.open(x, z, o.r) || !K.open(o.pos.x, o.pos.z, o.r)) { o.pos.x = x; o.pos.z = z; } } if (a.v < 5) { if (o.state === 'walk' && d < w + 0.8 && Math.abs(wrapAngle(toward(o.pos, P) - o.yaw)) < 0.8) o.t = -1; continue; }
+      if (a.up) continue; if (o.hark != null && d < 30) { o.hark = Math.max(o.hark, 0.5); o.harkAt = P; } const f = dx * s + dz * c, u = dx * c - dz * s; if (f < 0 || f > 3 + a.v * 0.8 || Math.abs(u) > 1.7 || o.state === 'visit' || o.shy > now) continue; o.shy = now + 4; const k = u < 0 ? -3 : 3, x = o.pos.x + c * k, z = o.pos.z - s * k; if (K.line(o.pos, x, z, o.r)) { o.to = new V(x, 0, z); o.state = 'walk'; o.t = 4; }
+    }
   }
   /** Puts the model where it is, and the cat on it. */
   #show(a, dt, d) {
@@ -166,7 +177,7 @@ export class Corn extends Toy {
     a.move(a.wait, swim ? 3.4 : v, { down: a.eat, reach: a.sniff, ears: a.ears, yaw: a.look, raise: swim ? 0.7 : 0, air: a.up, vy: a.vy, high: a.high }, a.vel); a.wait = 0; a.detail(Math.max(d, G.camera.position.distanceTo(a.group.position) - 3));
     const down = a.up || a.v < 0.35 ? 15 : a.down, fresh = down & ~was; a.feetDown = down; if (fresh && d < 20 && a.v > 0.35) for (let j = 0; j < 4; j++) if (fresh & (1 << j)) this.#hoof(a, j, mine ? 1 : clamp(1.2 - d / 16));
     if (!mine) { this.trail.update(dt, 0, 0, 0, 0, 0); return; } const s = Math.sin(a.yaw), k = Math.cos(a.yaw); this.trail.update(dt, a.pos.x - s * 0.55, a.h + 0.80, a.pos.z - k * 0.55, a.yaw, a.v);
-    const m = c.model.group; m.rotation.order = 'YXZ'; a.group.updateMatrixWorld(); if (this.t < UP) return; tmp.set(0, 0.895 + a.b.body.position.y - 0.75, -0.05).applyMatrix4(a.group.matrixWorld); m.position.copy(tmp); m.rotation.x = a.lean + a.tilt * 0.75; m.rotation.z = a.roll;
+    const m = c.model.group; m.rotation.order = 'YXZ'; a.group.updateMatrixWorld(); if (this.t < UP) return; m.position.copy(a.b.body.localToWorld(tmp.set(0, 0.145, -0.05))); m.rotation.x = a.lean + a.b.body.rotation.x; m.rotation.z = a.roll; // on the back itself, which goes up and down and tilts at a gallop
     if (a.inside || a.up) return; if (a.deep > 0.05 && a.v > 1 && Math.random() < dt * 40) G.particles.splash(tmp.set(a.pos.x + rnd(-0.3, 0.3), this.runner.water(a.pos.x, a.pos.z), a.pos.z + rnd(-0.3, 0.3)), 4);
     // Blades of dry grass fly up behind it
     if (a.v > 26 && !a.on && a.deep < 0 && a.pos.y > SEA + 1.4 && Math.random() < dt * a.v * 0.35) G.particles.emit({ x: a.pos.x + rnd(-0.5, 0.5), y: a.h + 0.1, z: a.pos.z + rnd(-0.5, 0.5), vx: s * a.v * 0.35 + rnd(-1.5, 1.5), vy: rnd(1.5, 4), vz: k * a.v * 0.35 + rnd(-1.5, 1.5), g: -6, drag: 1.8, life: rnd(0.6, 1.2), size: rnd(0.07, 0.13), r: 0.50, gr: 0.50, b: 0.26, shape: 1, spin: rnd(-9, 9) });
