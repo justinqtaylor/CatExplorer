@@ -40,6 +40,8 @@ const Grade = {
 export class Game {
   constructor(canvas) {
     this.settings = { quality: 'high', auto: true, volume: 0.7, music: true, sens: 1, invert: false, ...JSON.parse(localStorage.getItem(SAVE) || '{}') };
+    // The game has lowered the graphics by itself on an earlier day (whoever chooses them in the menu has `auto` off). Perhaps something else was keeping the computer busy, so the next three visits begin at the top again
+    { const s = this.settings, key = 'catexplorer.tried'; if (s.auto && (s.quality !== 'high' || s.photo === false) && (s.tries || 0) < 3 && !sessionStorage.getItem(key)) { s.tries = (s.tries || 0) + 1; s.quality = 'high'; delete s.photo; this.save(); } sessionStorage.setItem(key, 1); }
     this.canvas = canvas; this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false });
     const r = this.renderer; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 0.82; setAnisotropy(r.capabilities.getMaxAnisotropy());
     this.camera = new THREE.PerspectiveCamera(54, 1, 0.08, 3600); this.rig = new CameraRig(this.camera); this.input = new Input(canvas); this.audio = new Audio(); this.audio.volume = this.settings.volume; this.audio.music = this.settings.music;
@@ -141,7 +143,7 @@ export class Game {
 
   /** Called by toys. Returns the points actually earned. */
   fulfill(id, points, label, pos) {
-    const a = this.level.activities.find((k) => k.id === id), got = Math.min(points, a.cap - a.got); if (got <= 0) { this.hud.goal(a); if (!a.told) { a.told = true; this.hud.hint('This is completed. Press F to find something new', 4); } else this.hud.pop(0, label, pos); return 0; }
+    const a = this.level.activities.find((k) => k.id === id), got = Math.min(points, a.cap - a.got); if (got <= 0) { this.hud.goal(a); if (!a.told && !this.level.log.busy(a)) { a.told = true; this.hud.hint(`"${a.name}" is completed. Press F to find something new`, 4); } else this.hud.pop(0, label, pos); return 0; }
     a.got += got; this.bonus += got * (this.player.gifts.joy - 1); const more = Math.floor(this.bonus + 1e-6); this.bonus -= more; this.hud.pop(got + more, label, pos); this.hud.goal(a); if (a.got >= a.cap) this.level.log.full(a); if (this.fulfillment >= this.goal) { this.remember(); return got; }
     this.fulfillment = Math.min(this.goal, this.fulfillment + got + more); if (this.fulfillment >= 10 && !this.said.count('meter')) { this.said.add('meter'); this.hud.hint('Whatever she enjoys fills the meter below. Once it is full, a portal opens', 6); } this.hud.set(this.fulfillment, this.goal); this.hud.pulse(); this.audio.gain(Math.floor(this.fulfillment / 10)); this.remember(); if (this.fulfillment >= this.goal) this.#portal(); return got;
   }
@@ -215,6 +217,7 @@ export class Game {
 #watch(dt) {
     if (this.playT < 3 || (!this.settings.auto && !this.photo)) return; this.fps.push(dt); if (this.fps.length < 150) return; const avg = this.fps.reduce((a, b) => a + b) / this.fps.length; this.fps.length = 0;
     if (this.photo) { if (avg > 1 / 40) { const n = (this.eased = (this.eased || 0) + 1), f = this.photo.ease[n - 1]; if (f) { f(this); const k = this.photoRatio; this.applyQuality(); this.photoRatio = k; if (n > 1 && this.airPass) this.airPass.light = true; } else if (n === this.photo.ease.length + 2) { const auto = this.settings.photo == null; if (auto) { this.settings.photo = false; this.save(); } this.hud.hint(auto ? 'Photo graphics are heavy for this computer. Next time this level opens in High' : 'Photo graphics are heavy for this computer. High, in the menu, runs smoother', 6); } } return; }
-    if (avg > 1 / 36 && this.settings.quality !== 'low') { this.settings.quality = this.settings.quality === 'high' ? 'medium' : 'low'; this.applyQuality(); this.save(); }
+    this.slow = avg > 1 / 36 ? (this.slow || 0) + 1 : 0; if (!this.slow && this.playT > 240 && this.settings.tries && this.settings.quality === 'high') { this.settings.tries = 0; this.save(); }
+    if (this.slow > 1 && this.settings.quality !== 'low') { this.slow = 0; this.settings.quality = this.settings.quality === 'high' ? 'medium' : 'low'; this.applyQuality(); this.save(); }
   }
 }

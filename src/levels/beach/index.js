@@ -52,6 +52,7 @@ import { Letter } from './letter.js';
 import { BeachMusic } from './music.js';
 import { QUEST_ACTIVITY, Quests, questToys } from './quests/index.js';
 import { CHICK_ACTIVITY } from './quests/chick.js';
+import { WELL_ACTIVITY } from './quests/well.js';
 import { GROCERY_ACTIVITY } from './quests/groceries.js';
 
 // The buildings, and the animals that belong to them, come from town.js. The level also runs without that file.
@@ -63,7 +64,7 @@ export class BeachLevel {
     this.game = game; this.name = 'Salt Cay'; this.tagline = 'Salt ponds, white sand and turquoise water'; this.scene = new THREE.Scene(); this.time = 0; this.shared = shared; this.height = height; this.goal = 400; this.before = 150; this.found = { cave: false }; this.beacon = null; this.spawn = PLACES.spawn; this.dust = [0.90, 0.84, 0.72]; this.timers = []; this.copies = () => this.town?.homes.village.copies() || []; this.walled = [{ x0: -915, z0: -60, w: 1070, d: 200 }, ...['airport', 'power'].map((id) => { const s = site(id); return { x0: Math.floor(s.x) - 90, z0: Math.floor(s.z) - 90, w: 180, d: 180 }; }), { x0: -1504, z0: 90, w: 74, d: 64 }]; this.tide = new Tide(); this.toys = []; this.fades = [];
     this.text = { lead: 'You are a cat on Salt Cay, one of the Turks and Caicos Islands. People raked salt here for three hundred years. Now it is quiet, and most of it is yours.', portal: 'Look for the old stone doorway on the grass south of the church', time: 'Time on the island', stay: 'Stay on the island', far: 'From here on it is all water, or all scrub.' };
     this.score = BeachMusic; const level = this; this.activities = [
-      { id: 'elder', get name() { return level.elder.name; }, get hint() { return level.elder.hint; }, cap: 70 }, ...(Town.TOWN_ACTIVITIES ? [{ ...QUEST_ACTIVITY, name: 'What he would like to know', get hint() { return level.quests.hint; } }, CHICK_ACTIVITY, GROCERY_ACTIVITY] : []),
+      { id: 'elder', get name() { return level.elder.name; }, get hint() { return level.elder.hint; }, cap: 70 }, ...(Town.TOWN_ACTIVITIES ? [{ ...QUEST_ACTIVITY, name: 'What he would like to know', get hint() { return level.quests.hint; } }, CHICK_ACTIVITY, GROCERY_ACTIVITY, WELL_ACTIVITY] : []),
       { id: 'cart', name: 'Catch a ride', hint: 'On Victoria Street. They stop if you wait', cap: 14, again: true }, { id: 'glass', name: 'Sea glass', hint: 'On the wet sand, where the waves run up', cap: 30, again: true }, { id: 'mosaic', name: 'The glass window', hint: 'By the road, next to the Brown House', cap: 30 }, { id: 'ponds', name: 'The salt ponds', hint: 'Walk the walls, and keep your paws dry', cap: 30, again: true },
       { id: 'waders', name: 'Egrets and herons', hint: 'In the ponds. Creep up to them', cap: 22, again: true }, { id: 'dig', name: 'Buried things', hint: 'Small humps in the sand', cap: 26, again: true },
       { id: 'hermits', name: 'Hermit crabs', hint: 'Behind the beach. Bat ten before time is up', cap: 24, again: true }, { id: 'crabs', name: 'Ghost crabs', hint: 'On the beach. The claws are at the front', cap: 20, again: true }, { id: 'lizards', name: 'Curly-tailed lizards', hint: 'On the walls along the road', cap: 20, again: true }, ...(game.pockets?.has('pup') ? [{ id: 'hunt', name: 'The pup goes hunting', hint: 'Take it for a walk along the walls', cap: 24, again: true }] : []),

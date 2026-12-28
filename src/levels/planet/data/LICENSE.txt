@@ -1,0 +1,22 @@
+What is in this folder was made by tools/planet. The large stones that one can tell apart (planet_shapes.bin) and everything that grows (planet_plants.bin) are our own work, made in code. Photographs of real places and plants were only looked at while making them. Nothing in here is taken from them.
+
+The surfaces of the ground, the large stones and the trunks (soil0 to soil11) are made from scans that anybody may use for anything (CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/):
+
+  soil0   Moss003                       ambientCG.com   moss
+  soil1   Ground037                     ambientCG.com   low, dry growth
+  soil2   grass_path_2                  polyhaven.com   gravel
+  soil3   ganges_river_pebbles          polyhaven.com   pebbles
+  soil4   coast_sand_01                 polyhaven.com   sand
+  soil5   mud_cracked_dry_riverbed_002  polyhaven.com   the dry crust at the lake
+  soil6   rock_boulder_dry              polyhaven.com   pale stone
+  soil7   dark_rock_02                  polyhaven.com   dark stone
+  soil8   cliff_side                    polyhaven.com   layered stone
+  soil9   mossy_rock                    polyhaven.com   stone with lichen
+  soil10  sakura_bark                   polyhaven.com   smooth bark
+  soil11  Bark008                       ambientCG.com   scaly bark
+
+Their slow patches are evened out, and the game gives them colors of its own.
+
+The loose rocks (planet_rocks.bin, rock0 to rock11) are scans from polyhaven.com, CC0 1.0 as well, with fewer triangles:
+
+  boulder_01, namaqualand_boulder_02, namaqualand_boulder_03, namaqualand_boulder_04, namaqualand_boulder_05, namaqualand_boulder_06, namaqualand_boulders_01, namaqualand_rocks_01, namaqualand_stones_01, rock_09, rock_moss_set_01, rock_moss_set_02

@@ -127,11 +127,11 @@ export class Figure {
       D[o] = r00 * s; D[o + 1] = r10 * s; D[o + 2] = r20 * s; D[o + 3] = 0; D[o + 4] = r01 * s; D[o + 5] = r11 * s; D[o + 6] = r21 * s; D[o + 7] = 0; D[o + 8] = r02 * s; D[o + 9] = r12 * s; D[o + 10] = r22 * s; D[o + 11] = 0; D[o + 12] = r00 * px + r01 * py + r02 * pz + H[b * 3]; D[o + 13] = r10 * px + r11 * py + r12 * pz + H[b * 3 + 1]; D[o + 14] = r20 * px + r21 * py + r22 * pz + H[b * 3 + 2]; D[o + 15] = 1;
     } this.sk.boneTexture.needsUpdate = true; this.group.rotation.y = this.yaw;
   }
-  /** Does this body hide the cat (three places on her, `at`) from the camera (`eye`)? Then all of it becomes see-through, softly, and when the eye is about to go into it, it is not drawn at all */
+  /** Does this body hide the cat (three places on her, `at`) from the camera (`eye`)? Then all of it becomes see-through, softly, and when the eye is about to go into it, it is not drawn at all. `thick`: only if nothing of her can be seen any more */
   veil(dt, eye, at) {
-    const S = this.S; let hides = false, slack = false, near = 9; if (eye.distanceTo(this.pos) < 9) for (const [n, r, m] of BODY) {
+    const S = this.S; let hides = false, slack = false, near = 9, hid = 0; if (eye.distanceTo(this.pos) < 9) for (const [n, r, m] of BODY) {
       this.joint(n, v1); if (m) v1.lerp(this.joint(m, v2), 0.5); near = Math.min(near, v1.distanceTo(eye) - r); if (hides) continue;
-      for (const c of at) { const l = v2.copy(c).sub(eye).lengthSq(), t = v3.copy(v1).sub(eye).dot(v2) / l; if (t < 0.02 || (1 - t) * Math.sqrt(l) < 0.28) continue; const d = v3.addScaledVector(v2, -t).length() - r - 0.09 * t; if (d < 0) hides = true; else if (d < 0.09) slack = true; }
+      for (let i = 0; i < at.length; i++) { const c = at[i], l = v2.copy(c).sub(eye).lengthSq(), t = v3.copy(v1).sub(eye).dot(v2) / l; if (t < 0.02 || (1 - t) * Math.sqrt(l) < 0.28) continue; const d = v3.addScaledVector(v2, -t).length() - r - 0.09 * t; if (d < 0) { hid |= 1 << i; hides = !this.thick || hid === (1 << at.length) - 1; } else if (d < 0.09) slack = true; }
     }
     if (hides) this.clearT = 0.25; else if (!slack) this.clearT -= dt; const want = near < 0.2 ? 0 : this.clearT > 0 ? 0.16 : near < 0.42 ? 0.16 : 1, u = S.solid; u.value = damp(u.value, want, want < u.value ? 9 : 5, dt); if (u.value > 0.99 && want === 1) u.value = 1; const faint = u.value < 1; this.group.visible = u.value > 0.015;
     if (faint !== !!this.faint) { this.faint = faint; for (const m of new Set(this.sets.flat().map((k) => k.material))) glass(m, faint); this.#show(); for (const k of this.group.children) if (k.material?.uniforms?.uSolid === u) { glass(k.material, faint); k.renderOrder = faint ? 61 : 0; } } }

@@ -96,14 +96,14 @@ const HALF = Math.PI / 2, ball = (r, w = 18, h = 12) => new THREE.SphereGeometry
 const bean = () => { const g = new THREE.SphereGeometry(0.058, 30, 20), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getX(i), p.getZ(i)), n = 1 - 0.34 * Math.exp(-((Math.abs(a) - Math.PI) ** 2) * 9) * 0.8; p.setXYZ(i, p.getX(i) * n * 1.08, p.getY(i) * 0.48, p.getZ(i) * n); } g.computeVertexNormals(); return paint(g, 0x4a1c0c, (i) => 0.85 + 0.3 * noise2(i * 0.3, i * 0.11)); };
 /** The neck of an old bottle with its stopper, frosted by the sea. */
 const neck = () => paint(mergeGeometries([new THREE.LatheGeometry([[0.0, -0.075], [0.040, -0.070], [0.046, -0.050], [0.026, -0.015], [0.020, 0.030], [0.028, 0.034], [0.029, 0.046], [0.020, 0.050], [0.014, 0.052], [0.016, 0.062], [0.030, 0.072], [0.030, 0.082], [0.0, 0.092]].map((q) => new THREE.Vector2(...q)), 28)]).rotateX(HALF), 0x5fae9c, (i) => 0.9 + 0.2 * noise2(i * 0.2, 4));
-/** What lies in the sand. */
+/** What lies in the sand. `keep`: the first one of these goes with her, see core/pockets.js. */
 const FINDS = [
-  { name: 'A queen conch shell', r: 0.075, mat: 1, make: () => [conchGeo(6, { size: 0.24 })] },
-  { name: 'A sea bean. It has come a long way', r: 0.045, make: () => [bean()] },
-  { name: 'The neck of an old bottle', r: 0.040, make: () => [neck()] },
+  { name: 'A queen conch shell', keep: 'conch', r: 0.075, mat: 1, make: () => [conchGeo(6, { size: 0.24 })] },
+  { name: 'A sea bean. It has come a long way', keep: 'bean', r: 0.045, make: () => [bean()] },
+  { name: 'The neck of an old bottle', keep: 'neck', r: 0.040, make: () => [neck()] },
   { name: 'Somebody lives in this one', r: 0.03, crab: 1, make: () => null },
   { name: 'A clam. It squirts!', r: 0.05, squirt: 1, make: () => [1, -1].map((s) => { const g = new THREE.SphereGeometry(0.07, 24, 10, 0, TAU, 0, HALF).scale(1.15, 0.55 * s, 0.9); if (s < 0) { const ix = g.index.array; for (let i = 0; i < ix.length; i += 3) [ix[i], ix[i + 1]] = [ix[i + 1], ix[i]]; g.computeVertexNormals(); } return paint(at(g, 0, s * 0.004, 0), 0xe2d9c6, (i, q) => 0.65 + 0.5 * Math.abs(Math.sin(Math.hypot(q.getX(i), q.getZ(i) + 0.03) * 85))); }) },
-  { name: 'A sand dollar, all in one piece', r: 0.02, make: () => { const g = new THREE.CylinderGeometry(0.056, 0.060, 0.013, 40, 2), p = g.attributes.position; return [paint(g, 0xd9cdb6, (i) => { const a = Math.atan2(p.getX(i), p.getZ(i)), d = Math.hypot(p.getX(i), p.getZ(i)); return p.getY(i) > 0 && d < 0.05 ? 1 - 0.35 * Math.max(0, Math.cos(a * 5)) ** 6 : 0.95; })]; } },
+  { name: 'A sand dollar, all in one piece', keep: 'dollar', r: 0.02, make: () => { const g = new THREE.CylinderGeometry(0.056, 0.060, 0.013, 40, 2), p = g.attributes.position; return [paint(g, 0xd9cdb6, (i) => { const a = Math.atan2(p.getX(i), p.getZ(i)), d = Math.hypot(p.getX(i), p.getZ(i)); return p.getY(i) > 0 && d < 0.05 ? 1 - 0.35 * Math.max(0, Math.cos(a * 5)) ** 6 : 0.95; })]; } },
 ];
 
 /** Small humps in the sand with something sticking out of them. Dig, and it is yours, for as long as a cat owns anything. */
@@ -133,6 +133,7 @@ export class Dig extends Toy {
   }
   #found(q, p) {
     const F = FINDS[q.k], P = this.game.particles, a = this.yaw + rnd(0.7, 1.2) * (Math.random() < 0.5 ? 1 : -1); this.#drop(q); this.loose.push({ m: q.it, F, crab: q.crab, walk: q.crab ? 1.6 : 0, pos: new V(q.x, q.y + 0.12, q.z), v: new V(Math.sin(a) * 1.1, 2.6, Math.cos(a) * 1.1), t: 90, yaw: q.it.rotation.y }); spray(P, tmp.set(q.x, q.y + 0.05, q.z), 14, 1, null, q.low ? 1 : 0); P.sparkle(tmp.setY(q.y + 0.3), 14); this.earn(5, F.name, tmp); p.happy = 2; this.game.audio.trill();
+    if (F.keep && !this.game.pockets.has(F.keep)) { this.game.keep(F.keep); this.loose.at(-1).t = 2.6; }
     if (F.squirt) this.level.later(0.55, () => { p.model.noseWorld(tmp2); P.burst(26, tmp.set(q.x, q.y + 0.1, q.z), () => ({ vx: (tmp2.x - tmp.x) * rnd(1.4, 2.2) + rnd(-0.3, 0.3), vy: rnd(2.2, 3.2), vz: (tmp2.z - tmp.z) * rnd(1.4, 2.2) + rnd(-0.3, 0.3), g: -9, life: 0.6, size: rnd(0.02, 0.05), r: 0.85, gr: 0.93, b: 0.97, a: 0.85 })); this.game.audio.hiss({ f0: 2600, f1: 1200, t: 0.35, g: 0.14, q: 0.9 }); p.wet = Math.max(p.wet, 0.8); });
     if (this.loose.length > 7) this.level.scene.remove(this.loose.shift().m);
   }

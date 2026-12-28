@@ -7,6 +7,8 @@ import P from './plan.json';
 export { P };
 // A room that is there but not finished stays shut for whoever plays (`shut` in plan.json). While the level is a draft, ?level=ship&bridge opens it, and ?level=ship&bridge=in begins in it
 const ASK = new URLSearchParams(location.search).get('bridge'); export const TEST = ASK === 'in' ? 'in' : ASK != null; for (const d of P.decks) if (d.shut && !TEST) d.open = false;
+/** ?level=ship&story=farewell begins right before a part of the story, and nothing of it is saved */
+export const STORY = new URLSearchParams(location.search).get('story');
 export const STEP = Math.PI / 6, TAN = Math.tan(STEP / 2), DECK = Object.fromEntries(P.decks.map((d) => [d.key, d])), RIM = P.shaft.hole;
 export const sideOf = (x, z) => Math.round(Math.atan2(x, z) / STEP);
 export const depth = (x, z) => { const a = sideOf(x, z) * STEP; return x * Math.sin(a) + z * Math.cos(a); };

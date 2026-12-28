@@ -6,6 +6,7 @@ import { Toy } from '../toy.js';
 import { photo } from '../../photo/state.js';
 import { site } from './sites.js';
 import { ASKS, LINES, OFFER, TALES } from './tales.js';
+import { PAID } from './quests/index.js';
 import { remark } from './isle/index.js';
 import { TownKit, boxGeo } from './town/parts.js';
 
@@ -60,7 +61,7 @@ export class Elder extends Toy {
     if (M?.fresh && this.known) { list.push(M.done ? LINES.glass.done : this.glass || M.placed > M.fresh ? this.pick('glass', LINES.glass.more) : LINES.glass.first); this.glass = true; M.fresh = 0; }
     if (this.known) { const r = remark(this.game); if (r) list.push(r); } /* and about what she has brought from the other end of the island */
     // What she has found out for him comes before anything else
-    const Q = this.level.quests, news = this.known ? Q.news : []; for (const q of news) { list.unshift(...ASKS[q.id].done); Q.told(q); this.level.later(1.5, () => this.earn(4, 'He wanted to know that', this.pos)); } if (news.length && Q.done && !Q.news.length) list.push(OFFER.all);
+    const Q = this.level.quests, news = this.known ? Q.news : []; for (const q of news) { list.unshift(...ASKS[q.id].done); Q.told(q); this.level.later(1.5, () => this.game.fulfill('errand', PAID.told, 'He wanted to know that', this.pos)); } if (news.length && Q.done && !Q.news.length) list.push(OFFER.all);
     if (!this.ready && this.known) { if (!list.length) { if (!Q.offer().length) { this.speak(this.pick('soon')); return; } list.push(this.pick('soon')); } this.play = { list, i: 0, wait: 0.5 }; return; }
     if (k) list.push(...TALES[k]); else { this.round = (this.round ?? -1) + 1; list.push(...(this.round ? [this.pick('again'), ...TALES[ORDER[(this.round - 1) % ORDER.length]]] : [LINES.all])); }
     this.play = { list, i: 0, wait: 0.5, tale: k || 'again' };

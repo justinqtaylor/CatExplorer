@@ -6,6 +6,7 @@ import { ShipMusic } from '../ship/music.js';
 import P from './plan.json';
 import { PLANET, SUN, Sky } from './sky.js';
 import { far, kittiwake, on } from './hull.js';
+import { film } from './film.js';
 import { eye, fetchModels } from './model.js';
 import { Tern } from './tern.js';
 import { Flight } from './flight.js';
@@ -17,8 +18,6 @@ import { PLACE, World } from './world.js';
 import { space } from './look.js';
 
 const V = THREE.Vector3, v = new V();
-/** The same film as on board, see levels/ship/picture.js */
-function film(r) { const C = THREE.ShaderChunk; C.tonemapping_pars_fragment = C.tonemapping_pars_fragment.replace(/vec3 CustomToneMapping\([^}]*\}/, 'vec3 CustomToneMapping( vec3 color ) { vec3 x = clamp(AgXToneMapping(color), 0., 1.); x = pow(x, vec3(1.28))*1.12; float l = dot(x, vec3(.2126,.7152,.0722)); return clamp(mix(vec3(l), x, 1.14), 0., 1.); }'); r.toneMapping = THREE.CustomToneMapping; }
 
 /** Level 5, outside: Tern 2, the Kittiwake, and whatever drifts around her. The points and the notes are those of the ship. See LEVEL5.md */
 export class SpaceLevel {

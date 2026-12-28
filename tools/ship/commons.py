@@ -270,7 +270,7 @@ def small(a, s, seed):
         M_ = a.at(((i - 3.5) * e + q.normal() * .003, hh + .0145, (j - 3.5) * e + q.normal() * .003))
         if (i, j) in MOVED: continue
         M_.__enter__(); man(a, k, n_ < 10); M_.__exit__()
-MOVED = ((3, 3), (0, 0), (2, 2), (5, 5), (1, 6), (4, 4), (0, 6), (4, 7))  # these are moved in the game (chess.js)
+MOVED = ((3, 3), (0, 0), (2, 2), (5, 5), (1, 6), (4, 4), (0, 6), (4, 7), (4, 0))  # these are moved in the game (chess.js), or taken along by somebody
 def man(a, k, light):
     hh_ = .030 + .011 * k; r = .0125 + .001 * k; a.goods.lathe([(.001, 0), (r * 1.25, .0005), (r * 1.25, .005), (r * .8, .010), (r * .45, hh_ * .55), (r * .7, hh_ * .66), (r * (.8 if k == 1 else .95), hh_ * .84), (r * .45, hh_ * .97), (.001, hh_)], 14, 'wood', (.62, .47, .28) if light else (.075, .035, .02), gloss=.55)
 def sofa(a, s, seed):

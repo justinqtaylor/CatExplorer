@@ -205,6 +205,18 @@ After the first hour on board the level becomes a **murder mystery**, a quiet on
 
 **Buddies can help** *(wished on 2026-12-28)*. On board, outside and on the small world there are things that one buddy, or two together, make easier or find by themselves: the pup has a nose, the lizard fits into gaps and climbs walls, Kevin is strong and loud, the robot can talk to doors and lamps. None of that is ever needed for the case, the card, the shuttle or the landing. A cat who comes alone gets everywhere, by a longer way. So whoever she has with her decides what she discovers, and a second round with other company finds other things. A few finds belong to one buddy or one pair alone; the log does not list them as missing.
 
+### The farewell, built on 2026-12-28
+
+`farewell.js` is the scene, `tern.js` is what passes outside the window. What is behind it is in `MYSTERY.md` and not here.
+
+- **When:** she has met Matti, Juno and the captain and has 60 points, and she is not in the middle of the map (with 100 points it no longer waits for that). The stage is set while the camera is in the shaft or on the bridge, or while the level loads, so that nobody is seen jumping to another place. It begins the next time she comes into the commons.
+- **She may do what she likes.** What is said and what happens next waits until she is in the commons and nobody else has her: a talk, the menu, a stool at the counter. If she leaves, it goes on when she comes back. Only Matti does not wait: once he has said goodbye he goes, and she can go along as far as the airlock. If she stands in his way he says so, and after a moment he gets past her.
+- **The two things in the window** wait until she looks at it. Juno calls her now and then, and after about two minutes it happens anyway.
+- **After a reload** it goes on from the last of these notes: `fare1` it has begun, `fare2` the engines have rested, `fare3` he is gone, `fare4` the shuttle has passed, `farewell` the light has been seen and it is over for good, `fare5` the captain has spoken.
+- **While it runs** the engines do not rest by themselves, and the engine room says no when she calls.
+- **Afterwards** Matti is gone, his ship stands there as he left it, his map hangs next to the door, and a steel nut stands in for the white king (until the note `o_king`). Everybody has one quiet sentence, once, and nobody smiles (`crew.grave`). The points of his map that nobody has fetched are taken off the list.
+- **To look at it:** `/?level=ship&story=farewell` begins on the gallery in front of the commons, right before it. Nothing is saved there.
+
 The garden, the laboratory, the cabins and the engine room wait until this is done.
 
 ## Not decided yet

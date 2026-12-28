@@ -1,6 +1,6 @@
 // What the cat keeps from one level to the next, and from one visit to the next: a cookie with a short list of names in it.
 
-/** Everything that can be kept. Each has a picture in index.html, `i-` and its name here. */
+/** Everything that can be kept. Each has a picture in index.html, `i-` and its name here. `plain`: a small thing that is only in the lists, and beside the meter just for the moment when it is found. */
 export const KEEPSAKES = {
   collar: { name: 'Gold collar', about: 'From the chest in the round tower' },
   key: { name: 'Gold key', about: 'It fits the old round tower' },
@@ -21,6 +21,10 @@ export const KEEPSAKES = {
   crystal: { name: 'A salt crystal', about: 'Press M near a donkey. They can smell it' },
   six: { name: 'The double six', about: 'It fell out of a drum. Somebody is one domino short' },
   tag: { name: 'A luggage tag', about: 'From Grand Turk to Salt Cay, once round the island' },
+  dollar: { name: 'A sand dollar', about: 'All in one piece. Dug out of the sand', plain: true },
+  conch: { name: 'A queen conch shell', about: 'You can hear the sea in it', plain: true },
+  bean: { name: 'A sea bean', about: 'It drifted here from a rain forest far away', plain: true },
+  neck: { name: 'The neck of an old bottle', about: 'With the stopper still in it', plain: true },
 };
 /** What the man in the hut remembers: how far his story has got, how far his second carving, and which finds he has already talked about. See urs.js. */
 export const CHAPTERS = ['met', 'knees', 'story', 'ears'], SECOND = ['block', 'legs', 'tail'];

@@ -74,7 +74,7 @@ export class Matti extends Toy {
   constructor(level) {
     super(level, 'matti'); const G = this.game, s = (this.soul = level.crew.matti); this.tell = new Telling(level); this.n = [1, 2].filter((k) => G.noted('matti' + k)).length; this.yes = G.noted('matti_yes'); this.exit = 'Get up'; this.stands = true; this.rest = 0; this.after = -1; this.drawn = 0; this.view = { yaw: 0.3, pitch: 0.36, dist: 3, dip: 0.3, fov: 40, soft: true, look: new V() }; s.more = MORE[this.n];
     const C = (this.chart = s.chart = level.chart); C.group.position.copy(SHEET); C.group.updateMatrixWorld(true); C.isle.value = this.n > 1 ? 1 : 0; this.#straps(); this.dry = 0;
-    level.log.add({ id: 'ship:matti', title: 'An unfinished map', get from() { return s.name; }, act: 'matti', about: 'The man with the little ship draws the maps on board. One of them is not finished, because there is something on it that nobody else believes in.', begun: () => this.yes, done: () => this.over, offer: () => !this.yes && G.noted('matti_ask'), take: () => this.#take(), next: () => this.#next(), marks: () => { const k = level.lead(v.copy(SEAT).setY(MID.y + 0.9).clone(), this.where); return [{ x: k.pos.x, y: k.pos.y, z: k.pos.z, near: 1.6, label: k.label }]; } });
+    level.log.add({ id: 'ship:matti', title: 'An unfinished map', get from() { return s.name; }, act: 'matti', about: 'The man with the little ship draws the maps on board. One of them is not finished, because there is something on it that nobody else believes in.', begun: () => this.yes, done: () => this.over || s.away, offer: () => !this.yes && !s.away && G.noted('matti_ask'), take: () => this.#take(), next: () => this.#next(), marks: () => { const k = level.lead(v.copy(SEAT).setY(MID.y + 0.9).clone(), this.where); return [{ x: k.pos.x, y: k.pos.y, z: k.pos.z, near: 1.6, label: k.label }]; } });
   }
   get over() { return this.n > 1; }
   get answers() { return this.cat.host === this && !this.idle; }
@@ -88,7 +88,7 @@ export class Matti extends Toy {
   }
 
   target(p) {
-    const s = this.soul, d = Math.min(Math.hypot(SEAT.x - p.pos.x, SEAT.z - p.pos.z), this.chart.open > 0.9 ? Math.hypot(this.lieAt.x - p.pos.x, this.lieAt.z - p.pos.z) + 0.4 : 9), q = off(p.pos, a); if (p.host || (Math.abs(q.x) < 0.85 && Math.abs(q.z) < 0.42) /* under the table */ || this.rest > 0 || this.level.drift.phase !== 'way' || Math.abs(p.pos.y - s.floor) > 0.3 || d > 1.9) return null;
+    const s = this.soul, d = Math.min(Math.hypot(SEAT.x - p.pos.x, SEAT.z - p.pos.z), this.chart.open > 0.9 ? Math.hypot(this.lieAt.x - p.pos.x, this.lieAt.z - p.pos.z) + 0.4 : 9), q = off(p.pos, a); if (p.host || this.level.farewell?.on || s.away || (Math.abs(q.x) < 0.85 && Math.abs(q.z) < 0.42) /* under the table */ || this.rest > 0 || this.level.drift.phase !== 'way' || Math.abs(p.pos.y - s.floor) > 0.3 || d > 1.9) return null;
     return { pos: v.copy(this.over ? this.lieAt : s.f.pos).setY(s.floor + 0.4).clone(), label: this.over ? 'Lie down on the map' : s.met && s.said ? `Sit down with ${s.name === 'Matti' ? 'Matti' : 'the man with the little ship'}` : 'Sit down with the man with the little ship', range: 2.3, weight: -0.7, act: () => this.sit(p) };
   }
   get lieAt() { return this.chart.at(...CHART.cat, (this.lie_ ||= new V())).setY(MID.y); }
@@ -139,9 +139,9 @@ export class Matti extends Toy {
   }
   /** Before the engines rest he rolls the map up, and afterwards, once she has seen it, he spreads it out again */
   update(dt) {
-    this.rest -= dt; const s = this.soul, C = this.chart, D = this.level.drift, p = this.cat, mine = p.host === this, away = D.phase !== 'way'; this.dry = away ? 0 : this.dry + dt; const q = p.pos, under = Math.abs(q.x - SHEET.x) < 0.85 && q.z > 7.0 && q.z < 8.3 && Math.abs(q.y - FLOOR) < 0.3 && !D.floating;
+    if (this.level.farewell?.on || this.soul.away) return; this.rest -= dt; const s = this.soul, C = this.chart, D = this.level.drift, p = this.cat, mine = p.host === this, away = D.phase !== 'way'; this.dry = away ? 0 : this.dry + dt; const q = p.pos, under = Math.abs(q.x - SHEET.x) < 0.85 && q.z > 7.0 && q.z < 8.3 && Math.abs(q.y - FLOOR) < 0.3 && !D.floating;
     if (!mine && s.f.group) { if (away && C.want && !under) { s.map = 'roll'; if (s.knee > 0.97 || D.floating) { C.want = 0; this.game.audio.rustle?.(0.06); } } else if (!away && this.n && !C.want && this.dry > 5 && !under) { s.map = 'roll'; if (s.knee > 0.97) { C.want = 1; this.game.audio.rustle?.(0.06); } } else if (s.map === 'roll' && Math.abs(C.want - C.open) < 0.01) s.map = null; else if (s.map === 'roll' && !away && under && !C.want) s.map = null; }
     C.update(dt); const k = smooth(0.10, 0.0, C.open); for (const o of this.bands) o.scale.y = 0.05 + 0.95 * k;
   }
-  markers() { return this.over ? [] : [this.level.lead(v.copy(SEAT).setY(this.soul.floor + 0.9).clone(), this.where)]; }
+  markers() { return this.over || this.soul.away ? [] : [this.level.lead(v.copy(SEAT).setY(this.soul.floor + 0.9).clone(), this.where)]; }
 }

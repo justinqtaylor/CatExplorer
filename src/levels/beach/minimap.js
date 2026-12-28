@@ -41,6 +41,8 @@ export class MiniMap {
   }
   /** Somebody on the island who could still go along with her, or nothing: { pos, label } */
   get #buddy() { return this.level.toys.find((t) => t.buddy)?.markers()[0]; }
+  /** The baby donkeys she could ride. Not the one that is lost, somebody is looking for that one, and not the one she is sitting on. */
+  get #foals() { const F = this.level.town?.folk?.foals; return F ? F.list.filter((a) => a !== F.lost && a !== F.rider) : []; }
   /** Where she is, pointing where she goes, `a` from the top. */
   #cat(g, x, y, a, s) { g.save(); g.translate(x, y); g.rotate(a); g.beginPath(); g.moveTo(0, -s); g.lineTo(s * 0.72, s * 0.8); g.quadraticCurveTo(0, s * 0.32, -s * 0.72, s * 0.8); g.closePath(); g.fillStyle = '#e4572e'; g.strokeStyle = '#fffaf0'; g.lineWidth = s * 0.26; g.lineJoin = 'round'; g.stroke(); g.fill(); g.restore(); }
   /** The way out, or with `ask` something that somebody would like to know: that one has a red heart, because places she has been to are gold as well. */
@@ -49,12 +51,14 @@ export class MiniMap {
   update(dt) {
     const G = this.game, p = G.player, on = G.settings.map !== false; if (this.small.hidden === on) { this.small.hidden = !on; this.at.x = 1e9; } this.t += dt; if (!on || this.t < 1 / 30) return; const B = this.#buddy;
     // Up is where the camera looks
-    G.camera.getWorldDirection(dir); const a = Math.atan2(dir.z, dir.x), q = p.host?.view?.pos || p.pos, o = this.at, far = clamp((p.speed || 0) - 7, 0, 12) / 12; this.wide = (this.wide ?? 1) + (1 + far * 0.9 - (this.wide ?? 1)) * Math.min(1, this.t * 1.2); if (Math.hypot(q.x - o.x, q.z - o.z) < 0.15 && Math.abs(wrapAngle(a - o.a)) < 0.008 && Math.abs(wrapAngle(p.yaw - o.y)) < 0.03 && o.b === this.level.beacon && !!B === o.pal) return;
+    G.camera.getWorldDirection(dir); const a = Math.atan2(dir.z, dir.x), q = p.host?.view?.pos || p.pos, o = this.at, far = clamp((p.speed || 0) - 7, 0, 12) / 12; this.wide = (this.wide ?? 1) + (1 + far * 0.9 - (this.wide ?? 1)) * Math.min(1, this.t * 1.2); if (Math.hypot(q.x - o.x, q.z - o.z) < 0.15 && Math.abs(wrapAngle(a - o.a)) < 0.008 && Math.abs(wrapAngle(p.yaw - o.y)) < 0.03 && o.b === this.level.beacon && !!B === o.pal && !(this.t > 0.2 && this.#foals.length)) return;
     this.t = 0; o.x = q.x; o.z = q.z; o.a = a; o.y = p.yaw; o.b = this.level.beacon; o.pal = !!B; const S = 172, c = this.small.firstChild, r = this.#fit(c, S, S), g = c.getContext('2d'), M = S * r, k = (M / 230) / this.wide, R = M / 2;
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, M, M); g.save(); g.beginPath(); g.arc(R, R, R - 3 * r, 0, TAU); g.clip(); this.#draw(g, M, M, q.x, q.z, k, a, r); g.restore();
     g.beginPath(); g.arc(R, R, R - 3 * r, 0, TAU); g.strokeStyle = 'rgba(38,28,16,.85)'; g.lineWidth = 5 * r; g.stroke(); g.strokeStyle = '#e2b45a'; g.lineWidth = 2 * r; g.stroke();
     // The way out, once it is open, and whoever could go along with her: at the edge as long as that is far away, and further in where the N is
     const nx = R + Math.sin(-a) * (R - 13 * r), ny = R - Math.cos(-a) * (R - 13 * r), put = (to, rim) => { const dx = (to.z - q.z) * k, dy = -(to.x - q.x) * k, cs = Math.cos(-a), sn = Math.sin(-a), l = Math.max(1, Math.hypot(dx, dy)), X = (dx * cs - dy * sn) / l, Y = (dx * sn + dy * cs) / l, at = Math.min(l, R - rim * r), off = Math.hypot(R + X * at - nx, R + Y * at - ny) / r, m = at - 24 * r * smooth(24, 9, off); return [R + X * m, R + Y * m]; };
+    // Baby donkeys as small dots. If none is on the map, the nearest one shows at the edge, on the side where it is
+    const near = this.#foals.map((f) => [Math.hypot(f.pos.x - q.x, f.pos.z - q.z), f.pos]).sort((u, v) => u[0] - v[0]), foal = (x, y, s) => { g.beginPath(); g.arc(x, y, s, 0, TAU); g.fillStyle = '#7a4a26'; g.strokeStyle = '#fffaf0'; g.lineWidth = 1.5 * r; g.fill(); g.stroke(); }; for (const [i, [d, at]] of near.entries()) if (d * k < R - 9 * r) foal(...put(at, 9), 3.4 * r); else if (!i && d < 700) foal(...put(at, 9), 2.7 * r);
     const b = this.level.beacon; if (b) this.#gold(g, ...put(b.pos, 12), 5.5 * r, b.quest); const e = this.small.lastChild; e.hidden = !B; if (B) { const [X, Y] = put(B.pos, 11); e.style.left = X / r + 'px'; e.style.top = Y / r + 'px'; }
     g.beginPath(); g.arc(nx, ny, 9 * r, 0, TAU); g.fillStyle = 'rgba(38,28,16,.85)'; g.fill(); g.fillStyle = '#fff3cf'; g.font = `600 ${12 * r}px Georgia, serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('N', nx, ny + 0.5 * r);
     this.#cat(g, R, R, Math.PI / 2 - p.yaw - a, 9 * r);

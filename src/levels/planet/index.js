@@ -9,11 +9,17 @@ import { Frame, R, apart, at } from './ball.js';
 import { RoundPhysics } from './physics.js';
 import { Air, slopes, world } from './air.js';
 import { Land } from './land.js';
-import { Things, furnish } from './things.js';
+import { Things } from './things.js';
+import { fetchAll, furnish } from './furnish.js';
+import { shareLand } from './stone.js';
+import { Meadow } from './meadow.js';
 import { Herd } from './mount.js';
 import { Compass } from './compass.js';
 import { Landing, came, eye, fetchModels } from './landing.js';
 import { planet } from './look.js';
+import { fetchSkin } from './skin.js';
+import { Mirror } from './mirror.js';
+import { film } from '../space/film.js';
 
 const V = THREE.Vector3, N = new V();
 /** No music yet: only the wind. */
@@ -44,13 +50,13 @@ export class PlanetLevel {
   #remember(p, f) { const S = (this.keep ||= { on: new V(1e9, 0, 0), ball: new V() }); if (!S.on.equals(p.safe)) f.ball(p.safe.x, p.safe.y, p.safe.z, S.ball); return S; }
 
   async build(step) {
-    const { game, scene } = this, r = game.renderer, t0 = performance.now(); await step(0.05); shared.uNoise.value = makeNoiseTexture(r); world.uSlope.value = slopes(shared.uNoise.value); this.frame = new Frame(); this.globe = new THREE.Group(); scene.add(this.globe); this.air = new Air(this); this.env = this.air.mirror(r); this.ground = new Land(this); this.globe.add(this.ground.group); await this.ground.build((k) => step(0.05 + k * 0.6)); this.times = { land: performance.now() - t0 };
-    this.things = new Things(this); furnish(this.things); this.things.settle(); this.globe.add(this.things.group); { const P = (this.parked = new THREE.Group()); this.things.parked.matrix.decompose(P.position, P.quaternion, P.scale); this.globe.add(P); } /* the shuttle stands here from the start. The real one: parked.add(make('boat')), and things.kinds.shuttle.hidden = true, so that the simple shape only stops her */ this.times.things = performance.now() - t0 - this.times.land; await step(0.75); this.physics = new RoundPhysics(this.frame, this.things); this.heightAt = this.physics.heightAt; this.terrain = { group: this.globe, heightAt: this.heightAt, normalAt: (x, z, o) => this.physics.normalAt(x, z, o), coverAt: () => 0 }; this.water = { ripple: (x, z) => this.ground.ripple(x, z) }; this.compass = new Compass(this);
+    const { game, scene } = this, r = game.renderer, t0 = performance.now(), time = (n) => (this.times[n] = Math.round(performance.now() - t0)); this.times = {}; film(r); await step(0.05); const skins = fetchSkin(r, this.photo), ship = fetchModels(r, this.photo), models = fetchAll(r, this.photo); shared.uNoise.value = makeNoiseTexture(r); world.uSlope.value = slopes(shared.uNoise.value); this.frame = new Frame(); this.globe = new THREE.Group(); scene.add(this.globe); this.air = new Air(this); this.env = this.air.mirror(r); this.mirror = new Mirror(this); this.ground = new Land(this); this.globe.add(this.ground.group); await this.ground.build((k) => step(0.05 + k * 0.6), this.mirror.uniforms); time('land'); shareLand(); await skins; time('skins'); await this.air.sow(); time('stars');
+    this.things = new Things(this); const all = await models; time('models'); furnish(this.things, all); this.meadow = new Meadow(this, all.plants.shapes, this.photo); this.globe.add(this.meadow.group); this.things.settle(); this.globe.add(this.things.group); { const P = (this.parked = new THREE.Group()); this.things.parked.matrix.decompose(P.position, P.quaternion, P.scale); this.globe.add(P); } /* the shuttle stands here from the start. The real one: parked.add(make('boat')), and things.kinds.shuttle.hidden = true, so that the simple shape only stops her */ time('things'); await step(0.75); this.physics = new RoundPhysics(this.frame, this.things); this.heightAt = this.physics.heightAt; this.terrain = { group: this.globe, heightAt: this.heightAt, normalAt: (x, z, o) => this.physics.normalAt(x, z, o), coverAt: () => 0 }; this.water = { ripple: (x, z) => this.ground.ripple(x, z) }; this.compass = new Compass(this);
     { const P = game.particles, emit = P.emit.bind(P); P.emit = (o) => { const k = o.shape >= STAR ? 1 : lerp(0.12, 1, this.air.day ?? 1); emit({ ...o, r: (o.r ?? 1) * k, gr: (o.gr ?? 1) * k, b: (o.b ?? 1) * k }); }; } // dust and drops have no light of their own and would glow at night
-    this.herd = new Herd(this); this.landing = new Landing(this, await fetchModels(r, this.photo)); this.toys = [this.herd, new Places(this), this.landing]; if (came()) this.landing.arrive(); await step(0.88);
+    this.herd = new Herd(this); this.landing = new Landing(this, await ship); this.toys = [this.herd, new Places(this), this.landing]; if (came()) this.landing.arrive(); time('ship'); await step(0.88);
   }
   arrive(p, other, model) { model?.group.removeFromParent(); }
-  setQuality(q) { const low = q === 'low', S = this.air.key.shadow, n = this.photo ? 4096 : low ? 1024 : 2048; this.ground.sizes(low); if (S.mapSize.x !== n) { S.mapSize.set(n, n); S.map?.dispose(); S.map = null; } this.air.wide(this.photo ? 34 : low ? 20 : 27); }
+  setQuality(q) { const low = (this.things.low = q === 'low'), S = this.air.key.shadow, n = this.photo ? 4096 : low ? 1024 : 2048; this.meadow.sizes(low); if (S.mapSize.x !== n) { S.mapSize.set(n, n); S.map?.dispose(); S.map = null; } this.air.wide(this.photo ? 34 : low ? 20 : 27); }
   footing(p) { return p.y > 17 ? 'hard' : 'grass'; }
   /** There is no edge. */
   hold() { return false; }
@@ -64,7 +70,7 @@ export class PlanetLevel {
     const S = this.#remember(p, f); f.roll(p.pos); f.here(S.ball, p.safe); S.on.copy(p.safe); this.globe.position.set(f.x, -R, f.z); this.globe.quaternion.copy(f.q); this.top.set(f.m[3], f.m[4], f.m[5]); shared.uCat.value.copy(p.pos); this.air.update(); for (const t of this.toys) t.update(dt); return false;
   }
   /** Right before the picture is drawn, when the camera has its final place. */
-  below(renderer, camera) { this.air.look(camera); const e = world.uEye.value; this.high = e.length() - R; this.ground.update(e); this.things.update(e); eye(renderer, camera); }
+  below(renderer, camera) { this.air.look(camera); const e = world.uEye.value; this.high = e.length() - R; this.ground.update(e, camera); this.things.update(e); this.meadow.update(e, camera); this.mirror.draw(renderer, camera, this.ground.sea && this.high < 30 && !this.things.low, [this.air.dome, this.air.stars, this.meadow.group, ...this.ground.seas]); eye(renderer, camera); }
   ambience() { return { sea: 0, stream: 0, height: smooth(8, 26, this.cat.pos.y), wind: 0.12, birds: 0, indoor: 0, clock: 0, fire: 0 }; }
   /** From outside, slowly around it: day on one side, night on the other. */
   titleCamera(cam, t) { const f = this.frame, w = 0.9 + t * 0.03, d = R * 2.55; cam.position.set(f.x + Math.sin(w) * d, -R + Math.sin(0.35 + Math.sin(t * 0.05) * 0.2) * d, f.z + Math.cos(w) * d); cam.lookAt(f.x, -R, f.z); }

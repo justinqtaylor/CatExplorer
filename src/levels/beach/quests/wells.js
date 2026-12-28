@@ -5,19 +5,12 @@ import { beads, once, skin } from '../../../entities/animals.js';
 import { both, pair } from '../../../entities/shore.js';
 import { TownKit, rubble } from '../town/parts.js';
 import { Quest } from './quest.js';
+import { Well, ring } from './well.js';
 
 // The south wells, near South Point: four shallow wells in a hollow, where the cattle drink. Whoever calls into one hears something back.
 
 const V = THREE.Vector3, tmp = new V(), rnd = (a, b) => a + (b - a) * Math.random();
 const RIM = 0.62, AT = [[-2947.4, 257.6, 0.78], [-2939.4, 256.2, 0.7], [-2936.4, 263.8, 0.86], [-2944.6, 266.0, 0.74]];
-
-/** Still, dark water that has the sky in it. */
-export const wellWater = (level) => (level.dark ||= new THREE.MeshStandardMaterial({ color: 0x1d2a24, roughness: 0.06, envMap: level.env, envMapIntensity: 1.1 }));
-/** A ring of rough stones round it, two or three courses, without mortar. Local 0, 0 is the middle, r the inside. It can be sat on. */
-export function ring(k, c, r, seed, { high = RIM, gap = -1 } = {}) {
-  const R = rng(seed), rows = Math.round(high / 0.2); for (let j = 0; j < rows; j++) { const n = Math.round((TAU * (r + 0.15)) / 0.36), h = high / rows; for (let i = 0; i < n; i++) { const a = ((i + (j % 2) * 0.5 + R.range(-0.12, 0.12)) / n) * TAU; if (gap >= 0 && j === rows - 1 && Math.abs(i - gap) < 2) continue; const w = (TAU * (r + 0.15)) / n, g = new THREE.BoxGeometry(w * R.range(0.88, 1.04), h * R.range(0.9, 1.06), 0.3 * R.range(0.85, 1.2), 3, 2, 2), p = g.attributes.position; for (let q = 0; q < p.count; q++) { const x = p.getX(q), y = p.getY(q), z = p.getZ(q), l = 1 - 0.10 * smooth(0.55, 1, Math.max(Math.abs(x) / w, Math.abs(y) / h, Math.abs(z) / 0.3) * 1.2) - 0.16 * (noise2(x * 9 + i * 3.1, y * 9 + z * 7 + j * 5) - 0.4); p.setXYZ(q, x * l, y * l, z * l); } g.computeVertexNormals(); k.add(R() < 0.3 ? c.ruinPale : c.ruin, g, Math.sin(a) * (r + 0.15), j * h + h / 2 - 0.05, Math.cos(a) * (r + 0.15), R.range(-0.06, 0.06), a + R.range(-0.08, 0.08), R.range(-0.05, 0.05)); } }
-  for (let i = 0; i < 10; i++) { const a = (i / 10) * TAU, l = 0.15; k.solid(((r + 0.15) * TAU) / 10 + 0.04, 0.3, Math.sin(a) * (r + l), Math.cos(a) * (r + l), high - 0.05, -0.6, a, 'nocam'); }
-}
 
 /** A tree frog, brown with warts, and toes with round tips. It sits; `pose(k)`: 0 sitting, 1 stretched out in a jump. */
 function makeFrog() {
@@ -31,8 +24,8 @@ function makeFrog() {
 export class Wells extends Quest {
   constructor(level) {
     super(level, 'wells'); const c = level.town.mats.c; this.group = new THREE.Group(); this.frogs = []; this.wait = 0; this.list = AT.map(([x, z, r], i) => {
-      const y = level.heightAt(x, z) - 0.03, k = new TownKit(level.physics, { x, y, z, yaw: i }); ring(k, c, r, i * 5 + 3, { gap: i === 2 ? 4 : -1 }); rubble(k, c.ruin, rng(i + 30), 7, 0, 0, r * 3.6, r * 3.6, 0, { min: 0.07, max: 0.2 }); k.finish(this.group);
-      const w = new THREE.Mesh(new THREE.CircleGeometry(r + 0.1, 40).rotateX(-Math.PI / 2), wellWater(level)); w.position.set(x, y + 0.19, z); w.receiveShadow = true; this.group.add(w); return { x, z, r, y, pos: new V(x, y + RIM, z), heard: false };
+      const y = level.heightAt(x, z) - 0.03, open = Math.atan2(this.at.x - x, this.at.z - z) + (i % 2 ? 0.7 : -0.5), k = new TownKit(level.physics, { x, y, z, yaw: i }); ring(k, c, r, i * 5 + 3, { high: RIM, gaps: [open - i] }); rubble(k, c.ruin, rng(i + 30), 7, 0, 0, r * 3.6, r * 3.6, 0, { min: 0.07, max: 0.2 }); k.finish(this.group);
+      const water = new Well(level, this.group, { x, y: y + 0.19, z, r, rim: RIM - 0.2, gaps: [open], seed: i + 1 }); return { x, z, r, y, water, pos: new V(x, y + RIM, z), heard: false };
     }); level.scene.add(this.group); level.fade(this.group, 0, 260); makeFrog(); // so that it is ready when it is needed
   }
   markers() { return this.list.filter((w) => !w.heard).map((w) => ({ pos: w.pos, label: 'A well' })); }
@@ -50,7 +43,7 @@ export class Wells extends Quest {
   /** One hop after the other: up on the rim, down into the grass, and away. */
   #hop(dt) {
     for (const f of this.frogs) {
-      if ((f.wait -= dt) > 0) { if (f.group.visible && f.k === 0) f.pose(0); continue; } if (!f.to) { f.group.visible = true; f.from = f.pos.clone(); f.k = 0; const w = f.well, d = f.n === 0 ? w.r + 0.15 : f.n === 1 ? 1.0 : rnd(0.5, 1.0); if (f.n > 1) f.yaw += rnd(-0.6, 0.6); f.to = f.n === 0 ? new V(w.x + Math.sin(f.yaw) * d, 0, w.z + Math.cos(f.yaw) * d) : new V(f.pos.x + Math.sin(f.yaw) * d, 0, f.pos.z + Math.cos(f.yaw) * d); f.to.y = this.level.physics.ground(f.to.x, f.to.z, f.pos.y + 0.6).y; f.high = f.n === 0 ? 0.3 : 0.26; if (f.n && Math.hypot(this.cat.pos.x - f.pos.x, this.cat.pos.z - f.pos.z) < 6) this.game.audio.hiss({ f0: 900, f1: 500, t: 0.05, g: 0.04 }); else if (!f.n) { this.game.audio.lap(); this.game.particles.splash(tmp.copy(f.pos), 6); } }
+      if ((f.wait -= dt) > 0) { if (f.group.visible && f.k === 0) f.pose(0); continue; } if (!f.to) { f.group.visible = true; f.from = f.pos.clone(); f.k = 0; const w = f.well, d = f.n === 0 ? w.r + 0.15 : f.n === 1 ? 1.0 : rnd(0.5, 1.0); if (f.n > 1) f.yaw += rnd(-0.6, 0.6); f.to = f.n === 0 ? new V(w.x + Math.sin(f.yaw) * d, 0, w.z + Math.cos(f.yaw) * d) : new V(f.pos.x + Math.sin(f.yaw) * d, 0, f.pos.z + Math.cos(f.yaw) * d); f.to.y = this.level.physics.ground(f.to.x, f.to.z, f.pos.y + 0.6).y; f.high = f.n === 0 ? 0.3 : 0.26; if (f.n && Math.hypot(this.cat.pos.x - f.pos.x, this.cat.pos.z - f.pos.z) < 6) this.game.audio.hiss({ f0: 900, f1: 500, t: 0.05, g: 0.04 }); else if (!f.n) { this.game.audio.lap(); this.game.particles.splash(tmp.copy(f.pos), 6); f.well.water.ring(f.pos.x, f.pos.z, 0.2); } }
       f.k = Math.min(1, f.k + dt / 0.36); f.pos.lerpVectors(f.from, f.to, f.k); f.pos.y += Math.sin(f.k * Math.PI) * f.high; f.pose(Math.sin(f.k * Math.PI)); f.group.position.copy(f.pos); f.group.rotation.y = f.yaw; if (f.k >= 1) { f.to = null; f.k = 0; f.n++; f.wait = f.n === 1 ? rnd(0.5, 1.6) : rnd(0.25, 1.1); if (f.n > 11) { this.level.scene.remove(f.group); f.gone = true; } }
     }
     if (this.frogs.some((f) => f.gone)) this.frogs = this.frogs.filter((f) => !f.gone);

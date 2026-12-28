@@ -51,9 +51,9 @@ export function noise3(x, y, z) {
 // ---- The land ----
 /** The highest point is on this mountain. Lakes: place, radius. Flats: where something stands that needs level ground, with its radius and how high it lies. */
 export const PEAK = { d: at(345, 92), r: 84, h: 25 };
-/** Where the shuttle comes down: a direction from the middle, like every place on the ball. The ground is level for 7.5 m around, and nothing else stands there. */
+/** Where the shuttle comes down: a direction from the middle, like every place on the ball. The ground is level for 11 m around, and nothing else stands there. */
 export const LANDING = at(8, 8);
-const LAKES = [[at(655, 8), 46], [at(210, -170), 38], [at(1190, -150), 60], [at(860, 210), 52]], FLATS = [[at(0, 0), 11, 5.2], [LANDING, 7.5, 5.2], [at(152, -24), 9, 5.5], [at(478, -24), 12, 6], [at(806, 26), 12, 4], [at(968, -26), 8, 4.5], [at(1130, 22), 7, 6.5], [at(1290, -26), 14, 3.6], [at(1428, 24), 7, 5]];
+const LAKES = [[at(660, 14), 60], [at(210, -170), 38], [at(1190, -150), 60], [at(860, 210), 52]], FLATS = [[at(0, 0), 11, 5.2], [LANDING, 11, 5.2], [at(152, -24), 9, 5.5], [at(478, -24), 12, 6], [at(806, 26), 12, 4], [at(968, -26), 8, 4.5], [at(1130, 22), 7, 6.5], [at(1290, -26), 14, 3.6], [at(1445, 24), 7, 5]];
 /** How high the ground is in the direction x, y, z from the middle (of length 1), in meters over the water, which lies at R. Below 0 it is under water. Slow and exact, and it needs nothing prepared: `Land` keeps it on a grid. */
 export function shape(x, y, z) {
   let h = 4.6 + 9 * noise3(x * 1.9 + 3.1, y * 1.9, z * 1.9) + 5 * noise3(x * 4.3, y * 4.3 + 7.7, z * 4.3) + 1.7 * noise3(x * 10.7, y * 10.7, z * 10.7 + 2.2) + 0.42 * noise3(x * 31, y * 31, z * 31) + 0.12 * noise3(x * 83, y * 83, z * 83);
@@ -70,7 +70,7 @@ export function shape(x, y, z) {
 /** The six sides of a cube, blown up into a ball: [out, along i, along j]. Neighboring points are about a meter apart everywhere. */
 export const N = 384, W = N + 3, SIDES = [[[1, 0, 0], [0, 1, 0], [0, 0, 1]], [[-1, 0, 0], [0, 0, 1], [0, 1, 0]], [[0, 1, 0], [0, 0, 1], [1, 0, 0]], [[0, -1, 0], [1, 0, 0], [0, 0, 1]], [[0, 0, 1], [1, 0, 0], [0, 1, 0]], [[0, 0, -1], [0, 1, 0], [1, 0, 0]]];
 export const TAN = Float64Array.from({ length: W }, (_, i) => Math.tan((((i - 1) / N) * 2 - 1) * Math.PI / 4));
-const H = new Float32Array(6 * W * W), K = 4 / Math.PI;
+export const heights = new Float32Array(6 * W * W); const H = heights, K = 4 / Math.PI;
 /** Fills the grid, one side at a time. It goes one point over every edge, for the slopes there. */
 export function survey(s) { const [n, u, v] = SIDES[s]; for (let j = 0, k = s * W * W; j < W; j++) for (let i = 0; i < W; i++, k++) { const a = TAN[i], b = TAN[j], l = 1 / Math.sqrt(1 + a * a + b * b); H[k] = shape((n[0] + u[0] * a + v[0] * b) * l, (n[1] + u[1] * a + v[1] * b) * l, (n[2] + u[2] * a + v[2] * b) * l); } return H.subarray(s * W * W, (s + 1) * W * W); }
 /** Height of the ground in a direction of any length, just as it is drawn: on the triangle under it. */

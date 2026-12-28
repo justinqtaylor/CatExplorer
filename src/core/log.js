@@ -32,6 +32,10 @@ export class QuestLog {
   get offered() { return this.list.filter((q) => q.offer?.()); }
   get finished() { return this.list.filter((q) => q.done()); }
   marks(q) { return q.marks?.() || []; }
+  /** Is this activity part of a quest that is still going on? Then it is not completed yet, even if there are no more points in it. */
+  part(a) { return this.list.some((q) => q.act === a.id && this.open(q)); }
+  /** Has she got something to do already? Then nobody tells her to look for something new. */
+  busy(a) { const f = this.followed; return (!!f && f.play !== a) || this.active.some((q) => !q.first); }
 
   /** The things to play with, in the same form as the quests. */
   get goals() {

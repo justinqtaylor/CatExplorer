@@ -85,7 +85,7 @@ So it was somebody. Juno writes three questions on a new page: **When? How? Why?
 1. **She listens.** Under the long table, where nobody sees her. The man with the mug says to the others: "Eleven minutes. From the wink to the light. I counted." In the logbook there is a new page: contact lost after *three* minutes. Juno: "One of them cannot count. Or does not want to."
 2. **The telephone.** Tomek: "That pause was not mine. Somebody rang and asked for it. The lamp for the bridge was on."
 3. **Who was not there?** Juno has drawn everybody who was at the farewell, and asks the cat to put her paw on the empty places. The captain and the man on watch were up on the bridge, and Tomek has to stand at his lever or the engines do not come back
-4. **Seventy-five seconds.** Can one get from the bridge to the hold and back in one pause? She tries it. Down the shaft, touch the bell at the airlock, and up again. There is time enough for a cat, she can try as often as she likes, and nothing is lost. The survey drone measures while she does it, and it has kept its strip from that evening: for one second the shaft was half a meter narrower, and forty seconds later once more
+4. **Seventy-five seconds.** Can one get from the bridge to the hold and back in one pause? She tries it. Down the shaft, touch the bell at the airlock, and up again. There is time enough for a cat, she can try as often as she likes, and nothing is lost. The survey drone measures while she does it, and it has kept its strip from that evening: for one second the shaft was half a meter narrower, and twenty seconds later once more
 
 **How?**
 

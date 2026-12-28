@@ -61,7 +61,7 @@ export class Hud {
   pulse() { const m = $('meter'); m.classList.remove('pulse'); void m.offsetWidth; m.classList.add('pulse'); }
   /** What she is playing with just now, and how much of it there still is, in one line over the meter. */
   goal(a) {
-    const e = $('goal'), full = a.got >= a.cap; if (!e.firstChild) e.innerHTML = '<b></b><span></span><div class="bar"><i></i></div>'; e.children[0].textContent = a.name; e.children[1].textContent = full ? 'Completed' : `${Math.floor(a.got)} of ${a.cap}`; e.querySelector('i').style.width = (a.got / a.cap) * 100 + '%'; e.classList.toggle('full', full); e.classList.add('on'); clearTimeout(this.gt); this.gt = setTimeout(() => e.classList.remove('on'), full ? 5000 : 3200);
+    const e = $('goal'), full = a.got >= a.cap && !this.game.level.log.part(a); if (!e.firstChild) e.innerHTML = '<b></b><span></span><div class="bar"><i></i></div>'; e.children[0].textContent = a.name; e.children[1].textContent = full ? 'Completed' : `${Math.floor(a.got)} of ${a.cap}`; e.querySelector('i').style.width = (a.got / a.cap) * 100 + '%'; e.classList.toggle('full', full); e.classList.add('on'); clearTimeout(this.gt); this.gt = setTimeout(() => e.classList.remove('on'), full ? 5000 : 3200);
   }
   pop(points, label, pos) {
     v.copy(pos); v.y += 0.75; v.project(this.game.camera); const s = document.createElement('span'); if (points > 0) { const e = document.createElement('em'); e.textContent = '+' + Math.round(points); s.append(e); } s.append(label);
@@ -82,7 +82,7 @@ export class Hud {
   banner(top, big, sub, secs = 4) { const b = $('banner'); b.innerHTML = '<p></p><h2></h2><p></p>'; b.children[0].textContent = top; b.children[1].textContent = big; b.children[2].textContent = sub; b.classList.add('on'); clearTimeout(this.bt); this.bt = setTimeout(() => b.classList.remove('on'), secs * 1000); }
   /** What the cat has with it, as a row of pictures beside the meter. `fresh` has just been found: it says what it is for a while. */
   pockets(list, fresh) {
-    const e = $('item'); list = list.filter((k) => !this.game.buddies.home(k)); e.classList.toggle('on', list.length > 0); e.innerHTML = list.map((k) => `<span class="${k === fresh ? 'fresh' : ''}" data-k="${k}"><svg aria-hidden="true"><use href="#i-${k}"/></svg><b>${KEEPSAKES[k].name}</b></span>`).join(''); clearTimeout(this.kt); if (fresh) this.kt = setTimeout(() => e.querySelector('.fresh')?.classList.remove('fresh'), 7000);
+    const e = $('item'); list = list.filter((k) => !this.game.buddies.home(k) && (!KEEPSAKES[k].plain || k === fresh)); e.classList.toggle('on', list.length > 0); e.innerHTML = list.map((k) => `<span class="${k === fresh ? 'fresh' : ''}" data-k="${k}"><svg aria-hidden="true"><use href="#i-${k}"/></svg><b>${KEEPSAKES[k].name}</b></span>`).join(''); clearTimeout(this.kt); if (fresh) this.kt = setTimeout(() => (KEEPSAKES[fresh]?.plain ? this.pockets(this.game.pockets.list) : e.querySelector('.fresh')?.classList.remove('fresh')), 7000);
   }
   /** The same things with their names, for the list and the pause screen. */
   kept(list) { return list.map((k) => `<li><svg aria-hidden="true"><use href="#i-${k}"/></svg><span><b>${KEEPSAKES[k].name}</b><small>${this.game.buddies.home(k) ? 'Stays home for now' : KEEPSAKES[k].about}</small></span></li>`).join(''); }

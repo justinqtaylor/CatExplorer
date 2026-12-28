@@ -14,7 +14,8 @@ import { Turtles } from './turtles.js';
 export const OPEN_ACTIVITIES = [
   { id: 'nests', name: 'Nests without a nest', hint: 'Birds that lay their eggs on the bare ground, far from the houses', cap: 26 },
   { id: 'shore', name: 'Empty beaches', hint: 'In the north and in the east, where nobody goes', cap: 24, again: true },
-  { id: 'scrub', name: 'Out in the scrub', hint: 'Inland, where there is no road: holes in the mud, a dry tree, a cloud of dust', cap: 28 },
+  { id: 'scrub', name: 'Out in the scrub', hint: 'Inland, where there is no road: holes in the mud, and a dry tree', cap: 28 },
+  { id: 'dust', name: 'Rolling in the dust', hint: 'Bare spots inland where the donkeys roll. Lie down there and rock until you go right round', cap: 50 },
   { id: 'company', name: 'Company on the way', hint: 'Keep moving out in the empty country, on foot or on a foal, and see who comes along', cap: 16, again: true },
   RAY_ACTIVITY,
   HEELS_ACTIVITY,

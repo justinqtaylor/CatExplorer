@@ -41,13 +41,13 @@ function ruin(k, c, h, R, seed) {
 class Notes { constructor() { this.list = []; } addBox(o) { this.list.push(o); return o; } addCylinder(o) { this.list.push(o); return o; } }
 /** One plan: its shape as meshes, its solid things, and where its washing lines hang. The yard in front is a shape of its own, because not everybody has room for one. */
 function plan(mats, c, h, n) {
-  const P = [new Notes(), new Notes()], k = new TownKit(P[0], {}), y = new TownKit(P[1], {}), R = rng(300 + n * 17), { w, d } = h, lines = []; let gate = 0;
+  const P = [new Notes(), new Notes()], k = new TownKit(P[0], {}), y = new TownKit(P[1], {}), R = rng(300 + n * 17), { w, d } = h, lines = [], doors = []; let gate = 0;
   if (h.ruin) ruin(k, c, h, R, n);
   else if (h.shed) {
-    const H = 2.15 + 0.1 * (n % 3), mat = h.plank ? c.weathered : c[h.paint]; box(k, mats, { w, d, h: H + 0.25, wall: mat, roof: c[h.roof], rise: 0.55, gable: false, ridge: w - d > 0.4 ? w - d : 0, over: 0.2, shut: c[h.shut], front: [[w > 2.6 ? -0.8 : 0, 'door', 0.95], ...(w > 2.6 ? [[1.3, 'win', 0.8, 0.8]] : [])], back: [], ends: [] });
+    doors.push([w > 2.6 ? -0.8 : 0, d, 0]); const H = 2.15 + 0.1 * (n % 3), mat = h.plank ? c.weathered : c[h.paint]; box(k, mats, { w, d, h: H + 0.25, wall: mat, roof: c[h.roof], rise: 0.55, gable: false, ridge: w - d > 0.4 ? w - d : 0, over: 0.2, shut: c[h.shut], front: [[w > 2.6 ? -0.8 : 0, 'door', 0.95], ...(w > 2.6 ? [[1.3, 'win', 0.8, 0.8]] : [])], back: [], ends: [] });
   } else {
-    const door = h.porch || R() < 0.4 ? 0 : (R() < 0.5 ? -1 : 1) * 0.7, rise = R.range(1.15, 1.6) * (d > 4 ? 1.25 : 1), far = w - 1.25, wide = R() < 0.35 ? 1.25 : 0.95, front = [[-far, 'win', wide], [door, 'door', 0.95], [far, 'win', wide]], back = [[-w * 0.45, 'win'], [w * 0.5, 'win', 0.8, 1.0]], ends = d > 3.7 ? [[-d * 0.42, 'win', 0.85, 1.05], [d * 0.42, 'win', 0.85, 1.05]] : [[R.range(-0.5, 0.5), 'win', 0.85, 1.05]]; gate = door;
-    if (w > 5.6) front.push([(door - far) / 2, 'win', 0.95], [(door + far) / 2, 'win', 0.95]); if (w > 6.5) back.push([0, 'door', 0.9]);
+    const door = h.porch || R() < 0.4 ? 0 : (R() < 0.5 ? -1 : 1) * 0.7, rise = R.range(1.15, 1.6) * (d > 4 ? 1.25 : 1), far = w - 1.25, wide = R() < 0.35 ? 1.25 : 0.95, front = [[-far, 'win', wide], [door, 'door', 0.95], [far, 'win', wide]], back = [[-w * 0.45, 'win'], [w * 0.5, 'win', 0.8, 1.0]], ends = d > 3.7 ? [[-d * 0.42, 'win', 0.85, 1.05], [d * 0.42, 'win', 0.85, 1.05]] : [[R.range(-0.5, 0.5), 'win', 0.85, 1.05]]; gate = door; doors.push([door, d, 0]);
+    if (w > 5.6) front.push([(door - far) / 2, 'win', 0.95], [(door + far) / 2, 'win', 0.95]); if (w > 6.5) { back.push([0, 'door', 0.9]); doors.push([0, -d, Math.PI]); }
     box(k, mats, { w, d, h: 2.75, wall: c[h.paint], roof: c[h.roof], rise, ridge: h.gable ? 0 : Math.max(0.6, w - d * 0.9), gable: h.gable, shut: c[h.shut], front, back, ends });
     if (h.porch) porch(k, c, h, R); if (h.tank) tank(k, c, h); if (h.gas) gas(k, c, h); if (n % 9 === 6) pots(k, c, h, R); const z = d + 2.65, m = -d - 1.9;
     if (h.wall === 'plaster') gardenWall(y, c, -w - 1.7, w + 1.7, z, gate, 0.78, { gateMat: c[h.shut], stone: R() < 0.6, R }); else if (h.wall === 'picket') pickets(y, c, h, z, gate, R); else if (h.wall === 'stone') for (const [a, b] of [[-w - 1.7, gate - 0.75], [gate + 0.75, w + 1.7]]) ruinWall(y, c.coral, [a, z], [b, z], { lo: 0.45, hi: 0.72, t: 0.42, seed: n * 3 + (a > 0 ? 1 : 0), piece: 0.6 });
@@ -55,7 +55,7 @@ function plan(mats, c, h, n) {
     for (const s of [-1, 1]) for (let q = d + (h.porch ? 2.25 : 0.95); q < z - 0.3; q += 0.3) { const g = new THREE.IcosahedronGeometry(0.09, 1); g.scale(1, 0.6, 1.1); y.add(c.white, g, gate + s * 0.72, 0.03, q, 0, q * 9); }
     if (h.line) { const a = [-w + 0.4, m], b = [Math.min(w - 0.6, -w + 9), m]; for (const [x, q] of [a, b]) { k.box(c.weathered, 0.1, 2.35, 0.1, x, -0.5, q, { tag: 'nocam' }); k.beam(c.weathered, [x, 1.78, q - 0.34], [x, 1.78, q + 0.34], 0.07); } for (const s of [-0.28, 0.28]) lines.push([[a[0], a[1] + s], [b[0], b[1] + s]]); }
   }
-  k.finish(); y.finish(); const parts = (q) => q.group.children.map((m) => { m.geometry.computeBoundingSphere(); return { geometry: m.geometry, material: m.material, cast: m.castShadow }; }); return { h, house: parts(k), yard: parts(y), solid: P[0].list, fence: P[1].list, lines, r: Math.hypot(w + 2.6, d + 3.2, 2.5) };
+  k.finish(); y.finish(); const parts = (q) => q.group.children.map((m) => { m.geometry.computeBoundingSphere(); return { geometry: m.geometry, material: m.material, cast: m.castShadow }; }); return { h, house: parts(k), yard: parts(y), solid: P[0].list, fence: P[1].list, lines, doors, r: Math.hypot(w + 2.6, d + 3.2, 2.5) };
 }
 /** For far away: four walls with dark windows, and a roof. White, so that every house can have its own colours. */
 function distant() {
@@ -85,13 +85,14 @@ class Village {
 
 /** Builds them all. What hangs on the washing lines is in `wash`. */
 export function buildHomes(level, mats) {
-  const c = { ...mats.c, plastic: mats.paint(0x141517, 0.55) }, plans = PLANS.map((h, n) => plan(mats, c, h, n)), lines = [], roofs = {}, ph = level.physics, p = new V();
+  const c = { ...mats.c, plastic: mats.paint(0x141517, 0.55) }, plans = PLANS.map((h, n) => plan(mats, c, h, n)), lines = [], roofs = {}, doors = [], ph = level.physics, p = new V();
   HOMES.forEach((h, n) => {
     const P = plans[h.plan], y0 = SEA + h.y, cs = Math.cos(h.yaw), sn = Math.sin(h.yaw), at = (x, z) => [h.x + x * cs + z * sn, h.z - x * sn + z * cs], up = (t) => (Array.isArray(t) ? [t[0] + y0, t[1] + y0] : t + y0);
     for (const o of h.yard ? [...P.solid, ...P.fence] : P.solid) { const [x, z] = at(o.x, o.z), q = o.r ? ph.addCylinder({ x, z, r: o.r, top: up(o.top), bottom: up(o.bottom), tag: o.tag }) : ph.addBox({ x, z, hx: o.hx, hz: o.hz, yaw: (o.yaw || 0) + h.yaw, top: up(o.top), bottom: up(o.bottom), tag: o.tag }); q.foot = o.foot; }
+    for (const [u, v, turn] of P.doors) { const [x, z] = at(u, v); doors.push({ id: h.id, x, y: y0 + (P.h.porch && !turn ? 0.26 : 0.02), z, yaw: h.yaw + turn }); }
     if (!P.h.shed && !P.h.ruin) { const [x, z] = at(0, P.h.d); roofs[h.id] = p.clone().set(x, y0 + 2.7, z); } P.lines.forEach(([a, b], i) => { const [ax, az] = at(...a), [bx, bz] = at(...b); lines.push({ a: new V(ax, y0 + 1.8, az), b: new V(bx, y0 + 1.8, bz), yaw: h.yaw, seed: n * 2 + i }); });
   });
-  const village = new Village(level, plans); return { village, roofs, wash: new Wash(level, lines, c) };
+  const village = new Village(level, plans); return { village, roofs, doors, wash: new Wash(level, lines, c) };
 }
 
 /** One piece of washing as a grid that hangs down from y = 0, about 1 wide and 1 long. `bend(u, v)` moves the corners, so that a sheet becomes a shirt. */

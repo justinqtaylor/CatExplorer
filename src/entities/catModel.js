@@ -11,7 +11,7 @@ const FRONT = { root: [0.05, 0.29, 0.11], mid: [0.054, 0.185, 0.082], ankle: [0.
 const HIND = { root: [0.05, 0.3, -0.17], mid: [0.06, 0.19, -0.125], ankle: [0.056, 0.105, -0.222], foot: [0.056, 0.02, -0.192] };
 const BODY = [0, 0.3, -0.03], HIPS = [0, 0.3, -0.1], CHEST = [0, 0.3, 0.04], NECK = [0, 0.335, 0.16], HEAD = [0, 0.435, 0.255];
 const TAIL_N = 7, TAIL_L = 0.055, TAIL0 = [0, 0.33, -0.235];
-const QA = new THREE.Quaternion(), QB = new THREE.Quaternion(), QC = new THREE.Quaternion(), EU = new THREE.Euler();
+const QA = new THREE.Quaternion(), QB = new THREE.Quaternion(), QC = new THREE.Quaternion(), PT = new THREE.Vector3(), EU = new THREE.Euler();
 
 const mir = (p, s) => [p[0] * s, p[1], p[2]];
 
@@ -304,6 +304,10 @@ const POSES = {
   ledge:  [0.32, -0.05, -0.82, 0.00, -0.05, 0.42, 0.10, 0.05, 0.10, 0.425, 0.255, -1.5, 0.02, -0.14, 0],
   nibble: [0.32, -0.02, -0.76, 0.00, 0.02, 0.95, 0.30, 0.05, 0.10, 0.425, 0.255, -1.5, 0.02, -0.14, 0],
   // Without weight, see levels/ship/drift.js: her back a little round, and all four legs hang loose, half bent, with limp paws
+  // Drinking: both front paws up on a low rim, and her nose down to the water behind it, see levels/beach/quests/well.js
+  drink:  [0.262, -0.045, -0.10, 0.04, 0.40, 0.95, -0.30, -0.30, 0.12, 0.185, 0.175, -0.1, 0.02, -0.200, 0],
+  // On her back in the dust, see levels/beach/open/dust.js. Whoever uses it turns the whole cat over: the back is round, the chin is on the chest so that the head lies on the ground, and the paws hang in the air
+  roll:   [0.30, -0.03, -0.10, -0.42, 0.34, 0.62, -0.10, -0.16, 0.03, 0.150, 0.150, 1.25, 0.105, -0.120, 1.05],
   float:  [0.30, -0.03, -0.31, -0.52, 0.53, -0.20, 0.00, -0.28, 0.00, 0.115, 0.125, 1.05, 0.070, -0.125, 1.00],
 };
 
@@ -395,6 +399,15 @@ export class CatModel {
   /** Sky light on the cat, from 0 (indoors) to 1. */
   skylight(env, k) { if (!this.lit) { this.lit = []; this.group.traverse((o) => { if (o.material?.isMeshStandardMaterial && !this.lit.some((l) => l[0] === o.material)) { this.lit.push([o.material, o.material.envMapIntensity]); o.material.envMap ||= env; } }); } for (const [m, v] of this.lit) m.envMapIntensity = v * (0.36 + 0.74 * k); }
 
+  /** Lying on her side or back: how far below the middle line of her feet, in metres, her lowest point is when the whole cat is turned by `a` around her length. From a few hundred points of her skin, whatever pose she is in. */
+  lowest(a) {
+    const m = this.mesh; if (!this.hull) {
+      const g = m.geometry, P = g.attributes.position, I = g.attributes.skinIndex, W = g.attributes.skinWeight, N = m.skeleton.bones, best = new Map(); for (let i = 0; i < P.count; i++) { let k = 0; for (let j = 1; j < 4; j++) if (W.getComponent(i, j) > W.getComponent(i, k)) k = j; const n = I.getComponent(i, k); if (/^tail/.test(N[n].name)) continue; let e = best.get(n); if (!e) best.set(n, (e = Array.from({ length: 32 }, () => [-1e9, 0]))); const x = P.getX(i), y = P.getY(i), z = P.getZ(i); for (let j = 0; j < 32; j++) { const w = ((j >> 1) / 16) * TAU, d = x * Math.cos(w) + y * Math.sin(w) + (j & 1 ? 0.5 : -0.5) * z; if (d > e[j][0]) e[j] = [d, i]; } }
+      this.hull = [...new Set([...best.values()].flatMap((e) => e.map((q) => q[1])))];
+    }
+    this.group.updateMatrixWorld(true); const s = Math.sin(a), c = Math.cos(a); let low = 1e9; for (const i of this.hull) { m.getVertexPosition(i, PT); const y = PT.x * s + PT.y * c; if (y < low) low = y; } return low * CAT_SCALE;
+  }
+
   noseWorld(out) { return this.bones.head.localToWorld(out.set(0, 0.03, 0.125)); }
   startSwat() { if (this.swat <= 0.25) { this.swat = 1; this.swatSide *= -1; } }
 
@@ -404,7 +417,7 @@ export class CatModel {
   update(dt, s) {
     this.time += dt; this.#snow(dt);
     const t = this.time, target = POSES[s.pose] || POSES.stand, P = this.p;
-    const rate = { rise: 16, fall: 7, pounce: 20, sit: 5, sleep: 3, loaf: 4, hang: 12, scratch: 10, float: 3 }[s.pose] ?? 11;
+    const rate = { rise: 16, fall: 7, pounce: 20, sit: 5, sleep: 3, loaf: 4, hang: 12, scratch: 10, float: 3, roll: 7, drink: 6 }[s.pose] ?? 11;
     for (let i = 0; i < P.length; i++) P[i] = damp(P[i], target[i], rate, dt);
     const v = s.speed / CAT_SCALE, moving = s.grounded && ['stand', 'walk', 'run', 'stalk'].includes(s.pose);
     const run = smooth(4.2, 6, s.speed), trot = smooth(1.8, 3.6, s.speed);
@@ -416,6 +429,8 @@ export class CatModel {
     const offs = [0, lerp(lerp(0.25, 0.5, trot), 0.5, run), lerp(0.5, 0.12, run), lerp(lerp(0.75, 1, trot), 0.63, run)];
 
     let [by, bz, ba, ha, ca, na, hd, ta, tc] = P; if (this.real) { this.low = damp(this.low || 0, s.pose === 'sit' ? 1 : 0, 5, dt); na += this.low * 0.26; hd -= this.low * 0.27; } // sitting, a real cat carries its head low over the chest
+    if (s.pose === 'roll' && this.fold) { const e = this.fold; ba *= 1 - e; ha *= 1 - e; ca *= 1 - e; na = lerp(na, 0.2, e); hd = lerp(hd, -0.05, e); }
+    if (s.pose === 'drink') { const e = this.dip || 0; ca += e * 0.35; na += e * 0.65 + Math.sin(t * 23) * 0.022 * (this.sip || 0); hd -= e * 0.3; } // as far down as the water is, and the small nod of lapping
     const wave = Math.sin(ph * TAU + 0.5);
     by += G * (Math.abs(Math.sin(ph * TAU * 2)) * lerp(0.006, 0.0, run) + run * (0.5 + 0.5 * Math.sin(ph * TAU - 0.6)) * 0.035);
     ba += G * run * wave * 0.13; ha += G * run * Math.sin(ph * TAU + 1.2) * -0.34; ca += G * run * Math.sin(ph * TAU + 1.2) * 0.2;
@@ -429,7 +444,7 @@ export class CatModel {
     b.body.position.set(0, by, bz); b.body.rotation.set(ba, 0, 0);
     this.turn = damp(this.turn, clamp(s.turn || 0, -1, 1), 8, dt);
     this.curl = damp(this.curl, s.pose === 'sleep' ? 1 : 0, 2.5, dt);
-    this.tuck = damp(this.tuck, s.pose === 'loaf' ? 1 : 0, 3, dt); this.under.material.opacity = damp(this.under.material.opacity, s.grounded ? lerp(1, 0.45, smooth(0.1, 0.28, by)) : 0, 12, dt); this.under.visible = this.under.material.opacity > 0.02;
+    this.tuck = damp(this.tuck, s.pose === 'loaf' ? 1 : 0, 3, dt); this.under.material.opacity = damp(this.under.material.opacity, s.grounded ? lerp(1, 0.45, smooth(0.1, 0.28, by)) * (s.pose === 'roll' ? 0 : 1) : 0, 12, dt); this.under.visible = this.under.material.opacity > 0.02;
     this.wiggle = damp(this.wiggle, s.wiggle ? 1 : 0, 8, dt);
     const walkSway = G * (1 - run) * Math.sin(ph * TAU) * 0.05;
     b.hips.rotation.set(ha, -this.turn * 0.28 + walkSway + this.curl * 0.55 + this.wiggle * Math.sin(t * 17) * 0.13, 0);
@@ -449,6 +464,7 @@ export class CatModel {
       if (s.pose === 'scratch' && f) { const k = Math.sin(t * 15 + (L.side > 0 ? 0 : Math.PI)); y += k * 0.06; z -= 0.01 * k; }
       if (s.pose === 'fall' || s.pose === 'rise') y += Math.sin(t * 6 + i * 2) * 0.008;
       if (s.pose === 'float') { const k = f ? this.paddle || 0 : 0, w = t * 3.1 + (L.side > 0 ? 0 : Math.PI), u = LIMP[i]; y += u[0] + Math.sin(t * (0.62 + i * 0.09) + i * 1.9) * 0.012 + (Math.max(0, Math.sin(w)) * 0.05 + 0.01) * k; z += u[1] + Math.sin(t * (0.5 + i * 0.08) + i * 2.6) * 0.016 + (Math.cos(w) * 0.055 + 0.03) * k; pitch += Math.sin(t * 0.7 + i * 1.3) * 0.18 - (0.3 + Math.cos(w) * 0.4) * k; L.out = u[2] + Math.sin(t * 0.44 + i * 2.2) * 0.06; }
+      if (s.pose === 'roll') { const w = t * (3.1 + i * 0.37) + i * 1.7, k = 0.35 + 0.65 * Math.min(1, Math.abs(this.rock || 0)); y += Math.sin(w) * 0.022 * k; z += Math.cos(w * 0.8) * 0.026 * k; pitch += Math.sin(w + 0.9) * 0.25 * k; L.out = f ? 0.1 : 0.34 + Math.sin(w * 0.6) * 0.06; const e = this.fold || 0, q = POSES.loaf; y = lerp(y, by - q[0] + q[o] + 0.012, e); z = lerp(z, q[o + 1], e); pitch = lerp(pitch, q[o + 2], e); L.out *= 1 - e; }
       if (f && L.side === this.swatSide && this.swat > 0) {
         const u = 1 - this.swat, k = Math.sin(Math.min(1, u * 1.25) * Math.PI);
         y = lerp(y, this.press ?? 0.27 - u * 0.12, k); z = lerp(z, this.palm ?? 0.36, k); pitch = lerp(pitch, this.palm ? 0 : -1.5, k); L.out = this.palm ? 0 : -Math.sin(u * TAU) * 0.55 * k;
@@ -457,11 +473,14 @@ export class CatModel {
     });
 
     // Head: look target, with a soft idle drift
-    this.look.yaw = damp(this.look.yaw, clamp(this.lookT.yaw + calm * Math.sin(t * 0.37) * Math.sin(t * 0.83) * 0.5, -1.1, 1.1), 6, dt);
+    this.look.yaw = damp(this.look.yaw, clamp(this.lookT.yaw + (s.pose === 'drink' ? 0.1 : 1) * calm * Math.sin(t * 0.37) * Math.sin(t * 0.83) * 0.5, -1.1, 1.1), 6, dt);
     this.look.pitch = damp(this.look.pitch, clamp(this.lookT.pitch, -0.7, 0.6), 6, dt);
     const awake = 1 - this.curl; this.neckX = na;
     b.neck.rotation.set(na + this.look.pitch * 0.4 * awake, this.look.yaw * 0.45 * awake - this.curl * 0.6, 0);
     b.head.rotation.set(hd + this.look.pitch * 0.6 * awake, this.look.yaw * 0.55 * awake - this.curl * 0.4, this.look.yaw * -0.12 + this.curl * 0.35);
+
+    // Rolling on her back she looks to the side she is rolling to. `rock`: -1 to 1
+    this.over = damp(this.over || 0, s.pose === 'roll' ? 1 : 0, 7, dt); if (this.over > 0.01) { const r = clamp(this.rock || 0, -1, 1) * this.over; b.neck.rotation.y += r * 0.30; b.head.rotation.y += r * 0.42; b.head.rotation.z += r * 0.30; }
 
     // Tail: base angle plus a travelling wave
     const sway = lerp(0.12, 0.05, run) + (s.pose === 'stalk' ? 0.05 : 0);

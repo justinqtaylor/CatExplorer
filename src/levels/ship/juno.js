@@ -43,7 +43,7 @@ export class Juno extends Toy {
   #next() { if (this.cat.host === this && this.i === this.n) return ['Stay where you are for a moment', 'Close your eyes, slowly', 'Smell her finger', 'Stay as long as you like'][this.n]; const at = 'The girl with the book sits next to the door to the shaft. Sit down in front of her, '; return [at + 'not too close', at + 'a little closer than before', at + 'closer still', 'The book lies open on the floor, next to the girl and the door to the shaft. Lay your head on it'][Math.min(this.n, 3)]; }
 
   target(p) {
-    const s = this.soul, d = Math.hypot(s.f.pos.x - p.pos.x, s.f.pos.z - p.pos.z); if (p.host || this.rest > 0 || this.level.drift.phase !== 'way' || Math.abs(p.pos.y - s.floor) > 0.6 || d > (this.n ? 2.6 : 3.1)) return null;
+    const s = this.soul, d = Math.hypot(s.f.pos.x - p.pos.x, s.f.pos.z - p.pos.z); if (p.host || this.level.farewell?.on || this.rest > 0 || this.level.drift.phase !== 'way' || Math.abs(p.pos.y - s.floor) > 0.6 || d > (this.n ? 2.6 : 3.1)) return null;
     return { pos: v.copy(s.f.pos).setY(s.floor + 0.4).clone(), label: this.over ? 'Lie down next to Juno' : OFFER[this.n], range: 3.1, weight: -0.8, act: () => this.sit(p) };
   }
   sit(p) {

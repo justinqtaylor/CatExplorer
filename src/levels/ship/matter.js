@@ -38,6 +38,9 @@ vec3 room(vec3 p, vec3 r, float ro){ float t = r.y > 0. ? (uRoom.y - p.y)/max(r.
   vec3 w = p + r*t - uProbe; return textureLod(uCube, w, clamp(ro*7.2 - .4, 0., 7.)).rgb*uCubeK; }`;
 const FS = /* glsl */`
 precision highp sampler2DArray; uniform sampler2DArray uTc, uTn; uniform vec3 uMean[21]; uniform samplerCube uCube; uniform float uCubeK, uMain, uPx, uShow, uSolid; uniform vec3 uRail, uProbe; uniform vec4 uRoom; varying vec3 vP, vN; centroid varying vec3 vTint, vMore; varying vec2 vU; flat varying int vLay;
+#ifdef OUT
+  uniform vec3 uFrom;
+#endif
 #ifdef MOVES
   ${GLSL_HERE}
 #else
@@ -68,7 +71,9 @@ void main(){
       vec3 bare = vLay == 0 ? vec3(.33, .33, .315) : vec3(.215, .218, .212); al = mix(al*(1. - .16*rim), bare*(.75 + .5*r.b), s*(vLay == 0 ? .9 : .62)); metal = s*(vLay == 0 ? .6 : .35); ro = mix(ro, vLay == 0 ? .42 : .40, s); }
     else if (vLay == 3 || vLay == 4) al *= .90 + .20*r.b; // folds are a little darker, down where nobody dusts
   #endif
-  #ifdef MOVES
+  #ifdef OUT
+    float sun = max(dot(n, uFrom), 0.)*smoothstep(-.05, .12, dot(N, uFrom)); vec3 l = vec3(1.05, .98, .88)*sun + vec3(.020, .024, .032)*(.75 + .35*n.y); float open = 0.;
+  #elif defined(MOVES)
     vec3 A; mat3 D; float R; hereAt(vP + N*.03, A, D, R); vec3 l = max(A*(1. + D[0]*n.x + D[1]*n.y + D[2]*n.z), A*.18)*uMain + R*uRail; float open = dot(A, vec3(.3, .6, .1));
   #elif defined(DOTS)
     vec3 l = vLit.rgb*KLIT*uMain + vLit.a*KRAIL*uRail; float open = dot(vLit.rgb, vec3(.3, .6, .1))*KLIT;
@@ -94,6 +99,9 @@ void main(){
   float nv = clamp(dot(n, v), .02, 1.); vec3 f0 = mix(vec3(.04), al, metal); vec4 e = ro*vec4(-1., -.0275, -.572, .022) + vec4(1., .0425, 1.04, -.04); float a004 = min(e.x*e.x, exp2(-9.28*nv))*e.x + e.y; vec2 ab = vec2(-1.04, 1.04)*a004 + e.zw;
   vec3 m = vLay == 2 ? normalize(N + (n - N)*.35) : n; // brushed metal would sparkle
   vec3 col = al*l*(1. - metal) + room(vP, reflect(-v, m), vLay == 2 ? max(ro, .34) : ro)*(f0*ab.x + ab.y)*clamp(open*5., .02, 1.15)*uMain;
+  #ifdef OUT
+    col += (f0*ab.x + ab.y)*pow(max(dot(reflect(-v, m), uFrom), 0.), mix(220., 14., ro))*mix(9., 1., ro)*step(.001, sun);
+  #endif
   #ifdef DAY
     if (uDay.g > 0.) { vec3 q = reflect(-v, m); float a = max(dot(q.xz, q.xz), 1e-5), b = dot(vP.xz, q.xz), t = (-b + sqrt(max(b*b - a*(dot(vP.xz, vP.xz) - 128.), 0.)))/a, s = .15 + ro*2.6; vec3 h = vP + q*t; h.y -= uRoom.x; col += uDay*(f0*ab.x + ab.y)*smoothstep(.7 - s, .7 + s, h.y)*smoothstep(3.7 + s, 3.7 - s, h.y)*smoothstep(-s*2., s*2., h.z*1.05 - abs(h.x))*clamp(open*6., 0., 1.)*.8; } // the window in what shines
   #endif
@@ -112,8 +120,8 @@ void main(){
 const ONE = { value: 1 };
 export const QUIET = { value: new THREE.Color() };
 /** A material for one part of the ship as it is seen from one of the places where a picture of the room was taken */
-export function material(part, probe, solid = ONE) {
-  const moves = part.kind === 'loose', ink = part.ink || part.kind === 'ink', defines = moves ? { MOVES: 1 } : { KLIT: part.K.toFixed(4), KRAIL: part.Kr.toFixed(4) }; if (!part.map && !moves) defines.DOTS = 1; if (part.deep) defines.DEEP = 1; if (part.Kd) defines.DAY = part.Kd.toFixed(4); if (ink) defines.INK = 1; if (part.kind === 'lens') defines.LENS = 1;
-  const m = new THREE.ShaderMaterial({ defines, uniforms: { ...LIGHT, ...RAIL, ...LOOK, uLo: { value: new THREE.Vector3(...part.lo) }, uSize: { value: new THREE.Vector3(...part.size) }, uLight: { value: part.map || null }, uDayMap: { value: part.day || null }, uCube: probe.cube, uCubeK: probe.k, uSolid: solid, uProbe: { value: probe.at }, uRoom: { value: probe.room } }, vertexShader: VS, fragmentShader: FS }); if (ink) { m.transparent = true; m.depthWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -1; } if (part.deep) m.uniforms.uRail = QUIET; if (solid !== ONE) Object.assign(m, { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor }); /* as in figure.js, or the first time that somebody becomes see-through the picture would stand still for a moment */ return m;
+export function material(part, probe, solid = ONE, from) { // from: it is outside, and that is where the sun stands
+  const moves = part.kind === 'loose', ink = part.ink || part.kind === 'ink', defines = moves ? { MOVES: 1 } : { KLIT: part.K.toFixed(4), KRAIL: part.Kr.toFixed(4) }; if (!part.map && !moves) defines.DOTS = 1; if (part.deep) defines.DEEP = 1; if (part.Kd) defines.DAY = part.Kd.toFixed(4); if (ink) defines.INK = 1; if (from) defines.OUT = 1; if (part.kind === 'lens') defines.LENS = 1;
+  const m = new THREE.ShaderMaterial({ defines, uniforms: { ...LIGHT, ...RAIL, ...LOOK, uLo: { value: new THREE.Vector3(...part.lo) }, uSize: { value: new THREE.Vector3(...part.size) }, uLight: { value: part.map || null }, uDayMap: { value: part.day || null }, uCube: probe.cube, uCubeK: probe.k, uSolid: solid, uProbe: { value: probe.at }, uRoom: { value: probe.room } }, vertexShader: VS, fragmentShader: FS }); if (ink) { m.transparent = true; m.depthWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -1; } if (part.deep) m.uniforms.uRail = QUIET; if (from) m.uniforms.uFrom = from; if (solid !== ONE) Object.assign(m, { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor }); /* as in figure.js, or the first time that somebody becomes see-through the picture would stand still for a moment */ return m;
 }
 export function dress(W) { LOOK.uTc.value = W.color; LOOK.uTn.value = W.relief; W.mean.forEach((m, i) => LOOK.uMean.value[i].fromArray(m)); }

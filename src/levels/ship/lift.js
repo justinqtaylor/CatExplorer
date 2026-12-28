@@ -33,11 +33,11 @@ export class Lift extends Toy {
   update(dt) {
     // The gate shuts first, and not on anybody's tail
     const here = this.gates.find((g) => Math.abs(g.k.y - this.y) < 0.02), arrived = this.to && Math.abs(this.to.y - this.y) < 0.002, p = this.cat.pos, door = Math.abs(p.x - L.hx - 0.04) < 0.24 && p.z > L.z0 - 0.3 && p.z < L.z1 + 0.3; if (arrived) { this.y = this.to.y; this.to = null; this.v = 0; this.level.sound.arrive(); this.level.later(0.15, () => this.level.sound.gate(false)); }
-    if (this.to && door && !this.v && this.aboard(p) && !this.cat.host) p.x -= Math.min(1.1 * dt, Math.max(0, p.x - L.hx + 0.22)); // whoever presses the button right behind the gate goes a step further in, or it would wait for her without a word
+    if ((this.to || this.soon) && !this.v && this.aboard(p) && !this.cat.host) p.x -= Math.min(1.1 * dt, Math.max(0, p.x - L.hx + 0.37)); // whoever presses the button right behind the gate goes a step further in, or it would wait for her without a word, and the edge of the gallery would be in the way of the view
     for (const g of this.gates) { const want = g === here && !this.to ? 1 : 0; if (want || !(door && Math.abs(p.y - g.k.y) < 1.5)) g.open = clamp(g.open + (want ? dt : -dt) * 1.8); g.wall.on = g.open < 0.6; }
     if (this.to && (!here || here.open <= 0 || this.v)) { const d = this.to.y - this.y, top = Math.min(FAST, Math.sqrt(2 * PULL * Math.abs(d)) + 0.04); this.v = Math.min(Math.abs(this.v) + PULL * dt, top) * Math.sign(d); const s = this.v * dt; this.y = Math.abs(s) >= Math.abs(d) ? this.to.y : this.y + s; }
-    // On the way the view comes round to the open middle of the shaft, or every gallery would push it
-    const rig = this.game.rig; if (this.v && rig && rig.idle > 0.5 && !this.cat.host && this.aboard(this.cat.pos)) { rig.yaw = dampAngle(rig.yaw, 0, 2.6, dt); rig.pitch = damp(rig.pitch, 0.2, 2, dt); }
+    // On the way, and as soon as it is clear that there will be one (`soon`: somebody else rides), the view comes round to the open middle of the shaft, or every gallery would push it
+    const rig = this.game.rig; if ((this.to || this.soon) && rig && rig.idle > 0.5 && !this.cat.host && this.aboard(this.cat.pos)) { rig.yaw = dampAngle(rig.yaw, 0, this.v ? 2.6 : 3.6, dt); rig.pitch = damp(rig.pitch, 0.2, 2, dt); }
     this.#set(); if (this.car) { this.car.position.y = this.y; for (const g of this.gates) if (g.mesh) g.mesh.scale.z = 1 - g.open * 0.88; } this.hum = damp(this.hum || 0, Math.abs(this.v) / FAST, 6, dt);
   }
 }

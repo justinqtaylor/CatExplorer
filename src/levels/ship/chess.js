@@ -8,7 +8,7 @@ import { place } from './furnish.js';
 
 const V = THREE.Vector3, v = new V(), SQ = 0.052, BASE = 0.7345, MID = [-1, 8.4, 0.1];
 /** The men that are moved: [piece, file, rank]. The light ones are hers */
-const MEN = { pawn: ['pawn', 3, 3], rook: ['rook', 0, 0], bishop: ['bishop', 2, 2], black: ['bishopd', 5, 5], side: ['pawnd', 1, 6], mid: ['pawnd', 4, 4], last: ['pawnd', 0, 6], king: ['kingd', 4, 7] };
+const MEN = { pawn: ['pawn', 3, 3], rook: ['rook', 0, 0], bishop: ['bishop', 2, 2], black: ['bishopd', 5, 5], side: ['pawnd', 1, 6], mid: ['pawnd', 4, 4], last: ['pawnd', 0, 6], king: ['kingd', 4, 7], white: ['king', 4, 0] };
 const GAME = [
   { man: 'pawn', to: [3, 4], label: 'Push the pawn', answer: 'black', goes: [6, 4], says: 'That is not a bad move.' },
   { man: 'rook', to: [0, 4], label: 'Push the rook', answer: 'side', goes: [1, 5], says: 'All the way up the side. He never did that.' },
@@ -21,14 +21,16 @@ const spot = ([i, j], out, up = 0) => { const p = place([MID[0], MID[1] + (j - 3
 export class Chess extends Toy {
   constructor(level) {
     super(level, 'chess'); const G = this.game, q = place([-1, 7.73, 0.1], 'commons', 0.45), l = place([-1, 7.92, 0.1], 'commons', 0.585), c = place([-1, 8.62, 0.1], 'commons', 0.92); this.soul = level.crew.chess; this.seat = new V(q.x, q.y, q.z); this.lean = new V(l.x, l.y, l.z); this.yaw = q.yaw; this.exit = 'Hop down'; this.view = { yaw: q.yaw + Math.PI + 0.62, pitch: 0.24, dist: 1.75, dip: 0.3, look: new V(c.x, c.y, c.z) }; this.rest = 0; this.n = [1, 2, 3, 4].filter((k) => G.noted('chess' + k)).length;
-    this.men = Object.fromEntries(Object.entries(MEN).map(([k, [piece, ...at]]) => { const m = level.picture.piece(piece, 'commons'); m.matrixAutoUpdate = true; spot(at, m.position); level.scene.add(m); return [k, { m, at }]; })); GAME.slice(0, this.n).forEach((g) => { if (g.to) this.#set(g.man, g.to); if (g.takes) this.#taken(g.takes); if (g.answer) this.#set(g.answer, g.goes); if (g.off) this.#taken(g.man); }); this.glow = new Glow(level.scene, undefined, { r: 0.075, least: 0.02 }); this.hand = new V(); this.step = null;
+    this.men = Object.fromEntries(Object.entries(MEN).map(([k, [piece, ...at]]) => { const m = level.picture.piece(piece, 'commons'); m.matrixAutoUpdate = true; spot(at, m.position); level.scene.add(m); return [k, { m, at }]; })); GAME.slice(0, this.n).forEach((g) => { if (g.to) this.#set(g.man, g.to); if (g.takes) this.#taken(g.takes); if (g.answer) this.#set(g.answer, g.goes); if (g.off) this.#taken(g.man); }); this.glow = new Glow(level.scene, undefined, { r: 0.075, least: 0.02 }); this.hand = new V(); this.step = null; this.nut = level.picture.piece('nut', 'commons'); this.nut.matrixAutoUpdate = true; this.nut.rotation.y = 0.4; level.scene.add(this.nut); this.king();
   }
+  /** Whoever began this game has taken his king along. A nut stands there until it is back, and then it lies beside the board */
+  king() { const G = this.game, back = G.noted('o_king'); this.men.white.m.visible = back || !G.noted('fare2'); this.nut.visible = G.noted('farewell'); spot(back ? [-2.5, 1.4] : MEN.white.slice(1), this.nut.position, back ? -0.0145 : 0); }
   #set(k, at) { this.men[k].at = at; spot(at, this.men[k].m.position); }
   /** Off the board, on the table beside it */
   #taken(k) { this.men[k].at = null; spot([k === 'mid' ? -2.2 : -2.8, k === 'mid' ? 4.6 : 5.6], this.men[k].m.position, -0.0145); }
   /** The portal does not open in the middle of the game, unless she has not moved for a while */
   get answers() { return this.cat.host === this && !(this.idle > 8); }
-  target(p) { const s = this.seat, d = Math.hypot(s.x - p.pos.x, s.z - p.pos.z); if (p.host || this.n > 3 || this.rest > 0 || this.level.drift.floating || Math.abs(p.pos.y - s.y) > 1.3 || d > 1.5) return null; return { pos: s, label: this.n ? 'Go on with the game of chess' : 'Hop onto the free stool at the chessboard', range: 1.5, act: () => this.sit(p) }; }
+  target(p) { const s = this.seat, d = Math.hypot(s.x - p.pos.x, s.z - p.pos.z); if (p.host || this.level.farewell?.on || this.n > 3 || this.rest > 0 || this.level.drift.floating || Math.abs(p.pos.y - s.y) > 1.3 || d > 1.5) return null; return { pos: s, label: this.n ? 'Go on with the game of chess' : 'Hop onto the free stool at the chessboard', range: 1.5, act: () => this.sit(p) }; }
   sit(p) { this.from = p.pos.clone(); this.t = 0; this.up = 0; this.step = null; this.greeted = false; this.over = 0; this.soul.talks = true; this.game.hud.hush(); p.attach(this); this.game.audio.jump(); }
   /** What she pushes, and then what the other side does. All of it on one clock */
   #push(p) { const g = GAME[this.n], o = this.men[g.man]; this.step = { g, t: 0, hit: false, from: o.m.position.clone(), to: g.off ? spot([9.1, 3.1], new V(), -0.0145) : spot(g.to, new V()) }; p.swat(); }
@@ -47,7 +49,7 @@ export class Chess extends Toy {
   control(dt, p, input, mv) {
     const was = this.t, t = (this.t += dt), u = smooth(0, 0.5, t), S = this.step, push = S ? smooth(0, 0.14, S.t) * smooth(1.1, 0.75, S.t) : 0, G = this.game; p.yaw = dampAngle(p.yaw, this.yaw, 8, dt); this.soul.gaze = S && S.t < 1.4 ? 1 : this.soul.moves ? -1 : 0.6;
     if (t < 0.6) { p.pos.lerpVectors(this.from, this.seat, u); p.pos.y += Math.sin(u * Math.PI) * 0.2; p.pose = 'rise'; } else { if (was < 0.6) G.audio.land(0.35); p.pos.lerpVectors(this.seat, this.lean, push); this.stands = push > 0.6; p.pose = push > 0.15 ? 'stand' : t < 0.8 ? 'stand' : 'sit'; }
-    if (!this.greeted && t > 1.0) { this.greeted = true; this.soul.met = true; this.soul.owes = 0; G.note('cr_chess'); const first = !this.soul.said; this.soul.said ||= 1; this.hold = t + this.soul.say(this.n ? 'There you are. I have not touched anything.' : first ? 'A cat, at my chessboard. Well. It is your move.' : 'Nobody has sat there since March. It is your move.') + 0.3; }
+    if (!this.greeted && t > 1.0) { this.greeted = true; this.soul.met = true; this.soul.owes = 0; G.note('cr_chess'); const first = !this.soul.said; this.soul.said ||= 1; this.hold = t + this.soul.say(this.nut.visible && this.men.white.m.visible === false && !G.noted('nut') ? (G.note('nut'), 'His king is gone. Something has to stand there until it turns up.') : this.n ? 'There you are. I have not touched anything.' : first ? 'A cat, at my chessboard. Well. It is your move.' : 'Nobody has sat there since March. It is your move.') + 0.3; }
     if (S) this.#play(dt); const free = this.greeted && !this.step && t > this.hold && this.n < 4 && !this.over; this.ready = free; this.idle = free ? (this.idle || 0) + dt : 0; if (free) { if (G.state === 'play') G.hud.prompt(GAME[this.n].label); (p.gaze ||= new V()).copy(this.men[GAME[this.n].man].m.position); if (input.hit('act')) this.#push(p); } else if (this.step) (p.gaze ||= new V()).copy(this.soul.moves || this.men[this.step.g.man].m.position.clone().setY(this.seat.y + 0.3)); else p.gaze = null;
     if ((this.over && (this.over += dt) > 0.8) || (t > 0.8 && push < 0.05 && (input.hit('jump') || mv.mag > 0.4))) { const a = this.yaw + Math.PI + 0.5; p.vel.set(Math.sin(a) * 2, 2.2, Math.cos(a) * 2); return false; } return true;
   }

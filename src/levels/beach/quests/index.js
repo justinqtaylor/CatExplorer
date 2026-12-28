@@ -10,6 +10,7 @@ import { Bones } from './bones.js';
 import { Canal } from './canal.js';
 import { Bowl } from './bowl.js';
 import { Wells } from './wells.js';
+import { Drink } from './well.js';
 import { LostChick } from './chick.js';
 import { groceryToys } from './groceries.js';
 
@@ -19,7 +20,8 @@ import { groceryToys } from './groceries.js';
 const V = THREE.Vector3;
 /** Its name in the list of quests. */
 const NAME = (q) => 'q_' + (q.id || q);
-export const QUEST_ACTIVITY = { id: 'errand', cap: 90 };
+/** Every one of them is a long way to go: PAID.found for finding out, PAID.told for sitting down with him and telling him, and a little for the steps in between. */
+export const PAID = { found: 15, told: 12 }, QUEST_ACTIVITY = { id: 'errand', cap: 300 };
 
 /** Keeps the list. What has been asked, found and told is remembered with the level: +q1gun, +q2gun, +q3gun. */
 export class Quests extends Toy {
@@ -40,10 +42,10 @@ export class Quests extends Toy {
   get hint() { const f = this.level.log.followed, q = this.list.find((k) => NAME(k) === f?.id && this.open(k)) || this.list.findLast((k) => this.open(k)); return q ? ASKS[q.id].hint : this.news.length ? 'Mr. Lightbourne would like to hear what you found' : this.done ? 'He has nothing left to wonder about' : 'He can no longer walk far. Sit with him, and choose something'; }
   /** The cat has found out about it. */
   finish(id, label, pos) {
-    if (this.is(id, 2)) return false; const G = this.game; G.note('q2' + id); this.earn(8, label, pos); G.audio.gain(6); G.particles.sparkle(new V().copy(pos || this.cat.pos).setY((pos || this.cat.pos).y + 0.6), 24); if (this.is(id, 1)) this.level.log.moved(NAME(id)); else this.level.log.began(NAME(id));
+    if (this.is(id, 2)) return false; const G = this.game; G.note('q2' + id); this.earn(PAID.found, label, pos); G.audio.gain(6); G.particles.sparkle(new V().copy(pos || this.cat.pos).setY((pos || this.cat.pos).y + 0.6), 24); if (this.is(id, 1)) this.level.log.moved(NAME(id)); else this.level.log.began(NAME(id));
     this.level.later(3.2, () => { if (G.state !== 'play') return; if (this.done) G.award('errands'); const e = this.level.elder?.pos, p = this.cat.pos, far = e && Math.hypot(e.x - p.x, e.z - p.z) > 300; G.hud.hint((this.is(id, 1) ? 'Mr. Lightbourne will want to hear about this' : 'The old man by the road would like to hear about this') + (far ? '. The map can take you back: press B, and pick Balfour Town' : ''), far ? 7 : 5); }); return true;
   }
 }
 
 /** The places themselves. */
-export const questToys = (level) => [new Gun(level), new Whale(level), new Hawk(level), new Wheel(level), new Cow(level), new Bones(level), new Canal(level), new Bowl(level), new Wells(level), new LostChick(level), ...groceryToys(level)];
+export const questToys = (level) => [new Gun(level), new Whale(level), new Hawk(level), new Wheel(level), new Cow(level), new Bones(level), new Canal(level), new Bowl(level), new Wells(level), new Drink(level) /* after the wells it drinks from */, new LostChick(level), ...groceryToys(level)];

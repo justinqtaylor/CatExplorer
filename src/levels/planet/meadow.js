@@ -1,0 +1,89 @@
+import * as THREE from 'three';
+import { lerp, smooth } from '../../core/util.js';
+import { R, SIDES, heightTo } from './ball.js';
+import { coverAt } from './cover.js';
+import { lit } from './air.js';
+import { GLSL_HOURS, hour, regions } from './hours.js';
+import { GLSL_BLOOM, GLSL_TINT } from './ground.js';
+import { GLSL_LAND, land } from './stone.js';
+
+// The low plants, tens of thousands of them, only round about the eye. The graphics card finds a place for each one by itself: it knows the height of the ground and what grows where (cover.js), so nothing has to be prepared, and the same plant stands at the same place whenever one comes back.
+// The ball is divided into patches of 8 by 8 meters. A patch is drawn with as many plants as its distance deserves, and the last ones in the list go first.
+
+const V = THREE.Vector3, C = 8, M = 384 / C, eyeN = new V(), dir = new V(), TOP = 96;
+/** What grows there. `n`: how many for each patch, `reach`: how far away the last ones stand, `where`: noon, morning, first light, evening, night. `on`: 0 moss and grass, where it is soft; 1 flowers, where there are many; 2 on bare ground; 3 low flowers, close together, where there are many. `size`: from, to. `up`: how much their light is that of the ground. `clump`: how much they keep together. */
+const KINDS = {
+  moss: { n: 680, reach: 18, where: [0.18, 0.95, 0.75, 0.5, 1], on: 0, size: [0.7, 1.5], up: 0.75, clump: 0.2 },
+  grass: { n: 430, reach: 29, where: [0.50, 0.80, 0.45, 0.65, 0.60], on: 0, size: [0.7, 1.6], up: 0.7, clump: 0.6 },
+  carpet: { n: 960, reach: 17, where: [1, 1, 0.8, 0.7, 0.8], on: 3, size: [0.75, 1.5], up: 0.6, clump: 0.15 },
+  star: { n: 190, reach: 23, where: [0.7, 0.9, 0.5, 0.55, 0.8], on: 1, size: [0.7, 1.35], up: 0.45, clump: 0.6 },
+  cup: { n: 130, reach: 33, where: [0.85, 1, 0.55, 0.35, 0], on: 1, size: [0.8, 1.5], up: 0.4, clump: 0.75 },
+  bell: { n: 62, reach: 40, where: [0.35, 0.7, 0.45, 0.3, 0.75], on: 1, size: [0.8, 1.7], up: 0.35, clump: 0.95 },
+  cotton: { n: 60, reach: 40, where: [0, 0.4, 0.1, 0.9, 0.3], on: 0, size: [0.8, 1.6], up: 0.35, clump: 1 },
+  plume: { n: 68, reach: 42, where: [0.55, 0.1, 1, 0.5, 0], on: 0, size: [0.7, 1.5], up: 0.35, clump: 0.95 },
+  rosette: { n: 60, reach: 28, where: [0.6, 0, 1, 0.3, 0], on: 2, size: [0.5, 1.7], up: 0.2, clump: 0.7 },
+  fern: { n: 17, reach: 40, where: [0, 0.35, 0, 0, 1], on: 0, size: [0.6, 1.35], up: 0.3, clump: 0.9 },
+  pebble: { n: 260, reach: 22, where: [1, 0.5, 0.8, 0.8, 0.7], on: 2, size: [0.012, 0.085], up: 0, clump: 0.8 },
+};
+/** Everything that is decided for a plant as a whole, before any of its corners is placed. One program for all kinds: what makes them different comes in as numbers (see `sizes`) */
+const PLANT = /* glsl */`
+  int sideP = int(spot.x), per = int(spot.w); float most = fract(spot.x)*1.02; int num = gl_InstanceID - (gl_InstanceID/per)*per; uint sd = uint(spot.y)*7919u + uint(spot.z)*104729u + uint(sideP)*1299709u + uint(num)*15485863u + uint(uKind*7 + 1); vec4 rd = rand4(sd), re = rand4(sd + 77777u);
+  vec2 g2 = (spot.yz + rd.xy)*${C.toFixed(1)}; vec4 cv = coverOf(sideP, g2); vec3 dn = outOf(sideP, g2); vec3 an = abs(dn); vec2 uvN = an.x >= an.y && an.x >= an.z ? atan(dn.yz/dn.x) : an.y >= an.z ? atan(dn.zx/dn.y) : atan(dn.xy/dn.z); uvN *= RAD; vec4 a1 = textureLod(uNoise, uvN*.0052, 0.), a2 = textureLod(uNoise, uvN*.031, 0.), a3 = textureLod(uNoise, uvN*.17 + float(uKind)*.37, 0.);
+  vec4 r = regionAt(hourAt(dn) + (a1.r - .5)*22. + (a2.g - .5)*9.); float night = 1. - r.x - r.y - r.z - r.w, want = dot(r, uWhere) + night*uForm.x; float cl = smoothstep(.34, .66, a3.g*.72 + textureLod(uNoise, uvN*.047 + float(uKind)*.61, 0.).b*.36); int on = int(uForm.z); want *= mix(1., cl*1.35, uForm.y)*(on == 0 ? smoothstep(.30, .85, cv.x) : on == 1 ? smoothstep(.12, .7, cv.y)*1.15 + .05*smoothstep(.5, .9, cv.x) : on == 2 ? 1. - smoothstep(.35, .8, cv.x) : smoothstep(.25, .75, cv.y));
+  vec3 pB = vec3(0.), nB = dn; float sizeP = 0.; if (rd.z*most < want) { vec3 slope; float gh = heightIn(sideP, g2, slope); nB = normalize(dn - slope); float d = distance(dn*(RAD + gh), uEye), rank = float(num)/(uSizes.w*most), reach = uSizes.z*uReach, thick = mix(1., .10, smoothstep(reach*.12, reach*.75, d)); sizeP = mix(uSizes.x, uSizes.y, re.x*re.x)*smoothstep(0., .16, thick*smoothstep(reach, reach*.72, d) - rank*.86)*(on == 2 ? smoothstep(-.05, .1, gh) : smoothstep(.30, .62, gh))*smoothstep(.72, .86, dot(nB, dn))*mix(.25, 1., smoothstep(.35, 1.1, length(cross(uEye, dn)))); pB = dn*(RAD + gh - .006); }
+  float yaw = rd.w*6.2832; vec3 tx = normalize(cross(vec3(.31,.2,.93), nB)), tz = cross(tx, nB); mat3 rot = mat3(tx*cos(yaw) + tz*sin(yaw), normalize(mix(nB, dn, .5)), tz*cos(yaw) - tx*sin(yaw)); vCov = cv; vR = r; vPick = vec3(a2.a, re.yz);`;
+const FIND = /* glsl */`
+attribute vec4 spot, tone; varying vec4 vTone, vCov, vR; varying vec3 vPick; varying vec2 vU; uniform sampler2D uNoise; uniform vec3 uEye, uCatB; uniform float uTime, uReach; uniform int uKind; uniform vec4 uWhere, uForm, uSizes; ${GLSL_LAND}
+uvec4 pcg(uvec4 v){ v = v*1664525u + 1013904223u; v.x += v.y*v.w; v.y += v.z*v.x; v.z += v.x*v.y; v.w += v.y*v.z; v ^= v >> 16u; v.x += v.y*v.w; v.y += v.z*v.x; v.z += v.x*v.y; v.w += v.y*v.z; return v; }
+vec4 rand4(uint s){ return vec4(pcg(uvec4(s, s*3u + 1u, s ^ 0x9e3779b9u, s*7u + 5u)) >> 8u)/16777216.; }
+vec3 outOf(int s, vec2 g){ vec2 t = tan((g/384.*2. - 1.)*.78539816); return normalize(s == 0 ? vec3(1., t.x, t.y) : s == 1 ? vec3(-1., t.y, t.x) : s == 2 ? vec3(t.y, 1., t.x) : s == 3 ? vec3(t.x, -1., t.y) : s == 4 ? vec3(t.x, t.y, 1.) : vec3(t.y, t.x, -1.)); }
+vec3 alongU(int s){ return s == 0 ? vec3(0.,1.,0.) : s == 1 ? vec3(0.,0.,1.) : s == 2 ? vec3(0.,0.,1.) : s == 3 ? vec3(1.,0.,0.) : s == 4 ? vec3(1.,0.,0.) : vec3(0.,1.,0.); }
+vec3 alongV(int s){ return s == 0 ? vec3(0.,0.,1.) : s == 1 ? vec3(0.,1.,0.) : s == 2 ? vec3(1.,0.,0.) : s == 3 ? vec3(0.,0.,1.) : s == 4 ? vec3(0.,1.,0.) : vec3(1.,0.,0.); }
+/* the height, and which way the ground leans there, from the same three corners */
+float heightIn(int s, vec2 g, out vec3 slope){ ivec2 i = ivec2(clamp(floor(g), 0., 383.)); vec2 p = g - vec2(i), q; float h; float b = highOf(s, i + ivec2(1,0)), c = highOf(s, i + ivec2(0,1)); if (p.x + p.y <= 1.) { float a = highOf(s, i); q = vec2(b - a, c - a); h = a + dot(q, p); } else { float e = highOf(s, i + 1); q = vec2(e - c, e - b); h = e - dot(q, 1. - p); } slope = (alongU(s)*q.x + alongV(s)*q.y)/1.02; return h; }`;
+
+/** The colors: from the ground they grow on to the light tips, and the petals in the color of their patch. tone.y is 0 to 1 for the green part, 1 to 2 for petals, 3 for the middle of a flower. */
+const COLOR = {
+  moss: 'c = mix(mossT(r, vPick.y)*.95, mossT(r, vPick.y)*1.6 + vec3(.025,.035,.008), g);', grass: 'c = mix(mossT(r, vPick.y)*1.05, mix(lowT(r, vPick.z)*1.25, mix(vec3(.46,.37,.20), vec3(.10,.17,.115), night), .45 + .3*vPick.y), g);',
+  fern: 'c = mix(vec3(.030,.080,.050), vec3(.105,.190,.090), g*.7 + vPick.y*.3)*(1. + r.y);', plume: 'c = g < 1. ? mix(lowT(r, .5)*.8, lowT(r, 1.), g) : mix(vec3(.50,.41,.27)*r.x + vec3(.62,.30,.28)*r.z + vec3(.56,.42,.35)*(1. - r.x - r.z), vec3(.70,.58,.48), g - 1.);',
+  cotton: 'c = g < 1. ? mix(vec3(.13,.13,.05), vec3(.30,.22,.10), g) : mix(vec3(.62,.58,.50), vec3(.88,.86,.80), g - 1.);', rosette: 'c = mix(mix(vec3(.24,.30,.22), vec3(.44,.42,.30), vPick.y)*(1. - r.z) + mix(vec3(.30,.060,.050), vec3(.42,.20,.10), vPick.y)*r.z, vec3(.52,.16,.10), vU.y*vU.y*.7)*(.65 + .5*g);',
+  pebble: 'c = mix(looseT(r, vPick.y), rockT(r, vPick.z), .5)*(.75 + .5*vPick.z); { vec4 q = tri(vP*1.6 + vPick.yzx*7., vec3(.3,.5,.2)); c *= .75 + .5*q.g; }',
+};
+const GREEN = 'g < 1. ? mix(mix(mossT(r, vPick.y), vec3(.10,.15,.05), .35), mix(mossT(r, 1.), vec3(.20,.24,.10), .4), g)';
+for (const n of ['carpet', 'cup', 'star', 'bell']) COLOR[n] = `c = ${GREEN} : g > 2.5 ? vec3(.62,.44,.08) : petal(r, vPick.x)*mix(.72, 1.1, g - 1.); if (g > 1. && g < 2.5) c = mix(c, c*vec3(.96,.9,1.06), vPick.y);`;
+
+/** A drawing for every size of crowd: this part of all the plants a patch can have */
+const CROWD = [1, 0.62, 0.38, 0.22, 0.12, 0.05];
+
+const NAMES = Object.keys(KINDS), ALL = NAMES.map((n, i) => `if (uKind == ${i}) { ${COLOR[n]} }`).join(' else ');
+
+export class Meadow {
+  constructor(level, shapes, fine) {
+    this.level = level; this.group = new THREE.Group(); this.fine = fine; this.reach = { value: 1 }; this.cat = { value: new V() }; this.kinds = []; const P = (this.mids = new Float32Array(6 * M * M * 3)), names = NAMES, most = (this.most = new Float32Array(6 * M * M * names.length)), o = {}; let k = 0;
+    // How much of each kind there can be at most on a patch, so that the graphics card is not asked for plants that do not grow there
+    for (const [n, u, v] of SIDES) for (let i = 0; i < M; i++) for (let j = 0; j < M; j++, k++) {
+      const put = (x, y) => { const a = Math.tan((((i + x) / M) * 2 - 1) * Math.PI / 4), b = Math.tan((((j + y) / M) * 2 - 1) * Math.PI / 4); return eyeN.set(n[0] + u[0] * a + v[0] * b, n[1] + u[1] * a + v[1] * b, n[2] + u[2] * a + v[2] * b).normalize(); }; let soft = 0, bare = 1, many = 0, dry = -9; for (let x = 0; x <= C; x += 2) for (let y = 0; y <= C; y += 2) { const p = put(x / C, y / C), q = coverAt(p.x, p.y, p.z, 0), f = coverAt(p.x, p.y, p.z, 1), h = heightTo(p.x, p.y, p.z); if (h > dry) dry = h; if (h < 0.25) continue; if (q > soft) soft = q; if (q < bare) bare = q; if (f > many) many = f; }
+      put(0.5, 0.5).toArray(P, k * 3); const h0 = hour(eyeN); names.forEach((name, z) => { const K = KINDS[name]; let w = 0; for (const e of [-17, -8, 0, 8, 17]) { regions(h0 + e, o); w = Math.max(w, K.where[0] * o.noon + K.where[1] * o.morning + K.where[2] * o.dawn + K.where[3] * o.evening + K.where[4] * o.night); } const s = smooth; w *= (K.clump ? 1 + 0.35 * K.clump : 1) * [s(0.30, 0.85, soft), s(0.12, 0.7, many) * 1.15 + 0.05, 1 - s(0.35, 0.8, bare), s(0.25, 0.75, many)][K.on]; most[k * names.length + z] = dry < 0.2 ? 0 : Math.min(0.97, w); });
+    }
+    this.shapes = shapes; this.sizes(false);
+  }
+  /** Far fewer of them on a weak computer, and only close by. */
+  sizes(low) {
+    const thin = low ? 0.25 : this.fine ? 1 : 0.75; if (this.thin === thin) return; this.thin = thin; this.reach.value = low ? 0.6 : 1; for (const k of this.kinds) for (const m of k.meshes) { m.removeFromParent(); m.geometry.dispose(); m.material.dispose(); } this.kinds = Object.entries(KINDS).map(([name, k], i) => {
+      if (low && ['pebble', 'star'].includes(name)) return null; const src = this.shapes[name + '_leaf'].levels[0], n = Math.round(k.n * thin), mat = lit(new THREE.MeshStandardMaterial({ roughness: 0.8, side: THREE.DoubleSide }), 'low', { uniforms: { ...land, uReach: this.reach, uCatB: this.cat, uKind: { value: i }, uWhere: { value: new THREE.Vector4(...k.where.slice(0, 4)) }, uForm: { value: new THREE.Vector4(k.where[4], k.clump, k.on, k.up) }, uSizes: { value: new THREE.Vector4(...k.size, k.reach, k.n * thin) } }, vertHead: `${FIND}\n#define RAD ${R.toFixed(1)}\nuniform vec3 uSunB; ${GLSL_HOURS}`, norm: `${PLANT} { vec3 o = rot*objectNormal; objectNormal = normalize(mix(dot(o, dn) < 0. ? -o : o, dn, uForm.w)); }`,
+        vert: `vTone = tone; vU = uv; vLit = cv.zw; { vec3 q = position*sizeP; float w = uTime*1.4 + dot(pB, vec3(.31,.27,.35)); q.xz += vec2(sin(w) + .5*sin(w*2.3), cos(w*.8))*tone.w*q.y*.075; vec3 b = pB + rot*q, away = b - uCatB; float near = length(away - dn*dot(away, dn)); if (near < .34 && dot(away, dn) < .4) b += normalize(away - dn*dot(away, dn) + 1e-4)*(.34 - near)*.55*q.y/(q.y + .06) - dn*(.34 - near)*q.y*.9; transformed = b; }`,
+        head: `uniform int uKind; varying vec4 vTone, vCov, vR; varying vec3 vPick; varying vec2 vU; vec3 through;\n${GLSL_TINT}\n${GLSL_BLOOM}`, color: `{ vec4 r = vR; float night = 1. - r.x - r.y - r.z - r.w, g = vTone.y*4. - 1.; vec3 c; ${ALL} diffuseColor.rgb = max(c*mix(.60, 1., vTone.x), vec3(.003)); through = uKind == ${NAMES.indexOf('pebble')} ? vec3(0.) : c*vec3(.80,.85,.55)*mix(.6, 1., vTone.x); }`, thin: 'through',
+        bump: '{ /* the back of a blade looks up as well, or half of the grass would be black */ vec3 U = normalize(vUpV); float k = dot(normal, U); if (k < 0.) normal -= 2.*k*U; }' });
+      const meshes = CROWD.map((part) => { const g = new THREE.InstancedBufferGeometry(), per = Math.max(1, Math.round(n * part)); for (const a of ['position', 'normal', 'uv', 'tone']) g.setAttribute(a, src.attributes[a]); g.setIndex(src.index); g.setAttribute('spot', new THREE.InstancedBufferAttribute(new Float32Array(TOP * 4), 4, false, per)); const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.receiveShadow = true; m.matrixAutoUpdate = false; m.per = per; m.n = 0; this.group.add(m); return m; }); return { ...k, i, meshes };
+    }).filter(Boolean);
+  }
+  /** Which patches are near enough and in sight, and how many plants each of them deserves. Quick enough to be asked for every picture. */
+  update(eye, camera) {
+    const F = this.level.frame, p = this.level.cat.pos, r = eye.length(), e = eyeN.copy(eye).divideScalar(r), L = (this.near ||= []), wide = this.most.length / (6 * M * M); F.ball(p.x, p.y, p.z, this.cat.value); L.length = 0; if (r - R < 40) { const lim = Math.cos((44 * this.reach.value + 6) / R), P = this.mids; dir.set(0, 0, -1).applyQuaternion(camera.quaternion); F.ballWay(dir.x, dir.y, dir.z, dir); const half = Math.min(1.5, Math.atan(Math.tan(camera.fov * 0.00873) * Math.hypot(1, camera.aspect)) + 0.03), cos = Math.cos(half), sin = Math.sin(half);
+      for (let k = 0; k < P.length; k += 3) { const c = P[k] * e.x + P[k + 1] * e.y + P[k + 2] * e.z; if (c < lim) continue; const h = R + 4, x = P[k] * h - eye.x, y = P[k + 1] * h - eye.y, z = P[k + 2] * h - eye.z, d2 = x * x + y * y + z * z; /* a ball of 7 m around the patch against the cone the camera sees */ if (d2 > 49) { const t = x * dir.x + y * dir.y + z * dir.z; if (Math.sqrt(Math.max(0, d2 - t * t)) * cos - t * sin > 7) continue; } L.push([k / 3, Math.max(0, Math.acos(Math.min(1, c)) * R - 5.4)]); } }
+    for (const k of this.kinds) {
+      const reach = k.reach * this.reach.value; for (const m of k.meshes) m.n = 0; for (const [q, d] of L) { if (d > reach) continue; const most = this.most[q * wide + k.i]; if (most < 0.012) continue; const need = Math.min(1, most * (lerp(1, 0.1, smooth(reach * 0.12, reach * 0.75, d)) * smooth(reach, reach * 0.72, d) + 0.01) / 0.86); let c = CROWD.length - 1; while (c && CROWD[c] < need) c--; const m = k.meshes[c]; if (m.n >= TOP) continue; const s = Math.floor(q / (M * M)), w = q % (M * M); m.geometry.attributes.spot.setXYZW(m.n++, s + most / 1.02, Math.floor(w / M), w % M, m.per); }
+      for (const m of k.meshes) { m.visible = m.n > 0; m.geometry.instanceCount = m.n * m.per; if (m.n) m.geometry.attributes.spot.needsUpdate = true; }
+    }
+  }
+}

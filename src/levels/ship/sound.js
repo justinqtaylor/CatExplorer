@@ -27,6 +27,8 @@ export class Sound {
   }
   /** Two soft notes from every speaker: down before the engines rest, and up again before they start */
   chime(up = false) { const A = this.A; [[587.3, 0], [440, 0.62]].forEach(([f, d], i) => { const g = up ? [440, 587.3][i] : f; for (const [m, k, t] of [[1, 0.075, 1.7], [2, 0.022, 1.1], [3.01, 0.008, 0.6]]) A.tone({ f: g * m, t, g: k, delay: d, wet: 1, a: 0.012 }); }); }
+  /** Only the crackle, before somebody speaks to all of them */
+  speaker() { const A = this.A; A.hiss({ f0: 1900, t: 0.12, g: 0.03, q: 1.2 }); A.hiss({ f0: 2600, f1: 1500, t: 0.3, g: 0.012, q: 0.8, delay: 0.1 }); }
   /** A button, and the crackle of an old speaker */
   intercom(ok) { const A = this.A; A.tone({ f: 190, f1: 120, t: 0.05, g: 0.1, type: 'triangle' }); A.hiss({ f0: 1700, t: 0.16, g: 0.05, q: 1.6, delay: 0.1 }); [0, 1, 2, 3, 4].slice(0, ok ? 5 : 4).forEach((i) => A.voice({ pitch: [150 + i * 7 % 23, 172 - i * 9 % 31, 140], form1: [620 + i * 90 % 210, 540], form2: [1500, 1250 + i * 130 % 320], t: 0.13, g: 0.05, delay: 0.3 + i * 0.16 })); A.hiss({ f0: 2100, t: 0.08, g: 0.035, q: 1.6, delay: 1.18 }); }
   /** The gate of the lift slides along its rail and catches */

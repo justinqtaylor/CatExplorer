@@ -5,7 +5,7 @@ import { makeNoiseTexture } from '../../world/synth.js';
 import { shared } from '../../world/materials.js';
 import { Portal } from '../../world/portal.js';
 import { ShipPhysics } from './physics.js';
-import { DECK, LIVE, P, RIM, TEST, deckAt, structure, walled, where } from './plan.js';
+import { DECK, LIVE, P, RIM, STORY, TEST, deckAt, structure, walled, where } from './plan.js';
 import { ROOMS, furnish, place } from './furnish.js';
 import { Drift } from './drift.js';
 import { Nets } from './nets.js';
@@ -38,13 +38,14 @@ import { Captain } from './captain.js';
 import { Keys } from './keys.js';
 import { Logbook } from './logbook.js';
 import { Arrival } from './arrival.js';
+import { Farewell, rehearse } from './farewell.js';
 
 const V = new THREE.Vector3(), DARK = new THREE.Color(0, 0, 0), GLOW = new THREE.Color(), CALM = { hold: 0.36, shaft: 0.36, door: 0.6, commons: 0.8, bridge: 0.7 };
 
 /** Level 5: a large ship a long way out, with 62 people on board who have not seen an animal for eleven years. See LEVEL5.md. */
 export class ShipLevel {
   constructor(game) {
-    this.game = game; this.name = 'The Kittiwake'; this.tagline = 'A ship a long way out, eleven years from Earth'; this.scene = new THREE.Scene(); this.scene.background = new THREE.Color(0x020203); this.time = 0; this.shared = shared; this.goal = 150; this.score = ShipMusic; this.found = {}; this.beacon = null; this.spawn = TEST === 'in' ? { x: 0, z: 4.7, yaw: 0 } : { x: 4.9, z: 8, yaw: -2.05 }; this.dust = [0.6, 0.6, 0.58]; this.dim = 0.3; this.timers = []; this.toys = []; this.walled = { x0: -14, z0: -14, w: 28, d: 28 }; this.photo = ship.photo = !!game.photo; this.picture = new Picture(this); this.last = new THREE.Vector3();
+    this.game = game; this.name = 'The Kittiwake'; this.tagline = 'A ship a long way out, eleven years from Earth'; this.scene = new THREE.Scene(); this.scene.background = new THREE.Color(0x020203); this.time = 0; this.shared = shared; this.goal = 150; this.score = ShipMusic; this.found = {}; this.beacon = null; this.spawn = TEST === 'in' ? { x: 0, z: 4.7, yaw: 0 } : STORY ? { x: 0, z: 2.85, yaw: 0 } : { x: 4.9, z: 8, yaw: -2.05 }; this.dust = [0.6, 0.6, 0.58]; this.dim = 0.3; this.timers = []; this.toys = []; this.walled = { x0: -14, z0: -14, w: 28, d: 28 }; this.photo = ship.photo = !!game.photo; this.picture = new Picture(this); this.last = new THREE.Vector3();
     this.text = { lead: 'You are a cat on a ship between the stars. Nobody on board has seen an animal for eleven years.', portal: 'Look at the big window on the bridge', time: 'Time on board', stay: 'Stay on board', far: 'There is nothing out there' };
     this.activities = [
       { id: 'boxes', name: 'Open boxes', hint: 'Seven of them in the cargo hold: in front of the workbench, on two crates, and on top of a container, with a gray crate as the step up', cap: 35 },
@@ -59,7 +60,7 @@ export class ShipLevel {
       { id: 'phone', name: 'The telephone', hint: 'In the commons, on the pink wall next to the list of dishes. The cord hangs down', cap: 12 },
       { id: 'chains', name: 'Paper chains', hint: 'Three of them, under the ceiling of the commons. She has to come up there first', cap: 12 },
       { id: 'logbook', name: 'The logbook', hint: 'It lies open on the table with the ship', cap: 5 },
-    ]; for (const a of this.activities) a.got = 0;
+    ]; for (const a of this.activities) a.got = 0; if (STORY) rehearse(game);
   }
   get cat() { return this.game.player; }
   later(secs, f) { this.timers.push({ t: secs, f }); }
@@ -71,12 +72,12 @@ export class ShipLevel {
 
   async build(step) {
     const { game, scene } = this, r = game.renderer; await step(0.06); shared.uNoise.value = makeNoiseTexture(r); shared.uSun.value.set(0.3, 0.8, 0.5).normalize(); this.sunDir = shared.uSun.value;
-    this.heightAt = this.height = () => 0; this.surfaceAt = () => 0; const ph = (this.physics = new ShipPhysics(this.heightAt)), add = (o) => { const c = ph.addBox(o); if (o.tag === 'back') { c.tag = 'nocam'; c.back = true; } c.foot = o.tag === 'sofa' ? 'soft' : 'hard'; return c; }; ph.roof = (TEST === 'in' ? DECK.bridge.y : DECK.hold.y) + 2; structure(add); furnish(add);
+    this.heightAt = this.height = () => 0; this.surfaceAt = () => 0; const ph = (this.physics = new ShipPhysics(this.heightAt)), add = (o) => { const c = ph.addBox(o); if (o.tag === 'back') { c.tag = 'nocam'; c.back = true; } c.foot = o.tag === 'sofa' ? 'soft' : 'hard'; return c; }; ph.roof = (TEST === 'in' ? DECK.bridge.y : STORY ? DECK.commons.y : DECK.hold.y) + 2; structure(add); furnish(add);
     this.terrain = { group: new THREE.Group(), normalAt: (x, z, out = new THREE.Vector3()) => out.set(0, 1, 0), coverAt: () => 1, heightAt: this.heightAt };
     await this.picture.load(step); this.drift = new Drift(this); this.nets = new Nets(this); this.sound = new Sound(this); plain(this); this.lift = new Lift(this); gear(this); this.loose = new Loose(this); for (const o of ROOMS.loose) { if (!DECK[o.deck].open) continue; const [m, how] = thing(o.k, this.picture, o.deck), at = place(o.on, o.deck), y = ph.ground(at.x, at.z, DECK[o.deck].y + 1.6).y; m.position.set(at.x, y + how.h[1], at.z); m.rotation.y = Math.random() * 6; scene.add(m); this.loose.add(m, how); }
     this.drift.on.warn.push(() => { this.sound.chime(); game.hud.hint('The engines are about to rest', 5); }); this.drift.on.soon.push(() => { this.sound.chime(true); game.hud.hint('The engines are about to start again', 4); }); this.drift.on.drift.push(() => { if (this.drift.count === 1) game.hud.hint('Nothing has any weight now. Space pushes off and goes up, C goes down, W A S D paddles', 8); });
     const B = P.bow, tilt = Math.atan2(B.z0 - B.z1, B.y1 - B.y0); this.portal = new Portal(game, scene, { pos: new THREE.Vector3(0, DECK.bridge.y + 0.5, B.z0 - 0.6), yaw: Math.PI, w: 2.55, h: 3.35, ice: true }); this.portal.beam.removeFromParent(); this.portal.light.visible = false; this.window = new THREE.Vector3(0, DECK.bridge.y + (B.y0 + B.y1) / 2, (B.z0 + B.z1) / 2); { const d = this.portal.disc; d.position.copy(this.window); d.position.z += 0.05; d.rotation.set(tilt, Math.PI, 0, 'YXZ'); } this.pane = new THREE.Vector3(0, Math.sin(tilt), Math.cos(tilt)); // It fills the pane in the middle, which leans in. `pane`: the way out of it. `portal.center` is where the marker is: the window itself, or the lift as long as she is on another deck
-    this.water = new Water(this); this.crew = new Crew(this); this.chart = new Chart(this); await Promise.all([this.crew.load(), this.chart.load()]); this.dinner = new Dinner(this); this.toys = [this.lift, ...['commons', 'hold', 'bridge'].filter((k) => LIVE.includes(k)).map((k) => new Intercom(this, k)), new Hatches(this), this.dinner].map((t) => Object.assign(t, { jar: true })).concat([new Boxes(this), this.water, new Mugs(this), new Phone(this), new Chains(this), new Chess(this), new Juno(this), new Matti(this), new Dot(this), ...(this.crew.captain ? [new Captain(this), new Keys(this)] : []), new Logbook(this)]); for (const t of this.toys) { const f = t.target.bind(t); t.target = (p) => { const k = f(p); return k && walled(p.pos, k.pos) ? null : k; }; } /* no paw reaches through a wall */ this.arrival = new Arrival(this); this.captain = this.toys.find((t) => t.id === 'hold'); this.crew.portraits(); await step(0.9);
+    this.water = new Water(this); this.crew = new Crew(this); this.chart = new Chart(this); await Promise.all([this.crew.load(), this.chart.load()]); this.dinner = new Dinner(this); this.toys = [this.lift, ...['commons', 'hold', 'bridge'].filter((k) => LIVE.includes(k)).map((k) => new Intercom(this, k)), new Hatches(this), this.dinner].map((t) => Object.assign(t, { jar: true })).concat([new Boxes(this), this.water, new Mugs(this), new Phone(this), new Chains(this), new Chess(this), new Juno(this), new Matti(this), new Dot(this), ...(this.crew.captain ? [new Captain(this), new Keys(this)] : []), new Logbook(this), (this.farewell = new Farewell(this))]); for (const t of this.toys) { const f = t.target.bind(t); t.target = (p) => { const k = f(p); return k && walled(p.pos, k.pos) ? null : k; }; } /* no paw reaches through a wall */ this.arrival = new Arrival(this); this.captain = this.toys.find((t) => t.id === 'hold'); this.crew.portraits(); this.farewell.start(); await step(0.9);
   }
   /** Nobody on board has seen an animal, so the cat who was not chosen is not here either */
   arrive(p, other, model) { model?.group.removeFromParent(); }

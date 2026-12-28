@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { PLACES, ROAD, SEA, roadZ, siteAt } from './layout.js';
 import { site } from './sites.js';
 import { POWER_TAPS } from './power.js';
+import { Doors } from './doors.js';
 import { buildRoamers } from './roamers.js';
 import { buildHideaway } from './town/hideaway.js';
 import { buildHideroom } from './town/hideroom.js';
@@ -49,5 +50,6 @@ export function buildTown(level) {
     { pos: new V((up.x0 + up.x1) / 2, up.y, up.z0 + 0.7), r: 5, text: 'Nothing but sea' }, { pos: docks.loft, r: 2.4, text: 'Up in the boat loft' }, { pos: new V(PLACES.tower.x, SEA + 7.5, PLACES.tower.z), r: 3.2, text: 'Top of Little Bluff' },
   ]);
   const rooms = [house.room, ...brown.rooms, ...hide.in.rooms, ...store.in.rooms, ...reef.rooms], inside = (p) => { let k = 0; for (const r of rooms) { const q = Math.min(p.x - r.x0, r.x1 - p.x, p.z - r.z0, r.z1 - p.z); if (q > -0.3 && p.y > r.y0 - 0.2 && p.y < r.y1) k = Math.max(k, Math.min(1, q / 0.9 + 0.35)); } return k; };
-  return { mats, toys: [...folk.toys, homes.wash, bell, salt, high, raker.toy], homes, brown, raker, hide, store, reef, parts: level.scene.children.slice(c0), house, docks, church, folk, clear, near, indoors: inside, footing: (p) => (p.surface?.foot === 'salt' ? 'sand' : 'hard'), update(dt) { mill.update(dt, level.time); folk.update(dt); homes.village.update(level.game.camera); } };
+  const doors = new Doors(level, homes.doors); for (const [id, x, z, yaw] of [['cottageA', 0.6, 3.1, 0], ['cottageB', -1.35, -3.0, Math.PI], ['cottageC', -0.2, -2.6, Math.PI]]) { const s = site(id); doors.add({ id, x: s.x + x, y: SEA + s.y + 0.02, z: s.z + z, yaw }); }
+  return { mats, doors, toys: [...folk.toys, homes.wash, doors, bell, salt, high, raker.toy], homes, brown, raker, hide, store, reef, parts: level.scene.children.slice(c0), house, docks, church, folk, clear, near, indoors: inside, footing: (p) => (p.surface?.foot === 'salt' ? 'sand' : 'hard'), update(dt) { mill.update(dt, level.time); folk.update(dt); homes.village.update(level.game.camera); } };
 }

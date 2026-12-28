@@ -21,6 +21,7 @@ export class ShipMusic {
   hold(tones, v, when, len) { for (const m of tones) for (const d of [-5, 5]) { const o = this.c.createOscillator(), e = this.#gain(0, this.low); o.type = 'triangle'; o.frequency.value = hz(m); o.detune.value = d; e.gain.setValueAtTime(0, when); e.gain.setTargetAtTime(0.05 * v, when, 0.9); e.gain.setTargetAtTime(0, when + len - 0.4, 0.8); o.connect(e); o.start(when); o.stop(when + len + 4); } }
   /** Books everything that begins before `until` */
   schedule(until) {
+    if (this.still) { this.next = Math.max(this.next, until + 0.5); return; } // nobody plays now
     while (this.next < until) {
       const P = PLAN[this.i]; if (P === undefined) { this.i = 0; continue; } if (typeof P === 'number') { this.next += P; this.i++; continue; }
       const T = TUNES[P[0]], S = (this.parsed[P.join('')] ||= parseTune(T[P[1]])), n = this.bar, t0 = this.next, ch = S.chords[n], len = T.beats * T.quaver, from = n * T.beats, L = this.light, soft = () => 0.75 + Math.random() * 0.3; let j = 0;

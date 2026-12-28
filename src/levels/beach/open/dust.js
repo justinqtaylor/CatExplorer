@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { clamp, damp, dampAngle, lerp, noise2, smooth, TAU, wrapAngle } from '../../../core/util.js';
+import { CAT_SCALE } from '../../../entities/catModel.js';
 import { makeDonkey } from '../../../entities/island.js';
 import { site } from '../sites.js';
 import { V, WIND, Wild, flat, patch, rnd, toward } from './base.js';
@@ -8,7 +9,7 @@ import { V, WIND, Wild, flat, patch, rnd, toward } from './base.js';
 // It is made for a cat as well. She lies on her back and rocks from side to side, each time a little further, until she goes right round.
 
 export const BATHS = ['dust0', 'dust1', 'dust2'];
-const tmp = new V(), POWDER = [0.86, 0.78, 0.64], MID = 0.125, FAT = 0.115, TURNS = 3, PULL = 17, PUSH = 5.4, DRAG = 0.42, LEGS = ['bl', 'fl', 'br', 'fr'];
+const tmp = new V(), POWDER = [0.86, 0.78, 0.64], FAT = 0.115, TURNS = 3, PULL = 17, PUSH = 6.4, DRAG = 0.42, LEGS = ['bl', 'fl', 'br', 'fr'];
 let soft = null; const puffTex = () => { if (soft) return soft; const N = 96, D = new Uint8Array(N * N * 4); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const u = (x + 0.5) / N * 2 - 1, v = (y + 0.5) / N * 2 - 1, r = Math.hypot(u, v), n = noise2(x * 0.07 + 3, y * 0.07) * 0.6 + noise2(x * 0.16, y * 0.16 + 9) * 0.4, k = (y * N + x) * 4; D[k] = D[k + 1] = D[k + 2] = 255; D[k + 3] = 255 * clamp(smooth(1, 0.1, r + (n - 0.5) * 0.55) * (0.55 + 0.6 * n)); } soft = new THREE.DataTexture(D, N, N); soft.magFilter = soft.minFilter = THREE.LinearFilter; soft.needsUpdate = true; return soft; };
 /** Clouds of dust that rise, grow, and go away with the wind. */
 class Cloud {
@@ -19,7 +20,7 @@ class Cloud {
 }
 
 export class DustBath extends Wild {
-  constructor(level, i) { const S = site(BATHS[i]); super(level, 'scrub', S.x, S.z, 230); this.i = i; this.mark = [{ pos: this.at.clone().setY(this.at.y + 1.2), label: 'A place where donkeys roll' }]; }
+  constructor(level, i) { const S = site(BATHS[i]); super(level, 'dust', S.x, S.z, 230); this.i = i; this.mark = [{ pos: this.at.clone().setY(this.at.y + 1.2), label: 'A place where donkeys roll' }]; }
   has() { return this.game.noted('db' + this.i); }
   markers() { return this.mark; }
   make() {
@@ -34,22 +35,29 @@ export class DustBath extends Wild {
   target(p) { if (p.host || this.rest > 0 || !this.on || !p.grounded || flat(p.pos, this.at) > 1.35 || !this.#free()) return null; return { pos: this.at.clone().setY(this.at.y + 0.1), label: 'Roll in the dust', range: 1.6, weight: 0.3, act: () => this.#lie(p) }; }
 
   // ---- The cat ----
-  #lie(p) { p.attach(this); this.t2 = 0; this.th = 0; this.w = 0; this.turns = 0; this.phase = 'lie'; this.mid = p.pos.clone(); this.from = p.pos.clone(); this.cy = p.yaw; this.dir = 1; this.view = { yaw: this.cy + Math.PI, pitch: 0.42, dist: 2.0, look: this.mid.clone().setY(this.mid.y + 0.15) }; if ((this.told = (this.told || 0) + 1) < 3) this.game.hud.hint('Rock from side to side with A and D, in time, until you go right round. Space: get up', 7); }
+  #lie(p) { p.attach(this); this.t2 = 0; this.th = 0; this.w = 0; this.turns = 0; this.dusty = false; this.quit = false; this.phase = 'lie'; this.mid = p.pos.clone(); this.cy = p.yaw; this.view = { yaw: this.cy + Math.PI, pitch: 0.42, dist: 2.0, look: this.mid.clone().setY(this.mid.y + 0.15) }; if ((this.told = (this.told || 0) + 1) < 3) this.game.hud.hint('Rock from side to side with A and D, in time, until you go right round', 7); }
+  /** Points: the most the first time at each place, a few on every later visit. */
+  #pay(first, later, label) { const at = this.mid.clone(); at.y = this.floor(at.x, at.z) + 0.5; this.earn(this.has() ? later : first, label, at); }
+  #over(a) { this.phase = 'over'; this.t2 = 0; this.a0 = a; this.a1 = a > Math.PI ? TAU : 0; }
   control(dt, p, input, mv) {
-    const t = (this.t2 += dt), m = p.model.group, side = new V(Math.cos(this.cy), 0, -Math.sin(this.cy)), A = this.game.audio, G = this.game, ground = this.floor(this.mid.x, this.mid.z); m.rotation.order = 'YXZ'; p.yaw = this.cy; p.hostSpeed = 0; p.happy = 1;
+    const t = (this.t2 += dt), M = p.model, m = M.group, side = new V(Math.cos(this.cy), 0, -Math.sin(this.cy)), A = this.game.audio, G = this.game, ground = this.floor(this.mid.x, this.mid.z); m.rotation.order = 'YXZ'; p.yaw = this.cy; p.hostSpeed = 0; p.happy = 1;
     if (this.phase === 'shake') { const u = t; p.pose = 'stand'; p.pos.set(this.mid.x, ground, this.mid.z); m.rotation.z = Math.sin(u * 62) * 0.16 * smooth(0, 0.15, u) * smooth(1.05, 0.75, u); if (Math.random() < dt * 40 && u < 0.9) G.particles.dust(tmp.set(this.mid.x, ground + 0.3, this.mid.z), 2, POWDER); if (u > 0.12 && u - dt <= 0.12) for (let i = 0; i < 3; i++) this.dust.puff(this.mid.x, ground + 0.15, this.mid.z, 0.6, 0.8); if (u > 1.15) { m.rotation.z = 0; return false; } return true; }
-    let phi; if (this.phase === 'lie') { const u = smooth(0.15, 0.85, t); phi = Math.PI * u; p.pose = 'loaf'; if (t > 0.6 && t - dt <= 0.6) { A.thud(); this.dust.puff(this.mid.x, ground, this.mid.z, 0.5); } if (t > 0.9) { this.phase = 'rock'; this.t2 = 0; } }
+    let phi; if (this.phase === 'lie') { phi = Math.PI * smooth(0.25, 1.05, t); p.pose = t < 0.3 ? 'loaf' : 'roll'; if (t > 0.7 && t - dt <= 0.7) { A.thud(); this.dust.puff(this.mid.x, ground, this.mid.z, 0.5); } if (t > 1.1) { this.phase = 'rock'; this.t2 = 0; } }
+    // Back onto her feet, over the side that is nearer
+    else if (this.phase === 'over') { const u = smooth(0, 0.6, t); phi = lerp(this.a0, this.a1, u); p.pose = u < 0.35 ? 'roll' : u < 0.85 ? 'loaf' : 'stand'; if (t > 0.75) { if (this.quit) { m.rotation.z = 0; p.pos.set(this.mid.x, ground, this.mid.z); return false; } this.phase = 'shake'; this.t2 = 0; } }
     else {
-      p.pose = 'loaf'; const push = mv.mag > 0.2 ? clamp((mv.x * side.x + mv.z * side.z) * 1.3, -1, 1) : 0, n = Math.max(1, Math.ceil(dt / 0.008)), h = dt / n; const was = this.th; for (let i = 0; i < n; i++) { this.w += (-PULL * Math.sin(this.th) * 0.93 - DRAG * this.w - PUSH * push) * h; this.w = clamp(this.w, -10, 10); this.th += this.w * h; } this.mid.addScaledVector(side, -(this.th - was) * FAT * 0.6); this.#stay();
-      if (Math.abs(this.th) > Math.PI) { this.th -= Math.sign(this.th) * TAU; this.w *= 0.25; this.turns++; for (let i = 0; i < 4; i++) this.dust.puff(this.mid.x, ground, this.mid.z, 0.75); A.hiss({ f0: 500, f1: 260, t: 0.3, g: 0.14, q: 0.6 }); const at = this.mid.clone().setY(ground + 0.5); if (this.turns === 1 && !this.has()) this.earn(1, 'Right round', at); if (this.turns === TURNS) { if (!this.has()) { this.game.note('db' + this.i); this.earn(2, 'Dust in every hair', at); } this.phase = 'shake'; this.t2 = 0; this.donkeys.bray(this.a, 1, 3, 20); return true; } }
+      p.pose = 'roll'; const push = mv.mag > 0.2 ? clamp((mv.x * side.x + mv.z * side.z) * 1.3, -1, 1) : 0, n = Math.max(1, Math.ceil(dt / 0.008)), h = dt / n; const was = this.th; for (let i = 0; i < n; i++) { this.w += (-PULL * Math.sin(this.th) * 0.93 - DRAG * this.w - PUSH * push) * h; this.w = clamp(this.w, -10, 10); this.th += this.w * h; } this.mid.addScaledVector(side, -(this.th - was) * FAT * 0.6); this.#stay();
+      if (!this.dusty && Math.abs(this.th) > 1.1) { this.dusty = true; this.#pay(2, 1, 'Dust on her back'); }
+      if (Math.abs(this.th) > Math.PI) { this.th -= Math.sign(this.th) * TAU; this.w *= 0.25; this.turns++; for (let i = 0; i < 4; i++) this.dust.puff(this.mid.x, ground, this.mid.z, 0.75); A.hiss({ f0: 500, f1: 260, t: 0.3, g: 0.14, q: 0.6 }); if (this.turns < TURNS) this.#pay(3, 1, ['Right round', 'And again'][this.turns - 1]); else { this.#pay(6, 2, 'Dust in every hair'); if (!this.has()) G.note('db' + this.i); this.#over(Math.PI + this.th); this.donkeys.bray(this.a, 1, 3, 20); A.trill(); } }
       const sp = Math.abs(this.w); if (sp > 1.4 && Math.random() < dt * sp * 5) G.particles.dust(tmp.set(this.mid.x + rnd(-0.15, 0.15), ground + 0.03, this.mid.z + rnd(-0.15, 0.15)), 2, POWDER); if (sp > 3 && Math.random() < dt * 4) this.dust.puff(this.mid.x, ground, this.mid.z, 0.35, 0.7); if ((this.rub = (this.rub || 0) - dt * sp) < 0) { this.rub = 1.5; A.hiss({ f0: 700, f1: 420, t: 0.16, g: 0.05 + sp * 0.006, q: 0.7 }); } phi = Math.PI + this.th;
-      if (t > 12 && !this.turns && !this.slow) { this.slow = true; G.hud.hint('Push the way she is already rolling, and let go when she comes back', 5); } if (t > 0.5 && (input.hit('jump') || input.hit('act'))) { m.rotation.z = 0; p.pos.set(this.mid.x, ground, this.mid.z); p.vel.set(0, 2.4, 0); return false; }
+      if (t > 12 && !this.turns && !this.slow) { this.slow = true; G.hud.hint('Push the way she is already rolling, and let go when she comes back', 5); } if (this.phase === 'rock' && t > 0.3 && (input.hit('jump') || input.hit('act'))) { this.quit = true; this.#over(phi); }
     }
-    m.rotation.z = phi; const K = this.view.look; K.x = damp(K.x, this.mid.x, 3, dt); K.z = damp(K.z, this.mid.z, 3, dt); p.pos.set(this.mid.x + side.x * Math.sin(phi) * MID, ground + FAT * Math.abs(Math.cos(phi)) + 0.092 * Math.abs(Math.sin(phi)) - Math.cos(phi) * MID, this.mid.z + side.z * Math.sin(phi) * MID); if (this.phase === 'lie') { const u = smooth(0, 0.5, t); p.pos.y = lerp(ground, p.pos.y, u); } return true;
+    // She lies on whatever part of her is lowest, a finger deep in the dust, and turns around the middle of her body
+    M.rock = Math.sin(phi); M.fold = smooth(0.45, 1.6, Math.abs(phi - Math.PI)); m.rotation.z = phi; const K = this.view.look, mid = M.bones.body.position.y * CAT_SCALE * Math.sin(phi); K.x = damp(K.x, this.mid.x, 3, dt); K.z = damp(K.z, this.mid.z, 3, dt); p.pos.set(this.mid.x + side.x * mid, ground - M.lowest(phi) - 0.012 * smooth(0, 1, Math.abs(Math.sin(phi / 2))), this.mid.z + side.z * mid); return true;
   }
   /** She stays on the soft ground. */
   #stay() { const d = flat(this.mid, this.at); if (d > 1.5) { this.mid.x = this.at.x + ((this.mid.x - this.at.x) / d) * 1.5; this.mid.z = this.at.z + ((this.mid.z - this.at.z) / d) * 1.5; } }
-  released(p) { for (const k of [p.model, ...Object.values(this.game.cats || {})]) k.group.rotation.x = k.group.rotation.z = 0; const g = this.floor(p.pos.x, p.pos.z); if (p.pos.y < g) p.pos.y = g; p.hostSpeed = 0; this.rest = 0.8; }
+  released(p) { for (const k of [p.model, ...Object.values(this.game.cats || {})]) { k.group.rotation.x = k.group.rotation.z = 0; k.rock = k.fold = 0; } const g = this.floor(p.pos.x, p.pos.z); if (p.pos.y < g) p.pos.y = g; p.hostSpeed = 0; this.rest = 0.8; }
 
   // ---- The donkey ----
   live(dt, d) {
