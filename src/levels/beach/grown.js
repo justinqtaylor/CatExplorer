@@ -4,6 +4,7 @@ import { SEA, bluffAt, brineAt, canalAt, clear, height, ironAt, lushAt, outAt, p
 import { site } from './sites.js';
 import { SITES } from './sites.js';
 import { T } from './tile.js';
+import { bushes } from './corn/place.js';
 
 // What grows where, and what lies about: scrub that is thick in some places and thin in others, sea grape and dune grass along every beach, cactus, weeds beside the runway, stones, shells, and rocks on the windward side.
 // Always the same for the same square of land. flora.js draws it. No three.js in here, see tile.js.
@@ -67,6 +68,7 @@ export function plantsIn(i, j, tile, low) {
   if (Math.abs(mid) < 60) for (const l of ledges(x0, z0, rng(seed(i, j) + 9))) put(KIND.ledge + l.kind, l.x, l.y, l.z, 1, l);
   // And the cactus that has its fixed place
   for (const s of SITES) for (const [dx, dz, k, size, ry] of s.pears || []) if (mine(s.x + dx, s.z + dz)) put(KIND.pear + k, s.x + dx, ground(s.x + dx, s.z + dz) - 0.07 * size, s.z + dz, size, { ry });
+  for (const s of SITES) for (const [x, z, k, size, ry] of bushes(s)) if (mine(x, z)) put(KIND.thicket + k, x, ground(x, z) - 0.08, z, size, { ry });
   for (const [x, y, z, s, ry, f] of trees(i, j)) put(KIND.tree + f, x, y, z, s, { ry });
   // Sorted by kind, then by little square
   const C2 = CELLS * CELLS, slot = (q) => q[0] * C2 + Math.min(CELLS - 1, Math.max(0, Math.floor((q[3] - z0) / CELL))) * CELLS + Math.min(CELLS - 1, Math.max(0, Math.floor((q[1] - x0) / CELL))), at = new Uint16Array(KINDS * C2 + 1); for (const q of list) at[slot(q) + 1]++; for (let k = 0; k < KINDS * C2; k++) at[k + 1] += at[k]; const next = at.slice(), m = new Float32Array(list.length * 16);

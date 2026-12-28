@@ -78,7 +78,7 @@ export class Foals extends Toy {
   /** Makes way for the big animals, softly: nobody is stuck in anybody. */
   #crowd(a) {
     const P = a.pos, s = Math.sin(a.yaw), c = Math.cos(a.yaw), push = (o, [r, along]) => { if (Math.abs(o.pos.y - P.y) > 1.2 || flat(o.pos, P) > 2) return; const S = Math.sin(o.yaw || 0), C = Math.cos(o.yaw || 0); for (const k of along) for (const m of [0.24, -0.2]) { const dx = P.x + s * m - o.pos.x - S * k, dz = P.z + c * m - o.pos.z - C * k, d = Math.hypot(dx, dz), w = r + 0.22; if (d < w && d > 1e-4) { const f = Math.min(w - d, 0.05 + (w - d) * 0.25) / d; P.x += dx * f; P.z += dz * f; } } };
-    for (const o of this.donkeys.list) push(o, BULK.donkey); for (const o of this.cattle?.list || []) push(o, o.calf ? BULK.calf : BULK.cow); for (const o of this.list) if (o !== a) push(o, BULK.foal); for (const o of this.others) push(o, o.bulk || BULK.donkey);
+    for (const o of this.donkeys.list) push(o, BULK.donkey); for (const o of this.cattle?.all || []) push(o, o.calf ? BULK.calf : BULK.cow); for (const o of this.list) if (o !== a) push(o, BULK.foal); for (const o of this.others) push(o, o.bulk || BULK.donkey);
   }
   /** Out of walls and posts. In a leap, everything that is higher than a low wall is still in the way: it does not land on top of things. Returns whether it touched anything. */
   #fit(a) { const ph = this.level.physics, s = Math.sin(a.yaw), c = Math.cos(a.yaw), P = a.pos, y = a.up ? Math.min(P.y, a.leap + 0.68) : P.y; let hit = false; for (const [k, r] of BODY) { const x = P.x + s * k, z = P.z + c * k; if (ph.resolve(q.set(x, y, z), r, TALL + P.y - y, a.up ? 0.14 : STEP)) { P.x += q.x - x; P.z += q.z - z; hit = true; } } return hit; }
@@ -166,7 +166,7 @@ export class Foals extends Toy {
 
   /** A long way to go on foot, and one of them close by: that is worth a word. */
   #quicker(dt, p) {
-    const G = this.game, to = this.level.beacon?.pos; if (p.host || G.state !== 'play' || !(p.speed > 2) || (this.offers || 0) > 2 || !to || flat(to, p.pos) < (this.offers ? 450 : 350)) return; this.walked = (this.walked || 0) + dt; if (this.walked < (this.offers ? 14 : 3)) return; const a = this.list.filter((k) => k.state !== 'ride' && flat(k.pos, p.pos) < 55).sort((k, n) => flat(k.pos, p.pos) - flat(n.pos, p.pos))[0]; if (!a) return;
+    const G = this.game, to = this.level.beacon?.pos; if (p.host || G.state !== 'play' || !(p.speed > 2) || (this.offers || 0) > 2 || !to || flat(to, p.pos) < (this.offers ? 450 : 350)) return; this.walked = (this.walked || 0) + dt; if (this.walked < (this.offers ? 14 : 3)) return; const a = this.list.filter((k) => k.state !== 'ride' && flat(k.pos, p.pos) < 90).sort((k, n) => flat(k.pos, p.pos) - flat(n.pos, p.pos))[0]; if (!a) return;
     this.walked = -150; this.offers = (this.offers || 0) + 1; G.hud.hint(`That is a long way. A baby donkey would be quicker. There is one close by, to the ${wind(p.pos, a.pos)}`, 6.5);
   }
   update(dt) {

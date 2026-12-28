@@ -257,7 +257,7 @@ export class Flight extends Toy {
   }
   /** Everybody small who could be in the way on the airfield: the cat, and whatever else walks about on the island. */
   #folk(dt) {
-    if ((this.look -= dt) > 0) return; this.look = 0.25; const L = this.things, F = this.level.town?.folk; let n = 0; const add = (p, r, who) => { toField(p, tmp); if (tmp.x < -60 || tmp.x > 340 || tmp.z < -36 || tmp.z > RUN.z + 18) return; const o = (L[n] ||= { p: new V() }); o.p.copy(tmp); o.r = r; o.who = who; n++; }; if (F) for (const l of [F.donkeys?.list, F.foals?.list, F.cattle?.list, F.chickens?.hens, F.strays?.list]) if (l) for (const a of l) if (a.pos) add(a.pos, 0.7, a); this.count = n;
+    if ((this.look -= dt) > 0) return; this.look = 0.25; const L = this.things, F = this.level.town?.folk; let n = 0; const add = (p, r, who) => { toField(p, tmp); if (tmp.x < -60 || tmp.x > 340 || tmp.z < -36 || tmp.z > RUN.z + 18) return; const o = (L[n] ||= { p: new V() }); o.p.copy(tmp); o.r = r; o.who = who; n++; }; if (F) for (const l of [F.donkeys?.list, F.foals?.list, F.cattle?.all, F.chickens?.hens, F.strays?.list]) if (l) for (const a of l) if (a.pos) add(a.pos, 0.7, a); this.count = n;
   }
   /** Is somebody on the runway from here on? */
   #busy(from) { const inWay = (q) => q.x > from && q.x < 190 && Math.abs(q.z - RUN.z) < 9 && q.y < 3; if (!this.aboard && inWay(toField(this.cat.pos, tmp))) return true; for (let i = 0; i < this.count; i++) if (inWay(this.things[i].p)) return true; return false; }

@@ -27,7 +27,7 @@ async function body(name) {
 /** Everything the big animals need. Called before the level is built. */
 export async function loadBeasts(renderer, names = ['cow', 'calf', 'donkey', 'foal']) {
   await Promise.all(names.map(async (n) => { const [b, nor, col] = await Promise.all([body(n), picture(n + '_n', false, renderer), picture(n + '_c', true, renderer)]); stock[n] = { ...b, nor, col }; }));
-  return { cow: (kind) => new RangeCow(kind), calf: () => new RangeCalf(), donkey: (kind) => new RealDonkey(kind), foal: (kind) => new RealFoal(kind) };
+  return { cow: (kind) => new RangeCow(kind), calf: () => new RangeCalf(), donkey: (kind) => new RealDonkey(kind), foal: (kind) => new RealFoal(kind), pearl: (look) => new RealFoal(look) };
 }
 
 // ---- Coat
@@ -44,6 +44,10 @@ const COATS = {
     vec3 q = r/uLook.w; float big = cn(r*vec3(3.,5.,1.6) + uLook.x)*.6 + cn(r*vec3(9.,14.,5.) + uLook.x)*.4, rag = (h - .5)*.016 + (cn(r*42.) - .5)*.024; vec3 c = uInk*mix(vec3(.80,.77,.75), vec3(1.16,1.19,1.21), smoothstep(.15,.85,big)); c = mix(c, c*vec3(1.5,1.55,1.6) + .012, smoothstep(.45,.9,h)*.5); c = mix(c, uDark*1.5 + c*.25, smoothstep(.18,.42, q.z + (big - .5)*.5)*smoothstep(.55,.8,q.y)*.55);
     float cross = smoothstep(.028,.010, abs(q.z - .245 - (1.05 - q.y)*.10 + rag))*smoothstep(.78,.95,q.y)*smoothstep(1.16,1.10,q.y)*uLook.y, low = smoothstep(.66,.40,q.y + rag*2.); c = mix(c, uLook.z > 0. ? uPale*.72 : uDark*1.3, low*abs(uLook.z)); return mix(mix(c, uDark*(.7 + .6*big), max(tC.g, cross)*.9), uPale*(.84 + .24*big), tC.r*mix(1., uLook.z > 0. || uLook.w < 1. ? 1. : .3, smoothstep(.80,.76,q.y)*step(q.z,.55))); }
   float dustAt(vec3 r){ vec3 q = r/uLook.w; return smoothstep(.40,.04,q.y)*(.12 + .4*smoothstep(.35,.7,cn(r*vec3(17.,8.,17.)))) + .16*smoothstep(.52,.8, cn(r*vec3(4.,3.,4.) + 31.)*.65 + cn(r*21.)*.35)*step(.5,q.y) + .05*cn(r*9.); }`,
+  // Pearl white, silver toward the hoofs, with a trace of color that changes from place to place, and always clean. See levels/beach/corn/
+  pearl: `uniform vec3 uDark, uPale; vec3 toneAt(){ return vec3(mix(1., tC.b*2.2, .16)); } vec3 bareAt(){ return mix(vec3(.40,.345,.35), tC.b*vec3(1.7,1.6,1.62), .45); }
+  vec3 coatAt(vec3 r, float h){ vec3 q = r/uLook.w; float big = cn(r*vec3(3.,5.,1.6) + uLook.x)*.6 + cn(r*vec3(9.,14.,5.) + uLook.x)*.4; vec3 c = uInk*mix(.90, 1.07, big); c = mix(c, uDark, smoothstep(.40,.08,q.y + (big - .5)*.12)*.55); c = mix(c, uDark, tC.g*.16); c = mix(c, uPale, tC.r*.6); return c*(1. + .045*cos(6.28318*(vec3(0.,.33,.67) + q.y*1.1 + q.z*.7 + big*.8))); }
+  float dustAt(vec3 r){ return 0.; }`,
   cow: CATTLE + `vec3 coatAt(vec3 r, float h){
     vec3 q = r + (vec3(cn(r*6. + 2.), cn(r*6. + 13.), cn(r*6. + 24.)) - .5)*.16 + (vec3(cn(r*17. + 5.), cn(r*17. + 16.), cn(r*17.)) - .5)*.05 + (cn(r*vec3(90.,30.,30.)) - .5)*.022 + (h - .5)*.016;
     // Black, burnt brown by the sun along the back and on the ribs, thinner and paler on the inside of the legs
@@ -74,7 +78,7 @@ const SHINE = `
 #endif`;
 const made = new Map();
 function coat(kind, look, layer) {
-  const key = kind + look.name + layer, base = kind === 'foal' ? 'donkey' : kind; if (made.has(key)) return made.get(key); const S = stock[kind], m = new THREE.MeshStandardMaterial({ map: S.col, normalMap: S.nor, roughness: 0.62, envMapIntensity: look.sky ?? 0.5 }); if (layer) { m.alphaToCoverage = true; m.shadowSide = THREE.BackSide; }
+  const key = kind + look.name + layer, base = look.base || (kind === 'foal' ? 'donkey' : kind); if (made.has(key)) return made.get(key); const S = stock[kind], m = new THREE.MeshStandardMaterial({ map: S.col, normalMap: S.nor, roughness: 0.62, envMapIntensity: look.sky ?? 0.5 }); if (layer) { m.alphaToCoverage = true; m.shadowSide = THREE.BackSide; }
   made.set(key, patch(m, { key: 'beast' + base + layer, uniforms: { uGrain: { value: grain() }, uLook: { value: new THREE.Vector4(...look.look) }, uInk: { value: new V(...look.ink) }, uGloss: { value: look.gloss ?? 1 }, uDark: { value: new V(...(look.dark || look.ink)) }, uPale: { value: new V(...(look.pale || [0.6, 0.55, 0.47])) } },
     vertHead: 'attribute vec4 lay, open; varying vec3 vRest, vLay, vFace; varying vec2 vFur;' + (layer ? 'attribute float shell; varying float vShell; varying vec3 vFl, vRN;' : ''),
     vert: { skinnormal_vertex: BEND, begin_vertex: 'vRest = position; vFace = normal; vFur = vec2(lay.w*.05, open.x);' + (layer ? LIFT : '') }, fragHead: 'uniform float uGloss;' + HEAD(base) + (layer ? STRANDS : ''),
@@ -211,7 +215,7 @@ class RealDonkey extends Donkey {
   pose(dt, v, s) { super.pose(dt, v, s); shut(this); const b = this.b, t = this.clock * 0.05 + this.side * 2, k = (1 - this.graze) * (1 - this.lie) * (1 - Math.min(1, Math.max(0, this.nod))) * (0.16 + 0.34 * smooth(-0.3, 0.7, Math.sin(t * 2.3) + 0.6 * Math.sin(t * 5.1)) * (1 - Math.max(0, this.ear)) + 0.24 * this.gait); b.neck.rotation.x += k; b.neck2.rotation.x += k * 0.25; b.head.rotation.x -= k * 0.35; const up = 1 - this.lie; for (const n of ['bl1', 'br1', 'bl3', 'br3', 'fl3', 'fr3']) b[n].rotation.x *= up; }
 }
 class RealFoal extends Foal {
-  constructor(kind) { const L = DOWN[kind]; super(model('foal'), skins('foal', L)); this.coat = this.shell; dress(this, 'foal', L); this.teeth = mouth(this, 0.78, [0, 1.16, 0.5], 0.735); }
+  constructor(kind) { const L = DOWN[kind] || kind; super(model('foal'), skins('foal', L)); this.coat = this.shell; dress(this, 'foal', L); this.teeth = mouth(this, 0.78, [0, 1.16, 0.5], 0.735); }
   /** The hoofs lie flat on the ground and fold back in the air. */
   pose(dt, v, s) { super.pose(dt, v, s); shut(this); const b = this.b, k = (1 - (this.graze || 0)) * (1 - (this.lie || 0)) * (1 - clamp(this.nod || 0)) * (1 - Math.max(0, this.ear || 0) * 0.6) * (0.14 + 0.12 * Math.sin(this.clock * 0.21) + 0.20 * this.gait * smooth(4, 1.5, v)); b.neck.rotation.x += k; b.head.rotation.x -= k * 0.4; ['bl', 'fl', 'br', 'fr'].forEach((n, j) => { const on = this.down & (1 << j) && this.air < 0.5, fold = b[n + '2'].rotation.x, sum = b.body.rotation.x + b[n].rotation.x + fold, want = this.lie > 0.5 ? 0 : on ? clamp(-sum, -0.45, 0.45) : Math.min(0.9, Math.abs(fold) * 0.7); b[n + '3'].rotation.x = damp(b[n + '3'].rotation.x, want, 30, dt); }); }
 }

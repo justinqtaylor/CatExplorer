@@ -87,7 +87,7 @@ export class Hud {
   /** The same things with their names, for the list and the pause screen. */
   kept(list) { return list.map((k) => `<li><svg aria-hidden="true"><use href="#i-${k}"/></svg><span><b>${KEEPSAKES[k].name}</b><small>${this.game.buddies.home(k) ? 'Stays home for now' : KEEPSAKES[k].about}</small></span></li>`).join(''); }
   /** All achievements for the pause screen, the ones still to come in grey. */
-  medals(have) { return Object.entries(AWARDS).map(([k, a]) => { const got = have.has(k), veil = !got && a.secret; return `<li class="${got ? '' : 'not'}"><svg aria-hidden="true"><use href="#i-medal"/></svg><span><b>${veil ? 'Not found yet' : a.name}</b><small>${veil || a.about}</small></span></li>`; }).join(''); }
+  medals(have) { return Object.entries(AWARDS).map(([k, a]) => { const got = have.has(k), veil = !got && a.secret; return `<li class="${got ? '' : 'not'}"><svg aria-hidden="true"><use href="#i-medal"/></svg><span><b>${!veil ? a.name : veil === '???' ? veil : 'Not found yet'}</b><small>${veil === '???' ? '' : veil || a.about}</small></span></li>`; }).join(''); }
   /** An achievement has been earned. */
   award(id) { this.medal.list.push({ icon: 'medal', small: `Achievement, ${this.game.awards.list.length} of ${AWARD_COUNT}`, big: AWARDS[id].name, gain: 8 }); }
   /** Something about a quest: `kind` is 'New quest' or 'Quest completed'. */

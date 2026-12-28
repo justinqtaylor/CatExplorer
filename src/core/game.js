@@ -10,7 +10,7 @@ import { dedicate } from './dedication.js';
 import { Hud } from './hud.js';
 import { Menu, levelList } from './menu.js';
 import { Snap } from './snap.js';
-import { Pockets, REMEMBERED, Tally } from './pockets.js';
+import { Pockets, REMEMBERED, Tally, store } from './pockets.js';
 import { Progress } from './progress.js';
 import { AWARDS } from './awards.js';
 import { chip, fast } from './fast.js';
@@ -133,7 +133,7 @@ export class Game {
   /** Stops the game and opens the menu, at one of its pages. See menu.js. */
   pause(page, keyed) { this.state = 'pause'; this.input.enabled = false; this.input.unlock(); this.audio.ctx?.suspend(); this.hud.journal(false); this.remember(); this.menu.open(page, keyed); }
   /** Everything goes back: finds, achievements and points, in every level. */
-  forget() { for (const k of [this.pockets, this.past, this.said, this.awards]) k.empty(); this.buddies.forget(); this.outfit.forget(); delete this.settings.quest; delete this.settings.quests; this.save(); for (const l of [...ALL, { id: 'mosaic' }]) new Progress(l.id).forget(); this.go(this.level.id, true); }
+  forget() { for (const k of [this.pockets, this.past, this.said, this.awards]) k.empty(); this.buddies.forget(); this.outfit.forget(); store('catexplorer_corn', ''); delete this.settings.quest; delete this.settings.quests; this.save(); for (const l of [...ALL, { id: 'mosaic' }]) new Progress(l.id).forget(); this.go(this.level.id, true); }
 
   /** To another part of the same level: the picture goes pale, the ground over there is made, and there she is. `s`: { x, z, yaw }. */
   async travel(s) {

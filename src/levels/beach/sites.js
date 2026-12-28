@@ -1,5 +1,6 @@
 import { homesOf } from './homes.js';
 import { RUNWAY_YAW, onRunway } from './island.js';
+import { GLADE } from './corn/place.js';
 
 // Where the buildings stand. The sea is toward -z (west), so +x is north and +z is inland. The land reads this list to make level ground.
 // x, z is the middle, yaw the turn, hw and hd half the size along local x and z, y the ground there above middle water (without SEA).
@@ -37,6 +38,8 @@ const MADE = [
   { id: 'hideaway', x: -1463, z: 122, yaw: Math.PI, w: 5.3, d: 3.7, hw: 7.5, hd: 6.7, y: 2.15, own: 1, // Pirates Hideaway, see town/hideaway.js. Its plants count from the same place: [x, z, kind, size], the hedge from x to x, z to z, how high, and the hollow in it on the side of the house: from x to x, how high, how deep
     hedge: [0.1, 4.7, 5.5, 6.2, 1.75], hollow: [0.2, 1.4, 0.6, 0.52], tree: [6.0, 4.5], shrubs: [[-3.4, 2.1, 1, 0.5], [-1.5, 3.6, 0, 0.42], [6.7, 2.3, 1, 0.6], [6.6, -4.4, 0, 0.8], [-6.9, 3.0, 0, 0.45], [-7.0, -6.2, 1, 0.8]] },
   { id: 'store', x: -1508.5, z: 155.5, yaw: Math.PI, hw: 6.5, hd: 5, y: 2.15 }, { id: 'storeyard', x: -1509.5, z: 147.7, yaw: 0, hw: 7.5, hd: 3, flat: false }, // the little grocery store, see town/store.js: at the back of the block south of the hideaway, beside the far lane, as on the satellite map. In front of it open sand, then the house by the road
+  // The school, see town/school.js, on the outline of the long house just north of Dunscombe Point. Its yard: the way in from the gate, the slab, and the low foundation by the road
+  { id: 'school', x: -653.2, z: -5.7, yaw: 0, hw: 12.6, hd: 6, y: 2.2 }, { id: 'schoolyard', x: -645, z: 13.5, yaw: 0, hw: 8.5, hd: 13.2, flat: false }, { id: 'schoolgate', x: -635, z: 25, yaw: 0, hw: 2.6, hd: 5, flat: false }, { id: 'schoolslab', x: -684, z: -25, yaw: 0, hw: 11, hd: 6, y: 2.2 }, { id: 'schoolbase', x: -700.2, z: 18.7, yaw: 0, hw: 7, hd: 2.4, flat: false },
   { id: 'blowhole', x: 1985, z: 2972, yaw: 0, hw: 2.6, hd: 2.6, flat: false },
   // Open ground at both ends of the island, where the donkeys wait, see stops.js
   { id: 'stopnorth', x: 1980, z: 2897, yaw: 0.8, hw: 8, hd: 8, flat: false }, { id: 'stopsouth', x: -3321, z: 105, yaw: 0.3, hw: 9, hd: 7, flat: false }, { id: 'stopbluff', x: 581, z: -60, yaw: 0, hw: 5, hd: 5.5, flat: false }, { id: 'stopwell', x: -441, z: 1050, yaw: 0, hw: 5.5, hd: 6, flat: false }, { id: 'stophide', x: -1453, z: 101, yaw: 0, hw: 6.5, hd: 4.5, flat: false },
@@ -60,6 +63,7 @@ const MADE = [
   { id: 'turks', x: 737.5, z: 1838.5, yaw: 0.5, hw: 4.3, hd: 4.1, flat: false }, // the Turk's head cactus by the pond on the road to Taylor's Hill, see isle/turks.js
   { id: 'crystals', x: -1006.5, z: 1207.7, yaw: 0, hw: 2, hd: 2.6, flat: false }, { id: 'conchs', x: -1991, z: 7.9, yaw: 0, hw: 4, hd: 3.4, flat: false },
   ...[[-2690, 45], [-1788, 572], [-350, 1680], [1576, 1936], [985, -95]].map(([x, z], i) => ({ id: 'horn' + i, x, z, yaw: 0, hw: 1.3, hd: 1.3, flat: false })), // the posts in horns.js
+  GLADE, // see corn/
   // Open ground far from everything, for what lives there, see open/. No plants grow on it, or not many
   ...[['turtles', 982, 698, 4.5], ['leastN', 1212, 1155, 7], ['ploverN', 1412, 1500, 5], ['barrelN', 1812, 2392, 4], ['barrelE', -652, 1566, 4], ['ploverS', -2625, 492, 5], ['leastS', -850, 768, 7], ['crabsE', 37, 934, 5], ['crabsS', -1287, 812, 5], ['leaf0', 1350, 2250, 3.4], ['leaf1', 590, 540, 3.4], ['leaf2', 37, 1400, 3.4], ['dust0', 925, 1162, 4.2], ['dust1', 800, 1640, 4.2], ['dust2', -2262, 237, 4.2]].map(([id, x, z, r]) => ({ id, x, z, yaw: 0, hw: r, hd: r, flat: false })),
   field('airport', 62.6, 79.4, 26.5, 17), // terminal, fire truck, generator. The apron lies between them and the runway

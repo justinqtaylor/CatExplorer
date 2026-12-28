@@ -131,7 +131,7 @@ export class Carts extends Toy {
   /** Everybody who might be in the way: [x, z, radius, speed in x, speed in z, who]. */
   #look(dt) {
     const L = this.things, F = this.level.town?.folk, p = this.cat; L.length = 0; const add = (a, r, spots, who = a) => { const s = Math.sin(a.yaw || 0), c = Math.cos(a.yaw || 0), v = a.v || 0; for (const k of spots) L.push({ x: a.pos.x + s * k, z: a.pos.z + c * k, r, vx: s * v, vz: c * v, who }); };
-    if (F) { for (const a of F.donkeys.list) add(a, 0.36, [-0.5, 0.1, 0.75]); for (const a of F.foals?.list || []) add(a, 0.28, [-0.3, 0.4]); for (const a of F.cattle.list) add(a, a.calf ? 0.32 : 0.5, a.calf ? [-0.3, 0.45] : [-0.8, 0, 0.9]); for (const a of F.chickens.hens) add(a, 0.2, [0]); for (const a of F.chickens.chicks) add(a, 0.12, [0]); for (const a of F.strays.list) add(a, 0.24, [0]); }
+    if (F) { for (const a of F.donkeys.list) add(a, 0.36, [-0.5, 0.1, 0.75]); for (const a of F.foals?.list || []) add(a, 0.28, [-0.3, 0.4]); for (const a of F.cattle.all) add(a, a.calf ? 0.32 : 0.5, a.calf ? [-0.3, 0.45] : [-0.8, 0, 0.9]); for (const a of F.chickens.hens) add(a, 0.2, [0]); for (const a of F.chickens.chicks) add(a, 0.12, [0]); for (const a of F.strays.list) add(a, 0.24, [0]); }
     this.free = !p.host; if (p.host !== this && p.pos.y < this.level.heightAt(p.pos.x, p.pos.z) + 1.7) L.push({ x: p.pos.x, z: p.pos.z, r: 0.3, vx: p.host ? 0 : p.vel.x, vz: p.host ? 0 : p.vel.z, who: p }); this.still = !p.host && p.grounded && p.speed < 0.4 ? this.still + dt : 0;
   }
   /** The island is large and there are four carts. When she has been near the road for a while and none is about, the one that is furthest away turns up some way down the road, on its way to her, where she is not looking. */

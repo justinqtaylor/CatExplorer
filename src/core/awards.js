@@ -1,5 +1,5 @@
 // The achievements. Each is given once and kept for good, like the things in pockets.js.
-// `keep`: it comes with that find. `secret`: what the list says while it has not been earned, where the name alone would give something away.
+// `keep`: it comes with that find. `secret`: what the list says while it has not been earned, where the name alone would give something away. With '???' it says nothing at all.
 
 export const AWARDS = {
   tower: { name: 'The round tower', about: 'Find out what is at the top', keep: 'collar' },
@@ -34,6 +34,7 @@ export const AWARDS = {
   blink: { name: 'It did blink', about: 'See what the man by the fire saw as a boy', secret: 'The man by the fire was sure of it when he was a boy' },
   kevin: { name: 'Quiet under the table', about: 'Get Kevin out from under the stand', keep: 'kevin', secret: 'Somebody at the Christmas market does not like the noise' },
   tomb: { name: 'Paw to paw', about: 'Lay your paw where another cat once put hers', secret: 'Under the Christmas market it goes further down than one would think' },
+  corn: { name: 'The donkeycorn', about: 'Find it on the other side', secret: '???' },
   turtles: { name: 'Ten small turtles', about: 'Bring all ten to the sea before a crab gets hold of one' },
 };
 export const AWARD_COUNT = Object.keys(AWARDS).length;

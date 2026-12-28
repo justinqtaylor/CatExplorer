@@ -153,9 +153,9 @@ const foalBody = () => once('foalbody', () => {
 });
 
 /** kind: the coat of its mother, a shade lighter and much fluffier. */
-export function makeFoal(kind = 0) {
+export function makeFoal(kind = 0, K = COATS[kind % COATS.length], name = kind % COATS.length) {
   if (photo.beasts) return photo.beasts.foal(kind % COATS.length);
-  const K = COATS[kind % COATS.length], C = K.c.map((v, i) => lerp(v, K.pale[i], 0.10) * 1.06), m = once('foal' + (kind % COATS.length) + photo.on, () => coat(foalBody(), (x, y, z, n, bone) => {
+  const C = K.c.map((v, i) => lerp(v, K.pale[i], 0.10) * 1.06), m = once('foal' + name + photo.on, () => coat(foalBody(), (x, y, z, n, bone) => {
     const ax = Math.abs(x), s = noise2(x * 40 + 9, z * 40 + y * 28 + 9), big = fbm(x * 6 + y * 5 + kind * 7 + 20, z * 6 + 20, 2), leg = /^[fb][lr]/.test(bone); let c = C.map((v) => v * (0.80 + s * 0.26 + big * 0.18)), fur = 1;
     if (bone === 'el' || bone === 'er') { const mid = lerp(0.043, 0.090, smooth(1.205, 1.465, y)), e = Math.abs(ax - mid) / lerp(0.036, 0.011, smooth(1.375, 1.465, y)); return n[2] > 0.25 ? [...mix(mix(K.pale, [0.34, 0.22, 0.17], smooth(0.5, 0.1, e) * 0.6), K.dark, Math.max(smooth(0.74, 0.98, e) * 0.7, smooth(1.395, 1.445, y) * 0.9)), 0.42] : [...mix(c, K.dark, smooth(1.385, 1.445, y) * 0.9), 0.45]; }
     if (/^tail/.test(bone)) return [...mix(c, K.dark, smooth(0.70, 0.62, y)), y < 0.65 ? 1.1 : 0.6];

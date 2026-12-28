@@ -6,16 +6,17 @@ import { BARS, WALLS } from './salt.js';
 import { PLANS } from './homes.js';
 import { SITES } from './sites.js';
 import { PLACES, ROAD, roadZ } from './layout.js';
+import { hornMark } from './corn/mark.js';
 
 // The map of the island. A round one in the corner that turns with her, so that up is always where she looks, and the big one in the menu, see bigmap.js.
 // Both are drawn from the same outlines as the land itself, so everything is where it really is. Canvas x is metres inland, canvas y metres to the south.
 
-const SHOWN = new Set(['whitehouse', 'warehouse', 'church', 'brown', 'society', 'shed', 'cottageA', 'cottageB', 'cottageC', 'reefhouse', 'reefunder', 'raker', 'hideaway', 'store', 'power', 'airport']), SMALLER = { raker: [2.9, 2.1], reefhouse: [4.9, 3.8], reefunder: [2.8, 6.8], hideaway: [6, 3], store: [5.25, 3.25], church: [5, 10], airport: [12, 6], power: [9, 8] };
+const SHOWN = new Set(['whitehouse', 'warehouse', 'church', 'brown', 'society', 'shed', 'cottageA', 'cottageB', 'cottageC', 'reefhouse', 'reefunder', 'raker', 'hideaway', 'store', 'power', 'airport', 'school']), SMALLER = { raker: [2.9, 2.1], reefhouse: [4.9, 3.8], reefunder: [2.8, 6.8], hideaway: [6, 3], store: [5.25, 3.25], church: [5, 10], airport: [12, 6], power: [9, 8], school: [11.9, 4.1] };
 const ROOF = { roof: '#c4574a', tinRust: '#a8704f', tinOld: '#b9b3a6' }, C = { sea: '#2f8fc0', shelf: '#4db9cf', shoal: '#8adcd8', sand: '#f0e2c0', land: '#d9cf9f', salt: '#c3a9b4', wall: '#f3ecdc', road: '#fffaf0', house: '#fffdf8', line: 'rgba(70,56,38,.55)' };
 /** The places with a name: what it is called, where, on which side of that point the words are (0 is on it), and how near she has to come to have been there. `big`: a whole town, `salt`: anywhere on the walls and causeways between the salt ponds. */
 export const NAMES = [['Little Bluff', 572, -88, -1, 34], ['Deane\u2019s Dock', 45, -20, -1, 34], ['Brown House', 30, 20, -1, 26], ['St. John\u2019s Church', -104, 25, -1, 30], ['Salt Raker House', -535, 24, -1, 26], ['White House', -859, 21, -1, 32], ['Pirates Hideaway', -1463, 122, -1, 26], ['Power station', -1800, 116, -1, 45], ['Balfour Town', 190, 190, 1, 130, 'big'], ['Town Salina', -480, 560, 0, 0, 'salt'], ['Airport', 520, 1390, 1, 0, 'field'], ['South Creek', -2230, 640, 1, 150], ['Taylor\u2019s Hill', 648, 2150, 1, 40], ['Long Bay', 40, 1890, 1, 260], ['North East Point', 1950, 2850, -1, 170],
   // New ones go at the end: where she has been is remembered by number
-  ['North Bay', 905, 215, -1, 45], ['Whale House Bay', 1000, 2460, 1, 40], ['Grey Salina', 993, 2044, 0, 260], ['Pilchard Hole Salina', -2300, 487, -1, 45], ['South Wells', -2942, 262, -1, 34], ['The little store', -1508, 152, 1, 14]];
+  ['North Bay', 905, 215, -1, 45], ['Whale House Bay', 1000, 2460, 1, 40], ['Grey Salina', 993, 2044, 0, 260], ['Pilchard Hole Salina', -2300, 487, -1, 45], ['South Wells', -2942, 262, -1, 34], ['The little store', -1508, 152, 1, 14], ['The school', -653, -6, -1, 22]];
 const DOWN = [...NAMES.entries()].sort((a, b) => b[1][1] - a[1][1]);   // from north to south, so that the names beside the west coast do not cross
 const TAU = Math.PI * 2, dir = new THREE.Vector3();
 
@@ -59,6 +60,7 @@ export class MiniMap {
     const nx = R + Math.sin(-a) * (R - 13 * r), ny = R - Math.cos(-a) * (R - 13 * r), put = (to, rim) => { const dx = (to.z - q.z) * k, dy = -(to.x - q.x) * k, cs = Math.cos(-a), sn = Math.sin(-a), l = Math.max(1, Math.hypot(dx, dy)), X = (dx * cs - dy * sn) / l, Y = (dx * sn + dy * cs) / l, at = Math.min(l, R - rim * r), off = Math.hypot(R + X * at - nx, R + Y * at - ny) / r, m = at - 24 * r * smooth(24, 9, off); return [R + X * m, R + Y * m]; };
     // Baby donkeys as small dots. If none is on the map, the nearest one shows at the edge, on the side where it is
     const near = this.#foals.map((f) => [Math.hypot(f.pos.x - q.x, f.pos.z - q.z), f.pos]).sort((u, v) => u[0] - v[0]), foal = (x, y, s) => { g.beginPath(); g.arc(x, y, s, 0, TAU); g.fillStyle = '#7a4a26'; g.strokeStyle = '#fffaf0'; g.lineWidth = 1.5 * r; g.fill(); g.stroke(); }; for (const [i, [d, at]] of near.entries()) if (d * k < R - 9 * r) foal(...put(at, 9), 3.4 * r); else if (!i && d < 700) foal(...put(at, 9), 2.7 * r);
+    const horn = this.level.corn?.mark; if (horn) hornMark(g, ...put(horn, 12), 4.6 * r); // see corn/, nothing before it is hers
     const b = this.level.beacon; if (b) this.#gold(g, ...put(b.pos, 12), 5.5 * r, b.quest); const e = this.small.lastChild; e.hidden = !B; if (B) { const [X, Y] = put(B.pos, 11); e.style.left = X / r + 'px'; e.style.top = Y / r + 'px'; }
     g.beginPath(); g.arc(nx, ny, 9 * r, 0, TAU); g.fillStyle = 'rgba(38,28,16,.85)'; g.fill(); g.fillStyle = '#fff3cf'; g.font = `600 ${12 * r}px Georgia, serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('N', nx, ny + 0.5 * r);
     this.#cat(g, R, R, Math.PI / 2 - p.yaw - a, 9 * r);
@@ -79,6 +81,7 @@ export class MiniMap {
     const long = [1000, 500, 200, 100, 50, 20].find((m) => m * v.k < 130) || 20, km = long * k, sx = f * 1.6, sy = N - f * 2.5; g.strokeStyle = '#3a2412'; g.lineWidth = 1.6 * r; g.beginPath(); g.moveTo(sx, sy - 5 * r); g.lineTo(sx, sy); g.lineTo(sx + km, sy); g.lineTo(sx + km, sy - 5 * r); g.stroke(); say(`${long} meters`, sx, sy - f, f * 0.85, 'left'); say('Map data: OpenStreetMap contributors', sx, N - f * 1.1, f * 0.72, 'left', 'normal');
     const [ax, ay] = [M - f * 2, f * 2.6]; g.beginPath(); g.moveTo(ax, ay - f * 1.5); g.lineTo(ax + f * 0.5, ay + f * 0.3); g.lineTo(ax, ay); g.lineTo(ax - f * 0.5, ay + f * 0.3); g.closePath(); g.fillStyle = '#3a2412'; g.fill(); say('N', ax, ay + f * 1.1, f * 1.1, 'center', '600');
     for (const s of STOPS) { if (!isOpen(s, this.game)) continue; const [X0, Y0] = to(s.x, s.z), X = X0 + (s.side ?? 1) * 18 * r, Y = Y0 + (s.down || 0) * r; if (!seen(X, Y)) continue; if (s.hidden && v.k > 0.16) say(s.name, X + 14 * r, Y, f, 'left'); if (hot === s) this.#ring(g, X, Y, 19 * r); this.#ears(g, X, Y, (hot === s ? 11 : 8.5) * r); spots.push({ x: X / r, y: Y / r, stop: s }); }
+    const horn = L.corn?.mark; if (horn) { const [X, Y] = to(horn.x, horn.z); if (seen(X, Y, 200)) { hornMark(g, X, Y, 6 * r); say('The donkeycorn', X + 13 * r, Y, f, 'left'); } }
     // What somebody has asked her for: a heart where it is, or a circle to search in
     const mine = L.log.followed, list = [...new Set([...L.log.active, mine, L.log.shown])].filter(Boolean).flatMap((q) => L.log.marks(q).map((m) => ({ ...m, q }))).sort((a, b) => (a.q === mine) - (b.q === mine));
     for (const m of list) {
