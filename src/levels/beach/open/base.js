@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { clamp, damp, dampAngle, noise2, rng, smooth, wrapAngle } from '../../../core/util.js';
 import { Spot, V, flat, rnd } from '../isle/base.js';
+import { shallow } from '../wild.js';
 
 // What the things out in the open have in common: the empty country between the town, the airport and the two ends of the island. Each of them is about something that really lives or lies there.
 
@@ -44,7 +45,7 @@ export function eggGeo(seed) {
 }
 /** The mouth of a burrow: dark in the middle, and lying on the slope of the ground. */
 export function hole(level, x, z, r = 0.09) {
-  if (!hole.geo) { const g = (hole.geo = new THREE.CircleGeometry(1, 28, 0, Math.PI * 2).rotateX(-Math.PI / 2)), P = [], C = [], ix = [], R = [[0, 1], [0.55, 1], [0.8, 0.8], [1, 0]]; R.forEach(([q, a], i) => { for (let j = 0; j <= 28; j++) { const w = (j / 28) * Math.PI * 2, k = 1 + 0.10 * Math.sin(w * 3 + 1) + 0.06 * Math.sin(w * 5); P.push(Math.sin(w) * q * k, 0, Math.cos(w) * q * k); C.push(0.035, 0.026, 0.018, a); if (i && j) { const c = i * 29 + j, o = c - 29; ix.push(o - 1, c - 1, c, o - 1, c, o); } } }); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 4)); g.setIndex(ix); hole.mat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }); }
+  if (!hole.geo) { const g = (hole.geo = new THREE.CircleGeometry(1, 28, 0, Math.PI * 2).rotateX(-Math.PI / 2)), P = [], C = [], ix = [], R = [[0, 1], [0.55, 1], [0.8, 0.8], [1, 0]]; R.forEach(([q, a], i) => { for (let j = 0; j <= 28; j++) { const w = (j / 28) * Math.PI * 2, k = 1 + 0.10 * Math.sin(w * 3 + 1) + 0.06 * Math.sin(w * 5); P.push(Math.sin(w) * q * k, 0, Math.cos(w) * q * k); C.push(0.035, 0.026, 0.018, a); if (i && j) { const c = i * 29 + j, o = c - 29; ix.push(o - 1, c - 1, c, o - 1, c, o); } } }); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 4)); g.setIndex(ix); hole.mat = shallow(new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); }
   const H = level.heightAt, e = 0.12, m = new THREE.Mesh(hole.geo, hole.mat); m.position.set(x, H(x, z) + 0.012, z); m.quaternion.setFromUnitVectors(new V(0, 1, 0), new V(H(x - e, z) - H(x + e, z), 2 * e, H(x, z - e) - H(x, z + e)).normalize()); m.scale.set(r * 1.1, 1, r); m.renderOrder = 2; level.scene.add(m); level.fade(m, 0, 50); return m;
 }
 export { flat };

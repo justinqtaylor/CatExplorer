@@ -402,4 +402,4 @@ export class Squirrel {
   }
 }
 
-export { PAINT, both, tube, sculpt, hide, pelt, Eyes, face, Leg };
+export { PAINT, both, tube, sculpt, hide, pelt, Eyes, face, Leg, Beast, FOX };
