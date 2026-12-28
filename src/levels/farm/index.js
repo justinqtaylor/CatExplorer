@@ -20,6 +20,7 @@ import { buildTower, TOWER } from './tower.js';
 import * as Toys from './toys.js';
 import * as House from './housetoys.js';
 import { Babies } from './babies.js';
+import { Visits } from '../visits.js';
 import { Puffins } from './puffins.js';
 
 const FOG = 0.0021;
@@ -72,7 +73,7 @@ export class FarmLevel {
     this.rainbow = makeRainbow(); this.#placeRainbow(circle.pos); scene.add(this.rainbow);
     this.#livestock();
     this.toys = [Toys.Mice, Toys.Rope, Toys.Hay, Toys.Butterflies, Toys.Yarn, Toys.Sheep, Toys.Fish, Toys.Pots, Toys.Scratch, Toys.Box, Toys.Nap, Toys.Crows, House.Doors, House.Lap, House.Shelves, House.Heights, House.DogTail, House.Tower, Toys.Rats, Babies, Puffins].map((T) => new T(this)); this.journal();
-    { const c = this.cottage, at = c.world(3.3, 0, 4.3); at.y = this.physics.ground(at.x, at.z, 1e4).y; this.friend = new Friend(this, at, c.yaw + 0.5); this.toys.push(this.friend); }
+    { const c = this.cottage, at = c.world(3.3, 0, 4.3); at.y = this.physics.ground(at.x, at.z, 1e4).y; this.friend = new Friend(this, at, c.yaw + 0.5); this.toys.push(this.friend, (this.visits = new Visits(this, () => import('./visitors.js')))); }
     this.#scarecrow(M); this.#ribbons();
     await step(0.9);
   }
@@ -152,10 +153,12 @@ export class FarmLevel {
       h.t -= dt; const d = Math.hypot(h.pos.x - p.pos.x, h.pos.z - p.pos.z), dd = run ? Math.hypot(h.pos.x - dog.pos.x, h.pos.z - dog.pos.z) : 99, from = dd < d ? dog.pos : p.pos; let v = 0;
       // A hen with chicks puts up with a gentle cat, and comes over when they go visiting
       if (h.call && h.state !== 'flee') { if (d > 1.5) { h.state = 'walk'; h.t = 0.3; h.want = Math.atan2(p.pos.x - h.pos.x, p.pos.z - h.pos.z); } else if (h.state === 'walk') h.t = -1; }
-      if ((d < (p.speed > 5 ? 2.6 : h.brood ? (p.speed > 2 ? 0.7 : 0) : 1.1) || dd < 3) && h.state !== 'flee') { h.state = 'flee'; h.t = 1.4; this.game.audio.cluck(); this.game.particles.burst(3, h.pos, () => ({ y: h.pos.y + 0.3, vx: Math.random() - 0.5, vy: 1.2, vz: Math.random() - 0.5, g: -1, drag: 1.5, life: 1.6, size: 0.1, r: 0.8, gr: 0.65, b: 0.5, shape: 1, spin: 3 })); }
+      if (!h.drive && (d < (p.speed > 5 ? 2.6 : h.brood ? (p.speed > 2 ? 0.7 : 0) : 1.1) || dd < 3) && h.state !== 'flee') { h.state = 'flee'; h.t = 1.4; this.game.audio.cluck(); this.game.particles.burst(3, h.pos, () => ({ y: h.pos.y + 0.3, vx: Math.random() - 0.5, vy: 1.2, vz: Math.random() - 0.5, g: -1, drag: 1.5, life: 1.6, size: 0.1, r: 0.8, gr: 0.65, b: 0.5, shape: 1, spin: 3 })); }
       if (h.state === 'flee') { v = 3.6; h.want = Math.atan2(h.pos.x - from.x, h.pos.z - from.z) + Math.sin(t * 6 + h.ph) * 0.6; if (h.t < 0) { h.state = 'peck'; h.t = 1; } } else if (h.state === 'walk') { v = 0.65; if (h.t < 0) { h.state = 'peck'; h.t = 1 + Math.random() * 3; } } else if (h.t < 0) { h.state = 'walk'; h.t = 0.6 + Math.random() * 2; h.want = Math.hypot(h.pos.x + 1, h.pos.z - 5) > 9 ? Math.atan2(-1 - h.pos.x, 5 - h.pos.z) : Math.random() * TAU; }
+      if (h.drive) { v = h.drive.v; h.want = h.drive.yaw; h.state = 'walk'; h.t = 0.3; if (v < 0.1) h.yaw = dampAngle(h.yaw, h.want, 8, dt); } /* somebody has made her angry, see visitors.js */
       h.v = damp(h.v, v, 8, dt); if (h.v > 0.05) h.yaw = dampAngle(h.yaw, h.want, 7, dt); h.pos.x += Math.sin(h.yaw) * h.v * dt; h.pos.z += Math.cos(h.yaw) * h.v * dt; if (this.physics.resolve(h.pos, 0.16, 0.4, 0.15)) h.want += 1.5; h.pos.y = this.heightAt(h.pos.x, h.pos.z); h.ph += dt * (2 + h.v * 5);
-      h.group.position.copy(h.pos); h.group.rotation.y = h.yaw; const w = Math.min(1, h.v * 1.6), s = Math.sin(h.ph * 2); h.bones.l.rotation.x = s * 0.6 * w; h.bones.r.rotation.x = -s * 0.6 * w; h.bones.body.rotation.z = s * 0.05 * w; const peck = h.state === 'peck' ? Math.max(0, Math.sin(h.ph * 1.7)) : 0; h.bones.body.rotation.x = peck * 0.75; h.bones.neck.rotation.x = peck * 1.0 + Math.sin(h.ph * 4) * 0.13 * w;
+      h.group.position.copy(h.pos); h.group.rotation.y = h.yaw; const w = Math.min(1, h.v * 1.6), s = Math.sin(h.ph * 2); h.bones.l.rotation.x = s * 0.6 * w; h.bones.r.rotation.x = -s * 0.6 * w; h.bones.body.rotation.z = s * 0.05 * w; const peck = h.drive ? h.drive.tip : h.state === 'peck' ? Math.max(0, Math.sin(h.ph * 1.7)) : 0; h.bones.body.rotation.x = peck * 0.75; h.bones.neck.rotation.x = peck * 1.0 + Math.sin(h.ph * 4) * 0.13 * w;
+      const k = (h.puff = damp(h.puff || 0, h.drive?.puff || 0, 9, dt)); if (k > 0.004) { const z = (h.size ||= h.group.scale.x); h.group.scale.set(z * (1 + 0.24 * k), z * (1 + 0.12 * k), z * (1 + 0.06 * k)); h.wings.forEach((q, i) => q.rotation.set(0, (i ? 0.42 : -0.42) * k, (i ? -0.75 : 0.75) * k)); }
     }
     for (const c of this.cows) {
       c.t -= dt; if (c.t < 0) { c.walk = !c.walk; c.t = c.walk ? 5 + Math.random() * 6 : (c.mum ? 7 : 10) + Math.random() * 11; c.want = Math.atan2(c.home.x - c.pos.x + (Math.random() - 0.5) * c.roam, c.home.z - c.pos.z + (Math.random() - 0.5) * c.roam); if (Math.hypot(c.pos.x - p.pos.x, c.pos.z - p.pos.z) < 45 && Math.random() < 0.4) this.game.audio.moo(); }

@@ -137,8 +137,8 @@ export class Game {
 
   /** To another part of the same level: the picture goes pale, the ground over there is made, and there she is. `s`: { x, z, yaw }. */
   async travel(s) {
-    const p = this.player, L = this.level, C = '#e9dcc8', wait = (ms) => new Promise((f) => setTimeout(f, ms)); if (this.going) return; this.going = true; this.resume(); this.input.enabled = false; this.hud.fade(true, C); await wait(450);
-    if (p.host) p.release(); this.hud.fade(true, C); p.spawn(s); this.rig.snap(p); const t = performance.now(); while (!L.near(p.pos) && performance.now() - t < 9000) await wait(16); await wait(350); this.rig.snap(p); this.hud.fade(false, C); this.going = false; if (this.state === 'play') { this.input.held.clear(); this.input.enabled = true; }
+    const p = this.player, L = this.level, C = '#e9dcc8', wait = (ms) => new Promise((f) => setTimeout(f, ms)); if (this.going) return; this.going = true; const riding = p.host?.chase ? p.host : null; this.resume(); this.input.enabled = false; this.hud.fade(true, C); await wait(450);
+    if (p.host) p.release(); this.hud.fade(true, C); p.spawn(s); this.rig.snap(p); const t = performance.now(); while (!L.near(p.pos) && performance.now() - t < 9000) await wait(16); await wait(350); L.along?.(s, riding); /* whoever lives there and goes with her */ this.rig.snap(p); this.hud.fade(false, C); this.going = false; if (this.state === 'play') { this.input.held.clear(); this.input.enabled = true; }
   }
 
   /** Called by toys. Returns the points actually earned. */
@@ -147,6 +147,8 @@ export class Game {
     a.got += got; this.bonus += got * (this.player.gifts.joy - 1); const more = Math.floor(this.bonus + 1e-6); this.bonus -= more; this.hud.pop(got + more, label, pos); this.hud.goal(a); if (a.got >= a.cap) this.level.log.full(a); if (this.fulfillment >= this.goal) { this.remember(); return got; }
     this.fulfillment = Math.min(this.goal, this.fulfillment + got + more); if (this.fulfillment >= 10 && !this.said.count('meter')) { this.said.add('meter'); this.hud.hint('Whatever she enjoys fills the meter below. Once it is full, a portal opens', 6); } this.hud.set(this.fulfillment, this.goal); this.hud.pulse(); this.audio.gain(Math.floor(this.fulfillment / 10)); this.remember(); if (this.fulfillment >= this.goal) this.#portal(); return got;
   }
+  /** Points for a surprise: something that stands in no list, so that nobody knows of it beforehand. Whoever calls this sees to it that it is given once. See levels/visits.js. */
+  treat(points, label, pos) { this.bonus += points * (this.player.gifts.joy - 1); const more = Math.floor(this.bonus + 1e-6), n = points + more; this.bonus -= more; this.hud.pop(n, label, pos); if (this.fulfillment >= this.goal) return; this.fulfillment = Math.min(this.goal, this.fulfillment + n); this.hud.set(this.fulfillment, this.goal); this.hud.pulse(); this.audio.gain(Math.floor(this.fulfillment / 10)); this.remember(); if (this.fulfillment >= this.goal) this.#portal(); }
   /** Points slip away again. They go back to things that can be done more than once (`again`), so a level can always be finished. Returns how many went. */
   drain(points) {
     const lost = this.fulfillment >= this.goal || this.pending > 0 ? 0 : Math.min(points, this.fulfillment); let k = lost; for (const a of this.level.activities) if (a.again && k > 0) { const n = Math.min(k, a.got); a.got -= n; k -= n; if (n) a.told = false; }

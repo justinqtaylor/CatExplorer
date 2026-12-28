@@ -185,7 +185,7 @@ A secret, in `src/levels/beach/corn/`. Nothing in the game may mention it before
 - `gate.js` draws the ring. It is as high as a cat and opens wider for somebody bigger.
 - `white.js` is the other side. It lies high above the ring in the same scene. While she is in there the island stands still: a few functions of the level are replaced, and put back when she leaves.
 - `model.js` makes the donkeycorn out of the foal: coat, horn, mane, tail, and how it runs when it is fast. `run.js` is how it gets about, `trail.js` the faint band of color behind it, `mark.js` its mark on the maps.
-- `index.js` holds it all together. The donkeycorn trusts her when she sits still or comes slowly. After it has followed her out it stays where she leaves it, also after a reload (`catexplorer_corn` in the browser), and only from then on it is on the maps.
+- `index.js` holds it all together. The donkeycorn trusts her when she sits still or comes slowly. After it has followed her out it stays where she leaves it, also after a reload (`catexplorer_corn` in the browser). Fast travel brings it along from wherever it is, and if she was riding she still is (`along`), and only from then on it is on the maps.
 
 ## What there is to play with
 

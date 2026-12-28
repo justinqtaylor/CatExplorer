@@ -113,7 +113,7 @@ class Fowl {
 }
 
 /** A hen. tone: 0 golden brown with black drops, 1 white with a streaked collar, 2 black. Levels turn the bones body, neck, l and r. */
-export function makeHen(tone) { const { group, bones } = new Fowl(HEN, 'hen' + tone, COATS[tone], HEN.scale); return { group, bones }; }
+export function makeHen(tone) { const { group, bones, b } = new Fowl(HEN, 'hen' + tone, COATS[tone], HEN.scale); return { group, bones, wings: [b.wl, b.wr] }; }
 
 // ---- The rooster ----
 

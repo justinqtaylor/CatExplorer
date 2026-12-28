@@ -102,6 +102,11 @@ export class Corn extends Toy {
     const ph = this.level.physics; let best = 1, bs = 1e9; for (const s of [1, -1]) { const x = a.pos.x + Math.cos(a.yaw) * 1.0 * s, z = a.pos.z - Math.sin(a.yaw) * 1.0 * s, g = ph.ground(x, z, a.pos.y + 0.9).y, bad = (ph.resolve(tmp.set(x, g, z), 0.2, 0.5, 0.3) ? 4 : 0) + Math.abs(g - a.pos.y) + (a.inside ? 0 : Math.max(0, this.runner.water(x, z) - g) * 5); if (bad < bs) { bs = bad; best = s; } }
     const v = Math.min(a.v, 6) * 0.6; p.vel.set(Math.sin(a.yaw) * v + Math.cos(a.yaw) * 2.8 * best, 3.1, Math.cos(a.yaw) * v - Math.sin(a.yaw) * 2.8 * best); this.game.audio.jump();
   }
+  /** Fast travel takes it along, from wherever it stands, and if she was riding she still is. `s`: where the cat has arrived. */
+  along(s, riding) {
+    const a = this.a, p = this.cat; if (!this.out || this.white.on || this.going) return; const y = s.yaw || 0, f = Math.sin(y), c = Math.cos(y), F = this.level.town?.folk, herd = [F?.donkeys, F?.cattle, F?.foals].flatMap((k) => k?.list || []), room = (k) => Math.hypot(k.x - p.pos.x, k.z - p.pos.z) > 1.1 && herd.every((o) => Math.hypot(k.x - o.pos.x, k.z - o.pos.z) > 2); let q = null; for (const [u, w] of [[-1.6, 0.6], [1.6, 0.6], [-1.6, -0.8], [1.6, -0.8], [0, 2.6], [3.2, 0], [-3.2, 0], [0, -3.4], [3, 3.4], [-3, 3.4]]) { const x = p.pos.x + c * u + f * w, z = p.pos.z - f * u + c * w, k = this.runner.spot(x, z, { far: 7, yaw: y, stay: true }); if (k && room(k) && (!q || Math.hypot(k.x - x, k.z - z) < q.d)) q = { x: k.x, z: k.z, d: Math.hypot(k.x - x, k.z - z) }; if (q?.d < 0.3) break; } if (!q) return;
+    a.inside = false; a.yaw = y; a.bend = a.look = 0; a.dry = a.here = a.out = a.to = null; this.after = null; this.#stand(q.x, q.z, this.level.heightAt(q.x, q.z)); a.state = 'stay'; a.t = 20; this.trail.clear(); this.saveT = 0.1; if (riding === this) { this.ride(); this.t = UP; this.from.copy(p.pos); }
+  }
   released(p) { const a = this.rider; for (const k of [p.model, ...Object.values(this.game.cats || {})]) k.group.rotation.x = k.group.rotation.z = 0; this.rider = null; this.rest = 0.7; this.trail.clear(); if (a) { a.state = a.inside ? 'friend' : 'stay'; a.t = 5; a.ears = 1; this.saveT = 0.4; } }
   /** The tide has come in round it: to where it can stand, by itself. */
   #ashore(a, dt) {

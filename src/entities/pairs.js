@@ -24,7 +24,7 @@ class Actor {
   turn(q, rate, more = 0) { this.yaw = dampAngle(this.yaw, to(this.pos, q) + more, rate, this.s.dt); }
 }
 
-class Scene {
+export class Scene {
   constructor(game, names, play) { this.game = game; this.p = game.player; this.names = names; this.over = false; this.dt = 0; this.from = this.p.pos.clone(); this.eye = new V(); this.fast = 0; this.air = 0; this.ends = []; this.good = false; for (const k of names) this[k] = k === 'anole' ? game.anole : new Actor(this, game[k]); this.gen = play(this); }
   get A() { return this.game.audio; }
   // ---- Time

@@ -40,6 +40,7 @@ export class Babies extends Toy {
     const cd = flat(H.pos, c.pos), calm = this.still && cd < 8.5 && !this.shy, bolt = !c.grounded || !!c.host || c.speed > 2.1 || c.swatT > 0; let on = 0, out = 0;
     if (cd < 6 && c.speed > 0.5) this.#tell('chicks', 'Stand still for a moment, and see what the chicks do.');
     for (const k of this.chicks) {
+      if (k.lent) continue; // it sits on somebody else's head, see visitors.js
       k.t -= dt; let v = 0, peck = 0, flap = 0, goal = null; const near = flat(k.pos, c.pos);
       if (k.state === 'mum') {
         k.wait = calm && !this.#taken(k) ? k.wait + dt : 0; if (k.wait > 0.3 + k.i * 0.42) { k.state = 'go'; k.t = 9; A.peep(1); }
