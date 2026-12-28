@@ -5,7 +5,7 @@ cd "$(dirname "$0")"; D=$1; R=${2:-256}; STEPS=${STEPS:-export trace pack}; mkdi
 # name | where to stand | plants with all their leaves up to here | boxes: name x0 x1 z0 z1 step ystep around height, or rooms. Of two rooms above each other the lower one comes first
 PIECES=("town|0,20|100|box-town -124 100 -55 75 1 0.65 50 15.6;brownlow;brownup"
  "white|-859,20|90|box-white -890 -795 -30 60 1 0.65 50 13;salt;white"
- "hide|-1463,112|80|box-hide -1505 -1442 98 142 1 0.65 50 13;hide;hidebed;store;storeback"
+ "hide|-1482,130|80|box-hide -1523 -1442 98 166 1 0.65 50 13;hide;hidebed;store;storeback"
  "power|-1800,116|80|box-power -1830 -1772 90 145 1 0.65 50 13;hall"
  "port|480,990|80|box-port 446 528 950 1030 1 0.65 50 13;term"
  "raker|-535,24|80|box-raker -556 -514 0 42 1 0.65 50 13"

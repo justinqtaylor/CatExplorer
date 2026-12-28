@@ -58,7 +58,7 @@ In front of the Brown House two people sit on the edge of the wall and look out 
 
 **Pirates Hideaway** in the South District has its upstairs apartment open, up the green stair and past the screen door: dark boards, a sloping white ceiling with beams, a shelf of spice jars over the stove, a ceiling fan with a chain, and a door that is good for looking out of. It is a living room with a couch, a small kitchen and a dining table with a patchwork cloth. On one wall is a big painting of two cats, a brown one and a ginger one, on a white wall in a garden, and next to it a tall mirror in which the cat really sees herself. In the corner is a shelf with carved figures, which she reaches by way of a chair and the table. Behind the plank door on the left is a small bedroom, and a back door leads to a stair behind the house. After four photographs.
 
-**The little store** stands across the lane from Pirates Hideaway, white boards with a blue door. The door is open. Inside are rows of cans and boxes on shelves at the back and on the right, a tall counter on the left, a refrigerator, and a teal doorway with strings of beads that leads to a back room. After two photographs. All the brands are invented, and so is the woman behind the counter.
+**The little store** stands behind the house next to Pirates Hideaway, beside the far lane, white boards with a blue door. The door is open. Inside are rows of cans and boxes on shelves at the back and on the right, a tall counter on the left, a refrigerator, and a teal doorway with strings of beads that leads to a back room. After two photographs. All the brands are invented, and so is the woman behind the counter.
 
 In the yard a hen lives with five chicks in a hollow of the bush in front of the green stair. She takes them out to scratch along the house and runs back when a cat comes too fast, but a cat that crawls in and lies still is let in. In the shade under the steps the hermit crabs gather. The rooster and the black hen that go up to the screen door live there too.
 
@@ -199,7 +199,7 @@ The code is in `src/levels/beach/open/`, one file each. The two small birds are 
 | The yard of Pirates Hideaway | Always | The bush by the green stair, and under its steps |
 | The window, a guest's lunch, a kayak | Always | At the Coral Reef Bar & Grill, see above |
 | The lost key, the blue rail, the lattice, menus and salt on the empty tables | Always | On its porch and under it, see above |
-| The little store | Always | Across the lane from Pirates Hideaway. A newspaper on the counter, loose cans, beads in a doorway, the top shelf, the floor in front of the refrigerator and the basket of a bicycle. The woman at the counter has a quest, "A mouse in the flour", and a dish for her afterwards |
+| The little store | Always | Behind the house next to Pirates Hideaway, down the far lane. A newspaper on the counter, loose cans, beads in a doorway, the top shelf, the floor in front of the refrigerator and the basket of a bicycle. The woman at the counter has a quest, "A mouse in the flour", and a dish for her afterwards |
 | Royal terns | Always | They rest at the low end of the sea wall with their bills into the wind. Too close, and all of them go up at once |
 | Conch fritters | Always | A laughing gull guards them on the dock, but it cannot look everywhere at once |
 | Ride a baby donkey | Always | See above. The sights on the way pay extra |

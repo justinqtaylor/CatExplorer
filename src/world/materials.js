@@ -4,7 +4,7 @@ import * as THREE from 'three';
 export const shared = {
   uTime: { value: 0 },
   uSun: { value: new THREE.Vector3(-0.56, 0.44, 0.6).normalize() },
-  uCat: { value: new THREE.Vector3() },
+  uCat: { value: new THREE.Vector3() }, uCatWay: { value: new THREE.Vector3(0, 0, 1) }, // where she is, and which way she looks
   uPals: { value: [new THREE.Vector4(), new THREE.Vector4()] }, // the animals that come along with her: where they are, and 1 if they are there. See core/buddies.js
   uNoise: { value: null },
   uField: { value: null },       // terrain data: height, grass length, path, ploughed
@@ -144,12 +144,15 @@ export function rockMaterial(opts = {}) {
   });
 }
 
-/** Leaves that hang between the camera and the cat thin out toward the line of sight, so that she can always be seen in and behind a bush. For materials with an alpha test; comes last, after `patch`. */
+/** Leaves that hang between the camera and the cat thin out just where they would cover her: as long and as high as she is and no more, with an edge as ragged as the leaves. For materials with an alpha test; comes last, after `patch`. */
 export function seeThrough(mat) {
   const f = mat._shape || mat.onBeforeCompile, own = Object.hasOwn(mat, '_shape') || Object.hasOwn(mat, '_key'), key = (own ? mat._key?.call(mat) || '' : mat.customProgramCacheKey()) + '|see'; /* photo/light.js keeps the material's own ones under these names */ mat.onBeforeCompile = function (s, r) {
-    f.call(this, s, r); s.uniforms.uCat = shared.uCat; const at = s.fragmentShader.includes('#include <color_fragment>') ? '#include <color_fragment>' : '#include <alphatest_fragment>'; s.fragmentShader = 'uniform vec3 uCat;\n' + s.fragmentShader.replace(at, `#ifndef DEPTH_PACKING
-      { vec3 sC = (viewMatrix*vec4(uCat.x, uCat.y + .28, uCat.z, 1.)).xyz, sP = -vViewPosition; float sL = dot(sC, sC), sT = dot(sP, sC)/max(sL, .01);
-        if (sT > 0. && sT < .98 && sL < 100.) diffuseColor.a *= max(smoothstep(.05 + .22*sT, .22 + .60*sT, length(sP - sC*sT)), smoothstep(.88, .98, sT)); }
+    f.call(this, s, r); s.uniforms.uCat = shared.uCat; s.uniforms.uCatWay = shared.uCatWay; const at = s.fragmentShader.includes('#include <color_fragment>') ? '#include <color_fragment>' : '#include <alphatest_fragment>'; s.fragmentShader = 'uniform vec3 uCat, uCatWay;\n' + s.fragmentShader.replace(at, `#ifndef DEPTH_PACKING
+      { vec3 sC = (viewMatrix*vec4(uCat.x, uCat.y + .25, uCat.z, 1.)).xyz, sP = -vViewPosition; float sL = dot(sC, sC), sT = dot(sP, sC)/max(sL, .01);
+        if (sT > .02 && sT < .98 && sL < 100.) { /* this leaf as it is seen on her, and how far it is there from the line between her hips and her chest */
+          vec3 sQ = sP/sT - sC, sD = mat3(viewMatrix)*uCatWay*.2; sD -= sC*dot(sD, sC)/sL; float sR = length(sQ - sD*clamp(dot(sQ, sD)/max(dot(sD, sD), 1e-4), -1., 1.));
+          if (sR < .45) { vec3 sW = (cameraPosition + sP*mat3(viewMatrix))*23.; sR += .055*sin(sW.x + 1.7*sin(sW.y*1.3))*sin(sW.z + 1.9*sin(sW.x*.7)) + .03*sin(sW.y*2.9 + sW.x*2.3)*sin(sW.z*2.7);
+            diffuseColor.a *= max(smoothstep(.15, .31, sR), smoothstep(.88, .98, sT)); } } }
       #endif
       ${at}`);
   };

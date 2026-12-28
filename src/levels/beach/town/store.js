@@ -5,7 +5,7 @@ import { dry } from './hideaway.js';
 import { boxGeo, rubble } from './parts.js';
 import { RoomKit, cbox, cyl, metric, spot, sweep, turn } from './whiterooms.js';
 
-// The little grocery store across the lane from Pirates Hideaway: one long low house of white boards under white iron, a blue door that stands open all day, a sign painted by hand. What is inside is in shop.js.
+// The little grocery store behind the house next to Pirates Hideaway: one long low house of white boards under white iron, a blue door that stands open all day, a sign painted by hand. What is inside is in shop.js.
 // Local +z looks at the road, z = 0 is the front of the house, x runs to the right as seen from the road. Everything is counted from the place of the store in ../sites.js.
 
 const HALF = Math.PI / 2;
@@ -108,7 +108,7 @@ function bicycle(k, c) {
 }
 /** Outside at the corners: the wall of loose stones with old boards on it, crates for empty bottles, and the tank that takes the rain. */
 function around(k, mats, c) {
-  const R = rng(52), x0 = X.side + 0.55, x1 = X.side + 4.2, z = -0.45; dry(k, mats, x0, x1, z, -0.2, 0.86, 0.56); rubble(k, mats.lime(0xcdbfa8, 0.05), R, 34, (x0 + x1) / 2, z, x1 - x0 - 0.1, 0.4, 0.84, { min: 0.12, max: 0.3 }); rubble(k, mats.lime(0xc6b9a2, 0.08), R, 22, (x0 + x1) / 2, z + 0.42, x1 - x0, 0.3, 0, { min: 0.07, max: 0.24 }); k.solid(x1 - x0, 0.56, (x0 + x1) / 2, z, 1.05, -0.4);
+  const R = rng(52), x0 = X.side + 0.55, x1 = X.side + 3, z = -0.45; dry(k, mats, x0, x1, z, -0.2, 0.86, 0.56); rubble(k, mats.lime(0xcdbfa8, 0.05), R, 34, (x0 + x1) / 2, z, x1 - x0 - 0.1, 0.4, 0.84, { min: 0.12, max: 0.3 }); rubble(k, mats.lime(0xc6b9a2, 0.08), R, 22, (x0 + x1) / 2, z + 0.42, x1 - x0, 0.3, 0, { min: 0.07, max: 0.24 }); k.solid(x1 - x0, 0.56, (x0 + x1) / 2, z, 1.05, -0.4);
   for (const [a, b, y, q, w] of [[x0 + 0.5, x1 - 0.2, 1.03, -0.02, 0.15], [x0 + 0.9, x1 + 0.3, 1.028, 0.15, 0.12], [x0 + 0.3, x0 + 2.0, 1.03, -0.17, 0.11]]) k.beam(c.weathered, [a, y, z + q], [b, y + 0.012, z + q * 0.8], w, 0.035);
   /** A plastic crate, open above, with slots in its sides. */
   const crate = (x, y, z0, ry, m) => { const s = spot({ q: k, c }, x, z0, ry, y), w = 0.42, d = 0.32, h = 0.29, t = 0.014; s.soft(m, boxGeo(w, 0.02, d), 0, 0.012, 0); for (const e of [-1, 1]) { for (const v of [0.035, 0.115, 0.195, 0.262]) { const q = v > 0.25 ? 0.055 : v < 0.05 ? 0.07 : 0.028; s.soft(m, boxGeo(w, q, t), 0, v, e * (d / 2 - t / 2)); s.soft(m, boxGeo(t, q, d - 0.02), e * (w / 2 - t / 2), v, 0); } for (const u of [-1, 0, 1]) s.soft(m, boxGeo(0.026, h - 0.01, t), u * (w / 2 - 0.02), h / 2, e * (d / 2 - t / 2 - 0.002)); for (const u of [-1, 1]) s.soft(m, boxGeo(t, h - 0.01, 0.026), e * (w / 2 - t / 2 - 0.002), h / 2, u * (d / 2 - 0.03)); } for (let i = 1; i < 4; i++) s.soft(m, boxGeo(0.008, 0.15, d - 0.03), -w / 2 + (w * i) / 4, 0.09, 0); s.soft(m, boxGeo(w - 0.03, 0.15, 0.008), 0, 0.09, 0); s.solid(w, d, 0, 0, h, 0); };

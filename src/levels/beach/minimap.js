@@ -15,7 +15,7 @@ const ROOF = { roof: '#c4574a', tinRust: '#a8704f', tinOld: '#b9b3a6' }, C = { s
 /** The places with a name: what it is called, where, on which side of that point the words are (0 is on it), and how near she has to come to have been there. `big`: a whole town, `salt`: anywhere on the walls and causeways between the salt ponds. */
 export const NAMES = [['Little Bluff', 572, -88, -1, 34], ['Deane\u2019s Dock', 45, -20, -1, 34], ['Brown House', 30, 20, -1, 26], ['St. John\u2019s Church', -104, 25, -1, 30], ['Salt Raker House', -535, 24, -1, 26], ['White House', -859, 21, -1, 32], ['Pirates Hideaway', -1463, 122, -1, 26], ['Power station', -1800, 116, -1, 45], ['Balfour Town', 190, 190, 1, 130, 'big'], ['Town Salina', -480, 560, 0, 0, 'salt'], ['Airport', 520, 1390, 1, 0, 'field'], ['South Creek', -2230, 640, 1, 150], ['Taylor\u2019s Hill', 648, 2150, 1, 40], ['Long Bay', 40, 1890, 1, 260], ['North East Point', 1950, 2850, -1, 170],
   // New ones go at the end: where she has been is remembered by number
-  ['North Bay', 905, 215, -1, 45], ['Whale House Bay', 1000, 2460, 1, 40], ['Grey Salina', 993, 2044, 0, 260], ['Pilchard Hole Salina', -2300, 487, -1, 45], ['South Wells', -2942, 262, -1, 34]];
+  ['North Bay', 905, 215, -1, 45], ['Whale House Bay', 1000, 2460, 1, 40], ['Grey Salina', 993, 2044, 0, 260], ['Pilchard Hole Salina', -2300, 487, -1, 45], ['South Wells', -2942, 262, -1, 34], ['The little store', -1508, 152, 1, 14]];
 const DOWN = [...NAMES.entries()].sort((a, b) => b[1][1] - a[1][1]);   // from north to south, so that the names beside the west coast do not cross
 const TAU = Math.PI * 2, dir = new THREE.Vector3();
 
