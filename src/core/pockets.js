@@ -25,6 +25,8 @@ export const KEEPSAKES = {
   conch: { name: 'A queen conch shell', about: 'You can hear the sea in it', plain: true },
   bean: { name: 'A sea bean', about: 'It drifted here from a rain forest far away', plain: true },
   neck: { name: 'The neck of an old bottle', about: 'With the stopper still in it', plain: true },
+  earclip: { name: 'A silver ear clip', about: 'From behind the stones, fetched by a lizard', plain: true },
+  spellbook: { name: 'An old spellbook', about: 'From the old rooms under the honey. The clasp is stuck', plain: true },
 };
 /** What the man in the hut remembers: how far his story has got, how far his second carving, and which finds he has already talked about. See urs.js. */
 export const CHAPTERS = ['met', 'knees', 'story', 'ears'], SECOND = ['block', 'legs', 'tail'];

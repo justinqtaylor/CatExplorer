@@ -124,6 +124,8 @@ A small round map lies in the corner of the screen, only on this level. It turns
 
 **B** opens the big one, and the game stands still meanwhile. It shows where she is, with the names of the places. Drag it to move it, scroll to look closer. A gold dot is a place where she has been, a white one a place where she has not. A donkey's head is a place it can take her to: click it, or pick the place from the list beside it. A gold dot with a red heart, or a gold circle to search in, belongs to a quest.
 
+**A click anywhere else sets a destination**, on free ground or on the name of a place. From then on it is the goal: a violet pin on both maps, with a dashed line from the cat to it on the big one, and a mark with the distance while playing. It goes before the quest she follows. It goes away when she gets there, with a click on the pin, or when she follows a quest instead. A click into the sea takes the nearest shore. It is kept until the next visit (`aim.js`).
+
 ## Quests
 
 **Q** opens the list, in this level and in all the others. It has two halves, what is still to do and what is completed, and besides the quests it holds everything there is to play with. A quest says who has asked, what it is about and what to do next. One thing at a time can be followed: then it is marked on the ground and on both maps, and a line under the small map says what comes next. The quests here are the things Mr. Lightbourne would like to know, and what she has begun by herself: the foal without its mother, the double six, the shy lizard, the five conch horns and the glass window. None of them can fail, and none has to be done.
@@ -178,8 +180,8 @@ Between the town, the airport and the two ends of the island there was a lot of 
 The code is in `src/levels/beach/open/`, one file each. The two small birds are `src/entities/nestbirds.js`. All of it sleeps when she is far away.
 
 ## The ring in the brush
-A secret, in `src/levels/beach/corn/`. Nothing in the game may mention it before she has found it: no label, no mark, no quest, no remark. All there is is a low thrum within 38 m (`sound.js`), and in the list of achievements an entry that reads `???`.
-- `place.js` has the spot and the bushes round it. The workers read it too, so there is no three.js in there.
+A secret, in `src/levels/beach/corn/`. Nothing in the game may mention it before she has found it: no label, no mark, no quest, no remark. All there is is a steady low thrum that begins 300 m away and gets louder on the way there (`sound.js`), and in the list of achievements an entry that reads `???`.
+- `place.js` has the spot and the bushes round it. A strip in front of it and behind it stays open, so that it can be seen from some ten metres away on these two sides. The workers read it too, so there is no three.js in there.
 - `gate.js` draws the ring. It is as high as a cat and opens wider for somebody bigger.
 - `white.js` is the other side. It lies high above the ring in the same scene. While she is in there the island stands still: a few functions of the level are replaced, and put back when she leaves.
 - `model.js` makes the donkeycorn out of the foal: coat, horn, mane, tail, and how it runs when it is fast. `run.js` is how it gets about, `trail.js` the faint band of color behind it, `mark.js` its mark on the maps.

@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { Mirror } from './mirror.js';
 import { KEEPSAKES } from './pockets.js';
 import { makeStraw } from '../entities/strawhat.js';
-import { makeCollar, makeHat, makeScarf } from '../entities/worn.js';
+import { makeClip, makeCollar, makeHat, makeScarf } from '../entities/worn.js';
 
 /** `make` builds it to measure for one cat. `at`: of the things with the same place, she can only wear one at a time. */
 export const WORN = {
@@ -16,6 +16,7 @@ export const WORN = {
   straw: { make: makeStraw, at: 'head' },
   scarf: { make: makeScarf },
   collar: { make: makeCollar },
+  earclip: { make: makeClip },
 };
 
 /** Puts one thing on a cat, in the light that the rest of the cat is in. It has its own material for shadows: the renderer's shared one would hold on to its pictures after it has been taken off. */

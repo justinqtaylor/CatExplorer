@@ -12,7 +12,7 @@ import { BACK, EASY, FULL, Runner, rnd } from './run.js';
 import { Trail } from './trail.js';
 import { HIGH, ROOM, White } from './white.js';
 
-// The ring in the brush, what is behind it, and who lives there. Nothing in the game says a word about it before she has been there: no label, no mark, no quest. All there is is a low thrum, close by.
+// The ring in the brush, what is behind it, and who lives there. Nothing in the game says a word about it before she has been there: no label, no mark, no quest. All there is is a low thrum that is heard from 300 m away and gets louder on the way there.
 // The donkeycorn is shy at first. Once it trusts her it goes with her, also through the ring, and on the island it stays where she leaves it.
 
 const V = THREE.Vector3, tmp = new V(), D = new V(), flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), toward = (a, b) => Math.atan2(b.x - a.x, b.z - a.z);
@@ -151,7 +151,7 @@ export class Corn extends Toy {
     // The rings. They open for whoever is big and comes near
     const big = ride && a.inside === inside, px = G.renderer.domElement.height, g = this.gate, far = g.far(p.pos); if (!this.after || this.after.t > 0.6) g.want = (big && g.far(a.pos) < 16) || (a.state === 'emerge' && !a.inside && g.far(a.pos) < 2.2) ? 1 : 0; const seen = !inside && far < 150; g.group.visible = seen; g.update(dt, px); if (inside) { const w = W.gate; w.want = big ? 1 : 0; w.update(dt, px); }
     // What is heard of it
-    const c = G.camera; tmp.set(1, 0, 0).applyQuaternion(c.quaternion); const dx = g.x - c.position.x, dz = g.z - c.position.z, l = Math.hypot(dx, dz) || 1; this.sounds.near(live && !inside ? Math.hypot(far, Math.max(0, Math.abs(p.pos.y - g.y) - 2)) : 1e9, ((dx * tmp.x + dz * tmp.z) / l) * smooth(0, 5, l) * 0.8, dt); this.sounds.white.set(inside ? 0.030 : 0); this.sounds.wind(ride ? smooth(16, 64, Math.hypot(a.v, a.vy)) : 0);
+    const c = G.camera; tmp.set(1, 0, 0).applyQuaternion(c.quaternion); const dx = g.x - c.position.x, dz = g.z - c.position.z, l = Math.hypot(dx, dz) || 1; this.sounds.near(live && !inside ? Math.hypot(far, Math.max(0, Math.abs(p.pos.y - g.y) - 2)) : 1e9, ((dx * tmp.x + dz * tmp.z) / l) * smooth(0, 5, l) * 0.8); this.sounds.white.set(inside ? 0.030 : 0); this.sounds.wind(ride ? smooth(16, 64, Math.hypot(a.v, a.vy)) : 0);
   }
   /** Puts the model where it is, and the cat on it. */
   #show(a, dt, d) {

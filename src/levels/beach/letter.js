@@ -36,7 +36,7 @@ export class Letter extends Toy {
     if (this.g) return; const L = this.level, P = PLACES.portal, s = Math.sin(P.yaw), c = Math.cos(P.yaw), x = P.x + s * OUT + c * 0.25, z = P.z + c * OUT - s * 0.25, y = L.heightAt(x, z), e = 0.2; this.pos = new V(x, y + 0.05, z);
     // It lies as the ground does, and turned so that the writing can be read by somebody who walks up to the doorway
     const up = new V(L.heightAt(x - e, z) - L.heightAt(x + e, z), 2 * e, L.heightAt(x, z - e) - L.heightAt(x, z + e)).normalize(), paper = new THREE.MeshStandardMaterial({ color: 0xf6efdc, roughness: 0.9 }), face = new THREE.MeshStandardMaterial({ map: front(), roughness: 0.9 }), m = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.014, 0.316), [paper, paper, face, paper, paper, paper]);
-    m.castShadow = m.receiveShadow = true; this.g = new THREE.Group(); this.g.position.set(x, y + 0.016, z); this.g.quaternion.setFromUnitVectors(new V(0, 1, 0), up).multiply(new THREE.Quaternion().setFromAxisAngle(new V(0, 1, 0), P.yaw + 0.22)); this.g.add(m); L.scene.add(this.g); this.mark = { pos: this.pos, label: 'A letter' };
+    m.castShadow = m.receiveShadow = true; this.g = new THREE.Group(); this.g.position.set(x, y + 0.016, z); this.g.quaternion.setFromUnitVectors(new V(0, 1, 0), up).multiply(new THREE.Quaternion().setFromAxisAngle(new V(0, 1, 0), P.yaw + 0.22)); this.g.add(m); L.scene.add(this.g); this.mark = { pos: this.pos, label: 'A letter', low: true };
   }
   target(p) { return this.g && p.pos.distanceTo(this.pos) < REACH ? { pos: this.pos, label: this.read ? 'Read the letter again' : 'Open the letter', range: REACH, act: () => this.#open(p) } : null; }
   #open(p) {
@@ -44,7 +44,7 @@ export class Letter extends Toy {
     G.found({ icon: 'letter', title: 'A letter from Urs', text: '', read: LETTER.join(' '), art: `<div class="pass letter">${LETTER.map((t) => `<div>${t}</div>`).join('')}</div>`, then: () => G.keep('letter') });
   }
   update(dt) {
-    const G = this.game, L = this.level; if (!this.g) return; if (this.read) { if (L.beacon === this.mark) L.beacon = null; return; } if (!L.beacon || L.beacon.quest) L.beacon = this.mark; if (G.state !== 'play') return;
+    const G = this.game, L = this.level; if (!this.g) return; if (this.read) { if (L.beacon === this.mark) L.beacon = null; return; } if (!L.beacon || (L.beacon.quest && L.beacon.quest !== 'spot')) L.beacon = this.mark; if (G.state !== 'play') return;
     if (!this.told && G.playT > 5.5) { this.told = true; G.hud.hint('There is post for you! A letter lies outside the old stone doorway', 6); }
     if ((this.t -= dt) < 0) { this.t = 2.4; if (G.player.pos.distanceTo(this.pos) < 40) G.particles.sparkle(this.pos, 5); }
   }

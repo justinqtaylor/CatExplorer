@@ -144,13 +144,15 @@ She can jump over every counter. **Seven huts** have something on the side where
 
 **Under the honey.** In the hut with the honey an old iron lever sticks out of the floor, half behind a crate. A paw on it opens a trapdoor, and it stays open. Eleven steps go down to a passage, a room with a brick vault and a stone coffin, and through a gap in the wall to a small last room. Nothing gives this away before she has found the lever.
 
-| Down there (20 points) | |
+| Down there (24 points) | |
 |---|---|
 | The loose stone in the passage | A bronze coin behind it |
 | The end of the coffin | *D M*, two letters that can still be read |
 | The niche | Just wide enough for a cat |
 | The lamp on the floor | A blanket. Somebody looks after this place |
 | The clay bird | It rattles |
+| The crack between fallen stones | Something glints in there, and no paw gets in. With the lizard along, it slips in and comes out with **a silver ear clip**, about 1,800 years old, for her left ear |
+| The book between the stones | Three pulls, and she has **an old spellbook** with a ball of yarn on the cover. The clasp is stuck. It is for later |
 | The mouse | It comes out when she keeps still, and shows the gap in the wall |
 | **The brick in the last room** | A cat stepped on it while the clay was soft. She lays her paw in the print. Achievement: *Paw to paw* |
 

@@ -1,50 +1,16 @@
-// What there is to find under the hut with the honey: the lever below the counter, six small things in the old rooms, and at the end a brick that somebody has stepped on.
-// Each is found once and can be looked at again. The notes: tomb_open (the lever), tomb_ and the key of a thing, tomb_paw (the end), tomb_told (the beekeeper has said what they know).
+// What there is to find under the hut with the honey: the lever below the counter, eight small things in the old rooms, and at the end a brick that somebody has stepped on.
+// Each is found once and can be looked at again. The two that lie between the fallen stones are in rocks.js. The notes: tomb_open (the lever), tomb_ and the key of a thing, tomb_paw (the end), tomb_told (the beekeeper has said what they know).
 import * as THREE from 'three';
 import { clamp, damp, dampAngle, lerp, noise2, rng, smooth } from '../../../core/util.js';
 import { makeMouse, skin } from '../../../entities/animals.js';
 import { buildCreature } from '../../../world/creature.js';
-import { Toy } from '../../toy.js';
 import { stuff } from '../matter.js';
 import { PLANKS, lift } from './finds.js';
+import { Clip, Spellbook } from './rocks.js';
+import { Thing, canvas, mesh, own, relief } from './thing.js';
 import { BRICK, CX, HATCH, HOLE, NICHES, PRINT, ROOMS, STONE, YA, YP } from './plan.js';
 
-const V = THREE.Vector3, V2 = THREE.Vector2, tmp = new V(), PI = Math.PI, own = (o) => new THREE.MeshStandardMaterial({ roughness: 0.6, ...o }), mesh = (g, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); return o; };
-const canvas = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { willReadFrequently: true }); f(g, w, h); return g; };
-/** A picture of heights, 0 to 1, as the two maps that a material needs: how the surface leans, and where it is dark because it is deep. `see`: how much of it shows at a place */
-function relief(g, w, h, strong, see) {
-  const s = g.getImageData(0, 0, w, h).data, at = (x, y) => s[(clamp(y, 0, h - 1) * w + clamp(x, 0, w - 1)) * 4] / 255, n = new Uint8Array(w * h * 4), c = new Uint8Array(w * h * 4); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const o = ((h - 1 - y) * w + x) * 4, a = (at(x - 1, y) - at(x + 1, y)) * strong, b = (at(x, y + 1) - at(x, y - 1)) * strong, l = Math.hypot(a, b, 1), [k, q] = see(at(x, y), x / w, y / h); n[o] = ((a / l) * 0.5 + 0.5) * 255; n[o + 1] = ((b / l) * 0.5 + 0.5) * 255; n[o + 2] = ((1 / l) * 0.5 + 0.5) * 255; n[o + 3] = 255; c[o] = c[o + 1] = c[o + 2] = k * 255; c[o + 3] = q * 255; }
-  return [n, c].map((d) => { const t = new THREE.DataTexture(d, w, h); t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 8; t.needsUpdate = true; return t; });
-}
-
-/** Somebody or something that holds still while she looks. All places are in the frame of the hut. at: where it is. stand: where she sits meanwhile, and `way`, what she looks at. view: [where the camera is, what it looks at, how wide]. ask, again: the prompt before and after. said: the word at the points, line: what there is to know about it */
-class Thing extends Toy {
-  constructor(T, o) { super(T.level, 'tomb'); this.T = T; Object.assign(this, { pose: 'sit', reach: 1.1, points: 2 }, o); this.pos = T.to(...o.at); this.s = -1; this.g = new THREE.Group(); T.things.add(this.g); this.make(this.g); }
-  get got() { return this.game.noted('tomb_' + this.key); }
-  /** Can it be used from where she is? */
-  get here() { return this.T.below; }
-  target(p) { if (this.s >= 0 || !this.here || p.pos.distanceTo(this.pos) > this.reach || (this.shy && !this.got)) return null; return { pos: this.pos, label: this.got ? this.again : this.ask, range: 1, weight: this.weight ?? -0.3, act: () => this.touch(p) }; }
-  markers() { return this.here && !(this.shy && !this.got) ? [{ pos: this.pos, label: this.got ? this.name : 'Something down here' }] : []; }
-  exit = 'Get up';
-  get stands() { return this.pose !== 'loaf' && this.pose !== 'sleep'; }
-  touch(p) { this.frame(this.view_); this.from = p.pos.clone(); this.seat = this.T.to(...this.stand); this.turn = this.T.to(...(this.way || this.at), new V()); this.t = 0; this.s = -1; p.attach(this); this.game.hud.hush(); if (Math.abs(this.seat.y - p.pos.y) > 0.12) this.game.audio.jump(); }
-  /** A view that has been chosen by hand, from the place of the camera and what it looks at */
-  frame([a, b, fov]) { const at = this.T.to(...a, new V()), to = this.T.to(...b, new V()), d = at.clone().sub(to), l = d.length(); this.view = { yaw: Math.atan2(d.x, d.z), pitch: Math.asin(d.y / l), dist: l, dip: 0.12, look: to, fov }; }
-  control(dt, p, input, mv) {
-    const was = this.t, t = (this.t += dt), u = smooth(0, this.slow || 0.45, t), up = this.seat.y - this.from.y; p.pos.lerpVectors(this.from, this.seat, u); if (Math.abs(up) > 0.12) p.pos.y += Math.sin(u * PI) * 0.2; p.hostSpeed = u < 1 ? 1.2 : 0; p.yaw = dampAngle(p.yaw, this.face ?? Math.atan2(this.turn.x - this.seat.x, this.turn.z - this.seat.z), 9, dt); p.pose = u < 1 ? 'walk' : t < 0.7 ? 'stand' : this.pose; if (this.pose !== 'sleep' && this.pose !== 'loaf') (p.gaze ||= new V()).copy(this.pos); else p.gaze = null;
-    if ((t > 0.75 && was <= 0.75) || (t > 2.4 && this.s < 0 && input.hit('act'))) { this.s = 0; this.start?.(p); } if (t > 1.6) this.game.hud.prompt(this.s < 0 && !this.quiet ? this.again : null); this.during?.(dt, p);
-    return !(t > 0.9 && !this.held && (input.hit('jump') || mv.mag > 0.4) && (p.vel.set(0, 0, 0), true));
-  }
-  released(p) { p.gaze = null; p.hostSpeed = 0; p.model.press = p.model.palm = null; p.model.purr = 0; this.game.rig.pitch = Math.min(this.game.rig.pitch, 0.5); }
-  /** She has found it: points and a note the first time, and what there is to say about it */
-  known(line = this.line) { const G = this.game; if (line) G.hud.hint(line, 7); if (this.got) return; G.note('tomb_' + this.key); this.earn(this.points, this.said, this.pos); this.glint(); this.T.moved(); }
-  /** A few small sparks. The usual ones are made for the square and would fill the picture here */
-  glint() { const E = this.game.particles, r = () => Math.random() - 0.5, p = this.pos; E.points.layers.enable(7); for (let i = 0; i < 12; i++) E.emit({ x: p.x + r() * 0.16, y: p.y + r() * 0.08, z: p.z + r() * 0.16, vx: r() * 0.22, vy: 0.05 + Math.random() * 0.2, vz: r() * 0.22, g: -0.06, drag: 1.2, life: 0.7 + Math.random() * 0.8, size: 0.014 + Math.random() * 0.018, r: 2.2, gr: 1.5, b: 0.7, shape: 2, spin: r() * 4 }); }
-  update(dt) { if (this.s >= 0) this.s += dt; if (this.T.things.visible || this.always) this.play(dt, this.s); }
-  /** true once, when the scene goes past t */
-  on(t, dt) { return this.s >= t && this.s - dt < t; }
-  make() {} play() {}
-}
+const V = THREE.Vector3, V2 = THREE.Vector2, tmp = new V(), PI = Math.PI;
 
 /** Low under the counter, half behind a crate: an old lever of iron. It has been there for as long as anybody can remember */
 class Lever extends Thing {
@@ -178,6 +144,8 @@ export function secrets(T) {
     new Lamp(T, { key: 'lamp', pose: 'sleep', name: 'The lamp on the floor', at: [1.92, YA + 0.12, -5.76], stand: [1.55, YA + 0.045, -5.71], face: T.m.yaw + Math.atan2(-1, -0.12), view_: [[0.78, YA + 1.0, -6.42], [1.76, YA + 0.1, -5.74], 40], ask: 'Lie down by the lamp', again: 'Lie down by the lamp', reach: 0.95, said: 'Warm on one side', line: 'The lamp is full of oil, and somebody has left a blanket. This place is looked after.' }),
     new Bird(T, { key: 'bird', name: 'The clay bird', at: [hall.x0 - B.d / 2 + 0.04, YA + B.y, B.z], stand: [hall.x0 + 0.33, YA, B.z + 0.13], view_: [[hall.x0 + 0.52, YA + 0.78, B.z - 0.42], [hall.x0 - 0.02, YA + B.y + 0.04, B.z + 0.03], 40], ask: 'Tap the clay bird', again: 'Tap the clay bird', reach: 0.95, said: 'It rattles', line: 'A bird of clay with a small stone in it. It was a rattle once, and it belonged to a child.' }),
     new Mouse(T, { key: 'mouse', name: 'The mouse', at: [0.4, YA + 0.1, -9.1], stand: [0, 0, 0], view_: [[0, 0, 0], [0, 0, 1], 50], said: 'Somebody lives here', line: 'A mouse. It seems to know its way around down here.' }),
+    (T.rocks = new Clip(T, { key: 'clip', name: 'The crack', at: [hall.x0 + 0.462, YA + 0.10, hall.z1 - 0.42], stand: [hall.x0 + 1.04, YA, hall.z1 - 1.26], way: [hall.x0 + 0.46, YA, hall.z1 - 0.3], view_: [[hall.x0 + 0.34, YA + 0.52, hall.z1 - 1.44], [hall.x0 + 0.56, YA + 0.13, hall.z1 - 0.56], 36], iris: 4.6, ask: 'Look into the crack', again: 'Look into the crack', reach: 1.0, weight: -0.35, said: 'Out of the crack', line: 'Silver, twisted and beaten by hand. It hangs from the left ear.' })),
+    new Spellbook(T, { key: 'book', name: 'The book between the stones', at: [hall.x0 + 0.84, YA + 0.17, hall.z1 - 0.34], stand: [hall.x0 + 0.98, YA, hall.z1 - 1.24], way: [hall.x0 + 0.82, YA, hall.z1 - 0.3], view_: [[hall.x0 + 0.30, YA + 0.62, hall.z1 - 1.18], [hall.x0 + 0.80, YA + 0.15, hall.z1 - 0.34], 42], iris: 4.0, ask: 'Paw at the old book', again: 'Paw at the old book', reach: 1.05, weight: -0.35, said: 'Pulled out', line: 'It smells of dust and lamp oil. It might come in handy.' }),
   ];
   const paw = new Paw(T, { key: 'paw', points: 8, name: 'The brick with the prints', at: [PRINT.x, YA + 0.03, PRINT.z], stand: FROM(0.33, 0.066), view_: [[PRINT.x + 0.34, YA + 0.5, PRINT.z - 0.66], [PRINT.x + 0.04, YA + 0.11, PRINT.z + 0.1], 45], face: T.m.yaw + PRINT.turn + PI, ask: 'Look at this brick', again: 'Lay your paw in it', reach: 0.8, weight: -0.2, high: 0.02, said: 'Paw to paw', line: 'It fits. A cat walked over this brick about 1,800 years ago.' });
   const all = [...things, paw], count = () => all.filter((t) => t.got).length; T.moved = () => { if (!G.noted('tomb_paw')) level.log.moved('tomb'); else level.log.ended('tomb'); };
@@ -185,4 +153,4 @@ export function secrets(T) {
   T.paw = paw; T.things_ = all; const keeper = { target: () => null, markers: () => [], update: (dt) => T.keeper.update(dt) }; return [lever, ...all, keeper];
 }
 /** For the list of things to play with. It is not in it before she has found the lever */
-export const TOMB = { id: 'tomb', name: 'Under the honey', hint: 'Down the steps in the hut with the honey', behind: 'tomb_open', secret: 'Something at the market has been shut for a long time', cap: 20 };
+export const TOMB = { id: 'tomb', name: 'Under the honey', hint: 'Down the steps in the hut with the honey', behind: 'tomb_open', secret: 'Something at the market has been shut for a long time', cap: 24 };

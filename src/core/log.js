@@ -35,7 +35,7 @@ export class QuestLog {
   /** Is this activity part of a quest that is still going on? Then it is not completed yet, even if there are no more points in it. */
   part(a) { return this.list.some((q) => q.act === a.id && this.open(q)); }
   /** Has she got something to do already? Then nobody tells her to look for something new. */
-  busy(a) { const f = this.followed; return (!!f && f.play !== a) || this.active.some((q) => !q.first); }
+  busy(a) { if (this.level.aim?.quest) return true; const f = this.followed; return (!!f && f.play !== a) || this.active.some((q) => !q.first); }
 
   /** The things to play with, in the same form as the quests. */
   get goals() {
@@ -64,12 +64,12 @@ export class QuestLog {
   /** Something to play with has given everything it has. Called by the game, once. */
   full(a) { const g = this.goals.find((k) => k.play === a), G = this.game; if (!g || a.closed) return; a.closed = true; if (G.settings.quest === g.id) this.follow(null); if (this.#same(g)) return; const l = this.level.activities; G.hud.notice({ icon: 'done', small: `Completed, ${l.filter((k) => k.got >= k.cap).length} of ${l.length}`, big: a.name, gain: 5 }); }
 
-  /** Marks the place of the quest she follows, unless something more important is marked. The mark goes away where the thing itself can be seen, and inside a circle that has to be searched. */
+  /** Marks the place of the quest she follows, unless something more important is marked. A place she has chosen on the map herself (`level.aim`, see beach/aim.js) goes before the quest. The mark goes away where the thing itself can be seen, and inside a circle that has to be searched. */
   update(dt) {
     if (this.game.state === 'play' && (this.t = (this.t || 0) - dt) < 0) { this.t = 0.7; const first = !this.was; this.was ||= new Map(); for (const q of this.list) if (q.watch) { const now = q.done() ? 2 : q.begun() ? 1 : 0, was = this.was.get(q.id) ?? now; this.was.set(q.id, now); if (first || now === was) continue; if (was === 0) this.began(q.id); if (now === 2) this.ended(q.id); } }
     const B = this.back; if (B && this.followed?.id === B.q && this.#off(this.followed) > B.far) { const was = this.get(B.id); this.back = null; if (this.open(was)) this.follow(was.id); }
-    const L = this.level, q = this.followed; this.game.hud.task(q && { title: q.title, next: q.next(), count: q.count?.() }); const mine = !!L.beacon?.quest, p = this.game.player.pos, m = q && this.marks(q)[0]; if (!m) { if (mine) L.beacon = null; return; }
-    const d = Math.hypot(p.x - m.x, p.z - m.z), near = m.r || m.near || 6; if (d <= near * (mine ? 1 : 1.25)) { if (mine) L.beacon = null; return; } if (L.beacon && !mine) return;
+    const L = this.level, aim = L.aim?.quest, q = aim || this.followed; this.game.hud.task(q && { title: q.title, next: q.next(), count: q.count?.() }); const mine = !!L.beacon?.quest, p = this.game.player.pos, m = q && this.marks(q)[0]; if (!m) { if (mine) L.beacon = null; return; }
+    const d = Math.hypot(p.x - m.x, p.z - m.z), near = m.r || m.near || 6; if (d <= near * (mine ? 1 : 1.25)) { if (mine) L.beacon = null; return; } if (L.beacon && !mine && !(aim && L.beacon.low)) return;
     const b = this.mark; if (b.quest !== q.id || b.x !== m.x || b.z !== m.z || b.y !== m.y) { b.quest = q.id; b.x = m.x; b.y = m.y; b.z = m.z; b.pos.set(m.x, m.y ?? L.heightAt(m.x, m.z) + 1.4, m.z); b.r = m.r; } b.label = m.label || q.title; L.beacon = b;
   }
 }
