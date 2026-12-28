@@ -24,6 +24,8 @@ export class Kids extends Stall {
   get sign() { return this.known ? 'Ana and Mihai' : 'Two children on the snow'; }
   speak(line, next) { const t = super.speak(line, next); this.p.word = this.talk; return t; }
   target(p) { return this.game_ ? null : super.target(p); }
+  /** Right after a round she has not been away, so nobody says that she is back */
+  more() { return this.level.time - (this.ended ?? -99) < 60 ? [] : super.more(); }
   /** Their ball first, then playing */
   get wish() { return this.level.quests.ask('ball'); }
   greet(p) {
@@ -60,7 +62,7 @@ export class Kids extends Stall {
     for (const S of this.two) if (S.free > 0 && (S.free -= dt) <= 0) S.reach('R');
   }
   #end(left) {
-    const g = this.game_, H = this.game.hud; this.game_ = null; H.timer(null); for (const k of this.balls) { k.on = ''; k.o.visible = k.s.visible = false; } for (const S of this.two) { S.reach('R'); S.p.look = null; } if (left) return; const n = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'][g.got], say = (L) => this.speak(this.#pick(L).replace('{n}', n).replace('{N}', n[0].toUpperCase() + n.slice(1))), ok = g.got >= GOOD; this.glad = ok ? 6 : 2;
+    const g = this.game_, H = this.game.hud; this.game_ = null; this.ended = this.level.time; H.timer(null); for (const k of this.balls) { k.on = ''; k.o.visible = k.s.visible = false; } for (const S of this.two) { S.reach('R'); S.p.look = null; } if (left) return; const n = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'][g.got], say = (L) => this.speak(this.#pick(L).replace('{n}', n).replace('{N}', n[0].toUpperCase() + n.slice(1))), ok = g.got >= GOOD; this.glad = ok ? 6 : 2;
     this.high = ok ? 0 : this.high + 1; if (ok) { this.cat.happy = 4; if (!this.extra) this.earn(5, ['Out of the air', 'Snow on her nose', 'Hardly one got past her'][this.round], this.cat.pos); } if (this.extra) { say(ok ? ANA.bravo : ANA.poor); return; } if (ok && this.full) { this.game.note('thx_snow'); this.speak(ANA.done[0]); this.level.later(5.2, () => { if (!this.cat.host) this.speak(ANA.done[1]); }); } else say(ok ? ANA.well : ANA.poor);
   }
   #pick(L) { return L[(this.nth = (this.nth ?? -1) + 1) % L.length]; }

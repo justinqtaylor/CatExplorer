@@ -85,7 +85,7 @@ export class Stall extends Toy {
   update(dt) {
     this.talk -= dt; this.rest = Math.max(0, this.rest - dt); this.glad = Math.max(0, this.glad - dt); const A = this.acts, p = this.cat; A.talk = this.talk > 0 ? 1 : 0; A.glad = clamp(this.me.glad + (this.glad > 0 ? 0.5 : 0) + (p.host === this ? 0.15 : 0)); A.mood = this.mood || 'rest';
     // Whoever has not met her yet calls her once when she comes close
-    const d = p.pos.distanceTo(this.man.group.position); if (d > 12 && this.level.time - (this.since || 0) > 150) this.hailed = false; if (this.game.state === 'play' && !this.known && !this.hailed && d < 3.1 && !p.host && !this.level.busy && !(this.level.hush > 0)) { this.hailed = true; this.since = this.level.time; this.level.hush = 9; this.speak(this.me.call); }
+    const d = p.pos.distanceTo(this.man.group.position); if (d > 12 && this.level.time - (this.since || 0) > 150) this.hailed = false; if (this.game.state === 'play' && !this.known && !this.hailed && !(this.talk > 0) && d < 3.1 && !p.host && !this.level.busy && !(this.level.hush > 0)) { this.hailed = true; this.since = this.level.time; this.level.hush = 9; this.speak(this.me.call); }
   }
 }
 
@@ -101,7 +101,7 @@ export class Fireside extends Stall {
   markers() { return [{ pos: this.head, label: this.sign }]; }
   greet() {
     const G = this.game, L = this.known ? [] : [...this.me.first], n = this.next; this.mood = 'warm'; const gift = this.gift; this.gift = false; if (gift) L.push(...this.me.bell); else if (n >= 0) L.push(...STORIES[n], ...(n === STORIES.length - 1 ? this.me.done : [])); else L.push(this.pick('again')); const Q = this.level.quests, o = ['chestnuts', 'favors'].filter((k) => Q.free(k)), q = !gift && o.length && Q.ask(o[(this.nth = (this.nth ?? -1) + 1) % o.length]); if (G.noted('eyes_2') && !G.noted('eyes_told')) { G.note('eyes_told'); L.push(...TRIES.eyes.costel); } if (q) L.push(q);
-    this.begin(L, () => { if (n >= 0 && !gift) { G.note('story_' + n); this.earn(3, n ? 'Something new about the square' : 'A place by the fire', this.seat); } this.glad = 4; if (!this.told) { this.told = true; G.hud.hint('He tells one thing each time. Walk or press Space to get up', 5); } });
+    this.begin(L, () => { if (n >= 0 && !gift) { G.note('story_' + n); this.earn(3, n ? 'Something new about the square' : 'A place by the fire', this.seat); } this.glad = 4; if (gift) G.hud.hint('The red string lies on the ground, on the other side of the fire', 5); else if (!this.told) { this.told = true; G.hud.hint('He tells one thing each time. Walk or press Space to get up', 5); } });
   }
   doing(dt, p) { p.pose = this.t > 2.5 ? 'loaf' : 'sit'; p.model.purr = damp(p.model.purr || 0, 1, 1.5, dt); }
   released(p) { super.released(p); this.mood = null; }
@@ -117,7 +117,7 @@ export class Wheel extends Stall {
   }
   get done() { return this.shelf.length; }
   target(p) {
-    if (this.rest > 0 || p.pos.distanceTo(this.seat) > 1.9) return null; const nut = this.level.errand.has === 'nut'; return { pos: this.seat, label: nut ? `Bring ${this.known ? 'Toma' : 'the potter'} the chestnut` : 'Hop up to the wheel', range: 1.9, weight: nut ? -0.6 : 0, act: () => { this.given = nut; if (nut) this.level.errand.give(); this.sit(p); } };
+    if (this.rest > 0 || p.pos.distanceTo(this.seat) > 1.9) return null; const nut = this.level.errand.has === 'nut'; return { pos: this.seat, label: nut ? `Bring ${this.known ? 'Toma' : 'the potter'} the chestnut` : 'Hop up to the wheel', range: 1.9, weight: nut ? -0.6 : this.full ? 0 : this.level.log.followed?.id === 'plate' ? -1 : -0.3, /* the clay on the ground is beside it, and is not what the quest is about */ act: () => { this.given = nut; if (nut) this.level.errand.give(); this.sit(p); } };
   }
   markers() { return [{ pos: this.head, label: this.sign }]; }
   greet() {
@@ -199,12 +199,14 @@ export class Glass extends Stall {
 /** Hot chestnuts jump out of the pan. Pushed through the snow they cool down, and then she can carry them */
 export class Chestnuts extends Toy {
   constructor(level) { super(level, 'chestnuts'); this.list = []; this.wait = 2.5; const D = level.world.mark.drum; this.pan = new V(D.x, D.y + 0.03, D.z); this.yaw = D.yaw; this.front = new V(D.x + Math.sin(D.yaw) * 1.6, 0, D.z + Math.cos(D.yaw) * 1.6); }
-  markers() { const k = this.list.find((n) => n.on === 'ground'); return [{ pos: k ? k.pos : this.front, label: k ? 'A hot chestnut' : 'Hot chestnuts' }]; }
+  /** The nearest one that still steams, or one that has cooled down already */
+  find(cold) { let b = 1e9, best = null; for (const k of this.list) if (k.on === 'ground' && k.heat <= 0 === !!cold) { const d = k.pos.distanceToSquared(this.cat.pos); if (d < b) { b = d; best = k; } } return best; }
+  markers() { const k = this.find(); return [{ pos: k ? k.pos : this.front, label: k ? 'A hot chestnut' : 'Hot chestnuts' }]; }
   target(p) {
     if (this.level.errand.has) return null; let best = null, b = 1.15; for (const k of this.list) if (k.on === 'ground') { const d = k.pos.distanceTo(p.pos); if (d < b) { b = d; best = k; } } if (!best) return null;
     return best.heat <= 0 ? { pos: best.pos, label: 'Pick up the chestnut', range: 1.15, weight: -0.3, act: () => this.#take(best) } : { pos: best.pos, label: 'Push the hot chestnut', range: 1.15, weight: -0.2, act: () => this.#push(p, best) };
   }
-  #push(p, k) { p.yaw = facing(p.pos, k.pos); p.swat(); const d = p.yaw + (Math.random() - 0.5) * 0.24, v = 2.5 + Math.random() * 0.7; k.vel.set(Math.sin(d) * v, 0.75, Math.cos(d) * v); k.touched = true; this.game.audio.tone({ f: 420, f1: 260, t: 0.05, g: 0.08, type: 'triangle' }); if (!this.told) { this.told = true; this.game.hud.hint('Too hot to hold. Snow will cool it', 4); } }
+  #push(p, k) { p.yaw = facing(p.pos, k.pos); p.swat(); const d = p.yaw + (Math.random() - 0.5) * 0.24, v = 2.5 + Math.random() * 0.7; k.vel.set(Math.sin(d) * v, 0.75, Math.cos(d) * v); k.touched = true; this.level.hush = Math.max(this.level.hush, 6); /* nobody calls out to her just now */ this.game.audio.tone({ f: 420, f1: 260, t: 0.05, g: 0.08, type: 'triangle' }); if (!this.told) { this.told = true; this.game.hud.hint('Too hot to hold. Snow will cool it', 4); } }
   #take(k) { this.level.scene.remove(k.o); this.list.splice(this.list.indexOf(k), 1); this.level.errand.take('nut', k.o); }
   /** Puts one down again where she stands */
   drop(o, p) { const k = { o, pos: p.pos.clone().add(tmp.set(Math.sin(p.yaw) * 0.22, 0.12, Math.cos(p.yaw) * 0.22)), vel: new V(), heat: 0, on: 'ground', age: 0, paid: true }; this.level.scene.add(o); this.list.push(k); }
@@ -213,18 +215,20 @@ export class Chestnuts extends Toy {
     const A = this.game.audio; A.hiss({ f0: 2600, f1: 900, t: 0.05, g: 0.22, q: 0.7 }); A.tone({ f: 300, f1: 130, t: 0.06, g: 0.14 }); this.game.particles.burst(9, this.pan, () => ({ vx: (Math.random() - 0.5) * 1.2, vy: 1 + Math.random() * 1.6, vz: (Math.random() - 0.5) * 1.2, g: -3, drag: 1, life: 0.35 + Math.random() * 0.4, size: 0.012, r: 3, gr: 1.1, b: 0.2 })); if (this.game.noted('rung')) this.level.fire.ring(0.7);
   }
   update(dt) {
-    const p = this.cat, L = this.level, ph = L.physics, d = p.pos.distanceTo(this.front); if (this.game.state === 'play' && d < 11 && this.list.length < 3 && (this.wait -= dt) < 0) { this.wait = 7 + Math.random() * 7; this.#pop(); } if (d > 40 && this.list.length) { for (const k of this.list) L.scene.remove(k.o); this.list.length = 0; return; }
+    const p = this.cat, L = this.level, ph = L.physics, d = p.pos.distanceTo(this.front); if (this.game.state === 'play' && d < 11 && (this.wait -= dt * (this.find() || this.activity.got >= this.activity.cap ? 1 : 3)) < 0 && this.list.filter((k) => k.heat > 0).length < 3) { /* sooner if she has none left to play with; the ones that are cold do not count */ this.wait = 7 + Math.random() * 7; this.#pop(); } if (d > 40 && this.list.length) { for (const k of this.list) L.scene.remove(k.o); this.list.length = 0; return; }
     for (const k of this.list) {
       k.age += dt; const v = k.vel, ground = ph.ground(k.pos.x, k.pos.z, k.pos.y + 0.1), y = ground.y + 0.0125, snow = !ground.col && L.world.snowAt(k.pos.x, k.pos.z) > 0.02, s = Math.hypot(v.x, v.z); v.y -= 9.8 * dt; k.pos.addScaledVector(v, dt);
       if (k.pos.y <= y) { if (v.y < -0.7) { v.y *= -(snow ? 0.12 : 0.42); if (k.on === 'air' || v.y > 0.4) this.game.audio[snow ? 'step' : 'tick'](snow ? 'snow' : 1); if (snow && k.heat > 0) this.#fizz(k, 5); } else v.y = 0; k.pos.y = y; k.on = 'ground'; const f = Math.max(0, 1 - ((snow ? 4.2 : 1.15) * dt) / Math.max(s, 0.01)); v.x *= f; v.z *= f; }
       if (s > 0.02) { const was = tmp.copy(k.pos); if (ph.resolve(k.pos, 0.02, 0.02, 0.03)) { tm2.copy(k.pos).sub(was).setY(0); if (tm2.lengthSq() > 1e-9) { tm2.normalize(); const q = v.x * tm2.x + v.z * tm2.z; if (q < 0) { v.x -= 1.5 * q * tm2.x; v.z -= 1.5 * q * tm2.z; } } } if (snow && k.heat > 0 && k.on === 'ground' && (k.run = (k.run || 0) + s * dt) > 0.022) { k.run = 0; L.prints.add(k.pos.x, k.pos.z, 0, 0.024, 1, 0.6); } k.o.rotateOnWorldAxis(tm3.set(v.z, 0, -v.x).normalize(), (s * dt) / 0.016); }
       // Her own feet push it along too
       if (k.on === 'ground' && !p.host) { const dx = k.pos.x - p.pos.x, dz = k.pos.z - p.pos.z, e = Math.hypot(dx, dz); if (e < 0.13 && p.speed > 0.6 && Math.abs(k.pos.y - p.pos.y) < 0.2) { v.x = (dx / (e || 1)) * p.speed * 0.8; v.z = (dz / (e || 1)) * p.speed * 0.8; k.touched = true; } }
-      // Snow takes the heat away while it moves; stones hardly do. Only what she has pushed through it herself counts: some land in the snow and cool down on their own
-      if (k.on === 'ground' && k.heat > 0) { const w = k.heat; k.heat -= (snow ? 0.02 + Math.min(s, 1.5) * 0.34 : 0.004) * dt; if (snow && s > 0.3 && Math.random() < dt * 26) this.#fizz(k, 1); if (k.touched && s > 0.05) k.mine = (k.mine || 0) + w - k.heat; if (k.heat <= 0 && w > 0) { k.heat = 0; if (!k.paid && k.mine > 0.3) { k.paid = true; const a = this.activity, n = a.got; this.earn(4, 'Just right to carry', k.pos); if (n < a.cap && a.got >= a.cap) { this.level.fire.glad = 8; this.level.fire.speak(FOLK.costel.nuts); } } this.game.audio.tone({ f: 880, t: 0.3, g: 0.03, wet: 1 }); } }
+      // Snow takes the heat away while it moves; stones do it much more slowly. Only what she has pushed through it herself counts: some land in the snow and cool down on their own
+      if (k.on === 'ground' && k.heat > 0) { const w = k.heat; k.heat -= (snow ? 0.02 + Math.min(s, 1.5) * 0.34 : 0.004 + Math.min(s, 1.5) * 0.05) * dt; /* wet stones cool it a little too, so that it never takes for ever */ if (snow && s > 0.3 && Math.random() < dt * 26) this.#fizz(k, 1); if (k.touched && s > 0.05) k.mine = (k.mine || 0) + w - k.heat; if (k.heat <= 0 && w > 0) { k.heat = 0; this.game.audio.tone({ f: 880, t: 0.3, g: 0.03, wet: 1 }); } }
+      // It only counts when she is there to see it, not while she sits somewhere and talks
+      if (k.heat <= 0 && !k.paid && k.mine > 0.3 && !p.host && k.pos.distanceTo(p.pos) < 4) { k.paid = true; const a = this.activity, n = a.got; this.earn(4, 'Just right to carry', k.pos); if (n < a.cap && a.got >= a.cap) { this.level.fire.glad = 8; this.level.fire.speak(FOLK.costel.nuts); } }
       if (k.heat > 0 && Math.random() < dt * 9 * k.heat) this.game.particles.emit({ x: k.pos.x, y: k.pos.y + 0.02, z: k.pos.z, vx: (Math.random() - 0.5) * 0.05, vy: 0.22 + Math.random() * 0.12, vz: (Math.random() - 0.5) * 0.05, drag: 0.4, life: 0.9 + Math.random() * 0.5, size: 0.03, grow: 0.07, r: 0.5, gr: 0.45, b: 0.4, a: 0.14 * k.heat }); k.o.position.copy(k.pos);
     }
-    if (this.list.some((k) => k.age > 90 && k.pos.distanceTo(p.pos) > 5)) { this.list = this.list.filter((k) => { const go = k.age > 90 && k.pos.distanceTo(p.pos) > 5; if (go) L.scene.remove(k.o); return !go; }); }
+    const cold = this.list.filter((k) => k.heat <= 0).length, old = (k) => k.age > (cold > 4 && k.heat <= 0 ? 25 : 90) && k.pos.distanceTo(p.pos) > 5; if (this.list.some(old)) { this.list = this.list.filter((k) => { const go = old(k); if (go) L.scene.remove(k.o); return !go; }); }
   }
   #fizz(k, n) { this.game.particles.burst(n, k.pos, () => ({ vx: (Math.random() - 0.5) * 0.5, vy: 0.3 + Math.random() * 0.4, vz: (Math.random() - 0.5) * 0.5, drag: 2, life: 0.6 + Math.random() * 0.4, size: 0.035, grow: 0.1, r: 0.6, gr: 0.56, b: 0.52, a: 0.22 })); if (n > 1) this.game.audio.hiss({ f0: 5200, f1: 2600, t: 0.35, g: 0.05, q: 0.6 }); }
 }
@@ -241,14 +245,20 @@ const CHAIN = [
 export class Errand extends Toy {
   constructor(level) {
     super(level, 'favors'); const W = level.world.mark, M = this.game, H = (n) => { const [x, z, yaw] = W.huts[n]; return { x, y: 0, z, yaw }; }; this.has = null; this.things = {}; this.tree = new V(W.tree.x, W.tree.y, W.tree.z); this.bough = this.tree.clone().setY(0.95);
-    for (const c of CHAIN) { const t = (this.things[c.id] = { ...c, o: c.make(), at: c.at(W, H), label: c.take || 'Take ' + c.what, ready: () => M.noted(c.from) && !M.noted(c.done), to: () => c.to(level) }); if (c.low) t.at.y = level.heightAt(t.at.x, t.at.z) + c.low; this.#home(c.id); }
+    for (const c of CHAIN) { const t = (this.things[c.id] = { ...c, o: c.make(), at: c.at(W, H), label: c.take || 'Take ' + c.what, ready: () => M.noted(c.from) && !M.noted(c.done), to: () => c.to(level) }); t.up = t.at.y - 0.963; /* above the counter */ if (c.low) t.at.y = level.heightAt(t.at.x, t.at.z) + c.low; this.#home(c.id); }
     this.hung = glassBall(0.05, 3); this.hung.add(makeString(true)); this.hung.children.at(-1).position.y = 0.062; this.hung.visible = false; level.scene.add(this.hung);
   }
   /** Into her mouth */
-  take(k, o) { const p = this.cat, t = this.things[k], [y, z, size] = t?.hang || (k === 'nut' ? [-0.02, 0.118, 1] : [-0.016, 0.12, 1]); this.has = k; this.item = o; p.model.carry(o); o.position.set(0, y, z); if (t) o.rotation.set(0, 0, 0); o.scale.setScalar(size); this.game.audio.trill(); if (k === 'nut' && !this.game.noted('warm') && !this.asked) { this.asked = true; this.level.fire.speak(FOLK.costel.toToma); } if (t) this.game.hud.hint(`For ${t.name}`, 4); }
+  take(k, o) { const p = this.cat, t = this.things[k], [y, z, size] = t?.hang || (k === 'nut' ? [-0.02, 0.118, 1] : [-0.016, 0.12, 1]); this.has = k; this.item = o; p.model.carry(o); o.position.set(0, y, z); if (t) o.rotation.set(0, 0, 0); o.scale.setScalar(size); this.#follow(k, t); if (k === 'nut' && !this.game.noted('warm') && !this.asked) { this.asked = true; this.level.fire.speak(FOLK.costel.toToma); } if (t) this.game.hud.hint(`For ${t.name}`, 4); }
+  /** Whatever she has in her mouth is what she is doing now, so that is the quest she follows */
+  #follow(k, t) { const Q = this.level.quests; if (!t && (k !== 'nut' || this.game.noted('warm'))) this.game.audio.trill(); else if (Q.free('favors')) Q.take('favors'); else { this.game.audio.trill(); this.level.log.follow('favors'); } }
   give() { const o = this.item; this.cat.model.carry(null); this.has = this.item = null; return o; }
-  /** Before she sits down somewhere, whatever is in her mouth goes back to its place or onto the ground */
-  rest(p) { if (!this.has) return; const k = this.has, o = this.give(); if (k === 'nut') this.level.nuts.drop(o, p); else if (k === 'rind') this.level.cheese.reset(); else this.#home(k); }
+  /** Before she sits down somewhere, whatever is in her mouth is put on the ground, and there she finds it again */
+  rest(p) { if (!this.has) return; const k = this.has, o = this.give(); if (k === 'nut') this.level.nuts.drop(o, p); else if (k === 'rind') this.level.cheese.reset(); else this.#lay(k, p); }
+  #lay(k, p) {
+    const L = this.level, t = this.things[k], up = t.low ?? (k === 'bell' ? 0.02 : t.up), at = tm2.copy(p.pos).add(tmp.set(Math.sin(p.yaw) * 0.24, 0, Math.cos(p.yaw) * 0.24)); if (L.physics.solid(at.x, p.pos.y + 0.12, at.z, 0.1)) at.copy(p.pos); const g = L.physics.ground(at.x, at.z, p.pos.y + 0.1);
+    t.at = at.clone().setY((g.col ? g.y : Math.max(g.y, L.world.snowAt(at.x, at.z))) + up); t.moved = true; this.#home(k); this.game.audio.tick(1);
+  }
   #home(k) { const t = this.things[k], o = t.o, [x, y] = t.lie || [0, 0], M = this.level.world.mark.huts; o.scale.setScalar(1); o.rotation.order = 'YXZ'; o.rotation.set(x, y + ({ heart: M.ginger, mitten: M.wool, tuft: M.cheese, brush: M.toys }[k]?.[2] || 0), 0); o.position.copy(t.at); this.level.scene.add(o); }
   get goal() { const k = this.has, t = this.things[k]; return !k || k === 'rind' ? null : k === 'nut' ? (this.game.noted('warm') ? null : { pos: this.level.wheel.head, label: 'Toma, the potter' }) : { pos: t.to(), label: t.name.replace(/^t/, 'T') }; }
   markers() { const g = this.goal; if (g) return [g]; for (const k in this.things) if (this.things[k].ready()) return [{ pos: this.things[k].at, label: this.things[k].label.replace('Take t', 'T') }]; return []; }
@@ -269,7 +279,7 @@ export class Errand extends Toy {
   }
   control(dt, p, input, mv) {
     const H = this.hangs, was = H.t, t = (H.t += dt), r = 1.40; p.yaw = dampAngle(p.yaw, H.a + PI, 8, dt); p.pos.x = damp(p.pos.x, this.tree.x + Math.sin(H.a) * r, 6, dt); p.pos.z = damp(p.pos.z, this.tree.z + Math.cos(H.a) * r, 6, dt); p.pose = t < 0.5 ? 'stand' : t < 1.4 ? 'rise' : 'sit'; if (was < 0.9 && t >= 0.9) { p.swat(); this.#hook(H.a); this.game.audio.ice(0.7); }
-    if (was < 1.7 && t >= 1.7) this.light(); return t < 6 && !(t > 3 && (mv.mag > 0.4 || input.hit('jump') || input.hit('act')));
+    { /* first close to her and the ball, then all of the tree */ const k = smooth(1.3, 2.9, t); this.view.look.y = 0.62 + 0.53 * k; this.view.dist = 2.4 + 1.1 * k; } if (was < 1.7 && t >= 1.7) this.light(); return t < 6 && !(t > 3 && (mv.mag > 0.4 || input.hit('jump') || input.hit('act')));
   }
   #hook(a) { this.hung.visible = true; this.hung.position.set(this.tree.x + Math.sin(a) * 1.12, 0.66, this.tree.z + Math.cos(a) * 1.12); }
   light() { const G = this.game, T = this.level.talks; G.note('lit'); G.audio.fanfare(); this.earn(5, 'All the lights at once', this.bough); this.level.happy = 1; for (const n in T) T[n].glad = 14; G.particles.sparkle(tmp.copy(this.tree).setY(1.8), 40, [2.2, 1.6, 0.7], 1.6); this.level.later(2.2, () => this.level.glass.speak(FOLK.ilinca.lit)); }
