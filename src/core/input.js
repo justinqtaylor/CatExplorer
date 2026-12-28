@@ -1,4 +1,4 @@
-const MAP = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', Space: 'jump', ShiftLeft: 'sprint', ShiftRight: 'sprint', KeyC: 'stalk', KeyE: 'act', KeyM: 'meow', KeyF: 'sense', KeyQ: 'quests', KeyB: 'map', Tab: 'journal' };
+const MAP = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', Space: 'jump', ShiftLeft: 'sprint', ShiftRight: 'sprint', KeyC: 'stalk', KeyE: 'act', KeyM: 'meow', KeyF: 'sense', KeyQ: 'quests', KeyB: 'map', KeyP: 'snap', Tab: 'journal' };
 
 /** Keyboard, mouse and gamepad merged into one set of actions. */
 export class Input {

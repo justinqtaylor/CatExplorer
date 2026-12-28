@@ -51,7 +51,7 @@ Don't edit `public/cat` in the site repo; the next push replaces it. The work ha
 | M | Meow |
 | Q | Quests, and everything else there is to do |
 | B | Map, on Salt Cay. Drag it, scroll to look closer, and click a donkey's head to go there |
-| X | Her abilities, at the Christmas market |
+| P | Take a picture. The game stands still, and the picture is saved with the downloads |
 | Esc | Pause menu: levels, cats, what they wear, who comes along, finds, achievements, settings |
 
 Gamepads work too.

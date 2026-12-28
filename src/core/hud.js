@@ -9,7 +9,7 @@ const place = (o) => ({ x: o.offsetLeft, y: o.offsetTop, w: o.offsetWidth / 2, h
 
 /** The key of a page that a level adds to the menu, see menu.js. */
 const pages = (level) => (level.pages || []).filter((p) => p.code).map((p) => [p.code.replace('Key', ''), p.name]);
-export const controls = (level) => [['W A S D', 'Move'], ['Mouse', 'Look around (scroll to zoom)'], ['Shift', 'Sprint'], ['Space', 'Jump'], ['Click or E', 'Paw, pounce, play'], ['C or right click', 'Stalk quietly'], ['F', 'Sense nearby fun'], ['M', 'Meow'], ...pages(level), ['Tab', 'List of things to play with'], ['Esc', 'Pause, or change cats']];
+export const controls = (level) => [['W A S D', 'Move'], ['Mouse', 'Look around (scroll to zoom)'], ['P', 'Take a picture'], ['Shift', 'Sprint'], ['Space', 'Jump'], ['Click or E', 'Paw, pounce, play'], ['C or right click', 'Stalk quietly'], ['F', 'Sense nearby fun'], ['M', 'Meow'], ...pages(level), ['Tab', 'List of things to play with'], ['Esc', 'Pause, or change cats']];
 
 /** The face on the meter gets happier in four steps. */
 const MOUTH = ['M27 47q5-3 10 0', 'M26 45q3 2 6-1q3 3 6 1', 'M25 44q3.5 4 7 0q3.5 4 7 0', 'M24 43q4 6 8 1q4 5 8-1'];

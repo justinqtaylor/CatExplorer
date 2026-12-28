@@ -32,8 +32,8 @@ function codeField(G, root, pick) {
 /** The pages that every level has. */
 const start = {
   id: 'game', name: 'Game',
-  html: () => '<h3>Levels</h3><div class="levels"></div><h3>This level</h3><button id="again" class="quiet">Start it again</button>',
-  wire(el, M) { const G = M.game; levelList(G, el, (id) => (id === G.level.id ? G.resume() : G.go(id))); el.querySelector('#again').onclick = (e) => { const b = e.target; if (!b.sure && G.fulfillment) { b.sure = true; b.textContent = 'Start again at 0 points?'; return; } G.go(G.level.id, true); }; },
+  html: () => '<h3>Levels</h3><div class="levels"></div><h3>This level</h3><button id="shot" class="quiet">Take a picture</button> <button id="again" class="quiet">Start it again</button>',
+  wire(el, M) { const G = M.game; levelList(G, el, (id) => (id === G.level.id ? G.resume() : G.go(id))); el.querySelector('#shot').onclick = () => { G.resume(); G.snap.open(); }; el.querySelector('#again').onclick = (e) => { const b = e.target; if (!b.sure && G.fulfillment) { b.sure = true; b.textContent = 'Start again at 0 points?'; return; } G.go(G.level.id, true); }; },
 };
 const cat = {
   id: 'cat', name: 'Your cat',

@@ -26,7 +26,7 @@ export async function fetchCrowd(renderer, S) {
 }
 
 function cloth(bones, near) {
-  const P = stock.pieces, m = new THREE.MeshStandardMaterial({ roughness: 1, side: THREE.DoubleSide }), list = (f) => P.map(f).join(','); m.envMapIntensity = 0.5; m.alphaToCoverage = true; m.defines = { ...m.defines, MK_FILL: '.60' };
+  const P = stock.pieces, m = new THREE.MeshStandardMaterial({ roughness: 1, side: THREE.DoubleSide }), list = (f) => P.map(f).join(','); m.envMapIntensity = 0.5; m.alphaToCoverage = true; m.defines = { ...m.defines, MK_FILL: '.60', MK_OWN_SNOW: 1 };
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, { uBones: { value: bones }, uPics: { value: stock.pics }, uTc: LOOK.uTc, uTn: LOOK.uTn, uMean: LOOK.uMean, uSee: LOOK.uSee });
     s.vertexShader = `uniform highp sampler2D uBones; attribute float row; attribute vec4 bone; attribute vec3 pull; attribute vec2 what; ${near ? 'attribute vec3 jaw, shut;' : ''} varying vec2 vUv2; varying vec3 vTint; varying float vSky, vQuilt; flat varying ivec2 vWhat; const int PART[${P.length}] = int[](${list((p) => p[0])});\nvec4 cell(int x){ return texelFetch(uBones, ivec2(x, int(row + .5)), 0); }\n` + s.vertexShader

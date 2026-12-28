@@ -37,13 +37,18 @@ const VERT = '\nvarying vec3 vMkP;\n', VMAIN = `
   #endif
   vMkP = (modelMatrix*q).xyz; }`;
 // MK_FILL: what the side turned away from the lamps still gets, thrown back by snow, wet stones and wooden walls.
+// Out in the wide part (z > -8) there is snow on all sides, and it throws more light back than the coarse grid there knows of. The visitors have their own share of that (MK_OWN_SNOW, see crowd.js).
 // In front of everything: where the light comes from here. The one directional light of the level takes that way and that color, in every pixel anew, so that fur, skin and glaze get their proper lit side
 const FRAG = /* glsl */`
 #ifndef MK_FILL
 #define MK_FILL .26
 #endif
 varying vec3 vMkP; ${GLSL_GRID} ${UNDER} uniform vec4 uGlow, uTree; uniform vec3 uGlowC, uBurst; vec3 mkA, mkDir, mkKey; mat3 mkD;
-void mkLight(){ gridAt(vMkP, mkA, mkD); mkA += uGlowC*uGlow.w*.3/(dot(uGlow.xyz-vMkP, uGlow.xyz-vMkP) + .1) + vec3(1., .62, .30)*uTree.w*.6/(dot(uTree.xyz-vMkP, uTree.xyz-vMkP) + 1.4) + uBurst*.4; 
+void mkLight(){ gridAt(vMkP, mkA, mkD);
+#ifndef MK_OWN_SNOW
+{ float k = smoothstep(-10., -6., vMkP.z)*smoothstep(-1., -.4, vMkP.y); mkA += k*(mkA*1.15 + vec3(.010, .011, .013)); }
+#endif
+mkA += uGlowC*uGlow.w*.3/(dot(uGlow.xyz-vMkP, uGlow.xyz-vMkP) + .1) + vec3(1., .62, .30)*uTree.w*.6/(dot(uTree.xyz-vMkP, uTree.xyz-vMkP) + 1.4) + uBurst*.4; 
 #ifdef MK_CLOTH
 if (!gl_FrontFacing)
 #endif
@@ -70,9 +75,18 @@ export function lightEverything() {
 }
 
 const tex3 = (data, x, y, z) => { const t = new THREE.Data3DTexture(data, x, y, z); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = t.wrapR = THREE.ClampToEdgeWrapping; t.generateMipmaps = false; t.unpackAlignment = 1; t.needsUpdate = true; return t; };
+/** A point of the coarse grid that lies inside something solid, a heap of snow say, got no light at all, and it would drag everything beside it into the dark. It takes the light of the points around it. */
+function mend({ n: [nx, ny, nz], data: d }) {
+  const was = d.slice(), at = (x, y, z, k) => ((z * ny * 4 + y + k * ny) * nx + x) * 4, L = (o) => was[o] * 0.3 + was[o + 1] * 0.6 + was[o + 2] * 0.1, R = [-1, 0, 1].flatMap((a) => [-1, 0, 1].map((b) => [a, b])).filter(([a, b]) => a || b);
+  for (let z = 1; z < nz - 1; z++) for (let y = 0; y < ny; y++) for (let x = 1; x < nx - 1; x++) {
+    const own = L(at(x, y, z, 0)), by = R.map(([a, b]) => [x + a, z + b, L(at(x + a, y, z + b, 0))]), mid = by.map((q) => q[2]).sort((a, b) => a - b)[4]; if (mid < 12 || own > mid * 0.62) continue; const good = by.filter((q) => q[2] >= mid * 0.9);
+    for (let k = 0; k < 4; k++) for (let c = 0; c < 3; c++) d[at(x, y, z, k) + c] = Math.round(good.reduce((s, q) => s + was[at(q[0], y, q[1], k) + c], 0) / good.length);
+  }
+}
 /** grids: as they come out of world.bin, see world.js */
 export function setGrids(grids) {
   grids.forEach((g, i) => {
+    if (i) mend(g);
     const [nx, ny, nz] = g.n, d = g.data, h = new Uint8Array(nx * ny * nz * 4), L = (o) => d[o] * 0.3 + d[o + 1] * 0.6 + d[o + 2] * 0.1; LIGHT[i ? 'uGB' : 'uGA'].value = tex3(d, nx, ny * 4, nz); LIGHT.uGo.value[i].fromArray(g.o); LIGHT.uGs.value[i].fromArray(Array.isArray(g.s) ? g.s : [g.s, g.s, g.s]); LIGHT.uGn.value[i].fromArray(g.n); LIGHT.uGk.value.setComponent(i, g.K);
     for (let z = 0; z < nz; z++) for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) { const o = ((z * ny + y) * nx + x) * 4, at = (b) => ((z * ny * 4 + y + b * ny) * nx + x) * 4; for (let k = 0; k < 3; k++) h[o + k] = Math.round(L(at(k + 1))); h[o + 3] = Math.min(255, Math.round(Math.sqrt(g.K) * L(at(0)))); }
     LIGHT[i ? 'uHB' : 'uHA'].value = tex3(h, nx, ny, nz); boxes[i] = { ...g, s: LIGHT.uGs.value[i].toArray() };
