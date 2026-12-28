@@ -1,0 +1,10 @@
+{
+  "name": "catexplorer-server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The part of the game that runs on a server: it shows a picture of a cat to Claude and gives back a description. Kept apart from the game, which needs nothing but three.",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0"
+  }
+}

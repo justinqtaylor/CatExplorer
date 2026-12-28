@@ -1,7 +1,9 @@
 import { defineConfig } from 'vite';
+import { catReader } from './server/dev.mjs';
 
 export default defineConfig({
   base: './',
+  plugins: [catReader()], // only on the test server
   build: {
     target: 'esnext',
     chunkSizeWarningLimit: 1200,

@@ -11,7 +11,7 @@ import { clamp, lerp, smooth } from '../core/util.js';
  */
 
 /** Painted lines. Each is [points, width] in two coordinates; the result is how far inside the nearest line a spot is. */
-const lines = (list) => {
+export const lines = (list) => {
   const L = list.map(([p, w, w2 = w]) => { const m = Math.max(w, w2), u = p.map((q) => q[0]), v = p.map((q) => q[1]); return { p, w, w2, n: p.length - 1, b: [Math.min(...u) - m, Math.max(...u) + m, Math.min(...v) - m, Math.max(...v) + m] }; });
   return (x, y, pad) => {
     let best = -1e3; for (const l of L) { const b = l.b; if (x < b[0] - pad || x > b[1] + pad || y < b[2] - pad || y > b[3] + pad) continue; for (let i = 0; i < l.n; i++) { const [ax, ay] = l.p[i], dx = l.p[i + 1][0] - ax, dy = l.p[i + 1][1] - ay, t = clamp(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)), d = lerp(l.w, l.w2, (i + t) / l.n) - Math.hypot(x - ax - dx * t, y - ay - dy * t); if (d > best) best = d; } } return best;

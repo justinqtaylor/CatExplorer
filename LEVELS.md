@@ -9,6 +9,7 @@ Each new level should add one twist to that loop.
 | 2 | [The Mountain Hut](LEVEL2.md) | Timing: play between snowstorms, and make friends with the man in the hut | Built |
 | 3 | [Salt Cay](LEVEL3.md) | The tide: the sea comes and goes, and what it uncovers is only there for a while | Built |
 | 4 | [The Christmas Market](LEVEL4.md) | Favors: small things go from stall to stall in her mouth, and each leads to the next person | Built |
+| 5 | The Kittiwake, a ship in deep space ([plan](LEVEL5.md)) | Weight: every few minutes the engines rest, and everything floats, the cat too | Being built |
 | – | The Cat Colony | Competition: other cats use up the toys | Idea |
 | – | The Lava Level | Traversal: the ground is the danger | Idea |
 

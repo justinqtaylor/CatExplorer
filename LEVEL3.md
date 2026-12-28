@@ -102,7 +102,7 @@ Both stand in the quest list, and the map shows circles to search in, never the 
 
 **Groceries from Grand Turk.** A man sits next to the airport terminal with two empty boxes. The door of the plane was not shut, and what he had bought fell out over the island. He ties an old flour sack with two pockets on the cat's back, and she looks for nine things:
 
-- a tin of corned beef on the roof of a house north of the airport. A drum and a water tank are the way up
+- a tin of corned beef in a yard north of the airport, on the open sand in front of a black water tank. The oil drum next to the tank has a dent from it
 - a tin of milk powder that the waves roll up and down the beach at North Bay
 - a bag of sugar behind the windward beach. It has burst, and the hermit crabs were there first
 - a box of tea in a ring of prickly pears. Whoever runs gets thorns

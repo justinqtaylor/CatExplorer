@@ -1,0 +1,126 @@
+# What is not fixed: the small things that float, each round its own middle, and the lift with its gates and the nets of the shaft. They get their light in the game, out of the grids.
+import math, json, os, numpy as np
+from kit import *
+import kit, hold as h
+L = h.P['lift']; HOLE = h.P['shaft']['hole']; PI = math.pi; ring = lambda n, a0=0, a1=2 * PI: np.linspace(a0, a1, n)
+
+def mug(a, t=(.58, .565, .52), rim=(.05, .10, .24)):
+    g = a.goods; g.lathe([(.001, -.048), (.033, -.048), (.039, -.044), (.0415, -.030), (.042, .044), (.0412, .050), (.0392, .050), (.0384, .044), (.037, -.038), (.030, -.0415), (.001, -.042)], 32, 'plast', t, gloss=.78); g.tube(np.stack([.0405 * np.cos(ring(33)), np.full(33, .0496), .0405 * np.sin(ring(33))], 1), .0022, 6, 'plast', rim, gloss=.78, caps=False)
+    q = ring(15, -PI / 2, PI / 2); g.tube(np.stack([.038 + .029 * np.cos(q), .002 + .027 * np.sin(q), 0 * q], 1), [.0065] + [.0052] * 13 + [.0065], 9, 'plast', t, gloss=.78); g.lathe([(.001, .030), (.0375, .030)], 28, 'plast', (.045, .022, .010), gloss=.9) if rim[0] > .1 else None
+def bowl(a): a.goods.lathe([(.001, -.032), (.034, -.032), (.036, -.027), (.058, -.012), (.0735, .020), (.0752, .031), (.0738, .032), (.0715, .030), (.0695, .019), (.055, -.007), (.030, -.0225), (.001, -.024)], 40, 'plast', (.25, .36, .37), gloss=.76)
+def dish(a): a.goods.lathe([(.001, -.009), (.066, -.009), (.070, -.006), (.112, .009), (.115, .0112), (.1135, .0122), (.108, .0105), (.068, -.0035), (.001, -.004)], 48, 'plast', (.58, .57, .53), gloss=.76); a.goods.tube(np.stack([.1135 * np.cos(ring(49)), np.full(49, .0116), .1135 * np.sin(ring(49))], 1), .0016, 6, 'plast', (.05, .10, .24), gloss=.7, caps=False)
+def spoon(a): g = a.goods; g.ball((0, 0, .066), (.0185, .0042, .026), 'metal', (.55, .55, .54), 18, 8, gloss=.82); g.tube([(0, .001, .042), (0, .0045, .02), (0, .003, -.04), (0, .001, -.086)], [.0034, .0030, .0036, .0052], 8, 'metal', (.55, .55, .54), gloss=.82)
+def can(a):
+    g = a.goods; g.lathe([(.001, -.052), (.031, -.052), (.0335, -.054), (.0365, -.050), (.0355, -.046), (.0355, .046), (.0365, .050), (.0335, .054), (.031, .0515), (.001, .0515)], 32, 'metal', (.52, .52, .50), gloss=.7); g.lathe([(.0360, -.041), (.0360, .041)], 32, 'card', (.42, .33, .16), gloss=.35); g.lathe([(.0363, .010), (.0363, .030)], 32, 'card', (.06, .19, .16), gloss=.4)
+    card(g, 'signs', 'tag2', (0, -.016, -.0366), .034)
+def book(a):
+    g = a.goods; c = (.24, .055, .04); [g.box((0, s * .0135, 0), (.150, .003, .210), 'cloth', c, b=.001, gloss=.2) for s in (-1, 1)]; g.tube([(-.074, 0, -.105), (-.074, 0, .105)], .0148, 14, 'cloth', c, gloss=.2); g.box((.001, 0, 0), (.143, .024, .200), 'card', (.56, .50, .38), b=.001, gloss=.1); card(g, 'signs', 'list1', (.01, .015, 0), .07, n=(0, 1, 0), right=(1, 0, 0), h=.10); strip(g, [(.045, .0155, -.107), (.045, .0155, .107)], (0, 1, 0), .008, tint=(.05, .05, .055))
+def ball_(a): g = a.goods; g.ball((0, 0, 0), .07, 'rubber', (.52, .13, .035), 36, 24, uv=(2, 1), gloss=.32); [g.tube(p, .0011, 5, 'rubber', (.06, .05, .05), caps=False, gloss=.2) for p in (np.stack([.0703 * np.cos(ring(49)), .0703 * np.sin(ring(49)), 0 * ring(49)], 1), np.stack([0 * ring(49), .0703 * np.cos(ring(49)), .0703 * np.sin(ring(49))], 1))]
+def cushion(a): bag(a, (0, -.062, 0), (.38, .125, .38), k=3.4, fat=.10, tint=(.16, .24, .28), straps=0, loop=False, pocket=False, web=(.18, .27, .31), seed=4, n=16, soft=.8)
+def wrench(a):
+    g = a.goods; T = (.46, .46, .45); g.box((0, 0, 0), (.020, .0065, .145), 'metal', T, b=.0025, gloss=.75); g.tube([(0, -.0045, .088), (0, .0045, .088)], .0195, 24, 'metal', T, gloss=.75); g.tube([(0, -.0047, .088), (0, .0047, .088)], .0105, 6, 'rubber', (.02, .02, .02), gloss=.2)
+    for s in (-1, 1): g.beam((s * .004, 0, -.066), (s * .0165, 0, -.088), .014, .009, 'metal', T, gloss=.75, b=.002); g.beam((s * .0165, 0, -.084), (s * .0125, 0, -.110), .010, .009, 'metal', T, gloss=.75, b=.002)
+    g.box((0, .0036, .01), (.010, .001, .07), 'metal', (.2, .2, .2), b=0, gloss=.5)
+def tape(a): g = a.goods; g.lathe([(.0405, -.024), (.055, -.024), (.055, .024), (.0405, .024)], 40, 'cloth', (.36, .365, .36), gloss=.45, hard=(1, 2)); g.lathe([(.0405, .0242), (.038, .0242), (.038, -.0242), (.0405, -.0242)], 40, 'card', (.33, .21, .11), gloss=.1, hard=(1, 2)); g.box((.0552, 0, .012), (.0015, .047, .03), 'cloth', (.36, .365, .36), b=0, gloss=.45)
+def torch(a):
+    g = a.goods; Y_ = (.60, .30, .03); g.tube([(0, 0, -.084), (0, 0, -.078), (0, 0, .030), (0, 0, .046), (0, 0, .083)], [.0135, .0155, .0155, .0215, .0225], 24, 'plast', Y_, gloss=.55); [g.tube([(0, 0, z), (0, 0, z + .004)], .0168, 20, 'rubber', DARK, gloss=.3) for z in np.arange(-.066, .016, .012)]; g.tube([(0, 0, .078), (0, 0, .085)], .0232, 24, 'rubber', DARK, gloss=.35); g.tube([(0, 0, .0846), (0, 0, .0856)], .019, 22, 'plast', (.60, .60, .55), gloss=.95); g.box((0, .0165, .036), (.010, .005, .018), 'rubber', (.35, .03, .02), b=.002, gloss=.4)
+    g.tube(np.stack([.011 * np.cos(ring(15)), 0 * ring(15), -.092 - .010 * np.sin(ring(15))], 1), .0014, 6, 'web', (.05, .05, .055), caps=False, gloss=.1)
+def box_(a):
+    g = a.goods; T = (.36, .225, .115); g.box((0, 0, 0), (.26, .18, .20), 'card', T, b=.004, gloss=.12); [strip(g, [(-.131, s * .05, 0), (-.131, s * .0905, 0), (-.12, s * .0912, 0), (.12, s * .0912, 0), (.131, s * .0905, 0), (.131, s * .05, 0)], [(-1, 0, 0), (-1, s, 0), (0, s, 0), (0, s, 0), (1, s, 0), (1, 0, 0)], .048, layer='plast', tint=(.46, .34, .19), gloss=.6, both=False, t=.0008) for s in (-1, 1)]
+    g.box((0, .0905, 0), (.259, .0006, .002), 'card', (.12, .07, .035), b=0); card(g, 'signs', 'tag3', (.06, -.02, -.1002), .085); card(g, 'signs', 'tag5', (-.1302, .02, .02), .07, n=(-1, 0, 0), right=(0, 0, 1)); card(g, 'signs', 'list0', (.04, .091, .055), .055, n=(0, 1, 0), right=(1, 0, .1))
+def strap(a):
+    g = a.goods; t = np.linspace(0, 5 * 2 * PI, 120); r = .020 + .0072 * t / (2 * PI); P = np.stack([r * np.cos(t), 0 * t, r * np.sin(t)], 1); P = np.r_[P, [[.075, 0, .012], [.086, .002, .030]]]; N = np.c_[np.cos(np.r_[t, 5 * 2 * PI, 5 * 2 * PI]), np.zeros(122), np.sin(np.r_[t, 5 * 2 * PI, 5 * 2 * PI])]; strip(g, P, N, .026, tint=(.10, .22, .45)); g.box((.060, 0, -.018), (.012, .030, .046), 'metal', (.45, .45, .44), b=.004, gloss=.7); g.beam((.066, 0, -.036), (.071, 0, .012), .024, .004, 'metal', (.45, .45, .44), gloss=.7)
+
+def apple(a, t=(.44, .045, .025), t2=(.50, .30, .05)):
+    g = a.goods; an = np.linspace(-PI / 2, PI / 2, 19); r = lambda t: .0385 * (1 - .10 * np.sin(t)) ** -1; P_ = np.array([(max(1e-4, math.cos(t)) * (.037 + .003 * math.sin(t)), .036 * math.sin(t) - .012 * math.exp(-(math.cos(t) / .34) ** 2) * (1 if t > 0 else -.6)) for t in an]); n = 28; th = np.linspace(0, 2 * PI, n + 1); X = P_[:, :1] * np.sin(th); Z = P_[:, :1] * np.cos(th); Y_ = np.repeat(P_[:, 1:], n + 1, 1); f = lambda u, v: (X, Y_ + .0015 * np.sin(5 * u * 2 * PI) * (v < .25), Z); u, v = np.meshgrid(th / 2 / PI, np.linspace(0, 1, 19)); k = np.clip(.5 + .5 * np.sin(u * 2 * PI + 1) - .25 + .25 * np.sin(u * 40) * .4 + (v < .15) * .5 + (v > .93) * .6, 0, 1)[..., None]; g.sheet(f, n, 18, 'plast', np.array(t) * (1 - k) + np.array(t2) * k, flip=False, gloss=.62)
+    g.tube([(0, .022, 0), (.001, .034, .001), (.005, .046, .003)], [.0018, .0015, .0022], 7, 'wood', (.10, .055, .025), gloss=.2)
+def jar(a):
+    g = a.goods; g.lathe([(.001, -.070), (.040, -.070), (.045, -.063), (.045, .035), (.038, .050), (.038, .056)], 32, 'plast', (.46, .17, .02), gloss=.93); g.lathe([(.0415, .052), (.0430, .055), (.0430, .069), (.040, .072), (.001, .073)], 32, 'metal', (.46, .33, .12), gloss=.65); card(g, 'books', 'j4', (0, -.012, -.0462), .066, gloss=.12, lift=.0012)
+def pot(a):
+    """A teapot, brown, with a handle of cane"""
+    g = a.goods; T = (.135, .052, .022); g.lathe([(.001, -.070), (.050, -.070), (.056, -.064), (.078, -.030), (.083, .000), (.074, .032), (.050, .050), (.046, .053)], 40, 'plast', T, gloss=.85); g.lathe([(.047, .053), (.040, .062), (.016, .070), (.009, .073), (.013, .082), (.010, .088), (.001, .090)], 32, 'plast', T, gloss=.85); S_ = curve([(.070, -.012, 0), (.100, .004, 0), (.118, .038, 0), (.134, .050, 0)], .012); g.tube(S_, np.linspace(.0175, .0085, len(S_)), 14, 'plast', T, gloss=.85); t = ring(21, -.06 * PI, 1.06 * PI); g.tube(np.stack([.062 * np.cos(t), .046 + .082 * np.sin(t), 0 * t], 1), .0055 + .0010 * np.cos(np.arange(21) * PI), 8, 'web', (.50, .34, .16), gloss=.25); [g.tube(np.stack([.0752 * np.cos(ring(41)) * k, 0 * ring(41) + y, .0752 * np.sin(ring(41)) * k], 1), .0014, 5, 'plast', (.60, .53, .38), caps=False, gloss=.8) for y, k in ((.0305, .995), (.024, 1.025))]
+def wool(a): import commons as cm; cm.ball_of_wool(a.goods, (0, 0, 0), .052, (.50, .13, .045)); a.goods.tube(curve([(.030, -.040, .02), (.055, -.046, .03), (.075, -.049, .01), (.082, -.049, -.02)], .012), .0024, 5, 'web', (.50, .13, .045), gloss=.02)
+
+# ---- what the crew has in its hands, and what belongs to the small things to do
+INK = (.10, .10, .12); PAPER = (.62, .585, .49)
+def open_book(a, w, h, cover, seed=3, fat=.011):
+    """An open book, lying on its back: x across, z down the page, y up"""
+    g = a.goods; q = np.random.default_rng(seed)
+    for s in (-1, 1):
+        g.box((s * (w / 2 + .002), -.006, 0), (w + .004, .003, h + .008), 'cloth', cover, b=.001, gloss=.2); f = lambda u, v, s=s: (s * w * u, .002 + fat * (np.sin(np.clip(u * 1.25, 0, 1) * PI) ** .7 * .55 + .45 * (1 - u)) * (u > .004), (v - .5) * h); g.sheet(f, 16, 2, 'card', PAPER, both=True, gloss=.06, flip=s > 0)
+        [strip(g, [(s * w * u, .0022 + fat * (math.sin(min(1, u * 1.25) * PI) ** .7 * .55 + .45 * (1 - u)) + .0004, z) for u in np.linspace(.13, (.90 if k % 5 != 3 else q.uniform(.4, .8)) if s > 0 else .90, 9)], (0, 1, 0), .0022, layer='card', tint=INK, both=False, t=.0001) for k, z in enumerate(np.linspace(-h * .38, h * .38, 13))]; g.box((s * w * .985, -.0005, 0), (.002, .006, h), 'card', PAPER, b=0)
+def board(a): import fittings as F; F.clipboard(a, (0, 0, 0), 'list2')
+def knife(a): g = a.goods; g.box((0, 0, .035), (.0022, .040, .175), 'metal', (.55, .55, .54), b=.0008, gloss=.85); g.beam((0, -.010, .118), (0, .012, .150), .0020, .022, 'metal', (.55, .55, .54), gloss=.85, b=0); g.box((0, .008, -.105), (.017, .026, .115), 'wood', (.10, .055, .025), b=.006, gloss=.4); [g.tube([(-.0092, .008, z), (.0092, .008, z)], .0032, 8, 'metal', (.5, .5, .48), gloss=.7) for z in (-.135, -.105, -.075)]
+def cutting(a):
+    """A board with an onion that is half cut"""
+    g = a.goods; q = np.random.default_rng(5); g.box((0, -.009, 0), (.36, .018, .22), 'wood', (.42, .27, .13), b=.005, grain=0, gloss=.25); g.ball((-.095, .018, .02), (.036, .026, .036), 'plast', (.56, .50, .30), 20, 10, gloss=.6); [g.box((q.uniform(-.01, .13), .003 + q.uniform(0, .012), q.uniform(-.07, .06)), tuple(q.uniform(.006, .013, 3)), 'plast', (.62, .60, .46), b=.001, gloss=.5) for _ in range(46)]
+def ladle(a): g = a.goods; g.lathe([(.001, -.030), (.026, -.024), (.040, -.004), (.043, .008), (.041, .008), (.038, -.003), (.024, -.021), (.001, -.027)], 26, 'metal', (.55, .55, .54), gloss=.8); g.tube(curve([(0, .006, .041), (0, .045, .058), (0, .16, .066), (0, .285, .070), (0, .300, .060), (0, .292, .050)], .015), .0045, 8, 'metal', (.55, .55, .54), gloss=.75)
+def driver(a): g = a.goods; g.tube([(0, 0, -.095), (0, 0, -.09), (0, 0, -.02), (0, 0, -.004)], [.010, .0135, .0135, .008], 10, 'plast', (.52, .07, .03), gloss=.6); g.tube([(0, 0, -.004), (0, 0, .105)], .0030, 8, 'metal', (.55, .55, .54), gloss=.8)
+def fan(a):
+    """A fan out of an air duct, with its cover off"""
+    g = a.goods; r = .105; g.lathe([(r, -.05), (r + .008, -.05), (r + .008, .05), (r, .05), (r, -.05)], 36, 'paint', (.46, .47, .45), gloss=.4, hard=(1, 2, 3)); g.lathe([(.001, .032), (.030, .032), (.034, .024), (.034, -.040), (.001, -.040)], 24, 'metal', (.36, .36, .35), gloss=.55)
+    for k in range(5): t = k * 2 * PI / 5; g.poly([(math.cos(t + e) * r_, y, math.sin(t + e) * r_) for r_, e, y in ((.033, -.22, .016), (.098, -.30, .022), (.098, .26, -.016), (.033, .30, -.012))], 'plast', (.09, .10, .11), gloss=.4, m=None); g.poly([(math.cos(t + e) * r_, y - .002, math.sin(t + e) * r_) for r_, e, y in ((.033, .30, -.012), (.098, .26, -.016), (.098, -.30, .022), (.033, -.22, .016))], 'plast', (.09, .10, .11), gloss=.4)
+    for k in range(4): t = PI / 4 + k * PI / 2; x, z = math.cos(t) * .118, math.sin(t) * .118; g.box((x, -.044, z), (.026, .010, .026), 'paint', (.46, .47, .45), b=.002, gloss=.4)
+    cables(g, [(.06, .030, .02), (.10, .058, .03), (.135, .03, .05), (.15, -.045, .08), (.19, -.046, .10)], n=2, r=.0028, wide=.006, seed=4)
+def jar_(a, cell, what, y1=.035):
+    """One of the jars the cook is looking for: larger than the others"""
+    k = 1.25; g = a.goods; g.lathe([(.001, -.070 * k), (.040 * k, -.070 * k), (.045 * k, -.063 * k), (.045 * k, y1 * k), (.038 * k, .050 * k), (.038 * k, .056 * k)], 32, 'plast', what, gloss=.93); g.lathe([(.0415 * k, .052 * k), (.0430 * k, .055 * k), (.0430 * k, .069 * k), (.040 * k, .072 * k), (.001, .073 * k)], 32, 'metal', (.40, .07, .04), gloss=.6); [card(g, 'books', cell, (0, -.012 * k, s * .0462 * k), .082, n=(0, 0, s), right=(s, 0, 0), gloss=.12, lift=.0012) for s in (-1, 1)]
+def supper(a): bowl(a); q = np.random.default_rng(6); g = a.goods; g.lathe([(.066, .010), (.001, .016)], 30, 'plast', (.40, .30, .17), gloss=.8); [g.ball((r * math.cos(t), .016 + q.uniform(0, .006), r * math.sin(t)), (q.uniform(.008, .015), .005, q.uniform(.006, .010)), 'plast', (.60, .47, .36), 10, 6, gloss=.45) for r, t in zip(q.uniform(.004, .054, 26), q.uniform(0, 6.28, 26))]
+def drone(a):
+    """The survey drone: a box in bumpers, as long as a shoe, with a fan in every side and one eye"""
+    g = a.goods; T = (.62, .61, .57); B_ = (.055, .11, .22); g.box((0, 0, 0), (.21, .15, .21), 'paint', T, b=.030, gloss=.45, snow=.4)
+    for sx in (-1, 1):
+        for sz in (-1, 1): g.box((sx * .094, 0, sz * .094), (.052, .172, .052), 'rubber', B_, b=.018, gloss=.35)
+    for s in (-1, 1):  # the fans
+        with a.at((s * .106, 0, 0), az=-s * PI / 2): g.lathe([(.056, .000), (.060, .008), (.052, .008), (.048, -.012)], 30, 'rubber', DARK, gloss=.4); g.lathe([(.048, -.010), (.001, -.010)], 24, 'rubber', (.012, .012, .014), gloss=.1); [g.beam((0, .006, 0), (.052 * math.cos(t), .006, .052 * math.sin(t)), .004, .003, 'metal', (.36, .36, .35), gloss=.5) for t in ring(7)[:-1]]
+        with a.at((0, s * .076, 0), az=0 if s > 0 else PI): g.lathe([(.056, .000), (.060, .008), (.052, .008), (.048, -.012)], 30, 'rubber', DARK, gloss=.4); g.lathe([(.048, -.010), (.001, -.010)], 24, 'rubber', (.012, .012, .014), gloss=.1); [g.beam((0, .006, 0), (.052 * math.cos(t), .006, .052 * math.sin(t)), .004, .003, 'metal', (.36, .36, .35), gloss=.5) for t in ring(7)[:-1]]
+    g.box((0, .008, .106), (.105, .075, .012), 'plast', (.018, .020, .026), b=.006, gloss=.9); g.tube([(.0, .012, .108), (0, .012, .120)], [.024, .021], 22, 'metal', (.36, .36, .35), gloss=.6); g.tube([(0, .012, .1195), (0, .012, .1215)], .017, 20, 'plast', (.012, .015, .03), gloss=.98); g.tube([(-.036, -.008, .110), (-.036, -.008, .1155)], .0065, 12, 'plast', (.9, .05, .03), gloss=.8, emit=1.); card(g, 'signs', 'tag6', (0, .02, -.1062), .075, n=(0, 0, -1), right=(-1, 0, 0), lift=.001)
+    g.tube(curve([(-.05, .080, -.06), (-.05, .108, -.05), (.05, .108, -.05), (.05, .080, -.06)], .01), .005, 8, 'metal', (.36, .36, .35), gloss=.6)
+def handset(a): import fittings as F; F.handset(a)
+def man(a, k, light): import commons as cm; cm.man(a, k, light)
+
+def car(a):
+    """The lift: a floor, a roof, four posts, wire on three sides, and a box with two buttons"""
+    g = a.goods; hx, z0, z1 = L['hx'], L['z0'], L['z1']; z = (z0 + z1) / 2; w, d = hx * 2, z1 - z0; x, q = hx - .03, d / 2 - .03; Y_ = (.52, .33, .035)
+    g.box((0, -.045, z), (w, .09, d), 'paint', GRAY, b=.006, gloss=.4, snow=.4); g.poly([(-hx + .03, .001, z0 + .03), (hx - .02, .001, z0 + .03), (hx - .02, .001, z1 - .03), (-hx + .03, .001, z1 - .03)], 'coat', (.125, .137, .14), n=(0, 1, 0), axes=((1, 0, 0), (0, 0, 1)), gloss=.42, snow=.75); [card(g, 'dirt', 'line', (hx - .06, .0015, z), .05, n=(0, 1, 0), right=(1, 0, 0), h=d - .06) for _ in ()]; g.box((hx - .05, .0015, z), (.07, .002, d - .06), 'paint', YELLOW, b=0, gloss=.4, snow=.8)
+    for sx in (-1, 1):
+        for sz in (-1, 1): g.box((sx * x, 1.07, z + sz * q), (.045, 2.14, .045), 'paint', Y_, b=.006, gloss=.45, snow=.55)
+    for y in (2.115, .05): [g.box((0, y, z + s * q), (w - .1, .045, .035), 'paint', Y_, b=.005, gloss=.45, snow=.5) for s in (-1, 1)]; [g.box((s * x, y, z), (.035, .045, d - .1), 'paint', Y_, b=.005, gloss=.45, snow=.5) for s in ((-1, 1) if y > 1 else (-1,))]
+    g.box((0, 2.165, z), (w, .045, d), 'paint', GRAY, b=.006, gloss=.4, snow=.2); g.box((0, 2.128, z), (.80, .030, .16), 'paint', (.50, .50, .48), b=.008, gloss=.45); g.box((0, 2.108, z), (.72, .014, .10), 'plast', (1., .92, .78), b=.004, gloss=.3, emit=1.); [g.tube([(-.37, 2.092, z + s * .03), (.37, 2.092, z + s * .03)], .003, 6, 'metal', STEEL, gloss=.6) for s in (-1, 1)]
+    for p, r_ in ((np.array([-x, 0, z - q]), (0, 0, 2 * q)), (np.array([-x, 0, z - q]), (2 * x, 0, 0))):  # wire, up to where a hand would be
+        r_ = np.array(r_); D = np.linalg.norm(r_); u = r_ / D; [g.beam(p + u * e + (0, .07, 0), p + u * e + (0, 1.03, 0), .0035, .0035, 'metal', (.36, .36, .35), b=0, gloss=.55) for e in np.arange(.06, D - .03, .05)]; [g.beam(p + u * .02 + (0, y, 0), p + u * (D - .02) + (0, y, 0), .0035, .0035, 'metal', (.36, .36, .35), b=0, gloss=.55) for y in np.arange(.12, 1.02, .05)]; g.beam(p + (0, 1.045, 0), p + r_ + (0, 1.045, 0), .03, .03, 'paint', Y_, gloss=.45, snow=.5)
+    g.beam((-x, 1.045, z + q), (x, 1.045, z + q), .03, .03, 'paint', Y_, gloss=.45, snow=.5); rail(a, (-x + .12, .92, z + q - .015), (x - .42, .92, z + q - .015), lamp=False, off=.06); bx, by, bz = x - .15, 1.12, z + q - .05
+    g.box((bx, by, bz), (.17, .30, .07), 'paint', (.30, .31, .305), b=.010, gloss=.45, snow=.35)
+    for k, (n, c) in enumerate((('up', (.10, .55, .28)), ('down', (.62, .33, .04)))): y = by + .065 - k * .13; g.tube([(bx + .03, y, bz - .034), (bx + .03, y, bz - .044)], .031, 22, 'metal', STEEL, gloss=.6); g.tube([(bx + .03, y, bz - .042), (bx + .03, y, bz - .054)], .024, 22, 'plast', c, gloss=.6, emit=1.); card(g, 'signs', n, (bx - .042, y, bz - .0352), .050)
+    cables(g, [(bx, by + .15, bz), (bx + .02, 1.5, bz + .02), (x - .04, 1.9, z + q - .04), (x - .05, 2.13, z + q - .06)], n=3, r=.005, wide=.010, ties=.25, seed=5)
+def gate(a):
+    """A folding gate. z runs from the post it hangs on to the other side, and the game folds it up along z"""
+    g = a.goods; D, H_ = 1.3, L['gate']; n = 10; T = (.42, .42, .41); [g.box((0, y, D / 2), (.05, .05, D), 'paint', (.50, .32, .04), b=.005, gloss=.45, snow=.5) for y in (.03, H_ - .03)]
+    for i in range(n + 1): g.box((0, H_ / 2, .02 + i * (D - .04) / n), (.022, H_ - .1, .020), 'metal', T, b=.003, gloss=.55)
+    for lv in range(4):
+        y0 = .16 + lv * .47; dz = (D - .04) / n
+        for i in range(n): za, zb = .02 + i * dz, .02 + (i + 1) * dz; g.beam((.014, y0, za), (.014, y0 + .38, zb), .012, .003, 'metal', T, b=0, gloss=.55, roll=PI / 2); g.beam((-.014, y0 + .38, za), (-.014, y0, zb), .012, .003, 'metal', T, b=0, gloss=.55, roll=PI / 2)
+    g.box((-.02, 1.0, D - .03), (.05, .22, .05), 'paint', (.50, .32, .04), b=.008, gloss=.45, snow=.4)
+def web(a):
+    """The net that lies across the shaft at a deck, knotted from rope, in a frame of strong webbing"""
+    g = a.goods; R = HOLE + .03; in_ = lambda a_: math.sqrt(max(0, R * R - a_ * a_)) * .985
+    for i in range(-14, 15):
+        c = i * .15; e = in_(c)
+        for ax in (0, 1): s = np.linspace(-e, e, max(3, round(e / .15) + 1)); y = -.030 * (1 - (np.hypot(s, c) / R) ** 2) + .003 * np.sin(s * 21 + i + ax); P = np.stack([np.full_like(s, c) + .006 * np.sin(s * 9 + i * 2), y + .004 * ax, s], 1); g.tube(P if ax else P[:, [2, 1, 0]], .0062, 5, 'web', (.62, .57, .45), caps=False, gloss=.05)
+    t = np.radians(np.arange(13) * 30 + 15); C_ = np.stack([np.sin(t), 0 * t, np.cos(t)], 1) * (HOLE / math.cos(PI / 12)); [strip(g, [C_[i], C_[i + 1]], (0, 1, 0), .06, tint=(.08, .16, .34)) for i in range(12)]
+    for i in range(12):
+        for f in (.12, .5, .88): p = C_[i] * (1 - f) + C_[i + 1] * f; o = unit(p) * .05; g.tube([p + (0, .002, 0), p + o + (0, .004, 0)], .007, 8, 'metal', STEEL, gloss=.6)
+def lath(a): a.goods.box((0, 0, 0), (.0045, .0085, .40), 'wood', (.50, .33, .17), b=.0006, grain=2, gloss=.3)  # one plank for the ship on the table
+def sand(a): g = a.goods; g.box((0, .003, 0), (.046, .026, .096), 'cork', (.42, .26, .13), b=.005, gloss=.1); g.box((0, -.0115, 0), (.0475, .003, .097), 'card', (.30, .12, .055), b=.001, gloss=.02); [g.box((s * .0236, -.003, 0), (.0012, .017, .092), 'card', (.36, .15, .07), b=.0004, gloss=.05) for s in (-1, 1)]  # sandpaper round a piece of cork
+def flask(a): g = a.goods; g.lathe([(.001, -.135), (.034, -.135), (.0375, -.130), (.0378, .058), (.034, .072), (.0285, .080), (.0285, .084)], 32, 'paint', (.10, .19, .17), gloss=.5, snow=.25); g.lathe([(.0315, .082), (.0325, .086), (.0325, .128), (.0295, .134), (.001, .135)], 28, 'plast', (.46, .44, .38), gloss=.55); g.lathe([(.0381, -.128), (.0381, -.118)], 32, 'metal', (.55, .55, .54), gloss=.7); g.lathe([(.0381, .050), (.0381, .056)], 32, 'metal', (.55, .55, .54), gloss=.7)
+def lid(a): import shaft; r, a.room = a.room, a.goods; shaft.leaf(a, False); a.room = r  # the closed hatch of a deck whose room is there, but not open yet
+def lidsign(a): card(a.ink, 'ink', 's4', (0, .30, .125 - .076), .34, tint=(.35, .05, .03), gloss=.2)  # and what is written on it
+ALL = dict(mug=mug, mugb=lambda a: mug(a, (.055, .10, .21), (.50, .49, .45)), mugc=lambda a: mug(a, (.44, .16, .06), (.50, .49, .45)), bowl=bowl, plate=dish, spoon=spoon, can=can, book=book, ball=ball_, cushion=cushion, wrench=wrench, tape=tape, torch=torch, carton=box_, strap=strap, apple=apple, appleb=lambda a: apple(a, (.52, .33, .05), (.22, .33, .05)), jar=jar, pot=pot, wool=wool, novel=lambda a: open_book(a, .105, .165, (.05, .12, .22)), tale=lambda a: open_book(a, .135, .205, (.36, .10, .045), 8), log=lambda a: open_book(a, .165, .235, (.045, .10, .075), 5, .016), board=board, knife=knife, cutting=cutting, ladle=ladle, driver=driver, fan=fan, jarbeans=lambda a: jar_(a, 'j0', (.30, .10, .045)), jaronion=lambda a: jar_(a, 'j5', (.58, .40, .13)), jarsalt=lambda a: jar_(a, 'j6', (.66, .65, .62)), supper=supper, drone=drone, handset=handset,
+    pawn=lambda a: man(a, 1, True), rook=lambda a: man(a, 3, True), bishop=lambda a: man(a, 2, True), pawnd=lambda a: man(a, 1, False), bishopd=lambda a: man(a, 2, False), kingd=lambda a: man(a, 5, False), car=car, gate=gate, web=web, lid=lid, lidsign=lidsign, lath=lath, sand=sand, flask=flask)
+OWN = dict(glasses=lambda a: __import__('bridge').glasses(a, -.034), dividers=lambda a: __import__('bridge').dividers(a), pencil=lambda a: pencil(a), boss=lambda a: __import__('bridge').chair(a, (.62, 1.0, .66), 0), spy=lambda a: __import__('bridge').glasses(a, -.034, False), bossfoot=lambda a: __import__('bridge').foot(a))  # only on the bridge, and only in its file
+def pencil(a): g = a.goods; g.tube([(0, 0, -.085), (0, 0, .070)], .0042, 6, 'plast', (.62, .36, .03), gloss=.5); g.tube([(0, 0, .070), (0, 0, .085)], [.0042, .0008], 6, 'wood', (.52, .36, .20)); g.tube([(0, 0, -.085), (0, 0, -.096)], .0042, 8, 'rubber', (.45, .16, .13))
+def make():
+    n = len(kit.LIGHTS); out = {}
+    for k, f in [*ALL.items(), *OWN.items()]:
+        a = Area(k); f(a); ds = [g.done() for g in (a.room, a.goods, a.ink, a.lens) if g.parts]; assert len(ds) == 1, k; out['loose_' + k] = ds[0]
+    del kit.LIGHTS[n:]; return out

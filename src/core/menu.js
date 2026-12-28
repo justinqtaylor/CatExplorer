@@ -29,16 +29,20 @@ function codeField(G, root, pick) {
   };
 }
 
+/** How fast the view turns with the mouse. It is on the first page and among the settings, and counts at once. */
+const often = (v) => (+v).toFixed(2) + '×', speed = (s) => `<label for="sen">Mouse sensitivity <output for="sen">${often(s.sens)}</output></label><input id="sen" type="range" min=".1" max="3" step=".05" value="${s.sens}">`;
+function speeds(el, G) { const i = el.querySelector('#sen'), o = el.querySelector('output'), put = (v) => { G.settings.sens = +v; o.textContent = often(v); G.save(); }; i.oninput = () => put(i.value); i.ondblclick = () => { i.value = 1; put(1); }; }
+
 /** The pages that every level has. */
 const start = {
   id: 'game', name: 'Game',
-  html: () => '<h3>Levels</h3><div class="levels"></div><h3>This level</h3><button id="shot" class="quiet">Take a picture</button> <button id="again" class="quiet">Start it again</button>',
-  wire(el, M) { const G = M.game; levelList(G, el, (id) => (id === G.level.id ? G.resume() : G.go(id))); el.querySelector('#shot').onclick = () => { G.resume(); G.snap.open(); }; el.querySelector('#again').onclick = (e) => { const b = e.target; if (!b.sure && G.fulfillment) { b.sure = true; b.textContent = 'Start again at 0 points?'; return; } G.go(G.level.id, true); }; },
+  html: (G) => '<h3>Levels</h3><div class="levels"></div><h3>This level</h3><button id="shot" class="quiet">Take a picture</button> <button id="again" class="quiet">Start it again</button>' + `<h3>Mouse</h3><div class="set mouse">${speed(G.settings)}</div>`,
+  wire(el, M) { const G = M.game; speeds(el, G); levelList(G, el, (id) => (id === G.level.id ? G.resume() : G.go(id))); el.querySelector('#shot').onclick = () => { G.resume(); G.snap.open(); }; el.querySelector('#again').onclick = (e) => { const b = e.target; if (!b.sure && G.fulfillment) { b.sure = true; b.textContent = 'Start again at 0 points?'; return; } G.go(G.level.id, true); }; },
 };
 const cat = {
   id: 'cat', name: 'Your cat',
-  html: (G) => `<div class="cols"><section><h3>Your cat</h3><div class="cats">${Object.entries(CATS).map(([k, c]) => `<button data-cat="${k}">${G.hud.portrait(k)}<span><b>${c.name}</b><small>${c.gift}</small></span></button>`).join('')}</div>${G.outfit.rows()}</section><section>${G.buddies.rows()}</section></div>`,
-  wire(el, { game: G }) { const all = [...el.querySelectorAll('[data-cat]')], mark = () => all.forEach((b) => { const me = b.dataset.cat === G.who; b.classList.toggle('on', me); b.setAttribute('aria-pressed', me); }); mark(); for (const b of all) b.onclick = () => { if (G.swap(b.dataset.cat)) { mark(); G.swapped = true; } }; G.outfit.wire(el); G.buddies.wire(el); },
+  html: (G) => `<div class="cols"><section><h3>Your cat</h3><div class="cats">${Object.entries(CATS).map(([k, c]) => `<button data-cat="${k}">${G.hud.portrait(k)}<span><b>${c.name}</b><small>${c.gift}</small></span></button>`).join('')}</div>${G.studio ? `<button id="own" class="quiet">${G.studio.has ? 'Change your own cat' : 'Add your own cat'}</button>` : ''}${G.outfit.rows()}</section><section>${G.buddies.rows()}</section></div>`,
+  wire(el, M) { const G = M.game, all = [...el.querySelectorAll('[data-cat]')], mark = () => all.forEach((b) => { const me = b.dataset.cat === G.who; b.classList.toggle('on', me); b.setAttribute('aria-pressed', me); }); mark(); for (const b of all) b.onclick = () => { if (G.swap(b.dataset.cat)) { mark(); G.swapped = true; } }; G.outfit.wire(el); G.buddies.wire(el); const own = el.querySelector('#own'); if (own) own.onclick = () => { M.page = null; G.studio.open((made) => { if (made && G.swap('own')) G.swapped = true; M.open('cat'); }); }; },
 };
 const finds = {
   id: 'finds', name: 'Finds',
@@ -49,12 +53,12 @@ const settings = {
   id: 'settings', name: 'Settings',
   html(G) {
     const s = G.settings, photo = ALL[G.levelIndex].photo, now = G.photo ? 'photo' : s.quality;
-    return `<div class="cols"><section><h3>Settings</h3><div class="set"><label for="q">Graphics</label><select id="q">${[...(photo ? ['photo'] : []), 'high', 'medium', 'low'].map((k) => `<option value="${k}" ${k === now ? 'selected' : ''}>${k === 'photo' ? 'Photo, for fast computers' : k[0].toUpperCase() + k.slice(1)}</option>`).join('')}</select><p id="qload" class="small" hidden>The level loads again for this. Your points are kept. <button class="link">Load it now</button></p><label for="vol">Volume</label><input id="vol" type="range" min="0" max="1" step=".05" value="${s.volume}"><label for="mus">Music</label><input id="mus" type="checkbox" ${s.music ? 'checked' : ''}><label for="sen">Mouse sensitivity</label><input id="sen" type="range" min=".3" max="2.5" step=".1" value="${s.sens}"><label for="inv">Invert vertical look</label><input id="inv" type="checkbox" ${s.invert ? 'checked' : ''}>${G.level.chart ? `<label for="map">Map in the corner</label><input id="map" type="checkbox" ${s.map !== false ? 'checked' : ''}>` : ''}</div></section><section><h3>Controls</h3><dl class="controls">${controls(G.level).map(([k, t]) => `<dt><kbd>${k}</kbd></dt><dd>${t}</dd>`).join('')}</dl></section></div>${G.level.credit ? `<p class="small">${G.level.credit}</p>` : ''}`;
+    return `<div class="cols"><section><h3>Settings</h3><div class="set"><label for="q">Graphics</label><select id="q">${[...(photo ? ['photo'] : []), 'high', 'medium', 'low'].map((k) => `<option value="${k}" ${k === now ? 'selected' : ''}>${k === 'photo' ? 'Photo, for fast computers' : k[0].toUpperCase() + k.slice(1)}</option>`).join('')}</select><p id="qload" class="small" hidden>The level loads again for this. Your points are kept. <button class="link">Load it now</button></p><label for="vol">Volume</label><input id="vol" type="range" min="0" max="1" step=".05" value="${s.volume}"><label for="mus">Music</label><input id="mus" type="checkbox" ${s.music ? 'checked' : ''}>${speed(s)}<label for="inv">Invert vertical look</label><input id="inv" type="checkbox" ${s.invert ? 'checked' : ''}>${G.level.chart ? `<label for="map">Map in the corner</label><input id="map" type="checkbox" ${s.map !== false ? 'checked' : ''}>` : ''}</div></section><section><h3>Controls</h3><dl class="controls">${controls(G.level).map(([k, t]) => `<dt><kbd>${k}</kbd></dt><dd>${t}</dd>`).join('')}</dl></section></div>${G.level.credit ? `<p class="small">${G.level.credit}</p>` : ''}`;
   },
   wire(el, { game: G }) {
     const s = G.settings, $ = (i) => el.querySelector('#' + i), on = (i, e, f) => $(i)?.addEventListener(e, (q) => { f(q.target); G.save(); });
     on('q', 'change', ({ value: k }) => { const photo = k === 'photo', load = photo !== !!G.photo; s.auto = false; s.photo = photo; s.quality = photo ? 'high' : k; $('qload').hidden = !load; if (!load) { G.photoRatio = 0; G.applyQuality(); } }); $('qload').querySelector('button').onclick = () => G.go(G.level.id);
-    on('vol', 'input', (e) => { s.volume = +e.value; G.audio.setVolume(s.volume); }); on('sen', 'input', (e) => { s.sens = +e.value; }); on('mus', 'change', (e) => { s.music = e.checked; G.audio.setMusic(s.music); }); on('inv', 'change', (e) => { s.invert = e.checked; }); on('map', 'change', (e) => { s.map = e.checked; });
+    on('vol', 'input', (e) => { s.volume = +e.value; G.audio.setVolume(s.volume); }); speeds(el, G); on('mus', 'change', (e) => { s.music = e.checked; G.audio.setMusic(s.music); }); on('inv', 'change', (e) => { s.invert = e.checked; }); on('map', 'change', (e) => { s.map = e.checked; });
   },
 };
 

@@ -41,7 +41,7 @@ export class Scale extends Toy {
   }
   /** Who is on it now: `sum` in pounds, `who` and `text` for the words. */
   get load() {
-    const G = this.game, p = this.cat, on = [], her = p.host || !p.grounded ? 0 : this.over(p.pos.x, p.pos.y, p.pos.z); let sum = 0; if (her) { const l = this.extra; sum += her * (POUNDS[G.who] + l.reduce((a, [n]) => a + n, 0)); on.push({ k: G.who, name: CATS[G.who].name, with: l.map((q) => q[1]) }); }
+    const G = this.game, p = this.cat, on = [], her = p.host || !p.grounded ? 0 : this.over(p.pos.x, p.pos.y, p.pos.z); let sum = 0; if (her) { const l = this.extra; sum += her * ((POUNDS[G.who] || CATS[G.who].pounds) + l.reduce((a, [n]) => a + n, 0)); on.push({ k: G.who, name: CATS[G.who].name, with: l.map((q) => q[1]) }); }
     for (const b of G.buddies.pack) { const k = b === G.pup ? 'pup' : b === G.kevin ? 'kevin' : null, u = k && this.over(b.x, b.pos.y, b.z); if (u) { sum += u * POUNDS[k]; on.push({ k, name: BUDDY[k], with: [] }); } } return { sum, on };
   }
   markers() { return [{ pos: this.dial.clone(), label: 'The scale' }]; }

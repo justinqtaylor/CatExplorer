@@ -31,7 +31,7 @@ import { clamp, smooth } from './util.js';
 
 /** Stands in for the controls while a dialogue is open. */
 const STILL = { move: { x: 0, y: 0 }, is: () => false, hit: () => false };
-const SAVE = 'catexplorer.settings', GO = 'catexplorer.go', screen = document.getElementById('screen');
+const SAVE = 'catexplorer.settings', GO = 'catexplorer.go', THROUGH = 'catexplorer.through', whole = (id) => { const l = ALL.find((e) => e.id === id); return l?.part || l?.id; },  screen = document.getElementById('screen');
 const Grade = {
   uniforms: { tDiffuse: { value: null }, uV: { value: 0.3 } }, vertexShader: 'varying vec2 vU; void main(){ vU=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
   fragmentShader: 'uniform sampler2D tDiffuse; uniform float uV; varying vec2 vU; void main(){ vec4 c=texture2D(tDiffuse,vU); float l=dot(c.rgb,vec3(.2126,.7152,.0722)); c.rgb=mix(vec3(l),c.rgb,1.12); c.rgb*=mix(vec3(.97,.99,1.06),vec3(1.04,1.,.95),smoothstep(.0,.6,l)); vec2 q=vU-.5; c.rgb*=1.-dot(q,q)*uV*1.6; gl_FragColor=c; }',
@@ -66,37 +66,45 @@ export class Game {
 
   /** The level to open with: the one played last. An address like /?level=alps opens another, if it has been reached. The development server opens any (see "Play Level 2 (testing).bat"). */
   first() {
-    const at = (id, any) => ALL.findIndex((l) => l.id === id && (any || this.reached.has(id))), asked = at(new URLSearchParams(location.search).get('level'), import.meta.env.DEV); try { this.chosen = !!sessionStorage.getItem(GO); sessionStorage.removeItem(GO); } catch { /* she will be asked for her cat again */ }
+    const at = (id, any) => ALL.findIndex((l) => l.id === id && (any || this.reached.has(id))), asked = at(new URLSearchParams(location.search).get('level'), import.meta.env.DEV); try { this.chosen = !!sessionStorage.getItem(GO); sessionStorage.removeItem(GO); this.through = this.chosen && !!sessionStorage.getItem(THROUGH); sessionStorage.removeItem(THROUGH); } catch { /* she will be asked for her cat again */ }
     return asked >= 0 ? asked : Math.max(0, at(this.settings.level));
   }
   /** Leaves for a level, or starts this one again. The page is loaded afresh, which is the only sure way to give all the memory of a level back. `fresh` forgets how far this level had got. */
-  go(id, fresh) { this.remember(); if (fresh) this.progress.forget(); this.leaving = true; this.settings.level = id; this.save(); if (this.chosen) try { sessionStorage.setItem(GO, '1'); } catch { /* the same */ } this.input.unlock(); history.replaceState(null, '', location.pathname); location.reload(); }
+  go(id, fresh) { this.remember(); if (fresh) this.progress.forget(); this.leaving = true; if (!fresh && id !== this.level.id && whole(id) === whole(this.level.id)) try { sessionStorage.setItem(THROUGH, '1'); } catch { /* the title is shown in between */ } this.settings.level = id; this.save(); if (this.chosen) try { sessionStorage.setItem(GO, '1'); } catch { /* the same */ } this.input.unlock(); history.replaceState(null, '', import.meta.env.DEV && !LEVELS.some((l) => l.id === id) ? `?level=${id}` : location.pathname); location.reload(); } /* an unfinished level is only found by its address */
 
   async load(index) {
     const entry = ALL[index];
     this.state = 'loading'; this.levelIndex = index; this.fulfillment = 0; this.hud.set(0); this.hud.show(false); screen.className = 'title';
     screen.innerHTML = '<div><h1>CatExplorer</h1><div class="loading" style="margin-top:28px"><p>Preparing the journey…</p><div class="bar"><i></i></div></div></div>'; const bar = screen.querySelector('.bar i');
     const step = async (k) => { bar.style.width = k * 100 + '%'; await new Promise((ok) => setTimeout(ok, 30)); };
-    shared.low = this.settings.quality === 'low'; const cats = () => { const shells = { high: 14, medium: 9, low: 0 }[this.settings.quality]; return Object.fromEntries(Object.keys(CATS).map((look) => [look, new CatModel({ shells, look })])); }; /* they take over the light of the level when they are made, so never before it has been set up */
+    shared.low = this.settings.quality === 'low'; const cats = () => Object.fromEntries(Object.keys(CATS).map((look) => [look, this.#cat(look)])); /* they take over the light of the level when they are made, so never before it has been set up */
     if (entry.photo && (this.settings.photo ?? (this.settings.quality === 'high' && fast(chip(this.renderer))))) { try { const P = await (entry.scans ? entry.scans() : import('../photo/index.js')); if (P.able(this.renderer)) { await P.enter(this); this.photo = P; } } catch (e) { console.warn('Photo graphics could not be loaded', e); } }
-    this.progress = new Progress(entry.id); this.level = await entry.create(this); this.level.log = new QuestLog(this.level); this.dedication = this.chosen ? null : await entry.dedication?.(); this.level.id = entry.id; this.hud.frame(this.level.frame || 'knot'); this.goal = this.level.goal || 100; this.level.activities.forEach((a) => { a.got = Math.min(a.cap, this.progress.got[a.id] || 0); a.closed = a.got >= a.cap; }); this.#grown(); this.fulfillment = Math.min(this.goal, this.progress.points); this.hud.set(this.fulfillment, this.goal); this.scene = this.level.scene; this.particles = new Particles(this.scene);
+    this.progress = new Progress(entry.part || entry.id); this.level = await entry.create(this); this.level.log = new QuestLog(this.level); this.dedication = this.chosen ? null : await entry.dedication?.(); this.level.id = entry.id; this.hud.frame(this.level.frame || 'knot'); this.goal = this.level.goal || 100; this.level.activities.forEach((a) => { a.got = Math.min(a.cap, this.progress.got[a.id] || 0); a.closed = a.got >= a.cap; }); this.#grown(); this.fulfillment = Math.min(this.goal, this.progress.points); this.hud.set(this.fulfillment, this.goal); this.scene = this.level.scene; this.particles = new Particles(this.scene);
     this.cats = cats(); this.player = new Player(this, this.cats[this.who], ANY); this.pup = null; await this.level.build(step); this.level.pages = [new QuestPage(this.level), ...(this.level.pages || [])]; this.hud.keys(this.level); await this.buddies.load(); this.#be(this.who); this.player.spawn(this.level.spawn);
     this.composer = null; this.applyQuality(); this.level.titleCamera(this.camera, 0); this.level.update(0.016); this.player.model.update(0.016, { pose: 'stand', speed: 0, grounded: true }); await step(0.93); this.rig.walls = wallsOf(this.level); this.level.tops = new Tops(this.rig.walls, this.level.rubble); await this.#warmUp(); this.#render();
   }
 
+  #cat(look) { return new CatModel({ shells: { high: 14, medium: 9, low: 0 }[this.settings.quality], look }); }
   /** Which cat was played last, or is being played. */
   get who() { return CATS[this.settings.cat] ? this.settings.cat : 'cali'; }
-  /** Puts the player in one cat, dressed in what she has found and chosen, see outfit.js. The other one goes to sleep somewhere in the level. */
+  /** Puts the player in one cat, dressed in what she has found and chosen, see outfit.js. The other one goes to sleep somewhere in the level. That is Cali or Tabby, even if there is a third one (studio/). */
   #be(k) {
-    this.settings.cat = k; const p = this.player; for (const [n, m] of Object.entries(this.cats)) { m.group.scale.setScalar(1); if (n === k) p.model = m; else { this.other = n; m.carry(null); } }
+    this.settings.cat = k; const p = this.player; this.other = k === 'cali' ? 'tabby' : k === 'tabby' ? 'cali' : this.other || 'tabby'; for (const [n, m] of Object.entries(this.cats)) { m.group.scale.setScalar(1); if (n === k) p.model = m; else { m.carry(null); if (n !== this.other) m.group.removeFromParent(); } }
     p.gifts = this.chosen ? CATS[k] : ANY; this.bonus = (this.chosen && this.bonus) || 0; if (p.model.fur) p.model.fur.visible = true; p.model.group.rotation.order = 'YXZ'; this.outfit.dress(); this.scene.add(p.model.group); this.level.arrive?.(p, this.other, this.cats[this.other]); this.hud.face(k);
   }
   /** Changes places with the other cat in the middle of anything, from the pause screen. */
   swap(k) {
-    if (k === this.who || !CATS[k] || !this.chosen) return false; const p = this.player, a = p.model, turn = a.group.rotation.clone(), keep = ['cold', 'dusted', 'purr'].map((q) => [q, a[q]]); this.#be(k); const b = p.model; b.group.rotation.copy(turn); b.group.visible = true; for (const [q, v] of keep) { b[q] = v; a[q] = 0; }
-    b.lookT.yaw = b.lookT.pitch = a.lookT.yaw = a.lookT.pitch = 0; for (let i = 0; i < 40; i++) p.sync(1 / 40); this.save(); return true;
+    if (k === this.who || !CATS[k] || !this.chosen) return false; this.#turnInto(k); this.save(); return true;
   }
-  #choose() { this.state = 'choose'; this.chooser = new Chooser(this, screen, (k) => { this.save(); setTimeout(() => { this.chosen = true; this.#be(k); this.save(); this.begin(); }, 650); }); }
+  #turnInto(k) {
+    const p = this.player, a = p.model, turn = a.group.rotation.clone(), keep = ['cold', 'dusted', 'purr'].map((q) => [q, a[q]]); this.#be(k); const b = p.model; b.group.rotation.copy(turn); b.group.visible = true; for (const [q, v] of keep) { b[q] = v; a[q] = 0; }
+    b.lookT.yaw = b.lookT.pitch = a.lookT.yaw = a.lookT.pitch = 0; for (let i = 0; i < 40; i++) p.sync(1 / 40);
+  }
+  /** A third cat has been made, or changed: she takes the place of the one before. And: she is gone again. See studio/. */
+  cast(k) { const old = this.cats[k]; this.cats[k] = this.#cat(k); this.#strike(k, old); if (old && this.player.model === old) this.#turnInto(k); }
+  uncast(k) { const old = this.cats[k]; if (!old) return; delete this.cats[k]; if (this.player.model === old) this.#turnInto('cali'); this.#strike(k, old); this.save(); }
+  #strike(k, old) { old?.group.removeFromParent(); this.outfit.mirror.drop(k); for (let m = 0; m < 4; m++) delete this.hud.faces[k + m]; }
+  #choose() { this.state = 'choose'; this.chooser = new Chooser(this, screen, (k) => { this.save(); setTimeout(() => { this.chosen = true; this.#be(k); this.save(); this.begin(); }, 650); }, () => this.#choose()); }
 
   /** Compile every shader up front, side by side where the driver can. They must be built for the buffer the game draws into, not for the page, or they would all be built twice. */
   async #warmUp() { const r = this.renderer; r.setRenderTarget(this.composer.renderTarget1); const ready = r.compileAsync(this.scene, this.camera); r.setRenderTarget(null); await Promise.race([ready, new Promise((ok) => setTimeout(ok, 20000))]); }
@@ -112,12 +120,12 @@ export class Game {
   #render() { const s = this.renderer.shadowMap; s.autoUpdate = this.settings.quality !== 'low'; if (!s.autoUpdate) s.needsUpdate = (this.odd = !this.odd); this.level.below?.(this.renderer, this.camera); this.composer.render(); }
 
   title() {
-    this.state = 'title'; screen.className = 'title'; screen.innerHTML = `<div><h1>CatExplorer</h1><p class="lead"></p><button id="go">${this.fulfillment ? 'Keep exploring' : 'Start exploring'}</button><div class="levels"></div></div>`; screen.querySelector('.lead').textContent = this.level.text.lead; const b = document.getElementById('go'); b.onclick = () => this.begin(); levelList(this, screen, (id) => (id === this.level.id ? this.begin() : this.go(id))); b.focus({ preventScroll: true });
+    this.state = 'title'; if (this.through) { this.begin(); return; } /* from one place of a level to another one, without a title in between */ screen.className = 'title'; screen.innerHTML = `<div><h1>CatExplorer</h1><p class="lead"></p><button id="go">${this.fulfillment ? 'Keep exploring' : 'Start exploring'}</button><div class="levels"></div></div>`; screen.querySelector('.lead').textContent = this.level.text.lead; const b = document.getElementById('go'); b.onclick = () => this.begin(); levelList(this, screen, (id) => (id === this.level.id ? this.begin() : this.go(id))); b.focus({ preventScroll: true });
   }
   begin() {
     this.audio.start(this.level.score); if (this.dedication) { const d = this.dedication; this.dedication = null; dedicate(screen, d, () => this.begin()); return; }
     if (!this.chosen) { this.#choose(); return; }
-    this.reached.add(this.level.id); this.settings.level = this.level.id; this.save(); this.hud.fade(true, '#1b2917'); setTimeout(() => { screen.innerHTML = ''; screen.className = ''; this.chooser = null; this.player.spawn(this.level.spawn); this.rig.snap(this.player); this.playT = 0; this.hud.show(true); this.hud.fade(false, '#1b2917'); const go = () => { this.resume(); this.hud.banner('Level ' + (this.levelIndex + 1), this.level.name, this.level.tagline, 4.5); this.audio.trill(); if (this.fulfillment >= this.goal || this.progress.notes.has('portal')) { this.level.openPortal(); this.hud.hint('The portal is still open', 5); } }; go(); }, 700); this.input.lock();
+    this.reached.add(this.level.id); this.settings.level = this.level.id; this.save(); this.hud.fade(true, '#1b2917'); setTimeout(() => { screen.innerHTML = ''; screen.className = ''; this.chooser = null; this.player.spawn(this.level.spawn); this.rig.snap(this.player); this.playT = 0; this.hud.show(true); this.hud.fade(false, '#1b2917'); const go = () => { this.resume(); this.hud.banner('Level ' + (ALL.findIndex((l) => l.id === whole(this.level.id)) + 1), this.level.name, this.level.tagline, 4.5); this.audio.trill(); if (this.fulfillment >= this.goal || this.progress.notes.has('portal')) { this.level.openPortal(); this.hud.hint('The portal is still open', 5); } if (this.through) { this.through = false; /* no browser takes the mouse, or plays a sound, before the first click on a page */ addEventListener('pointerdown', () => this.audio.ctx?.resume(), { once: true }); setTimeout(() => { if (!this.input.locked && this.state === 'play') this.hud.hint('Click once, and the mouse is yours again', 6); }, 1500); } }; go(); }, 700); this.input.lock();
   }
   resume() { this.menu.close(); this.input.enabled = true; this.input.held.clear(); this.input.endFrame(); this.state = 'play'; this.buddies.settle(); this.audio.ctx?.resume(); this.input.lock(); if (this.swapped) { this.swapped = false; this.audio.meow(); this.particles.sparkle(this.player.pos.clone().setY(this.player.pos.y + 0.3), 16); this.player.happy = 2; } }
   /** Stops the game and opens the menu, at one of its pages. See menu.js. */
@@ -179,10 +187,10 @@ export class Game {
   /** One tick of the whole game. Split out so tests can step time directly. */
   frame(dt, draw = true) {
     if (this.state === 'loading') return; const { input, player, level } = this; input.poll(dt); if (this.state === 'play') { const p = input.pressed.has('pause') ? {} : level.pages?.find((k) => input.hit(k.id)); if (p) this.pause(p.id, !!p.id); } else if (this.state === 'pause') for (const a of input.pads) this.menu.pad(a);
-    if (this.state === 'pause') { input.endFrame(); if (draw) { this.outfit.mirror.draw(dt); this.#render(); } return; }
+    if (this.state === 'pause') { input.endFrame(); if (draw) { (this.studio?.on ? this.studio : this.outfit.mirror).draw(dt); this.#render(); } return; }
     if (this.state === 'play' && input.hit('snap')) this.snap.open(); if (this.state === 'snap') { this.snap.update(dt); this.audio.update(dt, { ...level.ambience(player), purr: 0, joy: this.fulfillment / this.goal }); input.endFrame(); if (draw) { this.#render(); this.snap.taken(); } return; }
     let entered = false;
-    if (this.state === 'choose') { this.chooser.update(dt); level.update(dt); }
+    if (this.state === 'choose') { this.studio?.draw(dt); this.chooser.update(dt); level.update(dt); }
     else if (this.state === 'title') { this.titleT += dt; level.titleCamera(this.camera, this.titleT); player.model.update(dt, { pose: 'sit', speed: 0, grounded: true }); entered = level.update(dt); }
     else {
       const target = this.state === 'play' ? level.bestTarget(player) : null;

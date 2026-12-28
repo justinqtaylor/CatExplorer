@@ -1,0 +1,20 @@
+What is in this folder was made by tools/ship: the shapes, the light and the labels are our own work.
+
+The pictures of surfaces (s0c.avif to s20n.avif) are partly made from photographs that anybody may use for anything (CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/):
+
+  Cardboard004   ambientCG.com   cardboard
+  Metal009       ambientCG.com   brushed metal
+  Rubber004      ambientCG.com   rubber
+  plywood        polyhaven.com   the wooden tops
+  oak_veneer_01  polyhaven.com   oak
+  Cork004        ambientCG.com   the floor of the commons, corks
+  Leather037     ambientCG.com   sofas and benches
+  Carpet016      ambientCG.com   woven cloth
+
+The rainy pond that the big window on the bridge can show (pond.avif) is a part of the panorama "Gray Pier" by Sergey Rudavin, polyhaven.com, CC0 1.0 as well. tools/ship/rain.py cuts it out. The shutters, the wet glass and the drops are worked out in the game.
+
+The drawings, the postcards, the menu and the backs of the books were drawn by tools/ship/skins.py, the map (chart.avif, island.png) by tools/ship/chart.py.
+
+The stars (stars.bin) come from the Bright Star Catalogue, 5th revised edition (Hoffleit and Warren, 1991, Astronomical Data Center, NSSDC/ADC, catalog V/50), http://tdc-www.harvard.edu/catalogs/bsc5.html. tools/ship/stars.py keeps the places, the brightness and the color of 3,803 of them, and works out where they stand from four light years away.
+
+Photographs by NASA (public domain) and of the galleys of research ships were only looked at while modeling. Nothing in here is taken from them.

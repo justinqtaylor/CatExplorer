@@ -13,7 +13,7 @@ export const controls = (level) => [['W A S D', 'Move'], ['Mouse', 'Look around 
 
 /** The face on the meter gets happier in four steps. */
 const MOUTH = ['M27 47q5-3 10 0', 'M26 45q3 2 6-1q3 3 6 1', 'M25 44q3.5 4 7 0q3.5 4 7 0', 'M24 43q4 6 8 1q4 5 8-1'];
-const eyes = (m) => (m < 2 ? [21, 43].map((x) => `<ellipse cx="${x}" cy="31" rx="4.6" ry="${m ? 5.4 : 3.4}" fill="#cfe36a"/><ellipse cx="${x}" cy="31" rx="1.7" ry="${m ? 4.6 : 3}" fill="#1c1c12"/>`).join('') : [21, 43].map((x) => `<path d="M${x - 5} 32q5-${m === 3 ? 7 : 5} 10 0" fill="none" stroke="#3a2010" stroke-width="2.4" stroke-linecap="round"/>`).join(''));
+const eyes = (m, [right, left, line] = ['#cfe36a', '#cfe36a', '#3a2010']) => (m < 2 ? [21, 43].map((x) => `<ellipse cx="${x}" cy="31" rx="4.6" ry="${m ? 5.4 : 3.4}" fill="${x < 32 ? right : left}"/><ellipse cx="${x}" cy="31" rx="1.7" ry="${m ? 4.6 : 3}" fill="#1c1c12"/>`).join('') : [21, 43].map((x) => `<path d="M${x - 5} 32q5-${m === 3 ? 7 : 5} 10 0" fill="none" stroke="${line}" stroke-width="2.4" stroke-linecap="round"/>`).join(''));
 /** A row of cows going up to the high pasture between firs and hearts, as if snipped out of red paper. */
 function papercut() {
   const fir = (x, k = 1) => `<path transform="translate(${x} 19) scale(${k})" d="M-1 0v-3h-6l4-4.4h-2.4l3.6-4h-2L0-18l3.8 6.6h-2l3.6 4H3L7-3H1v3z"/>`, heart = (x, y = 11, k = 1) => `<path transform="translate(${x} ${y}) scale(${k})" d="M0 6C-9-1-6-6.5-2.8-6.5-1.2-6.5 0-5 0-3.8 0-5 1.2-6.5 2.8-6.5 6-6.5 9-1 0 6z"/>`,
@@ -55,7 +55,7 @@ export class Hud {
   /** The portrait beside the meter is whoever is playing. */
   face(k) { this.cat = k; for (let m = 0; m < 4; m++) this.#picture(k, m); this.set(this.game.fulfillment, this.game.goal || 100); }
   /** A cat's face as a picture of its own, for a menu: wide awake and content, unless told otherwise. */
-  portrait(k, m = 1) { return FACES[k] ? `<svg viewBox="0 0 64 60" aria-hidden="true">${FACES[k].replace(/id="eyes"([^>]*)>/, `$1>${eyes(m)}`).replace('id="mouth"', `d="${MOUTH[m]}"`)}</svg>` : ''; }
+  portrait(k, m = 1) { return FACES[k] ? `<svg viewBox="0 0 64 60" aria-hidden="true">${FACES[k].replace(/id="eyes"([^>]*)>/, (_, a) => `${a}>${eyes(m, a.match(/data-look="([^"]+)"/)?.[1].split(','))}`).replace('id="mouth"', `d="${MOUTH[m]}"`)}</svg>` : ''; }
   /** The meter while points are being lost: cold, and it says why. */
   losing(on) { if (on === this.lose) return; this.lose = on; $('meter').classList.toggle('losing', !!on); this.draw(); }
   pulse() { const m = $('meter'); m.classList.remove('pulse'); void m.offsetWidth; m.classList.add('pulse'); }

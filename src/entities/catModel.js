@@ -149,6 +149,8 @@ function anatomy(b) {
 }
 
 const EYE = [0.0298, 0.4672, 0.3190], NOSE = [0, 0.4495, 0.3705], ready = new Map();
+/** Forgets one look, so that it is made again from a changed entry in LOOKS. For cats that nobody is wearing any more. */
+export function dropCat(key) { const r = ready.get(key); if (!r) return; ready.delete(key); for (const v of Object.values(r).flat()) v?.dispose?.(); }
 /** Shape, fur and painted coat of one look. Made once, then shared by every CatModel that wears it. */
 function realCat(key) {
   if (ready.has(key)) return ready.get(key);
@@ -196,8 +198,8 @@ function paintCoat(L, geo, legs, tails) {
   const ink = (pts, w, a) => { for (let i = 0; i < pts.length - 1; i++) { const at = ([ax, ay]) => { const m = Math.hypot(ax, ay), r = m / 180, k = ((r * 3) / (1 + 2 * r)) * 0.5 / (m || 1); return [PIC.head[0] + (ax * k + 0.5) * PIC.head[2], PIC.head[1] + (ay * k + 0.5) * PIC.head[3]]; }, [x0, y0] = at(pts[i]), [x1, y1] = at(pts[i + 1]); for (let t = 0; t <= 1; t += 0.12) for (let k = -2; k <= 2; k++) for (let j = -2; j <= 2; j++) P.dab(lerp(x0, x1, t) + j * 0.5, lerp(y0, y1, t) + k * 0.5, [...L.mouth, 0], a * clamp(w - Math.hypot(j, k) * 0.5)); } };
   ink([[0, -8], [0, -15.5]], 1.5, 0.5); for (const s of [1, -1]) { ink([[0, -15.5], [s * 3, -18.5], [s * 7.5, -20], [s * 12, -19.5]], 1.6, 0.55); ink([[s * 12, -19.5], [s * 16, -17.5], [s * 19, -15]], 1.3, 0.3); }
   // Ears: backs left and right, then the pink insides
-  for (let i = 0; i < 4; i++) { const inside = i > 1, s = i % 2 ? -1 : 1, b = PIC.ear(i), E = L.ears, n = inside ? 1500 : 2600; for (let y = b[1]; y < b[1] + b[3]; y++) for (let x = b[0]; x < b[0] + b[2]; x++) { const u = ((x - b[0]) / b[2] - 0.5) * 2, v = (y - b[1]) / b[3], k = inside ? lerp(1, 0.42, smooth(0.62, 0.1, Math.hypot(u * 0.9 + s * 0.12, (v - 0.12) * 1.5))) : 1; P.dab(x, y, inside ? [E.in[0] * k, E.in[1] * k ** 1.35, E.in[2] * k ** 1.35, 0] : [...E.back[0], 120], 1); }
-    for (let k = 0; k < n; k++) { const u = R(), v = R(), e = Math.abs(u - 0.5) * 2, tip = E.tip && s > 0 && v > 0.5 - (u - 0.5) * 0.35 + (R() - 0.5) * 0.12; let col = inside ? (R() < 0.5 ? E.rim : E.tuft) : tip ? [[212, 138, 74], [196, 118, 58], [226, 162, 100]][(R() * 3) | 0] : E.back[(R() * 3) | 0]; if (inside && e < 0.7 && R() < 0.8) continue; const t = 0.85 + R() * 0.3, x = b[0] + u * b[2], y = b[1] + v * b[3], d = inside ? (0.5 - u) * 26 : (R() - 0.5) * 6; P.hair(x, y, x + d, y + 12 + R() * 14, 1.3, [...col.map((q) => q * t), inside || tip ? 0 : 110], inside ? 0.6 : 0.9, b); } }
+  for (let i = 0; i < 4; i++) { const inside = i > 1, s = i % 2 ? -1 : 1, b = PIC.ear(i), E = L.ears, back = (s > 0 ? E.backL : E.backR) || E.back, n = inside ? 1500 : 2600; for (let y = b[1]; y < b[1] + b[3]; y++) for (let x = b[0]; x < b[0] + b[2]; x++) { const u = ((x - b[0]) / b[2] - 0.5) * 2, v = (y - b[1]) / b[3], k = inside ? lerp(1, 0.42, smooth(0.62, 0.1, Math.hypot(u * 0.9 + s * 0.12, (v - 0.12) * 1.5))) : 1; P.dab(x, y, inside ? [E.in[0] * k, E.in[1] * k ** 1.35, E.in[2] * k ** 1.35, 0] : [...back[0], 120], 1); }
+    for (let k = 0; k < n; k++) { const u = R(), v = R(), e = Math.abs(u - 0.5) * 2, tip = E.tip && s > 0 && v > 0.5 - (u - 0.5) * 0.35 + (R() - 0.5) * 0.12; let col = inside ? (R() < 0.5 ? E.rim : E.tuft) : tip ? [[212, 138, 74], [196, 118, 58], [226, 162, 100]][(R() * 3) | 0] : back[(R() * 3) | 0]; if (inside && e < 0.7 && R() < 0.8) continue; const t = 0.85 + R() * 0.3, x = b[0] + u * b[2], y = b[1] + v * b[3], d = inside ? (0.5 - u) * 26 : (R() - 0.5) * 6; P.hair(x, y, x + d, y + 12 + R() * 14, 1.3, [...col.map((q) => q * t), inside || tip ? 0 : 110], inside ? 0.6 : 0.9, b); } }
   P.fill(); return P.texture();
 }
 
@@ -301,7 +303,12 @@ const POSES = {
   // Up on her hind legs with both paws on something as high as her chest, and with her nose down to what lies there
   ledge:  [0.32, -0.05, -0.82, 0.00, -0.05, 0.42, 0.10, 0.05, 0.10, 0.425, 0.255, -1.5, 0.02, -0.14, 0],
   nibble: [0.32, -0.02, -0.76, 0.00, 0.02, 0.95, 0.30, 0.05, 0.10, 0.425, 0.255, -1.5, 0.02, -0.14, 0],
+  // Without weight, see levels/ship/drift.js: her back a little round, and all four legs hang loose, half bent, with limp paws
+  float:  [0.30, -0.03, -0.31, -0.52, 0.53, -0.20, 0.00, -0.28, 0.00, 0.115, 0.125, 1.05, 0.070, -0.125, 1.00],
 };
+
+/** How differently her four legs hang while she floats: higher, further forward, further out. In the order of `legs` */
+const LIMP = [[0.02, 0.045, 0.2], [0.035, 0.055, 0.1], [-0.022, -0.05, 0.07], [-0.03, -0.045, 0.22]];
 
 export class CatModel {
   /** look: 'cali' or 'tabby' (see cats.js), or 'ginger', the cat the game began with. */
@@ -363,7 +370,7 @@ export class CatModel {
   /** Eyes behind lids, nose, ears with fur on their backs, tufts and whiskers. */
   #realFace(real, shells) {
     const { L, field } = real, head = this.bones.head, o = (x, y, z) => [x - HEAD[0], y - HEAD[1], z - HEAD[2]], R = rng(L.whiskers.l * 1e4), skin = (x, y) => { let z = 0.4; while (z > 0.25 && field(x, y, z) > 0) z -= 0.0008; return z; }; this.lids = { value: 1 }; this.joy = { value: 0 };
-    const eg = (real.eyeGeo ||= new THREE.SphereGeometry(L.eyes.r, 36, 28)), iris = (real.iris ||= irisTexture(L.eyes.iris, 4)); this.eyes = [-1, 1].map((s) => { const e = new THREE.Mesh(eg, eyeMaterial(L, s, this.lids, this.joy, iris, real.map)); e.position.set(...o(s * EYE[0], EYE[1], EYE[2] + (L.eyes.z || 0))); e.rotation.set(0.05, s * 0.33, 0); e.receiveShadow = true; head.add(e); return e; });
+    const eg = (real.eyeGeo ||= new THREE.SphereGeometry(L.eyes.r, 36, 28)), iris = (real.iris ||= irisTexture(L.eyes.iris, 4)), other = L.eyes.iris2 ? (real.iris2 ||= irisTexture(L.eyes.iris2, 4)) : iris /* her right eye, if it has a color of its own */; this.eyes = [-1, 1].map((s) => { const e = new THREE.Mesh(eg, eyeMaterial(L, s, this.lids, this.joy, s < 0 ? other : iris, real.map)); e.position.set(...o(s * EYE[0], EYE[1], EYE[2] + (L.eyes.z || 0))); e.rotation.set(0.05, s * 0.33, 0); e.receiveShadow = true; head.add(e); return e; });
     const nose = new THREE.Mesh((real.noseGeo ||= noseGeometry(L.nose)), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42 })); nose.position.set(...o(...NOSE)); nose.position.z = skin(0, NOSE[1]) - HEAD[2] - 0.0002; nose.rotation.x = -0.32; head.add(nose);
     this.ears = [-1, 1].map((s) => {
       const e = new THREE.Group(), i = s > 0 ? 0 : 1, G = (real['ear' + s] ||= [realEar(L.ears, s, 1), realEar(L.ears, s, -1)]), add = (g, m) => { const q = new THREE.Mesh(g, m); e.add(q); return q; };
@@ -397,7 +404,7 @@ export class CatModel {
   update(dt, s) {
     this.time += dt; this.#snow(dt);
     const t = this.time, target = POSES[s.pose] || POSES.stand, P = this.p;
-    const rate = { rise: 16, fall: 7, pounce: 20, sit: 5, sleep: 3, loaf: 4, hang: 12, scratch: 10 }[s.pose] ?? 11;
+    const rate = { rise: 16, fall: 7, pounce: 20, sit: 5, sleep: 3, loaf: 4, hang: 12, scratch: 10, float: 3 }[s.pose] ?? 11;
     for (let i = 0; i < P.length; i++) P[i] = damp(P[i], target[i], rate, dt);
     const v = s.speed / CAT_SCALE, moving = s.grounded && ['stand', 'walk', 'run', 'stalk'].includes(s.pose);
     const run = smooth(4.2, 6, s.speed), trot = smooth(1.8, 3.6, s.speed);
@@ -441,6 +448,7 @@ export class CatModel {
       y += gy * G; z += gz * G; pitch += gp * G;
       if (s.pose === 'scratch' && f) { const k = Math.sin(t * 15 + (L.side > 0 ? 0 : Math.PI)); y += k * 0.06; z -= 0.01 * k; }
       if (s.pose === 'fall' || s.pose === 'rise') y += Math.sin(t * 6 + i * 2) * 0.008;
+      if (s.pose === 'float') { const k = f ? this.paddle || 0 : 0, w = t * 3.1 + (L.side > 0 ? 0 : Math.PI), u = LIMP[i]; y += u[0] + Math.sin(t * (0.62 + i * 0.09) + i * 1.9) * 0.012 + (Math.max(0, Math.sin(w)) * 0.05 + 0.01) * k; z += u[1] + Math.sin(t * (0.5 + i * 0.08) + i * 2.6) * 0.016 + (Math.cos(w) * 0.055 + 0.03) * k; pitch += Math.sin(t * 0.7 + i * 1.3) * 0.18 - (0.3 + Math.cos(w) * 0.4) * k; L.out = u[2] + Math.sin(t * 0.44 + i * 2.2) * 0.06; }
       if (f && L.side === this.swatSide && this.swat > 0) {
         const u = 1 - this.swat, k = Math.sin(Math.min(1, u * 1.25) * Math.PI);
         y = lerp(y, this.press ?? 0.27 - u * 0.12, k); z = lerp(z, this.palm ?? 0.36, k); pitch = lerp(pitch, this.palm ? 0 : -1.5, k); L.out = this.palm ? 0 : -Math.sin(u * TAU) * 0.55 * k;
@@ -463,6 +471,8 @@ export class CatModel {
       b['tail' + i].rotation.set((i === 0 ? ta - ba - ha : tc * (s.pose === 'stand' || s.pose === 'walk' ? (i > 4 ? -1.5 : 1.35) : 1) + down) + Math.sin(lag * 1.3) * 0.03,
         Math.sin(lag) * sway * (0.5 + tip) - this.turn * 0.12 + (s.pose === 'sit' ? 0.3 : 0) + this.curl * 0.42 + this.tuck * 0.34, 0);
     }
+    // Without weight it winds slowly, in a long S
+    this.limp = damp(this.limp || 0, s.pose === 'float' ? 1 : 0, 2, dt); if (this.limp > 0.01) for (let i = 0; i < TAIL_N; i++) { const r = b['tail' + i].rotation, u = (i / (TAIL_N - 1)) * 5.6; r.x += this.limp * 0.3 * Math.sin(t * 0.5 - u + 0.6); r.y += this.limp * 0.22 * Math.sin(t * 0.37 - u * 0.8 + 2); }
     // Sitting or lying with her paws tucked in, she rests her tail on the ground: it comes down behind her and then lies there, and does not go through the floor
     const still = s.grounded && (s.pose === 'sit' || s.pose === 'loaf'); this.lies = damp(this.lies || 0, still ? 1 : 0, 6, dt); if (this.lies > 0.01) {
       const h = b.hips.rotation, dy = TAIL0[1] - HIPS[1], dz = TAIL0[2] - HIPS[2], G0 = 0.021; let y = phh.y + dy * Math.cos(phh.a) - dz * Math.sin(phh.a), yaw = h.y, pitch = ta; QA.setFromEuler(EU.set(ba + h.x, 0, 0)).multiply(QB.setFromEuler(EU.set(0, h.y, 0)));

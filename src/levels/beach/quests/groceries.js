@@ -30,7 +30,7 @@ const SAY = {
   later: ['My cousin is coming with the cart to take me home. He said soon. That was some time ago.', 'Peas and rice on Sunday. You know who to ask.', 'I have told the pilot to look at that door.'],
 };
 /** Where people saw something come down: the middle of the circle, a little beside the place itself, and how wide it is. */
-const SEEN = { peas: [1772, 2374, 48], beef: [1180, 1103, 40], milk: [914, 446, 55], sugar: [122, 1846, 48], crack: [-1922, 352, 60], bread: [-3028, 124, 48], tea: [-578, 922, 42], beans: [-2528, 602, 42], rice: [-640, 176, 50] };
+const SEEN = { peas: [1772, 2374, 48], beef: [1162, 1147, 28], milk: [914, 446, 55], sugar: [122, 1846, 48], crack: [-1922, 352, 60], bread: [-3028, 124, 48], tea: [-578, 922, 42], beans: [-2528, 602, 42], rice: [-640, 176, 50] };
 /** His places, in his own frame: x is to his left. */
 const COOLER = [0.63, -0.1, 0.38], TABLE = [0.5, 0.6, 0.27], TRAY = [0.47, 0.35, 0.2], HALF = Math.PI / 2;
 /** Where each thing goes in the box: x along it, z across, and its turn. */

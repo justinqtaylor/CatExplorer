@@ -20,7 +20,11 @@ export const LEVELS = [
 // They are loaded by their address rather than by name, so that the website build does not even look at them:
 //   const draft = (path) => import(/* @vite-ignore */ path);
 //   export const DRAFTS = import.meta.env.DEV ? [{ id: 'lava', name: 'The Lava Level', picture: '/src/levels/lava/lava.jpg', create: async (game) => new (await draft('/src/levels/lava/index.js')).LavaLevel(game) }] : [];
-export const DRAFTS = [];
+const draft = (path) => import(/* @vite-ignore */ path);
+export const DRAFTS = import.meta.env.DEV ? [{ id: 'ship', name: 'The Kittiwake', picture: '/src/levels/ship/ship.jpg', photo: true, scans: () => draft('/src/levels/ship/look.js'), create: async (game) => new (await draft('/src/levels/ship/index.js')).ShipLevel(game) },
+  /* two more places that belong to the ship: `part` says whose points and notes they share */
+  { id: 'space', part: 'ship', name: 'Outside the Kittiwake', picture: '/src/levels/ship/ship.jpg', photo: true, scans: () => draft('/src/levels/space/look.js'), create: async (game) => new (await draft('/src/levels/space/index.js')).SpaceLevel(game) },
+  { id: 'planet', part: 'ship', name: 'A small world', picture: '/src/levels/ship/ship.jpg', photo: true, scans: () => draft('/src/levels/planet/look.js'), create: async (game) => new (await draft('/src/levels/planet/index.js')).PlanetLevel(game) }] : [];
 export const ALL = [...LEVELS, ...DRAFTS];
 
 // Shown to whoever finishes the last level.
