@@ -101,7 +101,7 @@ export class Chest extends Toy {
     const c = this.c.local(p.pos, tmp), near = !p.host && Math.abs(c.x) < 1.1 && c.z > 0.1 && c.z < 1.35 && c.y < 0.3 && c.y > -0.3; if (!near) return null;
     if (this.t < 0) return { pos: this.on, label: 'Lift the lid', range: 1.7, act: () => { p.yaw = Math.atan2(this.on.x - p.pos.x, this.on.z - p.pos.z); p.swat(); this.t = 0; this.stage = 0; } }; return this.isOpen ? { pos: this.on, label: 'Climb in', range: 1.7, act: () => { this.game.audio.jump(); this.#in(p); } } : null;
   }
-  #in(p) { this.s = 0; this.n = 0; this.from = p.pos.clone(); p.attach(this); this.game.hud.hint('Move or Space to climb out', 3); }
+  #in(p) { this.s = 0; this.n = 0; this.from = p.pos.clone(); p.attach(this); }
   #groan(t, g) { const f = 58 + Math.random() * 10; this.game.audio.voice({ pitch: [f, f * 1.5, f * 1.2, f * 1.7], form1: [480, 760, 620, 820], form2: [1400, 1900, 1600, 2000], t, g }); }
   control(dt, p, input, mv) {
     const s = (this.s += dt), u = smooth(0, 0.6, s); p.pos.lerpVectors(this.from, this.bed, u); p.pos.y += Math.sin(u * Math.PI) * 0.42; p.yaw = dampAngle(p.yaw, this.lie, 6, dt); p.pose = s < 0.6 ? 'rise' : s < 2.2 ? 'loaf' : 'sleep'; p.happy = 1; p.hostSpeed = 0; p.grounded = true; p.model.purr = damp(p.model.purr || 0, s > 1.4 ? 1 : 0, 2, dt); if (s >= 0.58 && s - dt < 0.58) this.game.audio.rustle(0.12);

@@ -4,7 +4,7 @@ import { Toy } from '../../toy.js';
 import { hopperGeo } from '../anole.js';
 import { V, flat, rnd, toward } from './base.js';
 
-// Behind the cows. Cattle egrets walk with cattle for a reason: the hooves drive grasshoppers out of the grass, and the birds pick them up. A cat can do that too, if she is quicker.
+// Behind the cows. Cattle egrets walk with cattle for a reason: the hooves drive grasshoppers out of the grass, and the birds pick them up. A cat can do that too, if she is quicker. She lets them jump away again.
 // Whoever is good at it stirs up a good deal of grass herself. The birds notice, and one of them walks with her for a while instead of with the cow. They really do that, with anything that moves through the grass, tractors as well.
 
 export const HEELS_ACTIVITY = { id: 'heels', name: 'Behind the cows', hint: 'The white birds walk with the cattle for a reason. Watch the ground by the hooves', cap: 18, again: true };
@@ -31,14 +31,14 @@ export class Heels extends Toy {
     h.state = 'fly'; h.t = 0; h.yaw = yaw; h.left--; for (const e of this.herd?.birds || []) if (e.prey === h) e.prey = null; const s = rnd(1.7, 2.5) * far; h.v.set(Math.sin(yaw) * s, rnd(1.9, 2.4), Math.cos(yaw) * s); this.game.particles.dust(tmp.copy(h.pos), 3, [0.50, 0.44, 0.33]); const g = Math.max(0, 1 - this.cat.pos.distanceTo(h.pos) / 14); /* the wings rattle in the air */
     if (g > 0.03) for (let i = 0; i < 9; i++) this.game.audio.hiss({ f0: 5200 + rnd(-500, 500), t: 0.014, g: 0.045 * g, q: 3, delay: i * 0.042 });
   }
-  #off(h) { h.state = 'off'; h.g.visible = false; for (const e of this.herd?.birds || []) if (e.prey === h) e.prey = null; }
+  #off(h) { h.state = 'off'; h.free = false; h.g.visible = false; for (const e of this.herd?.birds || []) if (e.prey === h) e.prey = null; }
   target(p) {
-    if (p.host || !p.grounded) return null; let best = null, bd = 1.9; for (const h of this.list) { if (h.state !== 'sit' && !(h.state === 'fly' && h.v.y < 0 && h.pos.y - p.pos.y < 0.35)) continue; const d = flat(h.pos, p.pos); if (d < bd && d > 0.12) { bd = d; best = h; } } return best && { pos: best.pos, label: 'Pounce on the grasshopper', range: 2.1, pounce: true };
+    if (p.host || !p.grounded) return null; let best = null, bd = 1.9; for (const h of this.list) { if (h.free || h.state !== 'sit' && !(h.state === 'fly' && h.v.y < 0 && h.pos.y - p.pos.y < 0.35)) continue; const d = flat(h.pos, p.pos); if (d < bd && d > 0.12) { bd = d; best = h; } } return best && { pos: best.pos, label: 'Pounce on the grasshopper', range: 2.1, pounce: true };
   }
   #hoppers(dt) {
     const p = this.cat; this.lunge = p.lunging ? 0.14 : this.lunge - dt; for (const h of this.list) {
       if (h.state === 'off') continue; h.t += dt; const d = flat(h.pos, p.pos); if (h.eaten) { this.#off(h); continue; }
-      if (this.lunge > 0 && !p.host && d < 0.42 && Math.abs(h.pos.y - p.pos.y) < 0.6) { this.#caught(h); continue; }
+      if (h.free && h.t > 0.5 && h.state === 'sit') { this.#off(h); continue; } if (this.lunge > 0 && !h.free && !p.host && d < 0.42 && Math.abs(h.pos.y - p.pos.y) < 0.6) { this.#caught(h); continue; }
       if (h.state === 'fly') {
         h.v.y -= 4.6 * dt; h.pos.addScaledVector(h.v, dt); const y = this.floor(h.pos.x, h.pos.z) + 0.012; if (h.pos.y < y && h.v.y < 0) { h.pos.y = y; h.state = 'sit'; h.t = 0; this.game.particles.dust(tmp.copy(h.pos), 2, [0.50, 0.44, 0.33]); h.stay = rnd(1.9, 3.4); h.yaw += rnd(-0.5, 0.5); h.dared = false; }
       } else {
@@ -50,7 +50,7 @@ export class Heels extends Toy {
     }
   }
   #caught(h) {
-    const G = this.game, P = h.pos.clone(); this.#off(h); this.lunge = 0; this.n++; G.audio.hiss({ f0: 1900, f1: 900, t: 0.07, g: 0.10, q: 1.4 }); G.audio.hiss({ f0: 2600, f1: 1500, t: 0.05, g: 0.07, delay: 0.11 }); G.particles.dust(P, 3, [0.45, 0.42, 0.24]); this.cat.happy = 1.5; this.earn(2, this.n === 1 ? 'Before the bird' : `${this.n} grasshoppers`, P.setY(P.y + 0.3));
+    const G = this.game, P = h.pos.clone(); h.free = true; h.left = 1; this.#leap(h, this.cat.yaw + rnd(-0.6, 0.6), 2.1); /* out between her paws, and away */ this.lunge = 0; this.n++; G.audio.hiss({ f0: 1900, f1: 900, t: 0.07, g: 0.10, q: 1.4 }); G.audio.hiss({ f0: 2600, f1: 1500, t: 0.05, g: 0.07, delay: 0.11 }); G.particles.dust(P, 3, [0.45, 0.42, 0.24]); this.cat.happy = 1.5; this.earn(2, this.n === 1 ? 'Before the bird' : `${this.n} grasshoppers`, P.setY(P.y + 0.3));
     if (this.n >= WIN && !this.friend) this.#join();
   }
 

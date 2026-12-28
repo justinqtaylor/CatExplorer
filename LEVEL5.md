@@ -201,10 +201,13 @@ After the first hour on board the level becomes a **murder mystery**, a quiet on
 
 **One small planet is within reach.** She can dive into its air and land, and then its map is loaded: a strange and beautiful world on a sphere so small that one sees it curve, and that one can ride around in a few minutes on an animal that lives there.
 
+**A small robot comes along** *(wished on 2026-12-28, not begun)*. A quest leads to it, and after that it is a buddy like the pup, the lizard and Kevin: it can be chosen in the menu in every level, two at most, and it has its own scenes with each of the other three.
+
+**Buddies can help** *(wished on 2026-12-28)*. On board, outside and on the small world there are things that one buddy, or two together, make easier or find by themselves: the pup has a nose, the lizard fits into gaps and climbs walls, Kevin is strong and loud, the robot can talk to doors and lamps. None of that is ever needed for the case, the card, the shuttle or the landing. A cat who comes alone gets everywhere, by a longer way. So whoever she has with her decides what she discovers, and a second round with other company finds other things. A few finds belong to one buddy or one pair alone; the log does not list them as missing.
+
 The garden, the laboratory, the cabins and the engine room wait until this is done.
 
 ## Not decided yet
 
-- Does the ship keep a buddy for her, such as the small survey drone?
 - Where does the portal lead after this?
 - Is there a moment when the engines stop and it was not planned?

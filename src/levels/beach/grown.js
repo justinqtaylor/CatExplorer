@@ -1,6 +1,7 @@
 import { TAU, noise2, rng, smooth } from '../../core/util.js';
 import { RUNWAY, airfield, rockyAt, runwayAt, shelfAt } from './island.js';
 import { SEA, bluffAt, brineAt, canalAt, clear, height, ironAt, lushAt, outAt, profile, siteAt, streetAt, tended, tunnelAt, wayAt } from './layout.js';
+import { site } from './sites.js';
 import { SITES } from './sites.js';
 import { T } from './tile.js';
 
@@ -39,11 +40,15 @@ export function ledges(x0, z0, R) {
   return out.filter((o) => o[6]).map(([x, z, gx, gz, top, sx]) => ({ x: x + gx * 0.5, y: SEA + top + 0.03, z: z + gz * 0.5, ry: Math.atan2(gx, gz), kind: Math.floor(R() * LEDGES * 2), sx: sx || R.range(0.97, 1.14), sy: (top + 1.5) / 2.3, sz: R.range(0.92, 1.12) }));
 }
 
+/** What one sees from the pot on Taylor's Hill, out to the sea: the whalers kept that free, so no tree stands there, and the bushes are low. */
+const HILL = site('lookout'), LS = Math.sin(HILL.yaw), LC = Math.cos(HILL.yaw);
+function seen(x, z) { const dx = x - HILL.x, dz = z - HILL.z, d = dx * LS + dz * LC; return d > 4 && d < 170 && Math.abs(dx * LC - dz * LS) < 3 + d * 0.34; }
+
 /** Everything on one square, as places for the graphics card: m holds 16 numbers for each thing, at says where each kind begins in each little square. */
 export function plantsIn(i, j, tile, low) {
   const R = rng(seed(i, j)), x0 = i * T, z0 = j * T, H = tile.H, N = T + 1, list = [], step = low ? 3.6 : 2.4;
   const ground = (x, z) => { const u = x - x0, v = z - z0; if (u < 0 || v < 0 || u >= T || v >= T) return height(x, z); const p = u | 0, q = v | 0, a = u - p, b = v - q, k = q * N + p; return a + b <= 1 ? H[k] + (H[k + 1] - H[k]) * a + (H[k + N] - H[k]) * b : H[k + N + 1] + (H[k + N] - H[k + N + 1]) * (1 - a) + (H[k + 1] - H[k + N + 1]) * (1 - b); };
-  const put = (kind, x, y, z, s, o = 0) => list.push([kind, x, y, z, s * (o.sx || 1), s * (o.sy || 1), s * (o.sz || 1), o.rx || 0, o.ry ?? R() * TAU, o.rz || 0]);
+  const put = (kind, x, y, z, s, o = 0) => { const v = kind < KIND.pear || kind >= KIND.tree ? seen(x, z) : 0; if (v && kind >= KIND.tree && kind < KIND.ledge) return; if (v && kind < KIND.pear) { if (kind >= KIND.thicket && kind < KIND.grape) kind -= KIND.thicket; s *= 0.5; } list.push([kind, x, y, z, s * (o.sx || 1), s * (o.sy || 1), s * (o.sz || 1), o.rx || 0, o.ry ?? R() * TAU, o.rz || 0]); };
   const mid = outAt(x0 + T / 2, z0 + T / 2), mine = (x, z) => x >= x0 && z >= z0 && x < x0 + T && z < z0 + T;
   if (mid < 60) for (let c = 0; c < T; c += step) for (let d = 0; d < T; d += step) {
     const x = x0 + d + R() * step, z = z0 + c + R() * step, a = R(), b = R(), e = R(); if (!mine(x, z)) continue; const u = outAt(x, z); if (u > 6) continue; const g = tile.green[(z - z0 | 0) * T + (x - x0 | 0)], y = ground(x, z);
