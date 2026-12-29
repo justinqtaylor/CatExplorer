@@ -1,6 +1,7 @@
 import { ALL, LEVELS } from '../levels/index.js';
 import { AWARD_COUNT } from './awards.js';
 import { CATS } from './chooser.js';
+import { credits } from './credits.js';
 import { controls } from './hud.js';
 import { Progress } from './progress.js';
 
@@ -53,7 +54,7 @@ const settings = {
   id: 'settings', name: 'Settings',
   html(G) {
     const s = G.settings, photo = ALL[G.levelIndex].photo, now = G.photo ? 'photo' : s.quality;
-    return `<div class="cols"><section><h3>Settings</h3><div class="set"><label for="q">Graphics</label><select id="q">${[...(photo ? ['photo'] : []), 'high', 'medium', 'low'].map((k) => `<option value="${k}" ${k === now ? 'selected' : ''}>${k === 'photo' ? 'Photo, for fast computers' : k[0].toUpperCase() + k.slice(1)}</option>`).join('')}</select><p id="qload" class="small" hidden>The level loads again for this. Your points are kept. <button class="link">Load it now</button></p><label for="vol">Volume</label><input id="vol" type="range" min="0" max="1" step=".05" value="${s.volume}"><label for="mus">Music</label><input id="mus" type="checkbox" ${s.music ? 'checked' : ''}>${speed(s)}<label for="inv">Invert vertical look</label><input id="inv" type="checkbox" ${s.invert ? 'checked' : ''}>${G.level.chart ? `<label for="map">Map in the corner</label><input id="map" type="checkbox" ${s.map !== false ? 'checked' : ''}>` : ''}</div></section><section><h3>Controls</h3><dl class="controls">${controls(G.level).map(([k, t]) => `<dt><kbd>${k}</kbd></dt><dd>${t}</dd>`).join('')}</dl></section></div>${G.level.credit ? `<p class="small">${G.level.credit}</p>` : ''}`;
+    return `<div class="cols"><section><h3>Settings</h3><div class="set"><label for="q">Graphics</label><select id="q">${[...(photo ? ['photo'] : []), 'high', 'medium', 'low'].map((k) => `<option value="${k}" ${k === now ? 'selected' : ''}>${k === 'photo' ? 'Photo, for fast computers' : k[0].toUpperCase() + k.slice(1)}</option>`).join('')}</select><p id="qload" class="small" hidden>The level loads again for this. Your points are kept. <button class="link">Load it now</button></p><label for="vol">Volume</label><input id="vol" type="range" min="0" max="1" step=".05" value="${s.volume}"><label for="mus">Music</label><input id="mus" type="checkbox" ${s.music ? 'checked' : ''}>${speed(s)}<label for="inv">Invert vertical look</label><input id="inv" type="checkbox" ${s.invert ? 'checked' : ''}>${G.level.chart ? `<label for="map">Map in the corner</label><input id="map" type="checkbox" ${s.map !== false ? 'checked' : ''}>` : ''}</div></section><section><h3>Controls</h3><dl class="controls">${controls(G.level).map(([k, t]) => `<dt><kbd>${k}</kbd></dt><dd>${t}</dd>`).join('')}</dl></section></div>`;
   },
   wire(el, { game: G }) {
     const s = G.settings, $ = (i) => el.querySelector('#' + i), on = (i, e, f) => $(i)?.addEventListener(e, (q) => { f(q.target); G.save(); });
@@ -64,7 +65,7 @@ const settings = {
 
 export class Menu {
   constructor(game, screen) { this.game = game; this.screen = screen; this.page = null; }
-  get pages() { return [start, ...(this.game.level.pages || []), cat, finds, settings]; }
+  get pages() { return [start, ...(this.game.level.pages || []), cat, finds, settings, credits]; }
   /** Opens it at one of its pages. `keyed`: with the key of that page and not with Esc, so that Esc can close it again: only then does the browser give the mouse back without a click. */
   open(id = 'game', keyed = false) {
     const s = this.screen; this.keyed = keyed; s.className = 'dim';

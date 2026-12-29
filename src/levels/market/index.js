@@ -30,6 +30,7 @@ import { TOWN, EDGE, WIDE, SPAWN, HEART, ARCH } from './place.js';
 import { COUNTERS, Counters } from './under/finds.js';
 import { Tomb } from './under/tomb.js';
 import { TOMB } from './under/secrets.js';
+import { CHILIS, SANTIVO } from './songs.js';
 import { MARKET_NAPS, marketNaps } from './beds.js';
 import { napActivity } from '../naps.js';
 
@@ -45,7 +46,6 @@ export class MarketLevel {
   constructor(game) {
     this.game = game; this.name = 'The Christmas Market'; this.tagline = `${TOWN.square}, ${TOWN.town}, on a night in December`; this.scene = new THREE.Scene(); this.time = 0; this.shared = shared; this.goal = 140; this.before = 100; this.found = {}; this.beacon = null; this.spawn = SPAWN; this.score = MarketMusic; this.dust = [0.8, 0.84, 0.92]; this.dim = 0.3; this.timers = []; this.hush = 0; this.toys = []; this.walled = { x0: 30, z0: -62, w: 60, d: 88 }; this.edge = EDGE; this.photo = market.photo = !!game.photo; this.mirrorOn = true; this.mirrorSize = 0.5; this.sight = 1; lightEverything();
     this.text = { lead: `You are a cat at a Christmas market in ${TOWN.country}. It is dark, it is snowing, and everybody is short of something.`, portal: 'Look under the tower', time: 'Time at the market', stay: 'Stay at the market', far: 'That way there is nothing but the cold' };
-    this.credit = 'The houses round the square stand where they do on the map. Map data: OpenStreetMap contributors';
     const level = this; this.activities = [
       { id: 'favors', name: 'From stall to stall', hint: 'Everybody here is short of something', cap: 40 }, { id: 'chestnuts', name: 'Hot chestnuts', hint: 'They jump out of the pan at the fire', cap: 15 }, { id: 'wool', name: 'Yarn on the run', hint: 'A thread lies on the stones, and it leads somewhere', cap: 15 }, { id: 'parcels', name: 'A paw on the string', hint: 'Where the gingerbread hearts hang', cap: 15 }, { id: 'cheese', name: 'The rind behind the dog', hint: 'Somebody is snoring beside the cheese', cap: 15 }, { id: 'top', name: 'The spinning top', hint: 'On the round board among the wooden toys', cap: 15 }, { id: 'plate', name: 'Prints in the clay', hint: 'At the potter\'s wheel', cap: 15 }, { id: 'glass', name: 'The glass balls', hint: 'Up on the counter, on the way to the tower', cap: 20 }, { id: 'stories', get name() { return level.fire?.known ? 'Nea Costel' : 'The man by the fire'; }, hint: 'He tells one thing each time you sit with him', cap: 15 }, { id: 'friend', name: 'A nap together', hint: 'On the lambskin beside the old woman with the knitting', cap: 10 }, { id: 'tries', name: 'Worth a try', hint: 'Eight things around the stalls. The first time goes well, and the second time even better', cap: 28 }, { id: 'cans', name: 'The tin cans', hint: 'South of the entrance somebody is calling: three balls!', cap: 15 }, { id: 'snow', name: 'Out of the air', hint: 'Two children throw snowballs on the open square in the south', cap: 15 }, { id: 'corners', name: 'Behind the closed huts', hint: 'Where nobody sells tonight. Walk all the way round, and look up as well', cap: 27 }, COUNTERS, TOMB, ...(game.pockets.has('kevin') ? [] : [{ id: 'kevin', name: 'Under the table', hint: 'Near the candles, where somebody is whimpering', cap: 15 }]), napActivity(MARKET_NAPS)];     for (const a of this.activities) a.got = 0;
   }
@@ -102,6 +102,8 @@ export class MarketLevel {
   #tone() { for (const k in COOL) this.game[k]?.group?.traverse((o) => { for (const m of [o.material].flat()) if (m?.color && !m.userData.toned) { m.userData.toned = true; m.color.multiply(COOL[k]); } }); }
   setQuality(q) { if (this.snow) this.snow.mesh.geometry.instanceCount = Math.round(this.snow.n * { high: 1, medium: 0.7, low: 0.4 }[q]); this.visitors?.set(q); this.sight = { high: 1, medium: 0.8, low: 0.6 }[q]; }
   indoors() { return this.tomb.below ? 1 : 0; }
+  /** Which songs belong here, see core/soundtrack.js. Under the ground there is none */
+  songs = { base: 'market', places: { market: [SANTIVO, CHILIS], tomb: [] }, at: () => (this.tomb?.below ? 'tomb' : 'market') };
   footing(p) { return this.tomb.below ? 'hard' : this.world.snowAt(p.x, p.z) > 0.02 ? 'snow' : 'hard'; }
   /** Keeps her inside the finished part */
   /** The slide of the children is ice, and a cat has next to no hold on it either */

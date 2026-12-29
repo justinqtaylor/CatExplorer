@@ -7,6 +7,7 @@ import { buildReef, fetchReef } from './reef.js';
 import { Crowd } from './stock.js';
 import { DIVE_ACTIVITIES } from './list.js';
 import { rest, shadowSide, soon } from './pace.js';
+import { SUBMARINE } from './songs.js';
 
 // Under water. It is a world of its own with its own measures: as long as she is down there, the island is neither drawn nor moved, and it is all put back when she comes up again.
 // So that nothing on the island has to know about it, this file takes the place of a few functions of the level and of the camera while she dives, see #take and #give.
@@ -15,7 +16,7 @@ const V3 = THREE.Vector3, v = new V3(), col = new THREE.Color(), ALONE = 31; // 
 let files = null; export const fetchDive = () => (files ||= fetchReef().catch((e) => { files = null; throw e; }));
 
 export class Dive {
-  constructor(level) { this.level = level; this.game = level.game; this.on = false; this.time = 0; }
+  constructor(level) { this.level = level; this.game = level.game; this.on = false; this.time = 0; const S = level.songs, at = S.at; S.places.under = [SUBMARINE]; S.at = (p) => (this.on ? 'under' : at(p)); }
   /** Builds the place, once, in small pieces: see pace.js. */
   async build() { if (!this.scene) await (this.making ||= this.#make().catch((e) => { this.making = null; throw e; })); }
   async #make() {

@@ -3,6 +3,7 @@ import { shared } from '../../world/materials.js';
 import { makeNoiseTexture } from '../../world/synth.js';
 import { Physics } from '../../core/physics.js';
 import { ShipMusic } from '../ship/music.js';
+import { SUNNY } from './songs.js';
 import { AWAY, GOAL } from '../ship/goal.js';
 import P from './plan.json';
 import { PLANET, SUN, Sky } from './sky.js';
@@ -53,6 +54,8 @@ export class SpaceLevel {
   /** Near the ship the shadows are those of the whole ship. Far away from her only the boat has one */
   #shine() { if (this.game.settings.quality === 'low') { const show = this.flight.pos.length() < 48; for (const m of this.hull.small) m.visible = show; } const S = this.sun, c = S.shadow.camera, d = this.flight.pos.length(), near = d < 150, w = near ? 62 : 7; if (this.wideShadow !== w) { this.wideShadow = w; c.left = c.bottom = -w; c.right = c.top = w; c.near = 1; c.far = near ? 320 : 60; c.updateProjectionMatrix(); } if (near) S.target.position.set(0, -8, 0); else S.target.position.copy(this.flight.pos); S.position.copy(S.target.position).addScaledVector(SUN, near ? 160 : 30); S.updateMatrixWorld(); S.target.updateMatrixWorld(); }
   below(renderer, camera) { this.sky.update(camera); this.world.look(camera); this.window?.see(renderer, camera); eye(renderer, camera); }
+  /** Which song belongs here, see core/soundtrack.js */
+  songs = { base: 'shuttle', places: { shuttle: [SUNNY] }, at: () => 'shuttle' };
   ambience() { return { sea: 0, stream: 0, height: -0.5, wind: 0, birds: 0, indoor: 1, clock: 0, fire: 0 }; } // nothing is heard out here: the hum belongs to the ship
   titleCamera(cam, t) { const a = -0.9 + Math.sin(t * 0.03) * 0.25; cam.position.set(Math.sin(a) * 74, 20, Math.cos(a) * 74); cam.lookAt(0, -4, 0); cam.fov = 50; cam.far = 9000; cam.updateProjectionMatrix(); }
 }

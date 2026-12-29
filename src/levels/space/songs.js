@@ -1,0 +1,4 @@
+// What is heard on the shuttle. `lufs`: how loud the recording is. `start`, `end`: where one begins and stops to hear it, in seconds. `marks`: beats on which it can go on if she comes back. How they are played: core/soundtrack.js
+import sunny from './data/sunny-walk-sundown.mp3';
+
+export const SUNNY = { name: 'Sunny Walk Sundown', artist: 'Jake Wildwood', by: 'jake', where: 'On the shuttle', file: sunny, lufs: -19.8, start: 0.5, end: 291.67, marks: [4.19, 7.77, 11.43, 19.05, 24.62, 31.73, 37.51, 40.85, 47.17, 54.67, 60.2, 64.7, 71.09, 74.48, 81.88, 87.55, 94.19, 99.86, 106.73, 112.51, 115.51, 121.66, 128.56, 134.43, 139.75, 143.67, 148.22, 151.82, 157.56, 164.92, 169.19, 173.16, 179.41, 182.47, 188.3, 194.73, 199.05, 204.21, 209.92, 213.26, 218.58, 223.34, 230.28, 238.22, 242.1, 245.37, 252.69, 258.24, 261.51, 265.14, 271.78] };

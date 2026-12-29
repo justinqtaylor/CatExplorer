@@ -34,9 +34,10 @@ import { film } from '../space/film.js';
 import { GOAL } from '../ship/goal.js';
 import { napActivity } from '../naps.js';
 import { PLANET_NAPS, planetNaps } from './beds.js';
+import { CAVERNS, CRASH, PLUTO } from './songs.js';
 
 const V = THREE.Vector3, N = new V();
-/** No music yet: only the wind. */
+/** Nothing but the songs and the wind. */
 class Quiet { schedule() {} }
 
 /** The small world: a ball of land that one can run around. Not finished, and not part of the website. ball.js says how the round ground works, and why nobody else has to know. */
@@ -89,6 +90,8 @@ export class PlanetLevel {
   }
   /** Right before the picture is drawn, when the camera has its final place. */
   below(renderer, camera) { this.story.film(camera); const low = this.things.low, salt = apart(this.top, LAKE) < 95; /* on the salt the picture is worth more */ this.mirror.scale = low ? 0.4 : salt ? (this.photo ? 0.85 : 0.65) : 0.5; this.air.look(camera); const e = world.uEye.value; this.high = e.length() - R; this.ground.update(e, camera); this.things.update(e); this.meadow.update(e, camera); this.mirror.draw(renderer, camera, this.ground.sea && this.high < 30 && (!low || salt), [this.air.dome, ...(salt && !low ? [] : [this.air.stars]), this.meadow.group, ...this.herd.hairs, ...this.ground.seas]); eye(renderer, camera); }
+  /** Which songs belong here, see core/soundtrack.js. The first one begins while she comes down. When everything falls silent, so do they */
+  songs = { base: 'ground', places: { ground: [CRASH, PLUTO], under: [CAVERNS] }, loud: () => (this.story?.hush.on ? 0 : 1), at: (p) => (this.under?.(p.pos) > 0.5 ? 'under' : 'ground') };
   ambience() { return { sea: 0, stream: 0, height: smooth(8, 26, this.cat.pos.y), wind: 0.12, birds: 0, indoor: 0, clock: 0, fire: 0 }; }
   /** From outside, slowly around it: day on one side, night on the other. */
   titleCamera(cam, t) { const f = this.frame, w = 0.9 + t * 0.03, d = R * 2.55; cam.position.set(f.x + Math.sin(w) * d, -R + Math.sin(0.35 + Math.sin(t * 0.05) * 0.2) * d, f.z + Math.cos(w) * d); cam.lookAt(f.x, -R, f.z); }

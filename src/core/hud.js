@@ -134,7 +134,7 @@ export class Hud {
   warmth(v) {
     const e = $('warmth'); e.classList.toggle('on', v !== null); $('frost').style.opacity = v === null ? 0 : Math.max(0, 0.75 - v) * 1.33; if (v === null) return; e.classList.toggle('low', v < 0.35); e.querySelector('i').style.width = v * 100 + '%'; e.querySelector('b').textContent = v > 0.66 ? 'Chilly' : v > 0.35 ? 'Cold' : 'Freezing!';
   }
-  fade(on, color = '#fff') { const f = $('fade'); f.style.background = color; f.style.opacity = on ? 1 : 0; }
+  fade(on, color = '#fff') { this.dark = !!on; const f = $('fade'); f.style.background = color; f.style.opacity = on ? 1 : 0; }
   get listed() { return !$('journal').classList.contains('hidden'); }
   /** The list of what there is to do, see todo.js. */
   journal(on) {

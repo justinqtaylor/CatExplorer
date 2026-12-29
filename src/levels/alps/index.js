@@ -10,7 +10,7 @@ import { scatter, scatterTiled } from '../../world/plants.js';
 import { Portal } from '../../world/portal.js';
 import { makeBird } from '../../entities/animals.js';
 import { makeMaterials } from '../farm/build.js';
-import { SIZE, BOUND, HUT_Y, PLACES, PATHS, FOXWAY, ROCKS, free, quiet, scour, height, cover, lakeAt, powderAt } from './layout.js';
+import { SIZE, BOUND, HUT_Y, TOOTH_UP, PLACES, PATHS, FOXWAY, ROCKS, free, quiet, scour, height, cover, lakeAt, powderAt } from './layout.js';
 import { air, snowMaterial, Trail, makeAlpineSky, makeCloudSea } from './snow.js';
 import { AirPass } from './air.js';
 import { Weather, Warmth } from './weather.js';
@@ -25,6 +25,7 @@ import { Horn } from './horn.js';
 import { Peep } from './ermine.js';
 import { Wood } from './wood.js';
 import { Tooth } from './tooth.js';
+import { GOLDEN, SUMMIT } from './songs.js';
 import { Secrets } from './secrets.js';
 import { Friend } from '../friend.js';
 import { napActivity } from '../naps.js';
@@ -134,6 +135,8 @@ export class AlpsLevel {
   }
 
   indoors(p) { return Math.max(this.hut.inside(p), this.cave.k); }
+  /** Which songs belong here, see core/soundtrack.js. In the hut and under the snow the old tunes are heard. On the Tooth the song begins with the climb and stays until she is all the way down again */
+  songs = { base: 'out', places: { out: [GOLDEN], tooth: [SUMMIT] }, loud: () => 1 - 0.55 * this.weather.amount * (1 - this.indoors(this.cat.pos)), at: (p) => { if (this.indoors(p.pos) > 0.5) return null; const T = PLACES.tooth, up = p.pos.y - HUT_Y - TOOTH_UP, d = Math.hypot(p.pos.x - T.x, p.pos.z - T.z); this.climbs = d < 16 && up > (this.climbs ? 1 : 3); return this.climbs ? 'tooth' : 'out'; } };
   /** Everything that cannot be seen from the hall under the snow. */
   outdoors() { return [this.terrain.group, this.clouds, ...this.woods]; }
   grip(p) { return lakeAt(p.x, p.z) > 0.55 ? 0.1 : 1; }

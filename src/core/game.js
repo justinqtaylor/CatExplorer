@@ -199,7 +199,7 @@ export class Game {
 
   /** One tick of the whole game. Split out so tests can step time directly. */
   frame(dt, draw = true) {
-    if (this.state === 'loading') return; const { input, player, level } = this; input.poll(dt); if (this.state === 'play') { const p = input.pressed.has('pause') ? {} : level.pages?.find((k) => input.hit(k.id)); if (p) this.pause(p.id, !!p.id); } else if (this.state === 'pause') for (const a of input.pads) this.menu.pad(a);
+    if (this.state === 'loading') return; const { input, player, level } = this; input.poll(dt); const H = this.hud; this.audio.songs.update(dt, { level, player, state: this.state, speaks: H.open || H.due > performance.now(), dark: H.dark && (this.state === 'play' || this.state === 'complete') }); if (this.state === 'play') { const p = input.pressed.has('pause') ? {} : level.pages?.find((k) => input.hit(k.id)); if (p) this.pause(p.id, !!p.id); } else if (this.state === 'pause') for (const a of input.pads) this.menu.pad(a);
     if (this.state === 'pause') { input.endFrame(); if (draw) { (this.studio?.on ? this.studio : this.outfit.mirror).draw(dt); this.#render(); } return; }
     if (this.state === 'play' && input.hit('snap')) this.snap.open(); if (this.state === 'snap') { this.snap.update(dt); this.audio.update(dt, { ...level.ambience(player), purr: 0, joy: this.fulfillment / this.goal }); input.endFrame(); if (draw) { this.#render(); this.snap.taken(); } return; }
     let entered = false;

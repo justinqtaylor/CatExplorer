@@ -48,3 +48,16 @@ A lava level where you have to traverse treacherous terrain.
 3. Keep an unfinished level out of `LEVELS` on `main`: whatever is in that list goes to the website with the next push.
 
 Ready to reuse: `game.found({ icon, title, text })` shows the big "You found…" card, `game.keep(id)` puts one of the things in `src/core/pockets.js` in the cat's pocket for good, `hud.timer(...)` shows a countdown, and `hud.say(who, text)` opens the speech box. An activity with `behind: 'house'` stays hidden in the list until that place is found. `src/levels/toy.js` has the base class for toys and for laps. The gold collar carries over to every later level.
+
+## Songs
+
+Real recordings play in the levels that have them, and everywhere else the tunes the game makes by itself (`music.js` of each level). `src/core/soundtrack.js` plays them and says at its top how it goes from one song to the next. Which songs belong to which place is in `songs` of each level, what they are is in the `songs.js` beside it, and the page *Credits* in the menu takes its list from there.
+
+| Where | Songs |
+|---|---|
+| Farm | outside *Slow Morning*, then *Mistake in Dublin*; barn *Playing Farmer* and *Laying in the Hay*; cottage *Split Rail*; round tower *Misplaced Royalty* |
+| Mountain hut | outside *Golden Sky Mountains*, softer in a storm; on the Tooth *Near the Summit*; in the hut and under the snow the old tunes |
+| Salt Cay | the old tunes, and *Aberdeen Stomp* on the back of the donkeycorn |
+| Christmas market | *Streets of Sant’Ivo* and *Dried Chilis* in turn, none under the ground |
+
+By Jake Wildwood (a friend, with his permission) except *Streets of Sant’Ivo* by Mid-Air Machine (Free Music Archive, CC BY-SA 4.0, so the file is exactly the one that was published). The originals are in the folder `music - raw`, which stays out of git. To add one: make an MP3 of it (LAME, `-q:a 2`), put it into the `songs` folder of the level, write its entry, and name its place. A song that is not listed on the Credits page must not go out.

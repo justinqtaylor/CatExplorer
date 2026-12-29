@@ -17,6 +17,7 @@ import { SIZE, YARD_Y, BOUND, PLACES, PATHS, height, cover, riverX, riverW, coas
 import { makeMaterials, buildBarn, buildWalls, buildCircle, buildBridge, buildPlants } from './build.js';
 import { buildCottage, HOUSE, roofAt } from './cottage.js';
 import { buildTower, TOWER } from './tower.js';
+import * as SONGS from './songs.js';
 import * as Toys from './toys.js';
 import * as House from './housetoys.js';
 import { Babies } from './babies.js';
@@ -124,6 +125,8 @@ export class FarmLevel {
     R.house = !this.found.house ? 0 : smooth(HOUSE.ix + 0.3, HOUSE.ix - 0.1, Math.abs(h.x)) * smooth(HOUSE.d / 2 + 0.7, HOUSE.iz - 0.35, Math.abs(h.z)) * (h.y > -0.3 && h.y < roofAt(h.z) ? 1 : 0); R.tower = smooth(TOWER.r + 1, TOWER.r - 0.4, t) * (ty > 0 && ty < 10 ? 1 : 0); R.barn = smooth(7, 6, Math.abs(b.x)) * smooth(5.6, 4, Math.abs(b.z)) * (b.y < 7.4 - Math.abs(b.z) * 0.68 ? 1 : 0); return R;
   }
   indoors(p) { const R = this.#rooms(p); return Math.max(R.house, R.tower); }
+  /** Which songs belong here, see core/soundtrack.js */
+  songs = { base: 'farm', places: { farm: [SONGS.MORNING, SONGS.DUBLIN], barn: [SONGS.FARMER, SONGS.HAY], cottage: [SONGS.RAIL], tower: [SONGS.ROYALTY] }, at: (p) => { const R = this.#rooms(p.pos); return R.house > 0.5 ? 'cottage' : R.tower > 0.5 ? 'tower' : R.barn > 0.5 ? 'barn' : 'farm'; } };
   /** Hints that change as the cat finds things out. */
   journal() { const a = this.activities.find((k) => k.id === 'tower'); a.hint = this.looted ? 'Unlocked, and very well dressed' : this.towerOpen ? 'There is a chest at the top of the stair' : this.hasKey ? 'Your gold key might fit. Out west, past the sheep' : this.found.house ? 'Locked. The key is somewhere in the cottage' : 'Locked. Somebody must have the key'; }
 

@@ -1,5 +1,6 @@
 import { clamp, lerp } from './util.js';
 import { Music } from './music.js';
+import { Soundtrack } from './soundtrack.js';
 
 /** A room with soft walls: a short gap, a few early echoes, then a tail whose treble dies away first. */
 export function makeReverb(c, secs = 3.4) {
@@ -11,19 +12,19 @@ export function makeReverb(c, secs = 3.4) {
   return ir;
 }
 
-/** Every sound is synthesised, so there are no audio files to load. */
+/** Every sound is synthesised, so there are no audio files to load. Only the songs are recordings, see soundtrack.js. */
 export class Audio {
-  constructor() { this.volume = 0.7; this.music = true; /* how much of the music there is while somebody listens for something, see hark() */ this.room = this.goal = this.ask = 1; this.rest = 0; }
+  constructor() { this.volume = 0.7; this.music = true; /* how much of the music there is while somebody listens for something, see hark() */ this.room = this.goal = this.ask = 1; this.rest = 0; /* how much is left of the tunes made here: none where a recorded song belongs */ this.tunes = 1; this.songs = new Soundtrack(this); }
   /** `Score` is the class that plays the music, if the level brings its own. */
   start(Score = Music) {
-    if (this.ctx) { this.ctx.resume(); return; }
+    this.songs.unlock(); if (this.ctx) { this.ctx.resume(); return; } if (this.own) this.tunes = 0;
     const c = (this.ctx = new AudioContext({ latencyHint: 'balanced' }));
     this.master = c.createGain(); this.master.gain.value = this.volume; const comp = c.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 3; comp.attack.value = 0.006; comp.release.value = 0.25; this.master.connect(comp).connect(c.destination);
     const len = c.sampleRate * 2; this.noise = c.createBuffer(1, len, c.sampleRate); const d = this.noise.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
     this.reverb = c.createConvolver(); this.reverb.buffer = makeReverb(c); const rg = c.createGain(); rg.gain.value = 0.5; this.reverb.connect(rg).connect(this.master);
     // Everything outdoors runs through one filter, so walls can muffle it
     this.air = c.createBiquadFilter(); this.air.type = 'lowpass'; this.air.frequency.value = 18000; this.airG = c.createGain(); this.air.connect(this.airG).connect(this.master);
-    this.musicBus = c.createGain(); this.musicBus.gain.value = this.music ? 0.76 : 0; this.musicBus.connect(this.master); this.musicWet = c.createGain(); this.musicWet.gain.value = this.music ? 0.76 : 0; this.musicWet.connect(this.reverb); this.score = new Score(c, this.musicBus, this.musicWet, this.noise);
+    this.musicBus = c.createGain(); this.musicBus.gain.value = this.music ? 0.76 * this.tunes : 0; this.musicBus.connect(this.master); this.musicWet = c.createGain(); this.musicWet.gain.value = this.music ? 0.76 * this.tunes : 0; this.musicWet.connect(this.reverb); this.score = new Score(c, this.musicBus, this.musicWet, this.noise);
     // Wind, sea and stream beds
     this.wind = this.#bed('bandpass', 420, 0.6, 0.05, this.air); this.windF = this.wind.filter; this.sea = this.#bed('lowpass', 520, 0.4, 0, this.air); this.stream = this.#bed('bandpass', 1500, 0.7, 0, this.air);
     this.fire = this.#crackle();
@@ -42,7 +43,7 @@ export class Audio {
     const c = this.ctx, E = this.eye, M = this.master; if (!c?.createStereoPanner || !E) { make(); return; } const e = E.matrixWorld.elements, dx = at.x - e[12], dz = at.z - e[14], l = Math.hypot(dx, dz) || 1, P = c.createStereoPanner();
     P.pan.value = clamp(((dx * e[0] + dz * e[2]) / l) * 0.85 * Math.min(1, l / 4), -1, 1); P.connect(M); this.master = P; try { make(); } finally { this.master = M; } setTimeout(() => P.disconnect(), 9000);
   }
-  #mix(t = 0.06) { const v = this.staged ? 1.15 : this.music ? 0.76 * this.room : 0; for (const b of [this.musicBus, this.musicWet]) b.gain.setTargetAtTime(v, this.ctx.currentTime, t); }
+  #mix(t = 0.06) { const v = this.staged ? 1.15 : this.music ? 0.76 * this.room * this.tunes : 0; for (const b of [this.musicBus, this.musicWet]) b.gain.setTargetAtTime(v, this.ctx.currentTime, t); }
   #hush(dt) {
     const k = this.ask; this.ask = 1; if (k < 0.995) { this.goal = k; this.rest = 3; } else if ((this.rest -= dt) < 0) this.goal = 1; if (this.room === this.goal) return;
     const d = this.goal - this.room; this.room = Math.abs(d) < 0.004 ? this.goal : this.room + d * (1 - Math.exp(-(d < 0 ? 1.7 : 0.55) * dt)); this.#mix();
@@ -147,6 +148,6 @@ export class Audio {
     const inn = (this.indoor = s.indoor || 0); this.air.frequency.setTargetAtTime(lerp(18000, 700, inn), t, 0.15); this.#ramp(this.airG.gain, lerp(1, 0.55, inn), 0.15); this.#ramp(this.fire.gain, (s.fire || 0) * 0.5);
     if (s.clock > 0.6 && (this.tickT -= dt) < 0) { this.tickT = 1; this.tick((this.tk = !this.tk)); }
     this.nextBird -= dt; if (this.nextBird < 0) { if (s.birds !== 0) this.bird(); this.nextBird = (1 + Math.random() * 5) / (s.birds || 1); }
-    this.#hush(dt); this.score.joy = s.joy; this.score.storm = w; if (this.music) this.score.schedule(t + 0.9);
+    this.#hush(dt); this.score.joy = s.joy; this.score.storm = w; const own = this.own ? 0 : 1; if (this.tunes !== own) { if (!this.tunes) this.score.next = Math.max(this.score.next || 0, t + 0.8); this.tunes = clamp(this.tunes + (own ? dt : -dt) / 2.5); this.#mix(); } if (this.music) this.score.schedule(this.tunes ? t + 0.9 : 0);
   }
 }
