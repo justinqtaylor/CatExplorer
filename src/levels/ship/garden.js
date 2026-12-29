@@ -60,8 +60,8 @@ const WOOD = /* glsl */`if (vLay == 22 || vLay == 23) { vec3 sP = vP - cameraPos
 /** The same material as everywhere on board, with the pictures of the garden: soil, bark, clay, moss and pebbles */
 function earthen(m, W) { m.uniforms = { ...m.uniforms, uTc: { value: W.color }, uTn: { value: W.relief }, uMean: { value: W.mean }, uCat: shared.uCat, uCatWay: shared.uCatWay }; m.fragmentShader = m.fragmentShader.replace('uMean[21]', `uCat, uCatWay, uMean[${W.mean.length}]`).replace('uMean[vLay]', 'uMean[vLay - 21]').replace('float L = float(vLay);', 'float L = float(vLay - 21);').replace('if (vLay < 10 || vLay > 12 && vLay < 19)', 'if (true)').replace('void main(){', 'void main(){ ' + WOOD); return m; }
 
-/** The hoops over the path with their handrails and lamps thin out right in front of the eye, as the leaves on them do */
-const HOOPS = /* glsl */`if (vP.y > ${(Y + 0.2).toFixed(1)} && vP.y < ${(Y + 3.2).toFixed(1)} && abs(vP.x) < 1.6 && min(${PLAN.arches.map((a) => `abs(vP.z - ${a[0].toFixed(2)})`).join(', ')}) < .36 && smoothstep(.36, .70, distance(vP, cameraPosition)) < fract(52.9829189*fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) + .004) discard;
+/** The hoops over the path with their handrails and lamps, and the fruit and stalks along the path, thin out right in front of the eye, as the leaves on them do */
+const HOOPS = /* glsl */`if (vP.y > ${(Y + 0.2).toFixed(1)} && vP.y < ${(Y + 3.2).toFixed(1)} && abs(vP.x) < 2. && vP.z > 4.3 && vP.z < 11.1 && smoothstep(.40, .80, distance(vP, cameraPosition)) < fract(52.9829189*fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) + .004) discard;
   `;
 function hoops(m) { m.fragmentShader = m.fragmentShader.replace('void main(){', 'void main(){ ' + HOOPS); return m; }
 /** Stems, sticks and strings do it like the limbs of the trees, and let one see her as well */

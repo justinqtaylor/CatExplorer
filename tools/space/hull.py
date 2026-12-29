@@ -55,8 +55,9 @@ def body(a):
                     if d == 5 and i == 0: x *= 1.35
                     if d == 3 and q.random() < .45: continue
                     p = q.random(); window(a, x, y + H, .33, dark=p > .72, lit=(1., .60, .28) if p < .5 else (1., .78, .52) if p < .62 else (.62, .78, 1.), e=.30 + .5 * q.random())
-            if i == 0: window(a, 0, 18.4 + H, 1.1, lit=(1., .64, .34), e=.62)
+            if i == 0: window(a, 0, 18.4 + H, 1.1, lit=(1., .64, .34), e=.62); plate(g, (0, 18.4 + H, .03), 4.19, 2.84, t=.05, r=.05, b=.012, tint=WHITE, hole=(2.4, 2.4, 1.2), gloss=.4, snow=.35, seg=14); plate(g, (0, 21.64, .03), 4.19, .44, t=.05, r=.05, b=.012, tint=OLD, gloss=.4, snow=.35); bolts(g_, [(x, y, -.02) for y in (18.62, 21.30, 21.50, 21.78) for x in np.linspace(-2.0, 2.0, 11)] + [(x, y, -.02) for x in (-2.0, 2.0) for y in np.linspace(18.95, 20.97, 6)], r=.017, h=.007, seg=5)
             if i % 3 != 1:  # the garden: tall panes with the violet light in which vegetables grow
+                for y in (22.32, 28.88): plate(g, (0, y, .03), 3.50, .36, t=.05, r=.05, b=.012, tint=WHITE, gloss=.4, snow=.35); bolts(g_, [(x, y, -.02) for x in np.linspace(-1.66, 1.66, 10)], r=.017, h=.007, seg=5)
                 for x in (-.85, .85):
                     plate(g, (x, 25.6, .05), 1.56, 6.1, t=.12, r=.18, b=.02, tint=shade((.44, .45, .45)), hole=(1.20, 5.7, .12), gloss=.4, snow=.4); g_.sheet(lambda u, v, x=x: (x + (u - .5) * 1.24, 22.75 + v * 5.7, -.02 + 0 * u), 3, 12, 'plast', (.74, .52, .80) if x < 0 else (.60, .66, .74), gloss=.95, emit=.26, flip=True)
                     for y in (24.6, 26.6): g.box((x, y, -.05), (1.2, .07, .08), 'paint', (.44, .45, .45), b=.01, gloss=.4)

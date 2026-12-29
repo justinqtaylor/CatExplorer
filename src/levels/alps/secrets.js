@@ -55,7 +55,7 @@ export class Secrets extends Toy {
   update(dt) {
     const p = this.cat, L = this.level, G = this.game; this.t += dt; this.sq = Math.max(0, this.sq - dt * 3.5); this.duck.scale.set(1 + Math.sin(this.sq * 9) * 0.05 * this.sq, 1 - this.sq * 0.22, 1 + this.sq * 0.08);
     // From high up, the mountain answers
-    if (G.input.hit('meow') && G.state === 'play' && p.pos.y > HUT_Y + 14.5 && L.indoors(p.pos) < 0.1 && L.weather.amount < 0.4 && !(this.call > 0)) { this.call = 5; for (const [t, g] of [[1.0, 0.3], [2.0, 0.14], [2.9, 0.06]]) L.later(t, () => G.audio.meow(g)); L.later(4.1, () => { G.audio.trumpet(0.16, true); if (this.find('echo', p.pos)) L.later(3.2, () => G.hud.hint('Three echoes. And then something that was not an echo', 4.5)); }); } this.call = Math.max(0, (this.call || 0) - dt);
+    if (G.input.hit('meow') && G.state === 'play' && p.pos.y > HUT_Y + 14.5 && L.indoors(p.pos) < 0.1 && L.weather.amount < 0.4 && !(this.call > 0)) { this.call = 5; this.hears = 6; for (const [t, g] of [[1.0, 0.3], [2.0, 0.14], [2.9, 0.06]]) L.later(t, () => G.audio.meow(g)); L.later(4.1, () => { G.audio.trumpet(0.16, true); if (this.find('echo', p.pos)) L.later(3.2, () => G.hud.hint('Three echoes. And then something that was not an echo', 4.5)); }); } this.call = Math.max(0, (this.call || 0) - dt); if (this.hears > 0) { this.hears -= dt; G.audio.hark(); }
     const s = this.sheep, d = flat(p.pos, s.pos); s.g.group.visible = d < 110; if (d < 110) { s.up = Math.max(0, (s.up || 0) - dt); s.t -= dt; if (d < 4) s.yaw = dampAngle(s.yaw, Math.atan2(p.pos.x - s.pos.x, p.pos.z - s.pos.z), 0.8, dt); s.g.group.rotation.y = s.yaw; s.g.animate(dt, 0, d > 5 && !s.up); if (d < 26 && s.t < 0) { s.t = 9 + Math.random() * 12; G.audio.baa(clamp(4 / d, 0.1, 0.8)); } }
   }
 }

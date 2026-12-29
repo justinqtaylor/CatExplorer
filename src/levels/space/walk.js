@@ -23,7 +23,7 @@ function ring() {
 
 export class Walk extends Toy {
   constructor(level) {
-    super(level, 'walk'); const G = this.game; this.has = !!G.pockets?.has('bubble'); this.t = 0; this.calm = 0; this.on = false; this.exit = ['Click', 'Back into the boat'];
+    super(level, 'walk'); const G = this.game; this.has = !!G.pockets?.has('bubble'); this.t = 0; this.calm = 0; this.on = false; this.exit = ['Click', 'Back into the shuttle'];
     if (this.has) this.#list(); else { const o = (this.ring = ring()), k = (this.k = level.adrift.add(o, { at: on(-0.7, 30, -15), r: 0.2, heavy: 0.35, how: 'take', wide: 4, name: 'the ring with the lamp', long: 80 })); k.end = 'Take it on board'; k.stow = () => { level.beam.give(); level.net.put(k, 6, () => { o.halo.visible = false; o.removeFromParent(); this.has = true; this.#list(); G.keep('bubble'); }); }; }
     // Outside of the boat is a place like any other, only the last one that comes to mind: anything else in sight goes first
     this.spot = { pos: new V(), r: 0.4, near: 9, on: () => this.has && !this.on && !this.busy && this.calm > 0.7, label: () => 'Go outside', act: () => this.#leave() }; level.spots.push(this.spot);
@@ -61,7 +61,7 @@ export class Walk extends Toy {
     // Whatever drifts in her way is pushed along, and gives her a small push back
     for (const o of L.adrift.list) { if (o.stuck || o.held) continue; v.copy(o.pos).sub(B.c); const m = v.length(), over = B.size + o.r - m; if (over <= 0 || m < 1e-3) continue; v.divideScalar(m); const into = B.v.dot(v) - o.vel.dot(v); if (into > 0) { w.copy(B.c).addScaledVector(v, B.size); L.adrift.hit(o, w, n.copy(v).multiplyScalar(into * 0.8 * Math.min(1, o.heavy))); B.v.addScaledVector(v, -into * clamp(o.heavy / 3, 0.05, 0.9)); B.jolt = 1.2; G.audio.tone({ f: 240, f1: 130, t: 0.14, g: 0.04, wet: 0.3 }); if (!this.pushed) { this.pushed = true; this.earn(3, 'It drifts away', o.pos); } } o.pos.addScaledVector(v, over * 0.5); }
     if (this.t > 7 && !this.paid) { this.paid = true; this.earn(6, 'Nothing around her but stars', B.c); }
-    const W = this.#window(); this.target = !this.busy && W && B.c.distanceTo(W.pos) < 3 && !this.waved ? { pos: W.pos, label: 'Tap on the glass', act: () => { this.waved = true; G.player.swat(); for (const s of [0, 0.22]) L.later(s, () => G.audio.tick(1)); L.later(0.9, () => { W.waves = true; W.wave = 0; this.earn(5, 'She waves back', W.pos); }); L.later(6, () => { W.waves = false; this.waved = false; }); } } : null;
+    const W = this.#window(); this.target = !this.busy && W && B.c.distanceTo(W.pos) < 3 && !this.waved ? { pos: W.pos, label: 'Tap on the glass', act: () => { this.waved = true; G.player.swat(); for (const s of [0, 0.22]) L.later(s, () => G.audio.tick(1)); L.later(0.9, () => { W.hi = 5; this.earn(5, 'She waves back', W.pos); }); L.later(6, () => { this.waved = false; }); } } : null;
   }
   markers() { return []; }
 }

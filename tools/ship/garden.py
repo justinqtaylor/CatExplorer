@@ -506,7 +506,7 @@ def all_(a):
     window(a); duckboards(a); bulkhead(a, 1); bulkhead(a, -1); lamps(a); crops(a); lemon(a); birch(a); apple(a); things(a); greens.grow(a, sys.modules[__name__])
     with a.at((0, Y, 0)): h.door(a, deck=6); h.intercom(a)
 if __name__ == '__main__':
-    W = sys.argv[1]; t = time.time(); C = json.load(open(W + '/../tex/pack/cells.json')); kit.CELL.update(C); kit.CELL['dirt']['line'] = [.375, .94, .02, .02]; all_(A_); G = {g.name: g.done() for g in (A_.room, A_.goods, EARTH, A_.ink, A_.lens)}; small = {g.name: np.repeat(g.fine, np.diff(G[g.name]['tcut'])) for g in (A_.goods, EARTH)}; R = greens.readable(GREEN_.done()); G['leaf_garden'] = expand(R, C['leaf'], LEAF)
+    W = sys.argv[1]; t = time.time(); C = json.load(open(W + '/../tex/pack/cells.json')); kit.CELL.update(C); kit.CELL['dirt']['line'] = [.375, .94, .02, .02]; all_(A_); G = {g.name: g.done() for g in (A_.room, A_.goods, EARTH, A_.ink, A_.lens)}; small = {g.name: np.repeat(g.fine, np.diff(G[g.name]['tcut'])) for g in (A_.goods, EARTH)}; R = greens.clear(greens.readable(GREEN_.done())); G['leaf_garden'] = expand(R, C['leaf'], LEAF)
     for k, d in G.items():
         p, T = d['p'], d['tri']; f = np.cross(p[T[:, 1]] - p[T[:, 0]], p[T[:, 2]] - p[T[:, 0]]); b = (f * d['n'][T].sum(1)).sum(1) < 0; T[b] = T[b][:, ::-1]; ok = np.linalg.norm(f, axis=1) > 1e-10; d['tri'] = T[ok]
         if k in small: small[k] = small[k][ok]; print(k, 'without the small things', int((small[k] != 2).sum()), 'and without those in between', int((small[k] < 1).sum()), 'moss that stays', int((small[k] == 3).sum()))

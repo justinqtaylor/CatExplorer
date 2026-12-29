@@ -4,6 +4,7 @@ import { wait } from './scene.js';
 import { PageScene } from './page.js';
 import { DECK } from './plan.js';
 import { place } from './furnish.js';
+import { HORN } from './cameos.js';
 import { child, guest } from './guests.js';
 import { Badge, pass } from './badge.js';
 import { SOLVED } from './words.js';
@@ -167,7 +168,7 @@ export class Table extends PageScene {
   }
   /** One after the other: [who, what, to whom]. The view goes over to whoever talks. shots: another way to look at some of them, by their number, or null: it stays as it is. heard: what happens with a line */
   #lines(list, { last = 'Continue', shots = {}, heard } = {}) {
-    let i = 0, done = false; this.tell.begin(list.map((k) => k[1]), { who: () => this.soul.name, face: () => this.crew.faces[this.soul.who], voice: 120, last, heard: () => { const n = i++, [who, , to] = list[n]; this.#talks(who, to); const k = n in shots ? shots[n] : who === 'tomek' ? this.#wide() : this.#shot(who); if (k) this.look(k); heard?.(n); }, end: () => { done = true; } }); return () => done;
+    let i = 0, done = false; this.tell.begin(list.map((k) => k[1]), { who: () => this.soul.name, face: () => this.crew.faces[this.soul.who] || HORN, voice: 120, last, heard: () => { const n = i++, [who, , to] = list[n]; this.#talks(who, to); const k = n in shots ? shots[n] : who === 'tomek' ? this.#wide() : this.#shot(who); if (k) this.look(k); heard?.(n); }, end: () => { done = true; } }); return () => done;
   }
   #talks(who, to) { const s = who === 'tomek' ? this.tomek : this.crew[who], o = this.soul; if (s !== o) { o.word = 0; o.talks = false; s.talks = true; this.soul = s; } if (this.tell.on) this.tell.on.voice = s.P.voice; if (who === 'tomek') this.level.sound.speaker(); this.speaks = who; this.to = to; }
   #head(s, o) { return o.copy(s.f.pos).setY(s.f.pos.y + (s.f.sit != null ? 1.22 : s.f.S.eyes.y)); }

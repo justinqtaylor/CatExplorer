@@ -86,7 +86,7 @@ Closing the page once a level has begun asks first, because Cmd+W is so close to
 
 | Path | What it holds |
 |---|---|
-| `src/core/` | Game loop, input, sound, HUD, collisions, particles. `walls.js` keeps the camera out of walls |
+| `src/core/` | Game loop, input, sound, HUD, collisions, particles. `walls.js` keeps the camera out of walls. Whatever has to be heard (a whimper, an echo, a rattle) calls `audio.hark()` for as long as it lasts, and the music fades out for it. `audio.from()` lets a sound come from its side |
 | `src/entities/` | The two cats (`cats.js`, `catModel.js`), the camera and the animals. `pup.js` is the fox pup that follows the cat, `anole.js` the silver key anole that rides on her back, `worn.js` the hat, scarf and collar, `strawhat.js` the hat from Salt Cay, `stance.js` keeps feet on the ground |
 | `src/world/` | Reusable terrain, sky, water, plants, building kit and portal |
 | `src/levels/farm/` | Level 1. `layout.js` is the map, `toys.js` holds the outdoor toys, `housetoys.js` the door, shelves, lap, high places, dog and tower. `babies.js` the chicks, lambs and calf. `cottage.js` and `tower.js` build the two interiors |

@@ -17,7 +17,7 @@ const RUN = { 6: [[0, 0], [1, 2], [2, 1], [3, 3], [4, 2], [5, 1]], 8: [[0, 0], [
 
 export class MarketMusic {
   constructor(ctx, out, reverb, noise) {
-    this.c = ctx; this.noise = noise; this.joy = 0; this.storm = 0; this.i = -1; this.bar = 0; this.next = ctx.currentTime + 1.4; this.quiet = false; /* while somebody at a stall is singing */ this.strings = new Map(); this.parsed = {}; const bus = (g, w) => { const a = this.#gain(g, out); a.connect(this.#gain(w, reverb)); return a; }; this.str = bus(0.62, 0.9); this.nai = bus(0.34, 1.3); this.low = this.#filter('lowpass', 520, 0.4, bus(0.5, 0.7)); this.bells = bus(0.30, 1.3); this.todo = []; for (let m = 45; m <= 84; m += 3) this.todo.push(m);
+    this.c = ctx; this.noise = noise; this.joy = 0; this.storm = 0; this.i = -1; this.bar = 0; this.next = ctx.currentTime + 1.4; this.strings = new Map(); this.parsed = {}; const bus = (g, w) => { const a = this.#gain(g, out); a.connect(this.#gain(w, reverb)); return a; }; this.str = bus(0.62, 0.9); this.nai = bus(0.34, 1.3); this.low = this.#filter('lowpass', 520, 0.4, bus(0.5, 0.7)); this.bells = bus(0.30, 1.3); this.todo = []; for (let m = 45; m <= 84; m += 3) this.todo.push(m);
     this.wave = ctx.createPeriodicWave(new Float32Array(7), new Float32Array([0, 1, 0.04, 0.16, 0.02, 0.05, 0.01]));
   }
   #gain(v, to) { const g = this.c.createGain(); g.gain.value = v; if (to) g.connect(to); return g; }
@@ -38,7 +38,7 @@ export class MarketMusic {
     if (this.todo.length) this.#buffer(this.todo.shift());
     while (this.next < until) {
       const P = PLAN[this.i]; if (P === undefined) { this.i = 0; this.bar = 0; continue; } if (typeof P === 'number') { this.next += P; this.i++; continue; }
-      const [name, part, lead, level] = P, T = TUNES[name], S = (this.parsed[name + part] ||= parseTune(T[part])), q = T.quaver, n = this.bar, t0 = this.next, ch = S.chords[n], len = T.beats * q, from = n * T.beats, full = level * (0.75 + 0.35 * this.joy) * (this.quiet ? 0.3 : 1), human = () => (Math.random() - 0.5) * 0.014;
+      const [name, part, lead, level] = P, T = TUNES[name], S = (this.parsed[name + part] ||= parseTune(T[part])), q = T.quaver, n = this.bar, t0 = this.next, ch = S.chords[n], len = T.beats * q, from = n * T.beats, full = level * (0.75 + 0.35 * this.joy), human = () => (Math.random() - 0.5) * 0.014;
       for (const k of S.notes) if (k.at >= from && k.at < from + T.beats) { const w = t0 + (k.at - from) * q + human(), v = k.at === from ? 1 : 0.8; if (lead === 'nai') this.blow(k.m + 12, 0.42 * v * full, w, k.len * q * 0.96); else { this.hit(k.m + 12, 0.64 * v * full, w); if (k.len > 2) for (let j = 1; j < k.len * 2 - 1; j++) this.hit(k.m + 12, 0.2 * full * (1 - j / (k.len * 2.4)), w + j * q * 0.5 + human()); if (this.joy > 0.55) this.ding(k.m + 24, 0.05 * v, w); } }
       const tones = ch.tones.map((x) => 50 + ((x + 12 - 2) % 12)).sort((a, b) => a - b), bed = [...tones, tones[0] + 12]; for (const [at, j] of RUN[T.beats]) if (at === 0 || Math.random() < (lead === 'nai' ? 0.88 : 0.5) + this.joy * 0.1) this.hit(bed[j], (at === 0 ? 0.21 : 0.13) * full, t0 + at * q + human()); this.hold(ch.root, full, t0, len); if (this.joy > 0.3 || n % 4 === 0) this.ding(n % 2 ? 90 : 86, 0.022, t0);
       this.next += len * (n === S.chords.length - 1 ? 1.06 : 1); if (++this.bar >= S.chords.length) { this.bar = 0; this.i++; }

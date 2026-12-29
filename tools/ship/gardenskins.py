@@ -5,7 +5,7 @@ from PIL import Image
 from scipy.ndimage import gaussian_filter, label, find_objects, distance_transform_edt, rotate, binary_fill_holes
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from skins import S, lin, srgb, relief, cloud, even, strokes, scan as scan_
 from leaves import KINDS
-import leafpaint
+import leafpaint, croppaint
 def scan(src, n, *k, **q): return scan_(src, n, *k, **q)
 def clay(q):
     speck = even(cloud(q, 1.3)) ** 6; old = np.clip(cloud(q, 40) * .5 + cloud(q, 12) * .3 - .35, 0, 1); ring = cloud(q, 3) * 0 + gaussian_filter(q.random((S, S)), (2.2, 260), mode='wrap'); ring = (ring - ring.mean()) / ring.std(); d = np.array([.42, .185, .098]) * (1 + .05 * cloud(q, 30) + .03 * ring - .10 * speck)[..., None]; d = d * (1 - .62 * old[..., None]) + np.array([.50, .46, .40]) * .62 * old[..., None]; return d, relief(ring * .10 + speck * .35 + cloud(q, 1.2) * .05, .9, np.clip(.5 + .2 * ring, 0, 1))
@@ -43,7 +43,13 @@ def old(D):
             w = round(h * KINDS[kind][1]); c, n, a = fit(c, h, w), fit(n, h, w), np.clip(fit(a, h, w), 0, 1); c = np.clip(c / c[a > .5].mean(0) * np.array(col), 0, 1); out[f'{kind}{k}'] = c, n, a
     return out
 def sheet(D, plants, size=3072, pad=7):
-    C, N, A = np.zeros((size, size, 3), np.float32) + np.array([.07, .13, .03]), np.zeros((size, size, 3), np.float32) + .5, np.zeros((size, size), np.float32); cells = {}; one_ = {**old(D), **leafpaint.singles(plants)}; new = leafpaint.tufts(one_); less = lambda d, k: {n: tuple(fit(x, round(q[2].shape[0] * k), round(q[2].shape[1] * k)) for x in q) for n, q in d.items()}; one_ = {**less({k: v for k, v in one_.items() if k.rstrip('0123456789') in CUT}, .79), **less({k: v for k, v in one_.items() if k.rstrip('0123456789') not in CUT}, .86), **less(new, .77)}; todo = sorted(one_.items(), key=lambda q: -max(q[1][2].shape)); free = [(0, 0, size, size)]
+    for k in np.arange(.66, .40, -.02):  # the drawn ones as large as there is room
+        try: return packed(D, plants, size, pad, k)
+        except AssertionError as e: print(round(k, 2), e)
+ALL, SIZE = {}, dict(monstera=.62, cala=.64, arrow=.64, pachira=.66, ivy=.62, fern=.78, banana=.80)
+def packed(D, plants, size, pad, drawn):
+    if not ALL: q = croppaint.singles(); ALL['crops'] = set(q); q = {**old(D), **leafpaint.singles(plants), **q}; ALL.update(one=q, tufts=leafpaint.tufts(q))
+    C, N, A = np.zeros((size, size, 3), np.float32) + np.array([.07, .13, .03]), np.zeros((size, size, 3), np.float32) + .5, np.zeros((size, size), np.float32); cells = {}; used = {c for v in KINDS.values() for c in v[0]}; one_, new = ({k: v for k, v in ALL[n].items() if k in used} for n in ('one', 'tufts')); crop = {k: v for k, v in one_.items() if k in ALL['crops']}; one_ = {k: v for k, v in one_.items() if k not in crop}; less = lambda d, k: {n: tuple(fit(x, round(q[2].shape[0] * j), round(q[2].shape[1] * j)) for x in q) for n, q in d.items() for j in (SIZE.get(n.rstrip('0123456789'), k),)}; one_ = {**less({k: v for k, v in one_.items() if k.rstrip('0123456789') in CUT}, .79), **less({k: v for k, v in one_.items() if k.rstrip('0123456789') not in CUT}, .86), **less(crop, drawn), **less(new, .77)}; todo = sorted(one_.items(), key=lambda q: -max(q[1][2].shape)); free = [(0, 0, size, size)]
     for name, (c, n, a) in todo:  # each goes where the least is left over beside it. free: all the empty places, also those that overlap
         h, w = a.shape; H_, W_ = h + 2 * pad, w + 2 * pad; ok = [f for f in free if f[2] >= W_ and f[3] >= H_]; assert ok, f'the sheet is full: {name}'; f = min(ok, key=lambda f: (min(f[2] - W_, f[3] - H_), max(f[2] - W_, f[3] - H_))); x0, y0 = f[:2]; X, Y = x0 + pad, y0 + pad; new = []
         for x, y, u, v in free:

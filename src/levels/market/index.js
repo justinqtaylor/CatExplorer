@@ -9,7 +9,7 @@ import { Friend } from '../friend.js';
 import { market } from './look.js';
 import { LIGHT, lightEverything, brightAt, bodies } from './light.js';
 import { fetchWide, fetchWorld } from './world.js';
-import { LOOK, dress, material, stuff } from './matter.js';
+import { LOOK, dress, material } from './matter.js';
 import { makeBulbs, makeNight, Mirror, Prints, Snowfall } from './air.js';
 import { fetchFolk, makeFolk, portraits } from './folk.js';
 import { fetchCrowd } from './crowd.js';
@@ -96,7 +96,7 @@ export class MarketLevel {
     LOOK.uPx.value.copy(s); const u = this.bulbs.material.uniforms.uH, h = u.value; u.value = s.y * k; this.mirror.draw(r, scene, cam); u.value = h; LOOK.uMirrorK.value = 1;
   }
   /** The cat who was not chosen sleeps beside Baba Reghina, out of everybody's way */
-  #bed() { const x = 50.55, z = -32.25, f = new Friend(this, new THREE.Vector3(x, this.world.snowAt(x, z) + 0.01, z), this.world.mark.huts.wool[2], stuff(10, { color: 0xf6f8ff, gloss: 0, scale: 2.6, relief: 0.8 })); f.shade = (b) => { if (this.cat.pos.distanceTo(f.at) < 6) for (let i = 0; i < 4; i++) b.add(x + Math.cos(i * quarter + 0.4) * 0.36, f.at.y + 0.1, z + Math.sin(i * quarter + 0.4) * 0.36, 0.17); }; return f; }
+  #bed() { const x = 50.55, z = -32.25, f = new Friend(this, new THREE.Vector3(x, this.world.snowAt(x, z) + 0.01, z), this.world.mark.huts.wool[2]); f.shade = (b) => { if (this.cat.pos.distanceTo(f.at) < 6) for (let i = 0; i < 4; i++) b.add(x + Math.cos(i * quarter + 0.4) * 0.36, f.at.y + 0.1, z + Math.sin(i * quarter + 0.4) * 0.36, 0.17); }; return f; }
   arrive(p, other, model) { this.friend.arrive(other, model); this.paws = null; }
   /** Lamplight turns the red coat of the fox pup into neon, so it gets a cooler one here, and so does the dog */
   #tone() { for (const k in COOL) this.game[k]?.group?.traverse((o) => { for (const m of [o.material].flat()) if (m?.color && !m.userData.toned) { m.userData.toned = true; m.color.multiply(COOL[k]); } }); }

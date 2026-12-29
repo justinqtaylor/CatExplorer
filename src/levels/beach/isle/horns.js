@@ -46,13 +46,16 @@ export class Horn extends Spot {
     const G = this.game, L = this.level; G.note('horn' + this.i); this.end = this.t + 2.2; const n = Horn.count(G); this.#tone(2.6, 0.15); G.audio.hiss({ f0: 900, f1: 500, t: 2.2, g: 0.05, q: 1.4 }); G.particles.sparkle(this.top, 18); this.gust = 5; this.earn(4, ['The wind has found it', 'That is the second one', 'Three of them now', 'One more is out there', 'All five'][n - 1], this.top);
     const D = L.town?.folk?.donkeys; D?.hark(4, this.top); if (n < 5) { L.later(1.6, () => G.hud.hint(`${n} of 5. ${n === 1 ? 'There are more of them, far out by the sea' : 'You can hear them a long way off'}`, 5)); return; }
     // From five sides, over the whole island
+    this.all = 9;
     L.later(2.6, () => { HORNS.forEach(([, , f], i) => { const A = G.audio; for (const [m, g] of [[1, 0.085], [2, 0.03]]) A.tone({ f: f * m, f1: f * m, t: 5.5 - i * 0.35, g, a: 0.7, delay: i * 0.55, type: m === 1 ? 'triangle' : 'sine', wet: 1 }); }); G.hud.banner('Salt Cay', 'All five horns', 'Every ear on the island goes up', 6); D?.hark(9, this.top); }); L.later(6.5, () => { G.award('horns'); D?.bray(D.nearest); });
   }
   released(p) { this.rest = 0.6; p.gaze = null; p.hostSpeed = 0; }
   update(dt) {
-    this.rest -= dt; const d = this.far; this.g.visible = this.strip.visible = d < 170; if (d > 170) return; const G = this.game, T = this.level.time;
-    if (this.done) { this.a += wrapAngle(INTO - this.a) * (1 - Math.exp(-3 * dt)); if ((this.gust -= dt) < 0) { this.gust = rnd(7, 12); const g = 0.085 * smooth(95, 4, d) ** 1.5; if (g > 0.002 && G.state === 'play') { this.#tone(rnd(2.2, 3.4), g, 1, 0); this.sway = 1; } } } else if (!this.cat.host || this.cat.host !== this) { // not yet: only a breath in it, for those who listen
-      if ((this.gust -= dt) < 0) { this.gust = rnd(2.5, 5); const g = 0.05 * smooth(55, 3, d); if (g > 0.002 && G.state === 'play') G.audio.hiss({ f0: 420, f1: 640, t: 1.5, g, q: 3 }); } }
+    if (this.all > 0) { this.all -= dt; this.game.audio.hark(); } this.rest -= dt; const d = this.far; this.g.visible = this.strip.visible = d < 170; if (d > 170) return; const G = this.game, T = this.level.time;
+    // The breath in it is faint. Whoever has turned one already is out looking for the others
+    if (!this.done && d < 60) { const r = Horn.count(G) ? 60 : 24; G.audio.hark(this.cat.host === this ? 0 : smooth(r * 0.6, r, d)); }
+    if (this.done) { this.a += wrapAngle(INTO - this.a) * (1 - Math.exp(-3 * dt)); if ((this.gust -= dt) < 0) { this.gust = rnd(7, 12); const g = 0.085 * smooth(95, 4, d) ** 1.5; if (g > 0.002 && G.state === 'play') { G.audio.from(this.top, () => this.#tone(rnd(2.2, 3.4), g, 1, 0)); this.sway = 1; } } } else if (!this.cat.host || this.cat.host !== this) { // not yet: only a breath in it, for those who listen
+      if ((this.gust -= dt) < 0) { this.gust = rnd(2.5, 5); const g = 0.05 * smooth(55, 3, d); if (g > 0.002 && G.state === 'play') G.audio.from(this.top, () => G.audio.hiss({ f0: 420, f1: 640, t: 1.5, g, q: 3 })); } }
     this.sway = damp(this.sway || 0, 0, 0.6, dt); this.g.rotation.set(Math.sin(T * 1.7 + this.i) * 0.012, this.a + Math.sin(T * 2.3 + this.i * 2) * (0.012 + 0.02 * this.sway), 0); if (d > 45) return;
     const P = this.strip.geometry.attributes.position, o = this.own; for (let i = 0; i < P.count; i++) { const x = o[i * 3], u = x / 0.42; P.setXYZ(i, x * (1 - 0.12 * u), o[i * 3 + 1] - 0.10 * u * u + Math.sin(T * 7 - u * 5 + this.i) * 0.018 * u, Math.sin(T * 9 - u * 7 + this.i * 2) * 0.045 * u); } P.needsUpdate = true; this.strip.geometry.computeVertexNormals();
   }

@@ -43,7 +43,7 @@ The shaft itself is finished, with the lift, the ladder, the nets and a gallery 
 
 Each deck is a ring about 25 m across inside, 3 m high, and 7 m high in the garden and the hold. No room goes all the way round yet: the hold takes 210° of its deck and the commons 150°, and there is a closed hatch at both ends of each.
 
-In the hold stand a rack of white cargo bags behind nets and straps, containers, a workbench, open cardboard boxes, and *Tern 2*, the small boat that goes outside, tied down on its cradle. The pink wall belongs to the shaft on every deck, and arrows on it point to the hatch.
+In the hold stand a rack of white cargo bags behind nets and straps, containers, a workbench, open cardboard boxes, and *Tern 2*, the small shuttle that goes outside, tied down on its cradle. The pink wall belongs to the shaft on every deck, and arrows on it point to the hatch.
 
 The commons are the warm opposite of the hold: oak, cork, wool, lamps with shades. Seen from the shaft, from left to right:
 
@@ -286,11 +286,11 @@ The end of the case. `table.js` is the story, `badge.js` the card that she wears
 
 ### The garden, built on 2026-12-28
 
-Deck 6, a ring of 150° and 7 m high, right under the bridge. `garden.js` is the room, `hana.js` the gardener, `fish.js` the tank, `tree.js` the apple tree, `soil.js` the empty bed, `birds.js` the speaker, `tomato.js` the tomato, `leaves.js` everything green, `haze.js` the morning, the water and the light of the planet, `air.js` what hangs in the air (beams, pollen, petals, and drops while the engines rest). What stands where is in `garden.json`, and the shapes come from `tools/ship/garden.py` and `greens.py`.
+Deck 6, a ring of 150° and 7 m high, right under the bridge. `garden.js` is the room, `hana.js` the gardener, `fish.js` the tank, `tree.js` the apple tree, `soil.js` the empty bed, `birds.js` the speaker, `tomato.js` the tomato, `leaves.js` everything green, `haze.js` the morning, the water and the light of the planet, `air.js` what hangs in the air (beams, pollen, petals, and drops while the engines rest). What stands where is in `garden.json`, and the shapes come from `tools/ship/garden.py`, `edible.py` (the vegetables along the path and on the arches) and `greens.py`. The garden feeds the ship, so what one sees first is food. Nothing grows in the hatch: `greens.py` takes away every leaf that has a corner in its opening, its frame or the shaft.
 
 Three lights are baked: the lamps, the small lamps along the handrails, and the planet through the tall window (`day`). Warm behind her and cool in front of her is what makes the picture. Nothing lies in front of the window but a few leaves: space stays black.
 
-- **Getting in** (2 points). The hatch is locked until *Something in the hold* is done and the captain has said what she is called. In the same breath she says that the garden is open. From then on it stays open, also in a saved game that is further along.
+- **Getting in** (2 points). The hatch is locked until *Something in the hold* is done and the captain has said what she is called. In the same breath she says that the garden is open. From then on it stays open, also in a saved game that is further along. Until then the leaf of the hatch is closed and nothing gets past it; if she scratches at it, she hears that the captain decides who goes in. The rooms behind it are only loaded once it is unlocked, which takes about a quarter of a minute, and until that is done the hatch says that the lock is opening. No plant may grow through the opening: the hatch has to be able to close.
 - **Twenty-four ladybugs** (12). Hana counts them every evening, and one is always missing. It is on the bench under the tall window, because it goes to the light. It rides home between the cat's ears.
 - **Nine fish** (6). A slow paw on the glass, and they follow it one after the other. A hasty one, and they are behind the stones for a while. Nobody can reach them.
 - **The basket in the apple tree** (6). From the moss onto a low limb, along it, and up to the basket with the blanket.
@@ -333,6 +333,10 @@ The laboratory, the cabins and the engine room wait until this is done.
 The old woman's thread (T) does something of its own on the planet (`planet/yarn.js`, loaded the first time it is used). The ball rolls straight ahead, all the way around, and comes back from behind after about a minute. Then a thread of light lies around the world for eight minutes. Touched, it sounds, and the light runs around it both ways. The first time, some seconds later, a second and lower note comes that she did not play. On the other side somebody has lain in the moss, just as long as a cat, with a little cream and gray fur in it. Lying down there gives 8 points and the tuft of fur, once, and then the low note comes again from where she began. The hollow is only there while the thread is.
 
 Nobody ever says who it was: it is one of the hints that others go through the portals too. No mark, no entry, no achievement. T again winds the thread up.
+
+### Juno at the round window, built on 2026-12-29
+
+From outside one looks through the round window into the commons, and there stands Juno herself, with one hand on the glass, following the shuttle with her eyes. `space/window.js` draws that room behind the pane into a picture of its own: the walls come from one photograph of the finished commons (`space/data/commons.webp`, taken from the middle of the window), laid onto floor, ceiling and walls so that it shifts when the shuttle moves; the bench, the ring and Juno are real shapes. If the commons change, the photograph has to be taken again. She only waves once they know each other.
 
 ### The small world seen from the shuttle, built on 2026-12-28
 
@@ -390,6 +394,16 @@ As in every level (`src/levels/naps.js`), there are places to lie down until she
 
 - **On the ship, eight** (`ship/beds.js`): the open box and the flat one up high in the hold, the nest in the apple tree, the captain's cushion, the bench under the round window, the blue sofa, the folded blanket on the warm cabinet on the bridge, and the bench under the big window. **No points for them**, because on board there must never be more than 390 (the goal is 500, and the portal is on the planet). Nobody asks her to lie down while the captain has a question, and not from the alarm until the engines run again.
 - **On the small world, six** (`planet/beds.js`): a fallen leaf near the shuttle, the flat grass where a large animal slept, a hollow in the moss beside the arch, a dry one of the warm stones, petals under the tall trees, and half a round stone. Two points each and four for the last one. They are things like the rocks, so she stands on what is drawn. The place where somebody else has lain (see the thread) is on no list: it is a surprise.
+
+### Thirteen days, chapter 1 built on 2026-12-29
+
+The story of the two in the cargo hold. The whole script is in LOVESTORY.md, the code is in `love.js`. Address for testing: `?level=ship&story=love1`.
+
+- Quest "Thirteen days", without points. It counts as finished after chapter 1 until chapter 2 is there (`LAST` in love.js).
+- It is offered once the cat has been on the bridge and has heard both of them talk, before the accident or after the case. In between it isn't. If the accident begins while she has the tape or the pencil in her mouth, it goes back to where it came from, and she gets the tape again after the case.
+- Notes: `lv_call`, `lv_yes`, `lv_tape`, `lv_pencil`, `lv1`. Every scene can be left with the space bar. If she leaves while his hand is at Noor's ear, the two of them finish the scene without her.
+- What stays: the smear of oil on Noor's right cheek (drawn in the shader of her head, not a texture), and the looks across the hold.
+- Both of them play a part (`acts`) while a scene lasts. What a hand does is given in the frame of the figure, and what touches her head in the frame of her head, so it follows when she moves.
 
 ## Not decided yet
 

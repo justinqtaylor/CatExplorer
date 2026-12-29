@@ -284,6 +284,7 @@ The code is in `src/levels/market/`, the people in `src/entities/stallholder.js`
 8. The people call out to her once, and then not again for two and a half minutes.
 9. Nothing is decided by chance, and there are no stats and no levels.
 10. The sled stands in the lane on purpose: it is the first thing she meets. The visitors walk around it, wherever it is.
+11. Nobody stands with stiff arms: elbows always stay a little bent, a wrist only bends as far as a real one, and everybody has something to do with their hands (chestnuts in a paper bag, a gingerbread heart and icing, a cheese and a cloth, a wooden sheep). The poses are in `HOW` in `src/entities/stallholder.js`; whoever makes a new one keeps the hands within about nine tenths of the arm's length, and looks at it from three sides.
 11. Kevin's back is as high as hers, his head is above hers. That is what "a little bigger" looks like, coat and all.
 12. Nobody loses Kevin. A bad moment costs time, never the dog.
 13. The rockets go up behind the roofs. Nothing burns at the market, and nobody there is startled but him.

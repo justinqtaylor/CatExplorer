@@ -84,7 +84,7 @@ export class Dive {
     F.settle(dt, p); this.level.time += dt; if (G.pending > 0 && G.pending < 2.5) G.pending = 2.5; // a portal that opens while she is down here waits until she is back
     U.uwLamp.value.set(F.c.x, F.c.y + 0.1, F.c.z, damp(U.uwLamp.value.w, 1.05 + 0.05 * Math.sin(t * 1.3), 2, dt)); this.#light(F.c.y); this.sun.target.position.copy(F.c).addScaledVector(v.set(0, 0, 0).subVectors(F.c, cam.position).setY(0).normalize(), 6); this.sun.position.copy(this.sun.target.position).addScaledVector(SUN, 42); this.motes.userData.uH.value = innerHeight * G.renderer.getPixelRatio() * 0.95;
     Crowd.look(cam); for (const c of R.crowds) c.update(cam); for (const s of R.schools) s.update(dt, cam.position, F.c, this.sway);
-    const B = R.beasts, puff = (at, n) => this.#sand(at, n); B.turtle.update(dt, F.c); B.ray.update(dt, F.c, puff); B.barracuda.update(dt, F.c); B.shark.update(dt, F.c); const calf = B.whales.update(dt, F.c, (d) => this.#song(d)); for (const b of [B.turtle, B.ray, B.barracuda, B.shark, B.whales]) b.draw(dt, cam.position); R.eels.update(dt, F.c, F.speed, cam.position); this.calfAt = calf;
+    const B = R.beasts, puff = (at, n) => this.#sand(at, n); B.turtle.update(dt, F.c); B.ray.update(dt, F.c, puff); B.barracuda.update(dt, F.c); B.shark.update(dt, F.c); const calf = B.whales.update(dt, F.c, (d) => this.#song(d)); if ((this.sings = (this.sings || 0) - dt) > 0) this.game.audio.hark(0.2 + 0.8 * this.faint); for (const b of [B.turtle, B.ray, B.barracuda, B.shark, B.whales]) b.draw(dt, cam.position); R.eels.update(dt, F.c, F.speed, cam.position); this.calfAt = calf;
     for (const k of this.toys) k.update(dt); this.target = this.sit || this.going ? null : this.#aim(); this.#air(dt, F);
   }
   #aim() { let best = null, l = 1e9; for (const k of this.toys) { const t = k.target(); if (!t) continue; const d = t.pos.distanceTo(this.float.c); if (d < l) { l = d; best = t; } } return best; }
@@ -99,7 +99,8 @@ export class Dive {
     if ((this.a2 = (this.a2 || 0) - dt) < 0) { this.a2 = 0.05 + Math.random() * 0.22; const near = smooth(14, 2, this.reef.far(F.c.x, F.c.y, F.c.z)) * 0.7 + 0.3; A.hiss({ f0: 3200 + Math.random() * 3800, t: 0.012, g: 0.012 * near * Math.random(), q: 1.4 }); }
   }
   /** A humpback, singing somewhere out there: long glides with an echo. */
-  #song(d) { const A = this.game.audio, g = 0.07 * clamp(1 - d / 130, 0.15, 1), f = [150, 210, 330, 95][Math.floor(Math.random() * 4)], n = 1 + Math.floor(Math.random() * 3); for (let i = 0; i < n; i++) { const up = Math.random() < 0.6, t = 1.1 + Math.random() * 1.2; A.tone({ f: up ? f : f * 1.7, f1: up ? f * (1.6 + Math.random()) : f * 0.8, t, g, type: 'sine', delay: i * 1.5, wet: 1, a: 0.3 }); A.tone({ f: (up ? f : f * 1.7) * 2.01, f1: (up ? f * 1.9 : f * 0.8) * 2, t, g: g * 0.22, type: 'triangle', delay: i * 1.5, wet: 1, a: 0.35 }); } }
+  /** The music makes room first, and stays away until the last call is over */
+  #song(d) { const A = this.game.audio, g = 0.07 * clamp(1 - d / 130, 0.15, 1), f = [150, 210, 330, 95][Math.floor(Math.random() * 4)], n = 1 + Math.floor(Math.random() * 3); this.sings = n * 1.5 + 1.5; this.faint = smooth(60, 140, d); for (let i = 0; i < n; i++) { const up = Math.random() < 0.6, t = 1.1 + Math.random() * 1.2; A.tone({ f: up ? f : f * 1.7, f1: up ? f * (1.6 + Math.random()) : f * 0.8, t, g, type: 'sine', delay: 0.7 + i * 1.5, wet: 1, a: 0.3 }); A.tone({ f: (up ? f : f * 1.7) * 2.01, f1: (up ? f * 1.9 : f * 0.8) * 2, t, g: g * 0.22, type: 'triangle', delay: 0.7 + i * 1.5, wet: 1, a: 0.35 }); } }
 
   // ---- what there is to do
   #lists() {

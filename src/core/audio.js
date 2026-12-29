@@ -13,7 +13,7 @@ export function makeReverb(c, secs = 3.4) {
 
 /** Every sound is synthesised, so there are no audio files to load. */
 export class Audio {
-  constructor() { this.volume = 0.7; this.music = true; }
+  constructor() { this.volume = 0.7; this.music = true; /* how much of the music there is while somebody listens for something, see hark() */ this.room = this.goal = this.ask = 1; this.rest = 0; }
   /** `Score` is the class that plays the music, if the level brings its own. */
   start(Score = Music) {
     if (this.ctx) { this.ctx.resume(); return; }
@@ -32,9 +32,21 @@ export class Audio {
     this.nextBird = 2; this.tickT = 0; this.indoor = 0;
   }
   setVolume(v) { this.volume = v; if (this.ctx) this.master.gain.setTargetAtTime(v, this.ctx.currentTime, 0.05); }
-  setMusic(on) { this.music = on; if (this.ctx) for (const b of [this.musicBus, this.musicWet]) b.gain.setTargetAtTime(on ? 0.76 : 0, this.ctx.currentTime, 0.4); }
+  setMusic(on) { this.music = on; if (this.ctx) this.#mix(0.4); }
   /** Music that belongs to the place, like a band she sits right in front of: a little louder, and heard even when the music is switched off. */
-  stage(on) { if (this.ctx) for (const b of [this.musicBus, this.musicWet]) b.gain.setTargetAtTime(on ? 1.15 : this.music ? 0.76 : 0, this.ctx.currentTime, on ? 0.1 : 0.6); }
+  stage(on) { this.staged = on; if (this.ctx) this.#mix(on ? 0.1 : 0.6); }
+  /** There is something to listen for: the music fades to `k` of what it was, 0 for silence, and comes back slowly by itself, a few seconds after nobody asks for it any more. To be called again and again for as long as it lasts, with every picture or with every sound. The lowest one counts. */
+  hark(k = 0) { this.ask = Math.min(this.ask, Math.max(0, k)); }
+  /** What `make` plays comes from the side where `at` is, as the player sees it. `eye` is the camera, set by the game. */
+  from(at, make) {
+    const c = this.ctx, E = this.eye, M = this.master; if (!c?.createStereoPanner || !E) { make(); return; } const e = E.matrixWorld.elements, dx = at.x - e[12], dz = at.z - e[14], l = Math.hypot(dx, dz) || 1, P = c.createStereoPanner();
+    P.pan.value = clamp(((dx * e[0] + dz * e[2]) / l) * 0.85 * Math.min(1, l / 4), -1, 1); P.connect(M); this.master = P; try { make(); } finally { this.master = M; } setTimeout(() => P.disconnect(), 9000);
+  }
+  #mix(t = 0.06) { const v = this.staged ? 1.15 : this.music ? 0.76 * this.room : 0; for (const b of [this.musicBus, this.musicWet]) b.gain.setTargetAtTime(v, this.ctx.currentTime, t); }
+  #hush(dt) {
+    const k = this.ask; this.ask = 1; if (k < 0.995) { this.goal = k; this.rest = 3; } else if ((this.rest -= dt) < 0) this.goal = 1; if (this.room === this.goal) return;
+    const d = this.goal - this.room; this.room = Math.abs(d) < 0.004 ? this.goal : this.room + d * (1 - Math.exp(-(d < 0 ? 1.7 : 0.55) * dt)); this.#mix();
+  }
   #bed(type, f, q, g, to = this.master) { const c = this.ctx, s = c.createBufferSource(), fl = c.createBiquadFilter(), gn = c.createGain(); s.buffer = this.noise; s.loop = true; fl.type = type; fl.frequency.value = f; fl.Q.value = q; gn.gain.value = g; s.connect(fl).connect(gn).connect(to); s.start(Math.random()); gn.filter = fl; return gn; }
   /** A turf fire: a low breath with snaps and pops scattered over it. */
   #crackle() {
@@ -135,6 +147,6 @@ export class Audio {
     const inn = (this.indoor = s.indoor || 0); this.air.frequency.setTargetAtTime(lerp(18000, 700, inn), t, 0.15); this.#ramp(this.airG.gain, lerp(1, 0.55, inn), 0.15); this.#ramp(this.fire.gain, (s.fire || 0) * 0.5);
     if (s.clock > 0.6 && (this.tickT -= dt) < 0) { this.tickT = 1; this.tick((this.tk = !this.tk)); }
     this.nextBird -= dt; if (this.nextBird < 0) { if (s.birds !== 0) this.bird(); this.nextBird = (1 + Math.random() * 5) / (s.birds || 1); }
-    this.score.joy = s.joy; this.score.storm = w; if (this.music) this.score.schedule(t + 0.9);
+    this.#hush(dt); this.score.joy = s.joy; this.score.storm = w; if (this.music) this.score.schedule(t + 0.9);
   }
 }

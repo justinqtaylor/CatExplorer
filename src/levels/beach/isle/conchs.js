@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { clamp, rng, TAU } from '../../../core/util.js';
+import { clamp, rng, smooth, TAU } from '../../../core/util.js';
 import { conchGeo } from '../../../entities/shore.js';
 import { photo } from '../../../photo/state.js';
 import { scatterTiled } from '../../../world/plants.js';
@@ -53,7 +53,7 @@ export class Conchs extends Spot {
     const P = this.pearl, G = this.game; P.on = false; P.m.visible = false; G.particles.sparkle(P.pos, 24, [2.6, 1.4, 1.4], 0.6); p.happy = 4; this.earn(8, 'One in ten thousand', P.pos); this.level.later(0.5, () => G.found({ icon: 'pearl', title: 'A pink pearl', text: 'Out of an old conch shell. About one in ten thousand has one.', then: () => G.keep('pearl') }));
   }
   update(dt) {
-    this.rest -= dt; const d = this.far, p = this.cat, P = this.pearl, L = this.level, G = this.game, T = L.time; for (const s of this.shells) s.m.visible = d < 90; if (d > 90) { if (P.on) { P.on = false; P.m.visible = false; } if (this.shells.some((s) => s.n)) this.#lay(); return; } this.greet(8, 'Empty conch shells, more than anybody could count');
+    this.rest -= dt; const d = this.far, p = this.cat, P = this.pearl, L = this.level, G = this.game, T = L.time; for (const s of this.shells) s.m.visible = d < 90; if (d > 90) { if (P.on) { P.on = false; P.m.visible = false; } if (this.shells.some((s) => s.n)) this.#lay(); return; } this.greet(8, 'Empty conch shells, more than anybody could count'); if (!this.have && !P.on && d < 9) G.audio.hark(smooth(5, 9, d)); /* one of them rattles */
     for (const s of this.shells) { const w = L.tide.surf(s.pos.x, s.pos.z, L.heightAt(s.pos.x, s.pos.z) - SEA) + SEA; if (w > s.pos.y + 0.05) { const [sx, sz] = seaward(s.pos.x, s.pos.z); s.v.x -= sx * 5 * dt; s.v.z -= sz * 5 * dt; } const hit = roll(s, dt, L, { cat: p, push: 0.9 }); if (hit > 0.9) { G.audio.tone({ f: 300 + Math.random() * 80, f1: 220, t: 0.06, g: 0.05 * Math.min(2, hit), type: 'triangle' }); } if (Math.hypot(s.pos.x - this.at.x, s.pos.z - this.at.z) > 16) { const [x, z] = s.home; if (flat(s.pos, p.pos) > 6) { s.pos.set(x, L.heightAt(x, z) + RAD, z); s.v.set(0, 0, 0); } } if (s.low && s.v.lengthSq() < 0.5) { if (s.calm < 1.6) tip(s.K, s.m.quaternion, Math.min(0.4, dt * 9) * Math.exp(-2.2 * s.calm)); s.calm += dt; } else s.calm = 0; s.m.position.copy(s.pos); s.m.position.y -= RAD + lowest(s.K, s.m.quaternion).y + 0.006; }
     if (!P.on || G.state !== 'play') return; P.t += dt; const [sx, sz] = seaward(P.pos.x, P.pos.z), ground = L.heightAt(P.pos.x, P.pos.z), w = L.tide.surf(P.pos.x, P.pos.z, ground - SEA) + SEA;
     if (P.wet > 0) { P.wet -= dt; if (P.wet <= 0) { // The next wave brings it up the beach again

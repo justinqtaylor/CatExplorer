@@ -240,4 +240,4 @@ export const SCENES = {
   },
 };
 /** Places on them for the lizard: above the bone, in the measures of the body. The crown between the ears, the back, and the way up Kevin's face from the tip of his nose: [up, forward] */
-const CROWN = { pup: [0, 0.062, 0.0], kevin: [0, 0.118, 0.012] }, BACK = { pup: [0, 0.088, 0.0], kevin: [0, 0.105, -0.075] }, FACE = [[0.044, 0.136], [0.056, 0.108], [0.066, 0.086], [0.096, 0.066], [0.116, 0.04], [0.118, 0.012]], HEAP = 0.36;
+export const CROWN = { pup: [0, 0.062, 0.0], kevin: [0, 0.118, 0.012] }, BACK = { pup: [0, 0.088, 0.0], kevin: [0, 0.105, -0.075] }, FACE = [[0.044, 0.136], [0.056, 0.108], [0.066, 0.086], [0.096, 0.066], [0.116, 0.04], [0.118, 0.012]], HEAP = 0.36;

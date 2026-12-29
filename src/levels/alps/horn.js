@@ -57,6 +57,6 @@ export class Horn extends Toy {
   update(dt) {
     this.rest = (this.rest || 0) - dt; this.flock = Math.max(0, this.flock - dt); const on = this.cat.host === this; this.near = damp(this.near, on ? 1 : 0, on ? 3 : 0.8, dt);
     // The music makes room
-    const A = this.game.audio; if (A.ctx && A.music && Math.abs(this.near - (this.set || 0)) > 0.04) { this.set = this.near < 0.05 ? 0 : this.near; for (const b of [A.musicBus, A.musicWet]) b.gain.setTargetAtTime(0.76 * lerp(1, 0.12, clamp(this.set)), A.ctx.currentTime, 0.15); }
+    if (this.near > 0.05) this.game.audio.hark(on ? 0.08 : lerp(1, 0.08, clamp(this.near)));
   }
 }

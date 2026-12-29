@@ -52,7 +52,7 @@ export class Dish extends Toy {
   /** How far it is from the right place, as an angle */
   get angle() { return Math.acos(clamp(v.set(0, 0, 1).applyEuler(this.dish.rotation).dot(HOME), -1, 1)); }
   #listen(dt) {
-    const a = this.angle, G = this.game, A = G.audio, s = (this.strength = Math.max(Math.exp(-((a / 0.05) ** 2)), 0.62 * Math.exp(-((a / 0.5) ** 2)))); if (this.lock) return; G.hud.timer(Math.max(0.02, s), Math.round(s * 100), s > 0.9 ? 'Hold it there' : s > 0.3 ? 'It\u2019s picking something up' : 'Nothing from there'); if ((this.beep -= dt) <= 0) { this.beep = 1.1 - s * 0.95; A.tone({ f: 420 + s * 620, t: 0.07 + s * 0.05, g: 0.018 + s * 0.03, wet: 0.7 }); if (s < 0.8) A.hiss?.({ f0: 1800, t: 0.2, g: 0.012 * (1 - s), q: 0.4 }); }
+    this.game.audio.hark(); const a = this.angle, G = this.game, A = G.audio, s = (this.strength = Math.max(Math.exp(-((a / 0.05) ** 2)), 0.62 * Math.exp(-((a / 0.5) ** 2)))); if (this.lock) return; G.hud.timer(Math.max(0.02, s), Math.round(s * 100), s > 0.9 ? 'Hold it there' : s > 0.3 ? 'It\u2019s picking something up' : 'Nothing from there'); if ((this.beep -= dt) <= 0) { this.beep = 1.1 - s * 0.95; A.tone({ f: 420 + s * 620, t: 0.07 + s * 0.05, g: 0.018 + s * 0.03, wet: 0.7 }); if (s < 0.8) A.hiss?.({ f0: 1800, t: 0.2, g: 0.012 * (1 - s), q: 0.4 }); }
     this.steady = s > 0.88 ? (this.steady || 0) + dt : 0; if (this.steady > 0.9) this.#found();
   }
   /** For a moment nothing. And then four years of letters */
@@ -104,20 +104,16 @@ export class Lost extends Toy {
 /** The girl at the large round window. The lamp of the shuttle has a switch: twice */
 export class AtTheWindow extends Toy {
   constructor(level) {
-    super(level, 'lamp'); this.pos = on(0, 13.02, 18.4 + 1.56); this.made = this.game.noted('o_lamp'); const c = (this.c = document.createElement('canvas')); c.width = c.height = 256; this.tex = new THREE.CanvasTexture(c); this.tex.colorSpace = THREE.SRGBColorSpace; const m = (this.pane = new THREE.Mesh(new THREE.CircleGeometry(1.09, 48), new THREE.MeshBasicMaterial({ map: this.tex, toneMapped: true }))); m.position.copy(this.pos); m.position.z += 0.02; m.userData.noWall = true; level.scene.add(m); this.wave = 0; this.light = 1; this.#draw(0);
+    super(level, 'lamp'); this.pos = on(0, 13.02, 18.4 + 1.56); this.made = this.game.noted('o_lamp'); this.left = true;
     level.spots.push({ pos: this.pos, r: 1.4, near: 16, on: () => !this.blink, label: () => 'Switch the lamp off and on', act: () => this.#lamp() });
-  }
-  /** Somebody small, seen against the light of the commons */
-  #draw(a) {
-    const x = this.c.getContext('2d'), g = x.createRadialGradient(150, 96, 10, 128, 128, 150); g.addColorStop(0, '#ffdf9f'); g.addColorStop(0.5, '#e6a858'); g.addColorStop(1, '#8a5a2b'); x.fillStyle = g; x.fillRect(0, 0, 256, 256); x.fillStyle = 'rgba(90,55,25,.35)'; x.fillRect(20, 60, 60, 120); x.fillRect(186, 70, 44, 110); x.fillStyle = 'rgba(255,240,200,.5)'; for (const [p, r] of [[60, 40], [110, 30], [196, 44]]) { x.beginPath(); x.ellipse(p, r, 20, 7, 0, 0, 7); x.fill(); }
-    x.fillStyle = x.strokeStyle = '#1d120c'; x.beginPath(); x.ellipse(128, 150, 27, 31, 0, 0, 7); x.fill(); x.beginPath(); x.ellipse(128, 141, 31, 27, 0, 0, 7); x.fill(); for (const s of [-1, 1]) { x.beginPath(); x.ellipse(128 + s * 33, 160, 8, 19, s * -0.25, 0, 7); x.fill(); } x.beginPath(); x.moveTo(78, 256); x.quadraticCurveTo(82, 196, 118, 188); x.lineTo(138, 188); x.quadraticCurveTo(174, 196, 178, 256); x.fill(); x.lineCap = 'round'; x.lineWidth = 17; x.beginPath(); x.moveTo(168, 212); const h = 1 - Math.cos(Math.min(1, a) * Math.PI / 2), s = Math.sin(a * 9) * 0.22 * Math.min(1, a); const ex = 168 + 26, ey = 222 - 30 * h; x.lineTo(ex, ey); x.lineTo(ex + Math.sin(0.1 + s) * 46, ey - Math.cos(s) * 46 * (h * 2 - 1)); x.stroke(); if (h > 0.4) { x.beginPath(); x.ellipse(ex + Math.sin(0.1 + s) * 54, ey - Math.cos(s) * 54 * (h * 2 - 1), 11, 14, s, 0, 7); x.fill(); } this.tex.needsUpdate = true;
   }
   /** Off, on, off, on. And then the same comes back from the window */
   #lamp() {
-    const L = this.level, T = L.tern, A = this.game.audio, on_ = (x) => { T.shine = x; A.tick(1); }; this.blink = true; [0, 0.35, 0.7, 1.05].forEach((t, i) => L.later(t + 0.02, () => on_(i % 2)));
-    [2.3, 2.65, 3.0, 3.35].forEach((t, i) => L.later(t, () => { this.light = i % 2 ? 1 : 0.05; })); L.later(3.6, () => { this.waves = true; this.wave = 0; if (!this.made) { this.made = true; this.game.note('o_lamp'); this.earn(8, 'Juno\u2019s been standing there the whole time', this.pos); L.radio.say(0.5, ['Juno', 'You winked twice! That means \u201cI can see you.\u201d'], ['Juno', 'I just made that up. But let\u2019s keep it.']); } }); L.later(8, () => { this.waves = false; this.blink = false; });
+    const L = this.level, T = L.tern, W = L.window, A = this.game.audio, on_ = (x) => { T.shine = x; A.tick(1); }; this.blink = true; W.waves = false; [0, 0.35, 0.7, 1.05].forEach((t, i) => L.later(t + 0.02, () => on_(i % 2)));
+    [2.3, 2.65, 3.0, 3.35].forEach((t, i) => L.later(t, () => { W.light = i % 2 ? 1 : 0.05; })); L.later(3.6, () => { W.waves = true; if (!this.made) { this.made = true; this.game.note('o_lamp'); this.earn(8, 'Juno\u2019s been standing there the whole time', this.pos); L.radio.say(0.5, ['Juno', 'You winked twice! That means \u201cI can see you.\u201d'], ['Juno', 'I just made that up. But let\u2019s keep it.']); } }); L.later(8, () => { W.waves = false; this.blink = false; });
   }
-  update(dt) { const d = this.level.flight.pos.distanceTo(this.pos); this.pane.material.color.setScalar(0.95 * this.light); if (d > 45) return; const near = d < 20 && !this.made ? 0.35 : 0; this.wave = this.waves ? this.wave + dt : Math.max(near, Math.min(1, this.wave) - dt); if (Math.abs(this.wave - (this.drawn ?? -1)) > 0.03) { this.drawn = this.wave; this.#draw(this.wave); } }
+  /** Once they know each other, she waves whenever the shuttle comes back to her */
+  update(dt) { const W = this.level.window; if (!this.blink) { if (W.far > 24) this.left = true; else if (W.far < 13 && this.left) { this.left = false; if (this.made) this.hi = 2.6; } if (this.hi > 0) this.hi -= dt; W.waves = this.hi > 0; } W.update(dt); }
   markers() { return [{ pos: this.pos, label: 'The large round window' }]; }
 }
 

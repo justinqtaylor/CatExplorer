@@ -15,7 +15,7 @@ const BIG_HEAD = 1.1;
  * y, z: where the chest is. p: how far the body is tipped (positive: nose down). waist, hips: bent on top of that. neck, head: which way they point, seen from the ground. curl: rolled up to one side. tuck: legs drawn in and out of sight. roll: leaning to one side. over: turned round the long axis, pi is flat on his back
  * f, h: the front and the hind feet, [forward, up, turned back, apart]. tail: how far it is lifted at the root, and how much more with every joint. ear: laid back. lid: eyes open. wag: how fast and how wide the tail goes by itself
  */
-const POSE = {
+export const POSE = {
   stand: { y: 0.27, z: 0.1, p: 0, waist: 0, hips: 0, neck: 0, head: 0, curl: 0, tuck: 0, roll: 0, over: 0, f: [0, 0, 0, 0], h: [0, 0, 0, 0], tail: [1.25, 0.42], ear: 0, lid: 1, wag: 0.25, rate: 8 },
   sit: { y: 0.238, z: 0.055, p: -0.72, waist: -0.1, hips: 0.12, neck: -0.06, head: 0, f: [-0.03, 0, 0, 0], h: [0.108, 0.013, -1.3, 0.022], tail: [0.35, 0.3], rate: 6.5 },
   down: { y: 0.094, z: 0.08, p: -0.07, waist: 0, hips: 0.02, neck: 0.05, head: 0.03, f: [0.09, 0.003, 0, 0.004], h: [0.085, 0.009, -1.3, 0.03], tail: [0.12, 0.12], wag: 0.12, rate: 5 },
@@ -28,6 +28,8 @@ const POSE = {
   dig: { y: 0.205, z: 0.075, p: 0.38, waist: 0, hips: 0, neck: 1.35, head: 0.9, f: [0.055, 0, 0, 0.006], h: [0, 0, 0, 0.016], tail: [1.5, 0.3], wag: 0.6, rate: 9 },
   leap: { y: 0.275, z: 0.1, p: 0, waist: 0.1, hips: 0.12, neck: 0.25, head: -0.06, f: [0, 0, 0, 0], h: [0, 0, 0, 0], tail: [0.75, 0.2], ear: -0.1, wag: 0, rate: 13 },
   back: { y: 0.27, z: 0.1, p: 0, waist: 0.04, hips: 0.1, neck: 1.02, head: 0.32, over: Math.PI, f: [-0.02, 0.095, 0.9, 0.01], h: [0.035, 0.1, 0.5, 0.035], tail: [0.35, 0.05], lid: 0.7, wag: 0.5, rate: 6 },
+  // On top of somebody: the belly over their backs, the legs hanging wherever they fall. See pile.js
+  flop: { y: 0.2, z: 0.05, p: 0.1, waist: -0.1, hips: -0.3, neck: 1.2, head: 0.2, roll: 0, f: [0.13, 0.1, 0.5, 0.1], h: [-0.12, 0, -1.2, 0.09], tail: [-0.3, 0.02], lid: 1, wag: 0, rate: 11 },
   side: { y: 0.27, z: 0.1, p: 0, waist: 0, hips: 0, neck: 0.28, head: 0.05, over: 1.36, f: [0.05, 0.045, 0.2, -0.012], h: [0.03, 0.05, 0.1, -0.012], tail: [0.1, 0.05], lid: 0.5, wag: 0.15, rate: 4.5 },
 };
 for (const k in POSE) POSE[k] = { ...POSE.stand, ...POSE[k] };
@@ -84,7 +86,7 @@ export class Dog {
     this.turn.rotation.z = P.over; { const a = P.over, h = lerp(0.265, 0.112, smooth(0, 1.2, Math.abs(a))); this.turn.position.set(0.265 * Math.sin(a), h - 0.265 * Math.cos(a), 0); if (Math.abs(a) < 0.002) this.turn.position.set(0, 0, 0); } this.#frames();
 
     // Neck and head: they look where they want to, or bring the nose to a place
-    const free = pose === 'sleep' || pose === 'back' || pose === 'side' ? 0 : pose === 'sniff' || pose === 'dig' ? 0.12 : pose === 'chin' ? 0.35 : 1; this.aw = damp(this.aw, free, 5, dt); const g = this.#look(dt, look, still ? 0 : 1), k = this.aw, bk = smooth(0, 0.12, this.barkT) * 0.16;
+    const free = pose === 'sleep' || pose === 'flop' || pose === 'back' || pose === 'side' ? 0 : pose === 'sniff' || pose === 'dig' ? 0.12 : pose === 'chin' ? 0.35 : 1; this.aw = damp(this.aw, free, 5, dt); const g = this.#look(dt, look, still ? 0 : 1), k = this.aw, bk = smooth(0, 0.12, this.barkT) * 0.16;
     if (tilt !== null) this.tiltTo = tilt; else if (Math.random() < dt * 0.2) this.tiltTo = Math.random() < 0.6 ? 0 : rnd(-0.4, 0.4); this.tilt = damp(this.tilt, this.tiltTo * k * (1 - go), 6, dt);
     let nx = P.neck + run * 0.34 - trot * 0.05 + g.y * 0.3 * k + go * (1 - run) * Math.sin(ph * 2) * 0.03 - bk, ny = g.x * 0.42 * k * (1 - run * 0.4) + P.curl * 1.15, hx = P.head + g.y * 0.9 * k + run * (0.03 + Math.sin(ph - 0.9) * 0.05) - bk * 1.3, hy = g.x * k * (1 - run * 0.4) + P.curl * 2.0;
     this.reachK = damp(this.reachK, nose ? 1 : 0, 8, dt); if (nose) this.reach.copy(nose); if (this.reachK > 0.01) {

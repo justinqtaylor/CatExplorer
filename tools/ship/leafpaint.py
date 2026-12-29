@@ -6,7 +6,7 @@ from scipy.ndimage import binary_opening, gaussian_filter, label, find_objects, 
 from skins import lin
 # kind: (scan, number in it, how far it is turned to the left until its tip is up), how high it is on the sheet, its color in this light (None: as it is)
 SCAN = dict(fern=([('fern_02', 0, 0), ('fern_02', 5, 0), ('fern_02', 4, 0)], 900, (.082, .175, .032)), cala=([('calathea_orbifolia_01', 1, 0), ('calathea_orbifolia_01', 5, 0)], 470, (.062, .125, .048)), arrow=([('potted_plant_02', 0, 0), ('potted_plant_02', 24, 0)], 560, (.070, .150, .052)), pachira=([('pachira_aquatica_01', 1, 0), ('pachira_aquatica_01', 0, 0)], 470, (.052, .125, .026)),
-    glossy=([('periwinkle_plant', 17, 54), ('periwinkle_plant', 18, 60), ('periwinkle_plant', 9, 24)], 300, (.052, .125, .024)), pink=([('periwinkle_plant', 10, 0), ('periwinkle_plant', 15, 0)], 250, None), gold=([('flower_gazania', 151, 0), ('flower_gazania', 164, 0)], 290, None), clover=([('shrub_sorrel_01', 1, 0), ('shrub_sorrel_01', 2, 0)], 230, (.085, .180, .040)), fallen=([('periwinkle_plant', 14, -14), ('periwinkle_plant', 8, 70)], 180, None), sprig=([('moss_01', 24, 0), ('moss_01', 5, -20), ('moss_01', 22, 0)], 210, (.090, .150, .022)))
+    gold=([('flower_gazania', 151, 0), ('flower_gazania', 164, 0)], 290, None), clover=([('shrub_sorrel_01', 1, 0), ('shrub_sorrel_01', 2, 0)], 230, (.085, .180, .040)), fallen=([('periwinkle_plant', 14, -14), ('periwinkle_plant', 8, 70)], 180, None), sprig=([('moss_01', 24, 0), ('moss_01', 5, -20), ('moss_01', 22, 0)], 210, (.090, .150, .022)))
 HAD = {}
 def turned(c, n, a, deg):
     """The same leaf turned to the left, with its relief"""
@@ -102,8 +102,8 @@ def tufts(cells):
             if mix: M = n_(mix[0]); [l.append((M[int(q.integers(len(M)))], px + q.normal() * 20, py - mix[1] / 2, q.normal() * 30, mix[1] * q.uniform(.8, 1.1), q.uniform(.7, 1.), 1., .96)) for j, (px, py) in enumerate(P) if q.random() < mix[2]]
         c, n, a = tuft(cells, H, W, l, tw); return np.rot90(c, 2), np.dstack([1 - np.rot90(n, 2)[..., :2], np.rot90(n, 2)[..., 2:]]), np.rot90(a, 2)  # its root is at the lower edge, as with every leaf, and the game lets it grow downward
     out['ivymat0'], out['ivymat1'] = blob('ivy', 500, 520, 120, 118, 1), blob('ivy', 520, 480, 100, 128, 2); out['heartmat0'], out['heartmat1'] = blob('bean', 500, 500, 64, 165, 3), blob('bean', 520, 470, 56, 175, 4)
-    out['rosemat0'] = blob('glossy', 520, 540, 130, 128, 5, mix=(('pink', 6, 92), ('faded', 2, 80), ('bud', 4, 78))); out['glossmat0'], out['glossmat1'] = blob('glossy', 500, 500, 125, 126, 22, mix=(('bud', 3, 76),)), blob('glossy', 480, 520, 118, 134, 23)
-    out['bunch0'], out['bunch1'] = blob('glossy', 500, 480, 44, 132, 24, mix=(('bud', 9, 84), ('pink', 21, 112), ('faded', 3, 92))), blob('glossy', 440, 420, 40, 124, 25, mix=(('pink', 17, 96), ('bud', 10, 80), ('faded', 2, 84))); out['strand0'], out['strand1'] = strand('ivy', 1000, 260, 92, 7), strand('glossy', 1000, 280, 96, 8, 30, ('pink', 84, .10)); out['strand2'] = strand('bean', 1000, 270, 118, 9, 40)
+    out['vinemat0'], out['vinemat1'] = blob('vine', 510, 510, 46, 170, 5, fill=.86), blob('vine', 510, 510, 40, 185, 22, fill=.80); out['beanmat0'] = blob('bean', 510, 490, 54, 162, 24, mix=(('raceme', 4, 185),))
+    out['strand0'], out['strand2'] = strand('ivy', 1000, 260, 92, 7), strand('bean', 1000, 270, 118, 9, 40)
     out['birchspray0'], out['birchspray1'] = spray('birch', 680, 500, 74, 12, 19, .10, droop=.02, wood=(.085, .055, .035)), spray('birch', 660, 500, 74, 16, 19, .10, droop=.02, wood=(.085, .055, .035)); out['lemonspray0'], out['lemonspray1'] = spray('lemon', 540, 500, 138, 14, 34), spray('lemon', 520, 480, 134, 15, 34)
     return out
 def singles(D):
@@ -115,9 +115,6 @@ def singles(D):
             c, n, a = filled(c, n, a, .97)
             if col is not None: c = np.clip(c / c[a > .5].mean(0) * np.array(col), 0, 1); c[..., 2] = np.minimum(c[..., 2], .62 * c[..., 1])
             out[f'{kind}{k}'] = np.clip(c, 0, 1), n, a
-    # the same flower before it opens, and when it is over
-    c, n, a = out['pink1']; w = a.shape[0]; h = round(w * 1.12); k = round(w * .30); c, n, a = fit(c, h, k), fit(n, h, k), np.clip(fit(a, h, k), 0, 1); v = 1 - (np.arange(h) + .5)[:, None, None] / h; t = np.clip((.42 - v) / .16, 0, 1); x = (np.arange(k) + .5)[None, :, None] / k * 2 - 1; c = np.clip(c / c[a > .5].mean(0) * np.array([.42, .055, .20]), 0, 1) * (1 - t) + np.array([.10, .20, .045]) * t; out['bud0'] = np.clip(c * (1.05 - .45 * x ** 2), 0, 1).astype(np.float32), n, a
-    c, n, a = out['pink0']; h, w = a.shape; l = (c @ np.array([.3, .6, .1]))[..., None]; l = l / l[a > .5].mean(); r = (np.hypot(*(np.mgrid[0:h, 0:w] / np.array([h, w])[:, None, None] * 2 - 1)))[..., None]; out['faded0'] = np.clip(np.array([.215, .088, .060]) * l * (1 - .5 * np.clip(r - .35, 0, 1)) + np.array([.10, .075, .02]) * np.clip(r - .5, 0, 1), 0, 1).astype(np.float32), n, a
     out['banana0'], out['banana1'] = banana(1), banana(2); out['monstera0'], out['monstera1'] = monstera(3), monstera(4); return out
 if __name__ == '__main__':
     import sys; from skins import srgb; S = singles(sys.argv[1])

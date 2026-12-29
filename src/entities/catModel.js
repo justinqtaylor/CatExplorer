@@ -271,15 +271,16 @@ class Leg {
     const ry = J.root[1] - base[1], rz = J.root[2] - base[2], c = Math.cos(parent.a), s = Math.sin(parent.a);
     const hy = parent.y + ry * c - rz * s, hz = parent.z + ry * s + rz * c;
     const fc = Math.cos(this.pitch), fs = Math.sin(this.pitch);
-    const ay = this.y - (this.f[0] * fc - this.f[1] * fs), az = this.z - (this.f[0] * fs + this.f[1] * fc);
-    const { l: l1, a: a1 } = this.s1, { l: l2, a: a2 } = this.s2;
+    // Sitting up, her front legs were a finger's width too short for the ground: they may grow by up to a tenth, which nobody sees, so that the paws stand on it
+    const oy = this.f[0] * fc - this.f[1] * fs, oz = this.f[0] * fs + this.f[1] * fc, full = this.s1.l + this.s2.l - 0.0015; let k = 1; if (this.front) for (let i = 0; i < 2; i++) k = clamp(Math.hypot(this.y - oy * k - hy, this.z - oz * k - hz) / full, 1, 1.1);
+    const ay = this.y - oy * k, az = this.z - oz * k, a1 = this.s1.a, a2 = this.s2.a, l1 = this.s1.l * k, l2 = this.s2.l * k;
     const d = clamp(Math.hypot(ay - hy, az - hz), Math.abs(l1 - l2) + 0.004, l1 + l2 - 0.0015);
     const phi = Math.atan2(-(az - hz), -(ay - hy)), in1 = Math.acos(clamp((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1));
     const t1 = phi + (this.front ? in1 : -in1);
     const ky = -Math.cos(t1) * l1, kz = -Math.sin(t1) * l1, ty = -Math.cos(phi) * d, tz = -Math.sin(phi) * d;
     const t2 = Math.atan2(-(tz - kz), -(ty - ky));
     const d1 = t1 - a1, d2 = t2 - a2, n = this.name, S = this.side > 0 ? 'L' : 'R';
-    b[n + 'Upper' + S].rotation.set(d1 - parent.a, 0, this.out * this.side);
+    b[n + 'Upper' + S].rotation.set(d1 - parent.a, 0, this.out * this.side); b[n + 'Upper' + S].scale.setScalar(k);
     b[n + 'Lower' + S].rotation.x = d2 - d1;
     b[n + 'Foot' + S].rotation.x = this.pitch - d2;
   }
@@ -340,7 +341,7 @@ export class CatModel {
     this.legs = [new Leg(HIND, 1, 'h', false), new Leg(FRONT, 1, 'f', true), new Leg(HIND, -1, 'h', false), new Leg(FRONT, -1, 'f', true)];
     this.p = POSES.stand.slice();
     this.phase = 0; this.time = 0; this.blink = 2; this.look = { yaw: 0, pitch: 0 }; this.lookT = { yaw: 0, pitch: 0 };
-    this.swat = 0; this.swatSide = 1; this.press = null; /* the height at which a paw rests on something, instead of a tap in the air */ this.palm = null; /* how far in front of her it is laid down flat, instead of being held up */ this.gait = 0; this.turn = 0; this.curl = 0; this.wiggle = 0; this.squash = 0; this.tuck = 0;
+    this.swat = 0; this.swatSide = 1; this.press = null; /* the height at which a paw rests on something, instead of a tap in the air */ this.palm = null; /* how far in front of her it is laid down flat, instead of being held up */ this.cross = 0; /* how far that paw reaches over to her middle, in radians */ this.gait = 0; this.turn = 0; this.curl = 0; this.wiggle = 0; this.squash = 0; this.tuck = 0;
     this.eyesClosed = 0; this.purr = 0;
     this.worn = {}; // what it has on, by name, see core/outfit.js
   }
@@ -470,7 +471,7 @@ export class CatModel {
       if (s.pose === 'roll') { const w = t * (3.1 + i * 0.37) + i * 1.7, k = 0.35 + 0.65 * Math.min(1, Math.abs(this.rock || 0)); y += Math.sin(w) * 0.022 * k; z += Math.cos(w * 0.8) * 0.026 * k; pitch += Math.sin(w + 0.9) * 0.25 * k; L.out = f ? 0.1 : 0.34 + Math.sin(w * 0.6) * 0.06; const e = this.fold || 0, q = POSES.loaf; y = lerp(y, by - q[0] + q[o] + 0.012, e); z = lerp(z, q[o + 1], e); pitch = lerp(pitch, q[o + 2], e); L.out *= 1 - e; }
       if (f && L.side === this.swatSide && this.swat > 0) {
         const u = 1 - this.swat, k = Math.sin(Math.min(1, u * 1.25) * Math.PI);
-        y = lerp(y, this.press ?? 0.27 - u * 0.12, k); z = lerp(z, this.palm ?? 0.36, k); pitch = lerp(pitch, this.palm ? 0 : -1.5, k); L.out = this.palm ? 0 : -Math.sin(u * TAU) * 0.55 * k;
+        y = lerp(y, this.press ?? 0.27 - u * 0.12, k); z = lerp(z, this.palm ?? 0.36, k); pitch = lerp(pitch, this.palm ? 0 : -1.5, k); L.out = this.palm ? -this.cross * k : -Math.sin(u * TAU) * 0.55 * k;
       }
       L.y = y; L.z = z; L.pitch = pitch; L.solve(b, f ? pc : phh);
     });

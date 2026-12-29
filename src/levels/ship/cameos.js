@@ -4,6 +4,8 @@ import { brightAt } from './light.js';
 /** For what has no face: the tablet with the ship's log, and a voice from the telephone */
 export const medal = (back, inside) => `<svg class="cameo" viewBox="0 0 100 120" aria-hidden="true"><ellipse cx="50" cy="60" rx="41" ry="51" fill="${back}"/>${inside}<ellipse cx="50" cy="60" rx="41" ry="51" fill="none" stroke="#caa95c" stroke-width="2.4"/></svg>`;
 export const TABLET = medal('#4b5650', '<path d="M38 31q0-6 6-6h12q6 0 6 6" stroke="#a9aca9" stroke-width="4" fill="none"/><rect x="17" y="32" width="66" height="54" rx="6" fill="#858a82"/><rect x="23" y="38" width="46" height="42" rx="2" fill="#120b05"/><path d="M28 46h22" stroke="#ffc27a" stroke-width="3"/><path d="M28 55h34M28 62h30M28 69h33" stroke="#c98a45" stroke-width="2.4"/><rect x="73" y="42" width="6" height="6" rx="1" fill="#c9a13b"/><rect x="73" y="52" width="6" height="6" rx="1" fill="#d9d3c0"/><rect x="73" y="62" width="6" height="6" rx="1" fill="#a5443a"/>');
+/** A voice from the loudspeaker */
+export const HORN = medal('#4a5560', '<path d="M34 50h10l14-12v36L44 62H34z" fill="#efe6d0"/><path d="M65 46c4 5 4 15 0 20M72 40c7 9 7 23 0 32" stroke="#efe6d0" stroke-width="4" fill="none" stroke-linecap="round"/>');
 /** Two arrows, for the buttons in the lift */
 export const LIFT = medal('#4b5a63', '<path d="M50 24l17 22H56v8H44v-8H33zM50 96L33 74h11v-8h12v8h11z" fill="#f3ead2"/>');
 export const PHONE = medal('#b8705c', '<g transform="rotate(-28 50 60)"><path d="M41 30h18c5 0 7 3 7 8s-3 8-7 8h-3v28h3c4 0 7 3 7 8s-2 8-7 8H41c-5 0-7-3-7-8s2-8 7-8V46c-5 0-7-3-7-8s2-8 7-8z" fill="#26262a"/><path d="M40 35h16M40 85h16M46 48v24" stroke="#55555c" stroke-width="2" stroke-linecap="round"/></g>');

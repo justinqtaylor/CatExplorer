@@ -6,7 +6,7 @@ import { stuff } from './matter.js';
 
 const V = THREE.Vector3, V2 = THREE.Vector2, PI = Math.PI, a1 = new V(), a2 = new V(), a3 = new V(), mesh = (g, m, p, r) => { const o = new THREE.Mesh(g, m); p && o.position.set(...p); r && o.rotation.set(...r); return o; }, once = (f) => { let v; return (...a) => (v ||= f(...a)); };
 /** One field of the picture with the wares: u, v, width, height, as in tools/market/kits.py */
-const cell = (i, m = 0.02) => [(i % 4) * 0.25 + m * 0.25, 1 - (Math.floor(i / 4) + 1) * 0.25 + m * 0.25, 0.25 * (1 - 2 * m)];
+export const cell = (i, m = 0.02) => [(i % 4) * 0.25 + m * 0.25, 1 - (Math.floor(i / 4) + 1) * 0.25 + m * 0.25, 0.25 * (1 - 2 * m)];
 /** Something flat, cut out of a sheet, `size` high, with a picture from the wares on both sides */
 function cut(P, size, pic, th) {
   const s = new THREE.Shape(P.map(([x, y]) => new V2((x * size) / 2, (y * size) / 2))), g = new THREE.ExtrudeGeometry(s, { depth: th * 0.4, bevelEnabled: true, bevelThickness: th * 0.3, bevelSize: th * 0.3, bevelOffset: -th * 0.3, bevelSegments: 3, curveSegments: 4 }), p = g.attributes.position, u = g.attributes.uv, c = cell(pic); g.translate(0, 0, -th * 0.2);

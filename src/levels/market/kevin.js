@@ -111,6 +111,9 @@ export class UnderTable extends Toy {
     const G = this.game, p = this.cat, k = this.k, L = this.level, play = G.state === 'play'; this.rest = Math.max(0, (this.rest || 0) - dt); this.rockets.update(dt); if (play) this.#sky(dt, p); if (this.won) { this.#home(dt, p); return; }
     const d = p.pos.distanceTo(this.mid); k.group.visible = d < 45 && G.state !== 'title'; if (d > 45) return; this.fright = Math.max(0, this.fright - dt * 0.42); const with_ = p.host === this, H = this.how, near = G.noted('kev_near'), sh = Math.max(this.shake * 0.75, this.fright);
     if (this.lead === 'comes' || this.lead === 'peeks') return this.#out(dt, p);
+    // He can be heard before he can be seen, and from further off by somebody who is looking for him
+    const looks = L.log.followed?.id === 'kevin', reach = looks ? 26 : 11; if (play) G.audio.hark(with_ ? 0 : smooth(reach * 0.55, reach, d));
+    if (play && !with_ && (this.cry = (this.cry ?? 2) - dt) < 0) { this.cry = looks ? rnd(2.4, 4.2) : rnd(5, 9); const g = smooth(reach, 2, d); if (g > 0.03) G.audio.from(this.mid, () => whimper(G.audio, 0.25 + 0.65 * g)); }
     // Somebody comes running: he makes himself smaller still
     if (!with_ && !near && d < 2.6 && p.speed > 3.4 && this.fright < 0.4) { this.fright = 1; whimper(G.audio, 0.7); } if (!this.told && play && d < 8 && !p.host) { this.told = true; G.note('kev_heard'); G.hud.hint('Somebody is whimpering under the small table between the candles and the sleeping dog', 6); }
     this.lx = damp(this.lx, HIS[0] - 0.12 * this.fright * (with_ && this.phase !== 'beside' ? 1 : 0.3) + (this.phase === 'beside' && this.close ? 0.045 : 0), 7, dt); this.at([this.lx, HIS[1]], 0, k.pos); p.model.group.visible && p.model.noseWorld?.(this.face); const sees = with_ || (d < 3.5 && this.fright < 0.3), calm = this.shake <= 0;
