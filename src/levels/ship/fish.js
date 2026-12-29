@@ -14,7 +14,7 @@ const TANK = PLAN.things.find((o) => o.k === 'tank'), [W, , D] = TANK.size, AT =
 const X = W / 2 - 0.18, LOW = 0.56, HIGH = 1.38, NEAR = -0.40, DEEP = 0.29, STAND = FRONT - 0.37, N = 9, SEES = 0.85, reach = (y) => STAND + (y - 0.60) * 0.27; // how close she stands, so that the paw is on the glass however high it is, and the other one on the wooden rail in front of it
 const world = (x, y, z, out = new V()) => { const s = Math.sin(YAW), k = Math.cos(YAW); return out.set(AT.x + k * x + s * z, AT.y + y, AT.z - s * x + k * z); };
 const local = (p, out) => { const s = Math.sin(YAW), k = Math.cos(YAW), x = p.x - AT.x, z = p.z - AT.z; return out.set(k * x - s * z, p.y - AT.y, s * x + k * z); };
-const SAY = { all: 'All nine fish followed you. They think you\u2019ve brought them something to eat.', late: 'The fish know you now. That\u2019s good. They should have company tonight.' };
+const SAY = { all: 'All nine fish followed you. They think you\u2019ve brought them something to eat.', late: 'The fish know you now. They come to the glass when you walk past, have you noticed?' };
 export const CARD = () => ({ id: 'fish', name: 'Nine fish', hint: 'Get all nine fish to follow your paw. The big tank is in the garden, to the left of the tall window', cap: 6, got: 0 });
 
 /** One fish of length 1 that looks along z. few: with fewer corners, for the setting Low. aFin: 0 for its body, and for a fin how far out on it a corner is; aRay: which way the rays of the fin run */

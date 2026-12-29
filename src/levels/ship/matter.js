@@ -16,11 +16,11 @@ attribute vec4 more, tint; varying vec3 vP, vN; centroid varying vec3 vTint, vMo
   attribute vec2 uv1; varying vec2 vU1;
 #endif
 #ifdef LEAF
-  uniform mat4 uLeaf;
+  uniform mat4 uLeaf; varying vec3 vQ;
 #endif
 void main(){ vP = uLo + position*uSize; vN = normal;
   #ifdef LEAF
-    vP = (uLeaf*vec4(vP, 1.)).xyz; vN = mat3(uLeaf)*normal;
+    vQ = vP; vP = (uLeaf*vec4(vP, 1.)).xyz; vN = mat3(uLeaf)*normal;
   #endif
   #ifdef MOVES
     vP = (modelMatrix*vec4(vP, 1.)).xyz; vN = mat3(modelMatrix)*normal;
@@ -64,9 +64,15 @@ precision highp sampler2DArray; uniform sampler2DArray uTc, uTn; uniform vec3 uM
     centroid varying float vDay;
   #endif
 #endif
+#ifdef HOLE
+  uniform vec4 uHole; uniform vec3 uAxis; varying vec3 vQ;
+#endif
 mat3 frameOf(vec3 N, vec3 p, vec2 u){ vec3 a = dFdx(p), b = dFdy(p); vec2 c = dFdx(u), d = dFdy(u); vec3 x = cross(b, N), y = cross(N, a), T = x*c.x + y*d.x, B = x*c.y + y*d.y; float k = inversesqrt(max(max(dot(T,T), dot(B,B)), 1e-20)); return mat3(T*k, B*k, N); }
 ${ROOM}
 void main(){
+  #ifdef HOLE
+    { vec3 d = vQ - uHole.xyz; d -= uAxis*dot(d, uAxis); if (dot(d, d) < uHole.w*uHole.w) discard; } // the round window in a hatch, see lock.js
+  #endif
   vec3 v = cameraPosition - vP; float dist = length(v); v /= dist; vec3 N = normalize(vN); float L = float(vLay);
   vec4 c = texture(uTc, vec3(vU, L)), r = texture(uTn, vec3(vU, L)); float gloss = vMore.x, wear = vMore.y, ro = clamp(.94 - gloss*.86, .06, 1.), metal = vLay == 2 ? .82 : vLay == 13 ? .7 : 0.; vec3 al = vTint*c.rgb/uMean[vLay]; vec3 n = N; if (vLay == 15) al = mix(vTint, al, .6); // cork is quiet
   #ifdef INK

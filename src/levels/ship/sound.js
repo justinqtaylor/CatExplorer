@@ -1,7 +1,7 @@
 import { clamp, damp, smooth } from '../../core/util.js';
 import { where } from './plan.js';
 
-// What the ship sounds like. The drive is a low, quiet rumble that never stops while the engines run: near in the hold, further off in the commons, and it dies away when they rest. What stays then is the air from the grilles.
+// What the ship sounds like. The drive is a low, quiet and even hum that never stops while the engines run: near in the hold, further off in the commons, and it dies away when they rest. What stays then is the air from the grilles.
 // Everything is made from noise and plain tones, as in the other levels. The beds hang on the game's own sound, so they stop with it.
 
 /** How loud the drive and the air are in each place */
@@ -13,11 +13,10 @@ export class Sound {
   #start() {
     const A = this.A, c = A.ctx, gain = (v, to) => { const g = c.createGain(); g.gain.value = v; g.connect(to); return g; }, noise = (type, f, q, to) => { const s = c.createBufferSource(), b = c.createBiquadFilter(); s.buffer = A.noise; s.loop = true; b.type = type; b.frequency.value = f; b.Q.value = q; s.connect(b).connect(to); s.start(0, Math.random()); return b; };
     this.out = gain(1, A.master); this.hum = gain(0, this.out); this.vent = gain(0, this.out); this.lift = gain(0, this.out); this.water = gain(0, this.out); this.rain = gain(0, this.out); this.pitch = [];
-    // Three low notes a hair out of tune with each other, so that they beat slowly, and the rush of whatever flows down there
-    // The upper ones are there for small speakers, which give nothing of the lowest two
-    for (const [f, g] of [[48.6, 0.55], [49.1, 0.5], [97.6, 0.34], [98.2, 0.3], [146.1, 0.17], [195.3, 0.06]]) { const o = c.createOscillator(); o.type = 'triangle'; o.frequency.value = f; o.connect(gain(g, this.hum)); o.start(); this.pitch.push([o, f]); } noise('lowpass', 150, 0.5, gain(1.3, this.hum));
-    // The rumble itself: it swells and sinks a little, never twice at the same time
-    for (const [f, q, g, hz] of [[112, 0.9, 1.5, 0.13], [176, 0.8, 0.75, 0.21]]) { const a = gain(g, this.hum), o = c.createOscillator(); o.frequency.value = hz; o.connect(gain(g * 0.28, a.gain)); o.start(); noise('bandpass', f, q, a); }
+    // One even hum: a low note and the ones above it, each of them only once. Two that are nearly in tune would beat, and then it throbs. The upper ones are there for small speakers, which give nothing of the lowest
+    for (const [f, g] of [[49, 0.62], [98, 0.60], [147, 0.20], [196, 0.075]]) { const o = c.createOscillator(); o.frequency.value = f; o.connect(gain(g, this.hum)); o.start(); this.pitch.push([o, f]); }
+    // Under it a breath of whatever flows down there, very soft: only the lowest of it, from a long piece whose end runs into its beginning
+    { const r = c.sampleRate, n = r * 11, m = r * 2, b = c.createBuffer(1, n, r), d = b.getChannelData(0), x = new Float32Array(n + m); let a = 0, e = 0; for (let i = 0; i < n + m; i++) { a += (Math.random() * 2 - 1 - a) * 0.012; e += (a - e) * 0.012; x[i] = e; } for (let i = 0; i < n; i++) { const k = i < m ? i / m : 1; d[i] = (x[i] * Math.sqrt(k) + (k < 1 ? x[n + i] * Math.sqrt(1 - k) : 0)) * 9; } const s = c.createBufferSource(); s.buffer = b; s.loop = true; s.connect(gain(0.5, this.hum)); s.start(); }
     noise('bandpass', 620, 0.5, this.vent); noise('highpass', 3800, 0.4, gain(0.16, this.vent));
     { const o = c.createOscillator(); o.type = 'triangle'; o.frequency.value = 118; o.connect(gain(0.5, this.lift)); o.start(); this.motor = o; } noise('bandpass', 1150, 1.2, gain(0.5, this.lift)); noise('bandpass', 2600, 0.6, this.water); noise('bandpass', 900, 1.4, gain(0.5, this.water)); noise('bandpass', 1250, 0.35, this.rain); noise('highpass', 5200, 0.3, gain(0.30, this.rain));
   }

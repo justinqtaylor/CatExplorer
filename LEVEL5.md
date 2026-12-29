@@ -24,6 +24,7 @@ Every few minutes the engines rest. A soft two-note chime sounds everywhere, the
 - **It is announced, and it is gentle.** Weight comes back slowly over two seconds, and a cat lands on her feet.
 - **Nobody has to wait for it.** Near each open hatch there is an intercom to the engine room. Whoever presses it gets a pause at once, but not sooner than 40 seconds after the last one. Later in the level the engineer shows her the lever itself.
 - **Everything that is loose stays where it lands.** After the first drift the galley looks as if a cat had been there. While she is on another deck somebody puts it all back (`#tidy` in `loose.js`).
+- **Whatever is held can be seen to be held.** Crates, open cartons, the tool chest, pans, plates, spoons, cushions, blankets, plants and the charts on the bridge have straps, nets, elastic bands, clips or rods (`tools/ship/held.py`). Whatever isn't held floats: the loose things, and also the slices of carrot, the bits of onion, the bowls on the long table and the bags on which Noor sits (`adrift.js`). Those come down exactly where they were. If something new is put somewhere, it needs one or the other.
 - **What floats keeps out of her way.** Things drift aside before they come between her and the camera.
 - **She reaches what she reaches for.** A click on a drop is enough: she finds the way to it herself, also into the corner under the cupboard.
 
@@ -288,7 +289,7 @@ The end of the case. `table.js` is the story, `badge.js` the card that she wears
 
 ### The garden, built on 2026-12-28
 
-Deck 6, a ring of 150° and 7 m high, right under the bridge. `garden.js` is the room, `hana.js` the gardener, `fish.js` the tank, `tree.js` the apple tree, `soil.js` the empty bed, `birds.js` the speaker, `tomato.js` the tomato, `leaves.js` everything green, `haze.js` the morning, the water and the light of the planet, `air.js` what hangs in the air (beams, pollen, petals, and drops while the engines rest). What stands where is in `garden.json`, and the shapes come from `tools/ship/garden.py`, `edible.py` (the vegetables along the path and on the arches), `racks.py` (the crops on the walls, the troughs, the pots, the orange tree) and `greens.py` (where they stand, and all other green). The garden feeds the ship, so what one sees first is food. Nothing grows in the hatch: `greens.py` takes away every leaf that has a corner in its opening, its frame or the shaft.
+Deck 6, a ring of 150° and 7 m high, right under the bridge. `garden.js` is the room, `hana.js` the gardener, `fish.js` the tank, `tree.js` the apple tree, `soil.js` the empty bed, `birds.js` the speaker, `tomato.js` the tomato, `leaves.js` everything green, `haze.js` the morning, the water and the light of the planet, `air.js` what hangs in the air (beams, pollen, petals, and drops while the engines rest). What stands where is in `garden.json`, and the shapes come from `tools/ship/garden.py`, `edible.py` (the vegetables along the path and on the arches), `racks.py` (the crops on the walls, the troughs, the pots, the orange tree) `greens.py` (where they stand, and all other green) and `tied.py` (the nets, straps and clips). Whatever would float off in a rest is held: nets over loose soil, straps over pots and trays, clips for the cans. Only leaves and petals may drift. The garden feeds the ship, so what one sees first is food. Nothing grows in the hatch: `greens.py` takes away every leaf that has a corner in its opening, its frame or the shaft.
 
 Three lights are baked: the lamps, the small lamps along the handrails, and the planet through the tall window (`day`). Warm behind her and cool in front of her is what makes the picture. Nothing lies in front of the window but a few leaves: space stays black.
 
@@ -397,11 +398,12 @@ As in every level (`src/levels/naps.js`), there are places to lie down until she
 - **On the ship, eight** (`ship/beds.js`): the open box and the flat one up high in the hold, the nest in the apple tree, the captain's cushion, the bench under the round window, the blue sofa, the folded blanket on the warm cabinet on the bridge, and the bench under the big window. **No points for them**, because on board there must never be more than 390 (the goal is 500, and the portal is on the planet). Nobody asks her to lie down while the captain has a question, and not from the alarm until the engines run again.
 - **On the small world, six** (`planet/beds.js`): a fallen leaf near the shuttle, the flat grass where a large animal slept, a hollow in the moss beside the arch, a dry one of the warm stones, petals under the tall trees, and half a round stone. Two points each and four for the last one. They are things like the rocks, so she stands on what is drawn. The place where somebody else has lain (see the thread) is on no list: it is a surprise.
 
-### Thirteen days, chapters 1 to 3 built on 2026-12-29
+### Thirteen days, chapters 1 to 6 built on 2026-12-29
 
-The story of the two in the cargo hold. The whole script is in LOVESTORY.md, the code is in `love.js` (chapter 1 and everything that goes on between the chapters), `strap.js` (chapter 2), `again.js` (chapter 3) and `pair.js` (where the two of them stand, walk, reach and look, for all chapters). Addresses for testing: `?level=ship&story=love1`, `love2` and `love3`.
+The story of the two in the cargo hold. The whole script is in LOVESTORY.md, the code is in `love.js` (chapter 1 and everything that goes on between the chapters), `strap.js` (chapter 2), `again.js` (chapter 3), `soup.js` (chapter 4), `twenty.js` (chapters 5 and 6) and `pair.js` (where the two of them stand, walk, reach and look, for all chapters). Addresses for testing: `?level=ship&story=love1` to `love6`, and `love5b`, where he is in the airlock already and she has the key.
 
 - Quest "Thirteen days", without points. It stays open between the chapters and says what comes next, or that there is nothing to do right now. For now it is never finished (`done: () => false` in love.js), that comes with chapter 7.
+- If another quest begins while this one has nothing to do, that one gets the marker and keeps it, also during its own scenes, where it has no place. `love.js` clears `log.back` for that.
 - It is offered once the cat has been on the bridge and has heard both of them talk, before the accident or after the case. In between it isn't. If the accident begins while she has the tape or the pencil in her mouth, it goes back to where it came from, and she gets the tape again after the case.
 - Notes: `lv_call`, `lv_yes`, `lv_tape`, `lv_pencil`, `lv1`. Every scene can be left with the space bar. If she leaves while his hand is at Noor's ear, the two of them finish the scene without her.
 - What stays: the smear of oil on Noor's right cheek (drawn in the shader of her head, not a texture), and the looks across the hold.
@@ -410,7 +412,7 @@ The story of the two in the cargo hold. The whole script is in LOVESTORY.md, the
 Chapter 2, `strap.js`:
 
 - After chapter 1 she gets her ladder ready at the rack, about 20 seconds later and only while nobody is looking. Then it begins with the next rest of the engines, if the cat is in the cargo hold. The button next to the hatch asks for a rest. If the cat is carrying something, it doesn't begin, and the quest says why. Note: `lv2`.
-- Once she has the strap in her mouth the clock runs evenly slower, 23 seconds in all (`GRACE`), so that nobody has to hurry. It isn't mentioned anywhere.
+- Once she has the strap in her mouth the clock runs evenly slower, 23 seconds in all (`GRACE`), so that nobody has to hurry. It isn't mentioned anywhere, and the ring with the seconds goes away as soon as she has it.
 - Until Noor has the strap the player floats about freely and the lines go on by themselves. From then on it is a scene like all the others, with the space bar to leave.
 - Without the strap Dario pushes the bags under her before the weight comes back. She is fine, and it begins again with the next rest. This is also what happens if the player doesn't want to help.
 - If she leaves, the two of them finish it without her, wherever they are at that moment. If the accident begins meanwhile, `#stops` puts them back on the floor and at their places.
@@ -427,6 +429,25 @@ Chapter 3, `again.js`:
 - The music box has a cylinder, a comb and a crank that turn. The cogwheel sits on its axle after the scene. Three notes (`SONG`: A5, F sharp 6, E6), the start of the song for chapter 7.
 - If the accident begins meanwhile, `#stops` puts everything away and it goes on after the case where Dario asks for the cogwheel.
 - The bags on the floor, the ladder, the strap and its clip are loose pieces from `loose.py` in `ship.bin`.
+
+Chapter 4, `soup.js`:
+
+- The only chapter in the middle of the case. It is open (`open`) from `case_three` until the captain calls everybody to the table, for whoever has played chapter 3 before the accident. Noor gets her bowl while nobody is looking, and her list hangs on the rack meanwhile. It waits while Dario is needed for *How?* or for what rattles, and it never makes them wait longer than 45 seconds.
+- Whoever has not seen it by the time the captain calls doesn't see it anymore, and the quest says nothing about it. After the case it goes on with chapter 5.
+- Notes: `lv_soup` she has agreed to come along, `lv4` it is over. If she leaves during the talk, the two of them stand there and wait, and she hears the rest from that line on. After 45 seconds Noor takes the bowl back to the rack, and it can begin again from there. From the moment their fingers touch it goes on without the cat and counts as played.
+- If Dario is needed, if the engines rest or if everybody goes upstairs, `#stops` or `#returns` puts everything back where it belongs, unseen where possible.
+- The small drawer shuts almost flush now (`TILL`, `PULL` in again.js), so that the key fits into its lock. The key is in his pocket, a loose piece like the others (`key` in `loose.py`). The bowl, the soup and the spoon are the ones from dinner. The steam is a small plane with a shader and is gone 14 seconds after she has left him alone with it.
+- The camera in front of the bench stands between the bench and the board with the tools, 94 cm from the two of them, with a wider angle (`fov`). Two of the shots are only there so that it doesn't go through the board on its way.
+
+Chapters 5 and 6, `twenty.js`, with the suit and the room behind the vent in `suit.js`:
+
+- Open (`open`) after `card` and once *What rattles* is finished (`lint.n` 7). `set` says where the two of them are (door, key, goes, gone, bench, runs, stuck, after), `stage` what the cat is in the middle of. Notes: `lv_key`, `lv5`, `lv6`. After a reload it goes on from the last of them.
+- The suit is a second picture for his clothes (`suits` in `tools/ship/people.py`, `bench_suit_c.avif`), with collar, pack and helmet as separate pieces that follow his spine and neck (`wear` in figure.js).
+- The hatch is the one from `lock.js`, now with a window one can look through (`eye`), a gap for the air vent (`holes`), and it can give way a little (`give`). Two of them can exist at the same airlock, this one and the one of the farewell.
+- The narrow room behind the wall is only there while she is in it (`#shows`), and Lint's old duct is hidden meanwhile. It has its own light in its shader. `level.lamp` has to be off in there, or she is far too bright.
+- He always has air: under one minute it goes back to four (`MORE`).
+- During the kiss he comes as near as their mouths are (`#touches`), at most 6 cm to the side. Both look past each other at a fixed point, because he drifts away sideways if his eyes follow hers at that distance.
+- The rest of the engines waits while she is near and something goes on.
 
 ## Not decided yet
 

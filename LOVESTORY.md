@@ -8,15 +8,15 @@ Wished on 2026-12-29: *"level 5 needs a station love story with romantic progres
 
 **Noor**, 38, the woman at the rack. She counts everything on board and writes it down. Dry, quick, never at a loss for a word, except with one person. **Dario**, 41, the man at the workbench. Slow, warm, his hands are always busy. He stops in the middle of a sentence when she looks straight at him.
 
-They have worked in the cargo hold for eleven years, eight meters apart.
+They have worked side by side in the cargo hold since the ship left, she at the rack and he at the workbench.
 
 ## What nobody knows
 
 On the night the ship left there was a party in the cargo hold, between the crates. The two of them danced, one song. Then he asked her: **"Will you stay with me?"** She was so happy that it scared her, and she said: **"Ask me again when we get there."** It was a joke. It was supposed to last until breakfast.
 
-He took her at her word. He has not asked again for 4,018 days. She believes that he has forgotten it, and he believes that it was a polite no. Neither of them has ever said a word about it.
+He took her at her word. He has not asked again since. She believes that he has forgotten it, and he believes that it was a polite no. Neither of them has ever said a word about it.
 
-**In thirteen days they arrive.** (The captain says so from the beginning.) That is the clock that ticks in every scene: in thirteen days he will ask, or he will not.
+**In thirteen days everybody goes down to the planet.** (The captain says so from the beginning. The ship has already arrived and flies a wide circle around it, so "when we get there" means on the ground.) That is the clock that ticks in every scene: in thirteen days he will ask, or he will not.
 
 The cat hears both sides. She is the only one who knows that both of them want the same thing, and she cannot say it.
 
@@ -29,6 +29,7 @@ The cat hears both sides. She is the only one who knows that both of them want t
 - **Interrupted.** Up to the airlock something always comes between them: the intercom, the weight that comes back, Matti's empty place, their own fear
 - **Grown-up and tender.** Two adults who want to be with each other. A hand, a forehead, a kiss. Nothing beyond that is shown or hinted at
 - Everybody on board talks as in the rest of the level: contractions, plain sentences, nothing stiff, nothing vague, no jokes that need explaining
+- **Nothing dramatic in what they say.** People say the ordinary thing, are a bit clumsy, and change the subject. No measured distances and no spans of years for effect, no short sentence at the end that sums up the feeling, no "not this, but that", nobody explains their feelings neatly. The number eleven comes twice in the whole story: when Dario tells the cat why he has never asked (3), and when Noor shouts at him through the door (6). That she turns everything into counting comes three times: how often he looks over (3), whom she starts with (5), and "One" (6)
 
 ## When it is played
 
@@ -40,7 +41,7 @@ It lies next to the case and never holds it up. Nobody has to play it.
 | 2 | Seventy-five seconds | some minutes after 1, the next time the engines rest while she is in the hold |
 | 3 | Ask me again | after 2 |
 | 4 | Soup | after the accident, once it is clear that it was not Dario's screw. Only if 3 was played before the accident. Otherwise it is left out |
-| 5 | I can't start with two | after the case is closed |
+| 5 | Twenty minutes | after the case is closed |
 | 6 | Ask me anyway | right after 5, without a break |
 | 7 | The song | some time after 6 |
 
@@ -61,7 +62,7 @@ She nods toward the workbench without looking at it.
 
 > *Asks:* "Can you get it back for me? It's the blue tape, right next to his left hand."
 > *Yes:* "Thank you. Don't let him talk you out of it."
-> *No:* "That's all right. It isn't going anywhere. And neither am I."
+> *No:* "That's all right. I'll ask you again later."
 
 **Dario** has his hand on it when the cat jumps onto the bench.
 
@@ -88,7 +89,7 @@ She takes the pencil from behind her ear and looks at it for a moment.
 **The cat carries the pencil to Dario.** He puts down his screwdriver.
 
 > "That's her pencil."
-> "It's been behind her ear for eleven years. She doesn't lend it to anybody."
+> "It's always behind her ear. She doesn't lend it to anybody."
 
 He holds it as if it were still warm.
 
@@ -112,7 +113,7 @@ He starts to take his hand away.
 
 *Three seconds.* Then a click in the intercom.
 
-> **Tomek, over the intercom:** "Hold, this is the engine room. Has one of you got my big wrench?"
+> **Tomek, over the intercom:** "Hold, this is the engine room. Does one of you have my big wrench?"
 
 They step apart, both at the same moment.
 
@@ -131,7 +132,7 @@ And to the cat: "Don't look at me like that."
 
 **What stays:** a small smear of oil on her cheek, which she does not know about. And from now on he looks over more often.
 
-**Built on 2026-12-29.** All lines are as written. Different in the staging:
+**Built on 2026-12-29.** Different in the staging:
 
 - She doesn't nod toward the workbench, she jerks her head toward it twice while she looks at the cat.
 - After she has read the tape, she puts it into her pocket.
@@ -172,8 +173,8 @@ He pulls. She comes in faster than either of them expected, and he catches her w
 She does not answer that.
 
 > **Noor:** "How long have we got?"
-> **Dario:** "You're the one who counts."
-> **Noor:** "I stopped."
+> **Dario:** "Not long, I think."
+> **Noor:** "Never mind."
 
 *They look at each other. She leans her forehead against his. Four seconds.* Then the two notes, and the weight comes back. They sink down along the net onto the bags, and she lies half on top of him. Neither of them gets up.
 
@@ -182,8 +183,8 @@ She does not answer that.
 
 She sees his hand, and touches her own cheek.
 
-> **Noor:** "Have I still got oil on my face?"
-> **Dario:** "Since this morning."
+> **Noor:** "Do I still have oil on my face?"
+> **Dario:** "Yes. The whole time."
 > **Noor:** "Why didn't you say anything?"
 > **Dario:** "I was going to. And then I didn't want to."
 
@@ -204,7 +205,7 @@ They get up. She brushes off her trousers.
 
 - "It's too short. I can't get it any closer." is now "It's stopped short. I can't get it any closer."
 - "Come on. A little closer." comes when the cat gets near, "Got it." when Noor has the strap in her hand.
-- After the case "Since this morning." is "Yes. The whole time.", because the morning is long over by then.
+- The ring with the seconds is gone as soon as she has the strap in her mouth.
 - If the strap is not there in time, he pushes the bags under her, no net is pulled tight.
 - He takes the strap from his workbench. After the catch it floats away behind them.
 - At the net he has one arm round her back, and her hand lies on his chest.
@@ -223,13 +224,13 @@ She strokes her for a while, and looks over at the workbench.
 
 > "The night we left, there was a party down here. Right over there, between the crates."
 > "Dario and I danced. It was only one song. And then he asked me: 'Will you stay with me?'"
-> "I was so happy that it scared me. So I said: 'Ask me again when we get there.'"
+> "I was so happy, I didn't know what to say. So I said: 'Ask me again when we get there.'"
 > "It was a joke! It was supposed to last until breakfast."
 > "He's never asked again. I think he's forgotten all about it. And in thirteen days, we're there."
 
 *A pause.*
 
-> "There's one number I never write down. It's how often he looks over here."
+> "You know what else I count? How often he looks over here."
 > "Today it was nineteen times."
 
 He looks over. She looks down at the cat.
@@ -244,7 +245,7 @@ He looks over. She looks down at the cat.
 He pulls out the small drawer under the bench. In it stands a music box, made of parts from fans, no bigger than a fist.
 
 > "Nobody knows about this. It plays the song we danced to, the night we left."
-> "I asked her something that night, and she said: 'Ask me again when we get there.' So I haven't said a word about it since. Eleven years."
+> "I asked her something that night, and she said: 'Ask me again when we get there.' So for eleven years I haven't said a word about it."
 > "I think she was just being nice. I think it was a no."
 > "But she said 'again'. You don't say 'again' if you mean no. Do you?"
 
@@ -275,7 +276,7 @@ And if the cat goes back to Noor:
 
 > "Did you hear that, too?"
 
-**Built on 2026-12-29.** All lines are as written. Different in the staging:
+**Built on 2026-12-29.** Different in the staging:
 
 - Noor walks over to the boxes next to the little drawer and counts there, so that her face shows in the lid. After that she goes back to the rack and writes it down.
 - He takes the music box into his palm, and the cat sits on his left this time, so that nobody is in the way of it.
@@ -289,55 +290,67 @@ And if the cat goes back to Noor:
 
 After the accident. It is clear that the screw was from the fan, and he still does not come upstairs. Noor stands at the rack with a bowl in her hands.
 
-> "He hasn't eaten anything since it happened. He won't come up, and he won't talk to me."
+> "He hasn't eaten all day. He won't come up, and he won't talk to me."
 > *Asks:* "Will you come over there with me? He never sends you away."
 > *Yes:* "All right. Then let's go, before it gets cold."
-> *No:* "I'll keep it warm for a while."
+> *No:* "That's all right. I'll keep it warm for a while."
 
-**The cat goes ahead and jumps onto the bench.** Noor puts the bowl down next to her.
+**The cat goes ahead and jumps onto the bench.** Noor puts the bowl down between herself and Dario. They stand side by side, and neither looks at the other.
 
 > **Noor:** "You have to eat something."
 > **Dario:** "Go upstairs, Noor. Please."
 > **Noor:** "No."
-> **Dario:** "Matti stood right there and told me he'd be back in time for the soup."
+> **Dario:** "Matti told Renzo to save him a bowl. I was standing right there."
 > **Noor:** "I know."
-> **Dario:** "So how can I stand here, and..."
+> **Dario:** "So I should be thinking about him. And I'm..."
 
 He looks at her, and stops.
 
-> **Noor:** "And what?"
-> **Dario:** "And think about you."
+> **Noor:** "And you're what?"
+> **Dario:** "Thinking about you."
 
 *Three seconds.*
 
 > **Noor:** "How often?"
-> **Dario:** "Noor..."
-> **Noor:** "You know me. I count things. How often?"
-> **Dario:** "I can't count it. It never stops."
+> **Dario:** "What?"
+> **Noor:** "How often do you think about me?"
+> **Dario:** "All the time, Noor."
 
 Her hand lies on the bench next to his. Their little fingers touch. *Four seconds.* Then he takes his hand away.
 
-> **Dario:** "Not now. Matti's gone, and I'm standing here being happy that you brought me soup. I can't do that to him."
-> **Noor:** "Then I'll wait. I've had practice."
+> **Dario:** "Not now. Matti's gone, and I'm happy because you brought me soup. That isn't right."
+> **Noor:** "All right. But you're eating it."
 
-She goes back. At the rack she stands with her back to him, one hand on a strap, for a long time, and counts nothing.
+She pushes the bowl over to him and goes back. At the rack she stands with her back to him, one hand on a strap, for a long time, and counts nothing.
 
 > **Dario, to the cat:** "That came out wrong. All of it."
 
 He opens the small drawer, looks at the music box, shuts it again, and turns the key.
 
-> "I don't think I'm going to need that anymore."
+> "I guess that can wait."
 
-He eats the soup.
+He takes the bowl and tries the first spoonful.
 
-## 5. I can't start with two
+> "It's cold."
+
+He eats it all the same. At the rack she looks back over her shoulder, once, and sees it.
+
+**Built on 2026-12-29.** Different in the staging:
+
+- The chapter is there from the moment the three questions are open (`case_three`) until the captain calls everybody to the table. It isn't offered while Dario is needed for something else. Whoever misses it isn't told that there was anything.
+- They stand an arm's length apart. Her list hangs on the rack in the meantime.
+- Their hands lie next to each other on the bench, and the little fingers touch. Both look at the hands, not at each other.
+- The key is in his pocket. He takes it out, turns it, and puts it back.
+- Up to the touch it waits for the cat, and goes on with the line at which she has left. After three quarters of a minute Noor takes the bowl back to the rack. From the touch on it goes on without the cat.
+
+## 5. Twenty minutes
 
 *Two meters, and both of them are loud for the first time.*
 
 After the case is closed. *Tern 1*'s airlock has been empty and shut ever since. When the cat comes into the hold, Dario is standing in front of it in a suit, with the helmet under his arm, and Noor has her list in her hand.
 
 > **Noor:** "Why is your name on this list?"
-> **Dario:** "Somebody has to check the seal in there. We'll need both airlocks when we get there."
+> **Dario:** "Somebody has to check the seal in there. We'll need both airlocks when everybody goes down."
 > **Noor:** "Then somebody else can do it."
 > **Dario:** "It's my airlock, Noor."
 > **Noor:** "It's the one he left through!"
@@ -345,7 +358,7 @@ After the case is closed. *Tern 1*'s airlock has been empty and shut ever since.
 *Two seconds.*
 
 > **Dario:** "It takes twenty minutes. I'll be right back."
-> **Noor:** "Don't say that. That's what he said."
+> **Noor:** "Don't say that. Matti said forty minutes."
 > **Dario:** "I'm not even going outside. Why are you so angry with me?"
 > **Noor:** "Because I count everybody on this ship. Every night. And I always start with you!"
 
@@ -353,7 +366,7 @@ After the case is closed. *Tern 1*'s airlock has been empty and shut ever since.
 
 > **Dario:** "You start with me?"
 > **Noor:** "You're one. And after that, I can count the others."
-> **Noor:** "I can't start with two, Dario."
+> **Noor:** "Without you I don't know where to start."
 
 He comes one step closer. And another one.
 
@@ -377,20 +390,30 @@ The inner door closes behind him.
 She does. She takes out the music box, turns the crank, and it plays the whole song, for the first time. She holds on to the bench with one hand.
 
 > "That's our song."
-> "He hasn't forgotten. He's known it this whole time."
-> "'Ask me again when we get there.' He didn't forget. He was waiting."
+> "He hasn't forgotten."
+> "'Ask me again when we get there.' And he really waited!"
 
 She turns round to the airlock. Above the door the lamp goes from green to red.
+
+**Built on 2026-12-29.** Different in the staging:
+
+- It begins once the case is closed and the captain has given her the card, and only when *What rattles* is finished. The two of them take their places while nobody is looking.
+- He puts the helmet on once he is inside. She sees it through the open hatch, so that the check she asked for is really there.
+- He goes down on one knee for the key. If the player leaves, he stays there with it until she comes back.
+- From the bench one can't see the lamp over the airlock, the shaft is in the way. One hears the alarm from that side, Noor looks up and turns round.
+- What he says about the door belongs to the end of this chapter: he tells her over the intercom while she is still at the bench, and she runs.
+- The box isn't quite wound down when the alarm begins. That is where the last notes in the next chapter come from.
+- From the moment she has the key in her hand it goes on without the cat, and the lines are said aloud. Before that it waits.
 
 ## 6. Ask me anyway
 
 *The width of a pane of glass.*
 
-> **Dario, over the intercom:** "Noor? Don't be scared. The door won't open anymore."
+> **Dario, over the intercom:** "Noor? Don't be scared, but the door won't open."
 > **Noor:** "Which door?"
 > **Dario:** "Both of them. And the seal's leaking a little."
-> **Noor:** "How much air have you got?"
-> **Dario:** "Nine minutes."
+> **Noor:** "How much air do you have in that suit?"
+> **Dario:** "Nine minutes. I didn't fill the tank."
 
 She runs, and pulls at the handle. It does not move.
 
@@ -411,7 +434,7 @@ She looks at the cat.
 
 *After the second:*
 
-> **Noor:** "I thought you'd forgotten! For eleven years I've thought you'd forgotten!"
+> **Noor:** "I thought you'd forgotten! For eleven years!"
 > **Dario:** "You said: 'Ask me again when we get there.'"
 > **Noor:** "It was a joke, Dario! It was supposed to last until breakfast!"
 
@@ -437,11 +460,21 @@ Then she lays her head on his chest, closes her eyes, and says:
 
 **He is never lost, whatever the player does.** When the ring has only one minute left, Dario says: "I've found the leak. I've got my hand on it, that gives us a few more minutes," and it goes back to four. This can happen as often as it has to. If she leaves the vent, Noor says where the lever is once more.
 
+**Built on 2026-12-29.** Different in the staging:
+
+- The two of them are seen from the hold, over Noor's shoulder, and not through the slats: from the vent one can't see the window. The picture goes dark for a moment and is back at the lever afterwards. The kiss is seen from the side for the same reason, and the cat sits there and watches.
+- The lever springs back after the first two goes, and the door has moved a little each time.
+- New lines, all of them for the case that the player says no, leaves or waits: "All right. But don't go far, please.", "The lever's in the air vent, right next to the airlock.", and Dario's second time: "My hand's still on the leak. We've got a few more minutes."
+- The ring stands still while somebody talks, and while the engines rest.
+- From the last go on it goes on without the cat.
+- Afterwards they stand there for about half a minute. Then he shuts the airlock, they walk over to his bench next to each other, she fetches her list, and both go back to work. He is out of the suit as soon as nobody has seen them for a moment.
+- The next time the cat comes over to her, Noor says: "My arm really was too short. Thank you."
+
 ## 7. The song
 
 *No distance at all.*
 
-Some time later, in the evening. A lamp stands on the floor between the crates, there where they danced eleven years ago. (If the Christmas lights have been found, some of them hang here as well.) The music box stands on a crate.
+Some time later, in the evening. A lamp stands on the floor between the crates, there where they danced on the night the ship left. (If the Christmas lights have been found, some of them hang here as well.) The music box stands on a crate.
 
 > **Dario:** "Somebody has to turn the crank. I've only got two hands, and I'm going to need them both."
 

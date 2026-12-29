@@ -17,6 +17,7 @@ if not ids:
     for n, m in (('shaft', shaft), ('commons', commons)): b = kit.Area(n); m.all_(b); AREAS.append(b)
     was = [r.bit_generator.state for r in (kit.q0, geo.R)]; b = kit.Area('bridge'); bridge.all_(b); AREAS.append(b); [setattr(r.bit_generator, 'state', s) for r, s in zip((kit.q0, geo.R), was)]  # what is made after it stays as it was
 G = {g.name: g.done() for q in AREAS for g in (q.room, q.goods, q.ink, q.lens)}; G = {k: v for k, v in G.items() if v}
+if not ids: import held; G = held.add(G)  # straps, nets and clips over all of it
 import loose; FREE = loose.make()
 for d in [*G.values(), *FREE.values()]: p, T = d['p'], d['tri']; f = np.cross(p[T[:, 1]] - p[T[:, 0]], p[T[:, 2]] - p[T[:, 0]]); b = (f * d['n'][T].sum(1)).sum(1) < 0; T[b] = T[b][:, ::-1]; d['tri'] = T[np.linalg.norm(f, axis=1) > 1e-10]  # every triangle looks the way its corners say
 for k, d in G.items(): print(k, len(d['p']), 'corners', len(d['tri']), 'triangles')

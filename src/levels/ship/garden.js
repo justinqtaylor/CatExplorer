@@ -39,6 +39,7 @@ const TRUNK = { apple: APPLE, birch: [[0, 0, 0.08, 0.08, 0.5, 2.6, 'nocam'], [0.
 const SHAPE = {
   planter: (w, h, d, o) => [[0, 0, w / 2, d / 2, 0, h - 0.02, 'plot'], ...TRUNK[o.id]], bed: (w, h, d) => [[0, 0, w / 2, d / 2, 0, h - 0.03, 'plot']], tub: (w, h, d) => [[0, 0, w / 2, d / 2, 0, h - 0.02, 'plot']], channel: (w, h, d) => [[0, 0, w / 2, d / 2, 0, h - 0.02, 'plot']], tank: (w, h, d) => [[0, 0, w / 2, d / 2, 0, h]],
   bench: (w, h, d) => [[0, 0, w / 2, d / 2, 0, h], [0, d / 2 + 0.06, w / 2, 0.03, h, h + 0.84], ...[0.86, 1.22].map((y) => [0, d / 2 - 0.06, w / 2, 0.12, h + y - 0.013, h + y + 0.013, 'nocam'])], seat: (w, h, d) => [[0, 0, w / 2, d / 2, h - 0.04, h, 'nocam'], ...[-1, 1].map((s) => [s * (w / 2 - 0.28), 0, 0.035, d / 2 - 0.03, 0, h - 0.04, 'nocam'])],
+  rack: (w, h, d, o) => [[0, 0, w / 2, d / 2, o.y, o.y + h, 'nocam']], // troughs on a wall, all of them as one, so that nobody who floats gets in between or behind them
   tanks: (w, h) => [-0.55, 0.55].flatMap((x) => [[x, 0, 0.46, 0.19, 0, h], [x, 0, 0.19, 0.46, 0, h], [x, 0, 0.34, 0.34, 0, h]]),
 };
 export function beds(add) {

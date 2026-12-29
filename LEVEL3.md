@@ -102,6 +102,9 @@ Smaller things that belong to life on these islands, in places where there was n
 - **Somebody's catch**: a bucket of small striped fish at the end of a track. A paw has to come down just before one swims past.
 - **A small sloop**, carved by hand, lies on the round pond by the road to Little Bluff. She pushes it off, and the wind takes it across in about 47 seconds. It pays most to be on the other bank first, with dry paws.
 - **Salt on a rope.** Crystals grow on a rope that hangs in the brine. She bats the big lump until it comes off. With the crystal, M calls the nearest donkey: they like salt.
+- **The old truck** stands beside the road from the airport to Taylor's Hill and has not gone anywhere for thirty years. Hens live in it, and the rubber horn by the wheel still works.
+- **The red caps.** A patch of Turk's head cactus grows beside the pond on the road to Taylor's Hill. Five are in flower, and a hummingbird goes from one to the next, always in the same order.
+- **Left behind by the tide.** On the spit of sand in the south lies a pool with five small fish in it. She digs three heaps of sand out of the runnel, and the pool runs into the sea with the fish.
 
 Mr. Lightbourne has something to say about four of these, and about the anole, once she has been there. The code is in `src/levels/beach/isle/`, one file each, and the hat is `src/entities/strawhat.js`.
 
@@ -112,6 +115,8 @@ Both stand in the quest list, and the map shows circles to search in, never the 
 **A lost chick.** By the parked golf cart near the Brown House a black and pale chick sits in an empty crate and cries. A cat that comes slowly and lies down next to it wins it over. After that it rides on her back, through jumps, rides, fast travel and doors. If the lizard or somebody else already has that seat, it takes the next one, over her hips or on her head. If it cannot keep up it waits, and the map shows where. Somewhere in Balfour Town is its mother. Several hens there could be, and looking closely tells which: one of them does not peck but walks up and down and calls, and her chicks have the same down as this one. A wrong hen chases it off, nobody gets hurt, and it climbs back on. With the right one it stays, and it is still there the next time. That is an achievement.
 
 **Groceries from Grand Turk.** A man sits next to the airport terminal with two empty boxes. The door of the plane was not shut, and what he had bought fell out over the island. He ties an old flour sack with two pockets on the cat's back, and she looks for nine things:
+
+**Easy to see.** What is small and has to be found has a soft light around it (`glow.js`): the groceries, the grasshoppers and the silver key anole. It never gets smaller on the screen than a certain size, and close by only a rim of it is left. The groceries never come down on a roof or inside a house, and a test checks that every one of them can be reached.
 
 - a tin of corned beef in a yard north of the airport, on the open sand in front of a black water tank. The oil drum next to the tank has a dent from it
 - a tin of milk powder that the waves roll up and down the beach at North Bay
@@ -141,6 +146,10 @@ A small round map lies in the corner of the screen, only on this level. It turns
 
 The list is `src/core/log.js`, its page `src/core/questpage.js`, and the ones she comes across by herself are in `quests/own.js`.
 
+## Taking a picture
+
+**P** stops the game, in every level, and hides everything that is written on the screen. The camera can go anywhere near the cat, Space gives her another pose, and a click saves the picture with a white edge and the name of the place, like a postcard (`src/core/snap.js`).
+
 ## The Photo setting
 
 High, Medium and Low look the way the other two levels do. **Photo**, in the same list in the pause menu, is made for fast computers and only exists here: real ground, stone, wood and leaf textures, light that was calculated beforehand and bounces off walls and ceilings, softer shadows, and realistic people. A fast graphics chip gets it by itself (`src/core/fast.js`), anybody can choose it or leave it, and if it runs too slowly it makes itself lighter. The people load after the level has started. If something does not load, the ordinary version stays.
@@ -151,6 +160,8 @@ The code is in `src/photo/`, the files are in `public/photo/`. After moving a bu
 
 - **Golf carts** drive along Victoria Street with people in them, and stop. The cat can hop on and be driven to the other end of the town.
 - **Baby donkeys** can be ridden, and they go where she wants, more than twice as fast as she can run. They live beside their mothers, along the roads and tracks. After a photograph they have long matted hair, reddish on the forehead and the cheeks, and cream-colored wool in their ears. The grown ones do not carry anybody and shrug her off.
+- **Where they are.** Baby donkeys are small dots on the round map in the corner, but not on the big one.
+- **The flight.** From the seat beside the pilot the island is drawn another way: one picture of all of it over its true heights, small pictures for bushes and trees, and a sea of its own (`air/`). Nothing is loaded on the way, so the turns stay smooth. Humpback whales swim along the edge of the bank.
 
 ## The silver key anole
 
@@ -185,6 +196,8 @@ Between the town, the airport and the two ends of the island there was a lot of 
 - **A dust bath** (three places). A donkey rolls in the dust, and the cloud can be seen from far off. When it has finished it is her turn: she rocks from side to side with A and D, in time, until she goes right round.
 
 **Company on the way.** While she is moving through empty country something comes to her now and then, about every one and a half to two minutes of galloping there, and never the same thing twice in a row: two wild donkeys that race her foal, a flock of laughing gulls to run through, pelicans that fly along beside her, yellow butterflies, or a float that the wind rolls over the ground. Each begins out of sight and ends by itself. Nothing comes while she is busy or something is written on the screen.
+
+**Cattle and wells.** She can go nose to nose with a calf, as on the farm. She can drink from the wells, and the brown cow drinks when she has carried her there.
 
 The code is in `src/levels/beach/open/`, one file each. The two small birds are `src/entities/nestbirds.js`. All of it sleeps when she is far away. It is made behind the loading screen, and the first picture shows every material once (`src/levels/beach/ahead.js`): one that the graphics card does not know yet would stop everything for a tenth of a second or more, just when she gallops up to it.
 

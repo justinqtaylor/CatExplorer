@@ -51,8 +51,8 @@ export class Landing extends Toy {
     return false;
   }
   released(p) { p.model.group.rotation.x = 0; }
-  /** The jets: a rush of air, and dust as long as the ground is near */
-  #blow(dt, k, high) { const G = this.game; if ((this.hum = (this.hum || 0) - dt) <= 0 && k > 0.05) { this.hum = 0.22; G.audio.hiss({ f0: 260 + 240 * k, f1: 240 + 200 * k, t: 0.6, g: 0.10 * k * smooth(70, 4, high), q: 0.5, type: 'lowpass' }); } if (high < 7 && k > 0.1 && (this.puff = (this.puff || 0) - dt) <= 0) { this.puff = 0.07; const s = this.t * 9; this.#on(O, u); this.level.frame.here(u, u); u.x += Math.sin(s) * 1.5; u.z += Math.cos(s * 1.3) * 2; u.y = this.level.heightAt(u.x, u.z) + 0.1; if (u.y > 0) G.particles.dust(u, 3, this.level.dust); } }
+  /** The jets: dust, as long as the ground is near. No sound: engines are only heard on the ship */
+  #blow(dt, k, high) { const G = this.game; if (high < 7 && k > 0.1 && (this.puff = (this.puff || 0) - dt) <= 0) { this.puff = 0.07; const s = this.t * 9; this.#on(O, u); this.level.frame.here(u, u); u.x += Math.sin(s) * 1.5; u.z += Math.cos(s * 1.3) * 2; u.y = this.level.heightAt(u.x, u.z) + 0.1; if (u.y > 0) G.particles.dust(u, 3, this.level.dust); } }
   update(dt) {
     const p = this.cat, G = this.game; if (this.mode === 'down' && this.t === 0 && p.host !== this) { if (G.state !== 'play') return; p.attach(this); } if (this.mode === 'back') { this.t += dt; this.hold = 1 - this.t / BLEND; if (this.t >= BLEND) this.mode = 'still'; } this.tern.update(dt);
   }

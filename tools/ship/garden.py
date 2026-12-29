@@ -7,8 +7,8 @@ import kit, geo, layers
 MORE = dict(soil=(21, .9), bark=(22, .8), birch=(23, .55), clay=(24, .5), moss=(25, .9), pebble=(26, .42)); layers.LAY.update(MORE); geo.LAY.update(MORE); LEAF = 27
 import hold as h, commons as cm, fittings as F
 from leaves import Leaves, expand
-import greens
-P, K = h.P, h.DECK['garden']; Y, H = K['y'], K['h']; HULL, OUT, TAN, INNER = h.HULL, h.OUT, h.TAN, h.INNER; N = P['rooms']['garden']['n']; PI = math.pi; pr = cm.pr; W2 = HULL * TAN; PLAN = json.load(open(h.SHIP + 'garden.json')); WIN = PLAN['window']; THINGS = {o['id']: o for o in PLAN['things']}
+import greens, tied
+P, K = h.P, h.DECK['garden']; Y, H = K['y'], K['h']; HULL, OUT, TAN, INNER = h.HULL, h.OUT, h.TAN, h.INNER; N = P['rooms']['garden']['n']; PI = math.pi; pr = cm.pr; W2 = HULL * TAN; PLAN = json.load(open(h.SHIP + 'garden.json')); WIN = PLAN['window']; THINGS = {o['id']: o for o in PLAN['things'] if 'id' in o}
 SAGE, MINT, HIGH, FERN, LARCH, LARCH2, WORN, ZINC, COPPER, SLAB = (.115, .160, .105), (.150, .195, .130), (.170, .205, .145), (.060, .105, .055), (.33, .225, .130), (.22, .145, .082), (.235, .172, .112), (.44, .45, .44), (.50, .24, .12), (.105, .110, .096)
 SUN, DAYLIGHT, PLUM = (1., .90, .74), (1., .96, .88), (1., .28, .62)
 A_ = kit.Area('garden'); EARTH = geo.Geo('earth_garden'); EARTH.M = A_.M; GREEN_ = Leaves()  # earth: what is made of the pictures of the garden: soil, bark, clay, moss, pebbles
@@ -183,12 +183,9 @@ def soil(w, d, y, seed=0, rough=.016, step=.10, layer='soil', tint=(.062, .042, 
     def f(u, v): x, z = (u - .5) * w, (v - .5) * d; e = np.minimum(np.minimum(u, 1 - u) * w, np.minimum(v, 1 - v) * d); return x, y + rise * (1 - np.exp(-e / .12)) - .012 + rough * geo.noise(x + ph, z + seed, 7., seed, 4) * 1.6 + (.014 * np.cos(z / d * 2 * PI * rows) if rows else 0), z
     EARTH.sheet(f, max(4, int(w / step)), max(4, int(d / step)), layer, tint, uv=lambda u, v: (u * w / .9 + ph, v * d / .9), flip=True, gloss=.12); q.random()
     return lambda x, z: float(f(np.array(x / w + .5), np.array(z / d + .5))[1])
-def jute(a, w, d, y, seed=0):
+def jute(a, w, d, y, seed=0, step=.16):
     """A coarse net of jute over the earth, so that it stays where it is while the engines rest"""
-    q = np.random.default_rng(seed); go = a.goods; t = (.36, .26, .14); FINE[0] += 1
-    for x in np.arange(-w / 2 + .12, w / 2 - .05, .16): z = np.linspace(-d / 2, d / 2, 8); strip(go, np.stack([x + .012 * np.sin(z * 9 + q.random() * 6), y(x, 0) * 0 + np.array([y(x, k) for k in z]) + .007, z], 1), (0, 1, 0), .012, tint=t, both=False)
-    for z in np.arange(-d / 2 + .12, d / 2 - .05, .16): x = np.linspace(-w / 2, w / 2, 14); strip(go, np.stack([x, np.array([y(k, z) for k in x]) + .009, z + .012 * np.sin(x * 7 + q.random() * 6)], 1), (0, 1, 0), .012, tint=t, both=False)
-    FINE[0] -= 1
+    tied.net(a, np.arange(-w / 2 + .12, w / 2 - .05, step), np.arange(-d / 2 + .12, d / 2 - .05, step), np.linspace(-w / 2, w / 2, 14), np.linspace(-d / 2, d / 2, 8), y, seed, half=step < .2)
 def drip(a, w, z, y):
     mid(a.goods).tube([(x, y(x, z) + .014, z + .008 * math.sin(x * 5)) for x in np.linspace(-w / 2 + .06, w / 2 - .06, 14)], .008, 7, 'rubber', (.018, .018, .02), gloss=.4)
 def label(a, c, turn=0.):
@@ -218,6 +215,7 @@ def crops(a):
         o = THINGS[id]; i, d_, x_ = o['on']; w, hh, d = o['size']; b = i * T30; c = (math.sin(b) * d_ + math.cos(b) * x_, Y, math.cos(b) * d_ - math.sin(b) * x_)
         with a.at(c, ay=b + math.radians(o.get('turn', 0))):
             timber(a, w, hh, d, 3 if hh > .4 else 2); n_ = int(q.integers(999)); y = soil(w - .07, d - .07, hh - .055, n_, rows=3 if id in ('lettuce', 'strawberries') else 0) if id != 'soft' else soil(w - .07, d - .07, hh - .020, n_, rough=0, rise=0, step=.034)  # flat: how high it lies is worked out in the game, because the cat digs in it (src/levels/ship/soil.js)
+            if id == 'soft': jute(a, w - .09, d - .09, lambda x, z: hh + .004, 5, .22)  # so coarse that her paws go through, and tight, a little over the soil: that rises and sinks under it
             if id != 'soft': jute(a, w - .10, d - .10, y, 3); [drip(a, w, z, y) for z in ((-d / 6, d / 6) if d > .85 else (0,))]
             if id == 'lettuce':
                 for r, z in enumerate((-.31, 0, .31)):
@@ -249,7 +247,8 @@ def crops(a):
                     for j in range(3): p_ = m[int(q.integers(4, n))] + (q.normal() * .02, 0, -.03); tiny(go).tube(curve([p_, p_ - (.005, .06, .008), p_ - (0, .13, 0)], .03), [.0016, *[.0045] * (len(curve([p_, p_ - (.005, .06, .008), p_ - (0, .13, 0)], .03)) - 2), .001], 5, 'plast', (.17, .30, .07), gloss=.3)
                 tap(a, (w / 2 - .2, d / 2 + .30), .66); bar(a, 0, 2.95, -.30, w - .5, 90.)
             if id == 'soft':  # nothing has been planted here yet. A small spade stands in it
-                with a.at((w * .36, y(w * .36, .25) - .03, .25), ax=.22, az=.12): spade(a)
+                with a.at((w * .36, y(w * .36, .25) - .03, .25), ax=.22, az=.12): spade(a); top = a.M[-1] @ [0, .69, 0, 1]
+                tied.cord(a, (np.linalg.inv(a.M[-1]) @ top)[:3], (w / 2 - .035, hh + .026, -.10), .05)
                 heap = [(-.7, .2, .16), (.2, -.2, .13)]
                 tap(a, (-w / 2 + .3, d / 2 + .28), .62)
 def spade(a, L=.62):
@@ -428,7 +427,7 @@ def bench(a, w, hh, d):
         x = -w / 2 + .12
         while x < w / 2 - .12:
             r = q.uniform(.045, .085); k = q.random()
-            if k < .5: [clay(a, (x + r, y + j * r * .55, d / 2 - .06), r, r * 1.7, False, small=j > 0 or k < .28) for j in range(int(q.integers(1, 4)))]
+            if k < .5: m = int(q.integers(1, 4)); [clay(a, (x + r, y + j * r * .55, d / 2 - .06), r, r * 1.7, False, small=j > 0 or k < .28) for j in range(m)]; tied.over(a, x + r, y, d / 2 - .06, r * 1.06, r * (1.7 + .55 * (m - 1)), .004, small=m > 1 or k < .28)
             elif k < .8: clay(a, (x + r, y, d / 2 - .06), r, r * 1.7); clump(a, (x + r, y + r * 1.4, d / 2 - .06), r, .07, ['herb', 'berry', 'leafy', 'fern'][int(q.integers(4))], 26, int(q.integers(1e6)), .6, .07, .5)
             x += 2 * r + q.uniform(.03, .10)
     EARTH.sheet(lambda u, v: ((u - .5) * .62 + .55, hh + .10 * np.exp(-(((u - .5) * 3.2) ** 2 + ((v - .5) * 3.4) ** 2)) + .006 * geo.noise(u, v, 14, 3) - .006, (v - .5) * .44 - .05), 22, 18, 'soil', (.062, .042, .028), flip=True, gloss=.1)
@@ -441,14 +440,14 @@ def bench(a, w, hh, d):
         elif k % 3 == 1: go.beam((-.032, -.175, -.018), (.032, -.175, -.018), .010, .006, 'metal', STEEL, gloss=.6); [go.tube([(e * .028, -.175, -.018), (e * .030, -.28, -.026)], [.0036, .0018], 6, 'metal', STEEL, gloss=.6) for e in (-1, 0, 1)]
         else: go.tube([(0, -.17, -.018), (0, -.30, -.018)], [.011, .002], 10, 'metal', STEEL, gloss=.6)
         m.__exit__()
-    kit.bag(a, (-.75, .235, .02), (.52, .34, .42), .05, (.36, .30, .20), 9., .05, 5, 12, straps=0, layer='web', loop=False, pocket=False) if False else None; kit.bag(a, (-.80, .235, .02), (.50, .34, .42), .06, (.42, .34, .22), 6., .06, 5, 9, straps=0, loop=False, pocket=False, tag='tag2'); FINE.__setitem__(0, 1); kit.bag(a, (-.18, .235, .0), (.46, .28, .42), -.08, (.40, .33, .22), 6., .06, 6, 9, straps=0, loop=False, pocket=False, tag='tag4'); FINE.__setitem__(0, 0); can(a, (.72, .235, .02), 1.0, .6); bar(a, 0, hh + 1.60, -.10, w - .5, 60., top=H - .1)
+    kit.bag(a, (-.80, .235, .02), (.50, .34, .42), .06, (.42, .34, .22), 6., .06, 5, 9, straps=0, loop=False, pocket=False, tag='tag2'); FINE.__setitem__(0, 1); kit.bag(a, (-.18, .235, .0), (.46, .28, .42), -.08, (.40, .33, .22), 6., .06, 6, 9, straps=0, loop=False, pocket=False, tag='tag4'); FINE.__setitem__(0, 0); tied.sack(a, (-.80, .235, .02), .06, .34); tied.sack(a, (-.18, .235, .0), -.08, .28, True); can(a, (.72, .235, .02), 1.0, .6); tied.table(a, w, hh, d, lambda x, z: hh + .10 * math.exp(-(((x - .55) / .62 * 3.2) ** 2 + ((z + .05) / .44 * 3.4) ** 2)) - .002); bar(a, 0, hh + 1.60, -.10, w - .5, 60., top=H - .1)
 def can(a, c, k=1., turn=0.):
     """A watering can of zinc"""
     with a.at(c, ay=turn, k=k): g = a.goods; g.lathe([(.001, .004), (.100, .004), (.104, .012), (.100, .20), (.092, .235), (.060, .245), (.056, .255)], 28, 'metal', ZINC, gloss=.5, hard=(1, 2)); g.tube(curve([(.095, .05, 0), (.18, .12, 0), (.26, .235, 0), (.30, .27, 0)], .03), [.022] * 3 + [.015] * (len(curve([(.095, .05, 0), (.18, .12, 0), (.26, .235, 0), (.30, .27, 0)], .03)) - 3), 12, 'metal', ZINC, gloss=.5); g.tube([(.298, .268, 0), (.325, .292, 0)], [.018, .042], 16, 'metal', COPPER, gloss=.55); t = np.linspace(-.3, PI + .5, 16); g.tube(np.stack([-.10 + -.075 * np.sin(t), .155 + .095 * np.cos(t), 0 * t], 1), .008, 8, 'metal', ZINC, gloss=.5); g.tube(np.stack([.075 * np.cos(np.linspace(0, PI, 12)), .235 + .07 * np.sin(np.linspace(0, PI, 12)), 0 * np.linspace(0, 1, 12)], 1), .007, 8, 'metal', ZINC, gloss=.5)
 def bucket(a, c, r=.15, hh=.26, tint=(.12, .20, .12), fill=None):
     with a.at(c, ay=kit.q0.random() * 6):
         a.goods.lathe([(.001, .006), (r * .74, .006), (r * .76, .012), (r * .98, hh - .02), (r * 1.03, hh - .015), (r * 1.03, hh), (r * .96, hh), (r * .73, .02), (.001, .02)], 18, 'plast', tint, gloss=.45, hard=(1, 3, 4, 5)); t = np.linspace(-.1, PI + .1, 18); a.goods.tube(np.stack([r * 1.02 * np.cos(t), hh - .03 - .11 * np.sin(t) * .5, r * 1.05 * np.sin(t)], 1), .0035, 6, 'metal', STEEL, gloss=.6, caps=False)
-        fill and EARTH.lathe([(r * .92, hh * .80), (r * .4, hh * .86), (.001, hh * .87)], 18, fill, (.062, .042, .028), gloss=.1)
+        tied.bucket(a, r, hh, bool(fill)); fill and EARTH.lathe([(r * .92, hh * .80), (r * .4, hh * .86), (.001, hh * .87)], 18, fill, (.062, .042, .028), gloss=.1)
 def drawers(a, w, hh, d):
     """Seeds: eight rows of small drawers, each with a card"""
     g, go = a.room, a.goods; q = np.random.default_rng(8); T_ = (.095, .16, .115); g.box((0, hh / 2, .01), (w, hh, d - .02), 'paint', T_, b=.008, gloss=.40, snow=.55); nx, ny = 6, 8; cw, ch = (w - .06) / nx, (hh - .20) / ny
@@ -456,6 +455,7 @@ def drawers(a, w, hh, d):
         for j in range(ny): x, y = -w / 2 + .03 + (i_ + .5) * cw, .14 + (j + .5) * ch; o = .0 if q.random() < .93 else .045; g.box((x, y, -d / 2 - .004 - o / 2), (cw - .014, ch - .014, .022 + o), 'paint', shade((.13, .21, .15), .10), b=.004, gloss=.42, snow=.5); card(go, 'signs', f'tag{int(q.integers(8))}', (x, y + .032, -d / 2 - .0165 - o), .085, h=.045); tiny(go).tube([(x, y - .035, -d / 2 - .014 - o), (x, y - .035, -d / 2 - .032 - o)], [.006, .010], 10, 'metal', cm.BRASS, gloss=.7)
     cm.wood(g, (0, hh + .012, 0), (w + .03, .028, d + .02), LARCH, b=.006, gloss=.3, grain=0)
     for x, r in ((-.55, .08), (-.34, .065), (.46, .09)): clay(a, (x, hh + .026, .03), r, r * 1.7); clump(a, (x, hh + .026 + r * 1.4, .03), r * .9, .12, 'ivy' if x > 0 else 'herb', 34, int(x * 99) + 200, .1, .075, .5)
+    tied.rail(a, -w / 2 + .02, w / 2 - .02, hh + .026, -d / 2 + .05)
 def seat(a, w, hh, d):
     """The bench at the window"""
     g = a.room; [cm.wood(g, (0, hh - .02, -d / 2 + (k + .5) * d / 4), (w, .04, d / 4 - .008), LARCH, b=.008, gloss=.32, k=.08, grain=0) for k in range(4)]; [(cm.wood(g, (s * (w / 2 - .28), (hh - .04) / 2, 0), (.07, hh - .04, d - .06), LARCH2, b=.008, gloss=.25, grain=1), None) for s in (-1, 1)]; cm.wood(g, (0, .16, 0), (w - .6, .08, .05), LARCH2, b=.006, gloss=.25, grain=0); cm.NOW[:] = [a]
@@ -466,7 +466,7 @@ def seat(a, w, hh, d):
 def stool(a, w, hh, d):
     """What Hana sits on at the lettuce, and beside it a tray with what still has to go into the bed"""
     g = a.room; go = a.goods; [cm.wood(g, (0, hh - .016, (k - 1) * d / 3), (w * (1. if k == 1 else .88), .032, d / 3 - .004), LARCH2, b=.010, gloss=.34, k=.10, grain=0) for k in range(3)]; [cm.wood(g, (s * (w / 2 - .06), (hh - .032) / 2, 0), (.034, hh - .032, d - .10), LARCH2, b=.006, gloss=.2, k=.10, grain=1) for s in (-1, 1)]; cm.wood(g, (0, hh * .45, 0), (w - .13, .05, .028), LARCH2, b=.005, gloss=.2, grain=0)
-    x0, z0 = .52, .10; go.box((x0, .030, z0), (.44, .06, .28), 'plast', (.03, .034, .03), b=.008, gloss=.35); EARTH.box((x0, .058, z0), (.41, .012, .25), 'soil', (.055, .038, .026), b=.003); q = np.random.default_rng(12); [clump(a, (x0 + (u - 2) * .080, .064, z0 + (v - 1) * .078), .012, .008, 'lettuce', 6, int(q.integers(1e6)), 1., .05 * q.uniform(.8, 1.2), .75, .12) for u in range(5) for v in range(3) if (u, v) not in ((0, 0), (1, 0), (0, 1))]
+    x0, z0 = .52, .10; go.box((x0, .030, z0), (.44, .06, .28), 'plast', (.03, .034, .03), b=.008, gloss=.35); EARTH.box((x0, .058, z0), (.41, .012, .25), 'soil', (.055, .038, .026), b=.003); q = np.random.default_rng(12); [clump(a, (x0 + (u - 2) * .080, .064, z0 + (v - 1) * .078), .012, .008, 'lettuce', 6, int(q.integers(1e6)), 1., .05 * q.uniform(.8, 1.2), .75, .12) for u in range(5) for v in range(3) if (u, v) not in ((0, 0), (1, 0), (0, 1))]; tied.tray(a, x0, z0)
 def shelf(a, w, hh, d):
     """Where the seedlings are, under lamps that are pink, because that is the light leaves can use best"""
     g, go = a.room, a.goods; q = np.random.default_rng(9); [g.box((s * (w / 2 - .02), hh / 2, e * (d / 2 - .02)), (.035, hh, .035), 'metal', (.42, .43, .42), b=.004, gloss=.5) for s in (-1, 1) for e in (-1, 1)]
@@ -476,6 +476,7 @@ def shelf(a, w, hh, d):
             x = -w / 2 + .27 + j * .485; go.box((x, y + .042, 0), (.44, .05, d - .10), 'plast', (.03, .034, .03), b=.006, gloss=.35); EARTH.box((x, y + .062, 0), (.41, .018, d - .13), 'soil', (.055, .038, .026), b=.003); kind, size, n, H_, tone = [('leafy', .05, 5, .02, .8), ('herb', .05, 9, .05, .7), ('lettuce', .06, 7, .008, .8), ('fern', .07, 7, .04, .6), ('berry', .045, 7, .04, .6), ('lettuce', .07, 9, .01, .1)][(k * 4 + j) % 6]
             for u in range(5):
                 for v in range(5): clump(a, (x + (u - 2) * .078, y + .07, (v - 2) * .092), .012, H_, kind, n, int(q.integers(1e6)), 1., size * q.uniform(.8, 1.2), tone, .15)
+    tied.shelf(a, w, d, (.30, .92, 1.54))
 def tanks(a, w, hh, d):
     """Two tall tanks of steel for the water that comes back from everywhere"""
     g, go = a.room, a.goods; r = .46
@@ -484,13 +485,13 @@ def tanks(a, w, hh, d):
             g.lathe([(.001, .16), (r * .86, .16), (r, .24), (r, hh - .22), (r * .80, hh - .08), (r * .30, hh - .02), (.001, hh)], 28, 'metal', (.43, .44, .43), gloss=.48); [go.tube(np.stack([(r + .004) * np.cos(pr(41)), 0 * pr(41) + y, (r + .004) * np.sin(pr(41))], 1), .010, 4, 'metal', (.36, .37, .36), gloss=.5, caps=False) for y in (.32, 1.15, hh - .32)]; [go.tube([(r * .75 * math.cos(b), 0, r * .75 * math.sin(b)), (r * .75 * math.cos(b), .2, r * .75 * math.sin(b))], .03, 10, 'metal', (.3, .31, .3), gloss=.5) for b in (.8, 2.4, 3.9, 5.5)]
             card(a.ink, 'signs', 'air' if False else 'tag3', (0, 1.52, -r - .002), .16) if False else card(go, 'signs', 'tag3', (0, 1.52, -r - .004), .16, seg=1); go.tube([(-.16, 1.30, -r + .01), (-.16, .62, -r + .01)], .006, 8, 'plast', (.35, .55, .60), gloss=.9); go.tube([(.0, 1.18, -r + .03), (.0, 1.18, -r - .035)], .055, 22, 'metal', STEEL, gloss=.6); go.tube([(.0, 1.18, -r - .034), (.0, 1.18, -r - .037)], .047, 22, 'plast', (.66, .63, .54), gloss=.5); go.beam((0, 1.18, -r - .039), (.028, 1.205, -r - .039), .005, .002, 'plast', (.5, .04, .03)); go.tube(curve([(.24, .34, -r + .08), (.24, .30, -r - .02), (.24, .20, -r - .06), (.24, .10, -r - .05)], .03), .017, 10, 'metal', COPPER, gloss=.6)
     go.tube(curve([(-.55, hh - .02, 0), (-.55, hh + .18, 0), (-.40, hh + .26, 0), (.40, hh + .26, 0), (.55, hh + .18, 0), (.55, hh - .02, 0)], .06), .030, 14, 'metal', COPPER, gloss=.55); go.tube([(.0, hh + .26, 0), (0, H - .4, 0)], .030, 14, 'metal', COPPER, gloss=.55)
-MAKE = dict(tank=tank, pipes=pipes, bench=bench, drawers=drawers, seat=seat, stool=stool, shelf=shelf, tanks=tanks)
+tied.begin(sys.modules[__name__]); MAKE = dict(tank=tank, pipes=pipes, bench=bench, drawers=drawers, seat=seat, stool=stool, shelf=shelf, tanks=tanks)
 def things(a):
     for o in PLAN['things']:
         if o['k'] not in MAKE: continue
         i, d_, x_ = o['on']; b = i * T30; c = (math.sin(b) * d_ + math.cos(b) * x_, Y, math.cos(b) * d_ - math.sin(b) * x_)
         with a.at(c, ay=b + math.radians(o.get('turn', 0))): MAKE[o['k']](a, *o['size'])
-    with a.side(0, Y): [clay(a, (x, 0, z), r, r * 1.6) for x, z, r in ((1.72, 11.75, .20), (-1.78, 11.8, .17))]; can(a, (2.25, 0, 6.95), 1.1, 2.4)
+    with a.side(0, Y): [clay(a, (x, 0, z), r, r * 1.6) for x, z, r in ((1.72, 11.75, .20), (-1.78, 11.8, .17))]; can(a, (2.25, 0, 6.95), 1.1, 2.4); tied.clip(a, (2.25, 0, 6.95), .114, .065, 2.4)
     with a.side(-2, Y): bucket(a, (-1.25, 0, 11.35), .15, .27, (.10, .19, .10), 'soil'); bucket(a, (-1.05, 0, 11.75), .14, .25, (.36, .06, .03))
     with a.side(2, Y): bucket(a, (.45, 0, 11.85), .15, .27, (.10, .19, .10)); bucket(a, (2.35, 0, 11.6), .16, .28, (.30, .30, .28), 'soil')
 

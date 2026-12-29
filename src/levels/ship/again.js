@@ -15,15 +15,15 @@ const SACKS = [['sackb', at(1.95, 0.155, 10.20), turn(0, -0.07, 0)], ['sack', at
 /** The little cabinet at the end of the rack, the drawer in it that opens, and the boxes she counts from, with the shiny lid */
 const BINS = at(3.08, 0, 11.47), BIN = at(3.209, 0.333, 11.334), TINS = at(2.05, 0, 11.24), TURN = -0.51, COUNTS = at(2.05, 0, 10.72), SEAT = at(3.17, 0, 10.86);
 /** The small drawer that hangs under his workbench, on his right */
-const TILL = atB(-0.34, 0.755, 0.385), PULL = 0.17;
+const TILL = atB(-0.34, 0.755, 0.415), PULL = 0.20;
 /** The axles of the music box, in its own frame: the wheel that is missing, and the crank */
 const AXLE = new V(0.041, 0.034, -0.0149), CRANK = new V(0.041, 0.0225, -0.0300), SONG = [880, 1480, 1318.5];
 /** Where they danced */
 const PARTY = at(-3.4, 0.9, 8.4), ROOM = at(0.2, 0.85, 8.2);
 
 const SAY = {
-  row: 'You\u2019re lying on row fifty-two.', fine: 'Fine. Then I\u2019ll take a break.', party: 'The night we left, there was a party down here. Right over there, between the crates.', dance: 'Dario and I danced. It was only one song. And then he asked me: \u2018Will you stay with me?\u2019', happy: 'I was so happy that it scared me. So I said: \u2018Ask me again when we get there.\u2019', joke: 'It was a joke! It was supposed to last until breakfast.', never: 'He\u2019s never asked again. I think he\u2019s forgotten all about it. And in thirteen days, we\u2019re there.', number: 'There\u2019s one number I never write down. It\u2019s how often he looks over here.', nine: 'Today it was nineteen times.', twenty: 'Twenty.',
-  long: 'You were over there for a long time. Did she say anything about me?', cat: 'Right. You\u2019re a cat.', nobody: 'Nobody knows about this. It plays the song we danced to, the night we left.', asked: 'I asked her something that night, and she said: \u2018Ask me again when we get there.\u2019 So I haven\u2019t said a word about it since. Eleven years.', nice: 'I think she was just being nice. I think it was a no.', again: 'But she said \u2018again\u2019. You don\u2019t say \u2018again\u2019 if you mean no. Do you?', wheel: 'It\u2019s missing one cogwheel. Noor\u2019s got some in the little drawer at the end of the rack. But if I ask her for one, she\u2019ll ask me what it\u2019s for, and I can\u2019t lie to her. I never could.',
+  row: 'You\u2019re lying on row fifty-two.', fine: 'Fine. Then I\u2019ll take a break.', party: 'The night we left, there was a party down here. Right over there, between the crates.', dance: 'Dario and I danced. It was only one song. And then he asked me: \u2018Will you stay with me?\u2019', happy: 'I was so happy, I didn\u2019t know what to say. So I said: \u2018Ask me again when we get there.\u2019', joke: 'It was a joke! It was supposed to last until breakfast.', never: 'He\u2019s never asked again. I think he\u2019s forgotten all about it. And in thirteen days, we\u2019re there.', number: 'You know what else I count? How often he looks over here.', nine: 'Today it was nineteen times.', twenty: 'Twenty.',
+  long: 'You were over there for a long time. Did she say anything about me?', cat: 'Right. You\u2019re a cat.', nobody: 'Nobody knows about this. It plays the song we danced to, the night we left.', asked: 'I asked her something that night, and she said: \u2018Ask me again when we get there.\u2019 So for eleven years I haven\u2019t said a word about it.', nice: 'I think she was just being nice. I think it was a no.', again: 'But she said \u2018again\u2019. You don\u2019t say \u2018again\u2019 if you mean no. Do you?', wheel: 'It\u2019s missing one cogwheel. Noor\u2019s got some in the little drawer at the end of the rack. But if I ask her for one, she\u2019ll ask me what it\u2019s for, and I can\u2019t lie to her. I never could.',
   ask: 'Could you get me one?', yes: 'The smallest one. And be quiet about it. She hears everything.', no: 'That\u2019s all right. It\u2019s waited this long.',
   count: 'Fifty-one. Fifty-two.', drawer: 'There\u2019s a cat in my drawer.', three: 'Fifty-three.', wrote: 'One cogwheel, the smallest size. To Dario. He\u2019ll tell me when he\u2019s ready.',
   days: 'Thirteen days. I can wait thirteen more days.', hear: 'Did you hear that, too?',
@@ -40,13 +40,16 @@ function rests(s, dt, n, f) {
   f.look = A.eye !== undefined ? A.eye : f.look || f.world(c.set(0.02, y, z)); if (A.glad != null) f.glad = A.glad;
 }
 /** Thumb and finger of a hand close on a place in the room. z: along the fingers, y: the back of the hand, both in their own frame */
-const pinch = (e, P, z, y, curl, r = 6) => { const Z = new V(...z).normalize(), X = new V().crossVectors(new V(...y), Z).normalize(), U = new V().crossVectors(Z, X), h = PINCH[e]; return (s, f, dt) => goes(s, e, dt, f.local(P(), a).addScaledVector(X, -h.x).addScaledVector(U, -h.y).addScaledVector(Z, -h.z), z, y, curl, r); };
+export const pinch = (e, P, z, y, curl, r = 6) => { const Z = new V(...z).normalize(), X = new V().crossVectors(new V(...y), Z).normalize(), U = new V().crossVectors(Z, X), h = PINCH[e]; return (s, f, dt) => goes(s, e, dt, f.local(P(), a).addScaledVector(X, -h.x).addScaledVector(U, -h.y).addScaledVector(Z, -h.z), z, y, curl, r); };
 
 /** The dark place on the floor under something heavy: half its width and depth, and how it is turned */
 function shade(scene, x, z, hx, hz, yaw = 0) {
   const e = 0.16, m = new THREE.Mesh(new THREE.PlaneGeometry((hx + e) * 2, (hz + e) * 2).rotateX(-PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, uniforms: { uHalf: { value: new THREE.Vector2(hx, hz) } }, vertexShader: 'varying vec2 vP; void main(){ vP = position.xz; gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.); }', fragmentShader: 'uniform vec2 uHalf; varying vec2 vP; void main(){ vec2 d = abs(vP) - uHalf + .04; float o = length(max(d, 0.)) + min(max(d.x, d.y), 0.); gl_FragColor = vec4(0., 0., 0., .72*pow(1. - smoothstep(-.10, .19, o), 1.6)); }' }));
   m.position.set(x, Y + 0.004, z); m.rotation.y = yaw; m.userData.noWall = true; m.visible = false; scene.add(m); return m;
 }
+
+/** One tooth of its comb */
+export function chime(A, at, f, t = 2.2, k = 1) { A.from(at, () => { A.tone({ f, t, g: 0.13 * k, wet: 1, a: 0.002 }); A.tone({ f: f * 2.003, t: t * 0.4, g: 0.018 * k, wet: 1, a: 0.002 }); A.tone({ f: f * 6.27, t: 0.13, g: 0.022 * k, wet: 1, a: 0.001 }); A.hiss({ f0: 5200, t: 0.012, g: 0.03 * k, q: 2 }); }); }
 
 export class Again {
   constructor(love) {
@@ -59,7 +62,7 @@ export class Again {
   get D() { return this.level.drift; }
   /** Has she the cogwheel in her mouth? */
   get has() { return this.cog.mouth; }
-  #unseen(...at_) { const C = this.level.crew; if (this.her.near > 40) return true; for (const p of at_) { this.ball.center.copy(p); if (C.fr.intersectsSphere(this.ball)) return false; } return true; }
+  unseen(...at_) { const C = this.level.crew; if (this.her.near > 40) return true; for (const p of at_) { this.ball.center.copy(p); if (C.fr.intersectsSphere(this.ball)) return false; } return true; }
   /** What stands there only for this chapter: the bags, the cabinet and the boxes at the end of the rack. The small drawer under his bench stays */
   #things(on) { this.set = on; for (const m of [this.bins, this.bin, this.tins, this.dark[1], this.dark[2]]) m.visible = on; this.walls[1].on = this.walls[2].on = on; if (on) this.till.visible = this.tray.visible = true; }
   #bags(on) { for (const m of [...this.sacks, this.dark[0]]) m.visible = on; this.walls[0].on = on; }
@@ -79,12 +82,12 @@ export class Again {
     const { level: L, love, him, her, D } = this, n = love.n, play = this.game.state === 'play'; this.glow.at(v.copy(this.bin.position).add(d1.set(0, 0, -0.03)), n === 8 && !love.on && !this.run && this.set && love.open_, dt); this.early -= dt; if (this.clears && (this.clears -= dt) < 0) { const w = her.wall, q = this.cat.pos; if (Math.hypot(q.x - w.x, q.z - w.z) > w.r + 0.16 || this.clears < -3) { w.on = true; this.clears = 0; } } if ((this.eases -= dt) > 0) { const R = this.game.rig; if (R.idle > 0.4 && !love.on) { R.yaw = dampAngle(R.yaw, VIEW.bench.yaw, 2.6, dt); R.pitch = damp(R.pitch, 0.2, 2.6, dt); } }
     if (L.farewell.on) { if (this.set || this.sat || this.run || this.has) this.#stops(); if (n > 7 && n < 10) love.back(7); return; }
     if (this.run) { if (love.on || her.near < 14 || him.near < 14) { this.game.audio.hark(0); L.crew.quiet = Math.max(L.crew.quiet, 6); } if (play && (!this.step || this.step(dt))) { const k = this.run.next(); if (k.done) this.run = this.step = null; else this.step = k.value; } }
-    if (n < 6 || n > 9) { if (n > 9) { if (this.sacks[0].visible && !this.sat && this.#unseen(SACKS[0][1])) this.#bags(false); if (this.set && !this.run && this.#unseen(BINS, TINS)) this.#things(false); this.#hears(dt); } return; }
+    if (n < 6 || n > 9) { if (n > 9) { if (this.sacks[0].visible && !this.sat && this.unseen(SACKS[0][1])) this.#bags(false); if (this.set && !this.run && this.unseen(BINS, TINS)) this.#things(false); this.#hears(dt); } return; }
     if (n > 7 && !love.on && !this.run && !love.open_) { love.back(7); if (this.has) this.cog.to(null, 0); this.cog.m.visible = false; this.out = 0; } /* something else has begun: he asks for it again later */
-    if (this.sacks[0].visible && !this.sat && !this.run && this.#unseen(SACKS[0][1])) this.#bags(false);
-    if (!this.#may) { if (!love.on) this.age = 0; if (!love.on && !this.run && !love.open_ && (this.sat || this.set) && this.#unseen(BINS, TINS, SACKS[0][1], RACK)) { this.#stands(); this.#bags(false); this.#things(false); } if (him.sees === CAT) him.sees = null; return; } this.age += dt;
-    if (n === 6) { if (this.sat) { her.owes = 0; this.#looks(dt); } else if (!this.run && this.age > 20 && D.phase === 'way' && her.role !== acts && him.role !== acts && !(her.turns > 0) && her.word <= 0 && (this.early > 0 || this.#unseen(BINS, TINS, SACKS[0][1], RACK))) this.#sits(); return; }
-    if (!this.set && (this.early > 0 || this.#unseen(BINS, TINS))) this.#things(true); him.sees = n === 7 && him.near < 5.5 && him.role !== acts && !(him.turns > 0) ? CAT : him.sees === CAT ? null : him.sees; if (n === 7) him.owes = 0;
+    if (this.sacks[0].visible && !this.sat && !this.run && this.unseen(SACKS[0][1])) this.#bags(false);
+    if (!this.#may) { if (!love.on) this.age = 0; if (!love.on && !this.run && !love.open_ && (this.sat || this.set) && this.unseen(BINS, TINS, SACKS[0][1], RACK)) { this.#stands(); this.#bags(false); this.#things(false); } if (him.sees === CAT) him.sees = null; return; } this.age += dt;
+    if (n === 6) { if (this.sat) { her.owes = 0; this.#looks(dt); } else if (!this.run && this.age > 20 && D.phase === 'way' && her.role !== acts && him.role !== acts && !(her.turns > 0) && her.word <= 0 && (this.early > 0 || this.unseen(BINS, TINS, SACKS[0][1], RACK))) this.#sits(); return; }
+    if (!this.set && (this.early > 0 || this.unseen(BINS, TINS))) this.#things(true); him.sees = n === 7 && him.near < 5.5 && him.role !== acts && !(him.turns > 0) ? CAT : him.sees === CAT ? null : him.sees; if (n === 7) him.owes = 0;
   }
   /** While she sits there, he looks over now and then */
   #looks(dt) { const s = this.him; if (s.role === acts) return; this.peek = (this.peek ?? 4) - dt; const on = this.peek < 0 && this.D.phase === 'way' && s.gaze <= 0 && s.word <= 0 && !(s.turns > 0); if (on) { s.sees = HER; s.f.twist = 0.55; } else if (s.sees === HER) { s.sees = null; s.f.twist = 0; } if (this.peek < -2.6) this.peek = 5 + Math.random() * 6; }
@@ -126,13 +129,13 @@ export class Again {
   }
   #takes() { const T = this.tool, { him } = this; this.tool = null; if (T && !him.f.held.R) him.f.hold('R', T.mesh, T.at, T.turn); }
   /** Places at the small drawer: its knob, and the music box in it */
-  #knob() { return this.tray.localToWorld(d2.set(0, 0.004, -0.030)); }
-  #inside = (p, q) => { this.tray.localToWorld(p.set(-0.01, -0.0385, 0.085)); q.setFromAxisAngle(UP, BENCH.yaw + PI); };
+  knob() { return this.tray.localToWorld(d2.set(0, 0.004, -0.030)); }
+  inside = (p, q) => { this.tray.localToWorld(p.set(-0.01, -0.0385, 0.085)); q.setFromAxisAngle(UP, BENCH.yaw + PI); };
   /** On his left palm, upright whatever the hand does. `tilt`: how he holds it */
   #palm = (p, q) => { const f = this.him.f; inHand(this.him, 'L', d1.set(0.002, -0.032, 0.082), q1.identity())(p, q); q.setFromAxisAngle(UP, f.yaw + PI).multiply(this.tilt); };
   /** He looks over to her first, and then he takes it out */
   *#pulls(A) {
-    const { him } = this; let t = 0; A.R = null; A.eye = HER; A.twist = 0.5; yield wait(1.1); A.twist = 0; A.eye = this.tray.position; A.R = pinch('R', () => this.#knob(), [-0.10, -0.72, 0.68], [-0.55, 0.62, 0.55], [0.6, 0.6, 0], 6); A.bow = 0.10; yield (dt) => (t += dt) > 0.3 && (him.toR.off < 0.04 || t > 1.8); this.box.to(this.#inside, 0); this.out = 1; this.level.sound.tap(); this.game.audio.hiss({ f0: 620, f1: 900, t: 0.4, g: 0.035, q: 1.1 }); yield wait(0.65);
+    const { him } = this; let t = 0; A.R = null; A.eye = HER; A.twist = 0.5; yield wait(1.1); A.twist = 0; A.eye = this.tray.position; A.R = pinch('R', () => this.knob(), [-0.10, -0.72, 0.68], [-0.55, 0.62, 0.55], [0.6, 0.6, 0], 6); A.bow = 0.10; yield (dt) => (t += dt) > 0.3 && (him.toR.off < 0.04 || t > 1.8); this.box.to(this.inside, 0); this.out = 1; this.level.sound.tap(); this.game.audio.hiss({ f0: 620, f1: 900, t: 0.4, g: 0.035, q: 1.1 }); yield wait(0.65);
     A.L = (s, f, dt) => goes(s, 'L', dt, b.set(0.135, 1.095, 0.235), [-0.62, 0.05, 0.78], [0.10, -0.99, 0.05], [0.22, 0.25, 0.3], 4); t = 0; A.eye = this.box.m.position; A.R = (s, f, dt) => { const z = d1.set(0.05, -0.80, 0.60).normalize(); goes(s, 'R', dt, f.local(this.box.m.position, a).add(d2.set(0, 0.03, 0)).addScaledVector(z, -0.115), z.toArray(), [-0.30, 0.55, 0.75], [0.35, 0.45, 0.15], 6); }; yield (dt) => (t += dt) > 0.3 && (him.toR.off < 0.05 || t > 1.8); this.tilt.identity(); this.box.to(this.#palm, 0.85); A.bow = 0; A.R = this.#beside(); yield wait(0.9);
   }
   /** His right hand at the side of the box, and over it */
@@ -140,8 +143,8 @@ export class Again {
   #over() { return (s, f, dt) => { f.local(this.box.m.localToWorld(d2.set(0, 0.062, 0)), a); goes(s, 'R', dt, b.set(a.x - 0.075, a.y + 0.012, a.z - 0.055), [0.80, -0.08, 0.60], [0.04, 0.99, 0.05], [0.30, 0.3, 0.2], 10); }; }
   /** Back into the drawer with it */
   *#hides(A) {
-    const { him } = this; let t = 0; if (this.out && this.box.m.visible) { him.f.point = null; A.eye = this.tray.position; A.R = this.#beside(); yield wait(0.3); this.box.to(this.#inside, 0.8); A.bow = 0.10; A.R = (s, f, dt) => { const z = d1.set(0.05, -0.80, 0.60).normalize(); goes(s, 'R', dt, f.local(this.box.m.position, a).add(d2.set(0, 0.03, 0)).addScaledVector(z, -0.115), z.toArray(), [-0.30, 0.55, 0.75], [0.35, 0.45, 0.15], 9); }; yield wait(0.95); }
-    A.L = (s, f, dt) => goes(s, 'L', dt, b.set(0.24, 0.975, 0.36), [-0.12, -0.12, 1], [0, 1, 0.12], [0.42, 0.75, 0.2], 4); if (this.out) { A.R = pinch('R', () => this.#knob(), [-0.10, -0.72, 0.68], [-0.55, 0.62, 0.55], [0.35, 0.3, 0.1], 7); t = 0; yield (dt) => (t += dt) > 0.3 && (him.toR.off < 0.05 || t > 1.2); this.out = 0; yield wait(0.5); this.level.sound.tap(); this.box.m.visible = false; if (!this.has) this.cog.m.visible = false; } A.bow = 0; A.R = null; A.eye = null;
+    const { him } = this; let t = 0; if (this.out && this.box.m.visible) { him.f.point = null; A.eye = this.tray.position; A.R = this.#beside(); yield wait(0.3); this.box.to(this.inside, 0.8); A.bow = 0.10; A.R = (s, f, dt) => { const z = d1.set(0.05, -0.80, 0.60).normalize(); goes(s, 'R', dt, f.local(this.box.m.position, a).add(d2.set(0, 0.03, 0)).addScaledVector(z, -0.115), z.toArray(), [-0.30, 0.55, 0.75], [0.35, 0.45, 0.15], 9); }; yield wait(0.95); }
+    A.L = (s, f, dt) => goes(s, 'L', dt, b.set(0.24, 0.975, 0.36), [-0.12, -0.12, 1], [0, 1, 0.12], [0.42, 0.75, 0.2], 4); if (this.out) { A.R = pinch('R', () => this.knob(), [-0.10, -0.72, 0.68], [-0.55, 0.62, 0.55], [0.35, 0.3, 0.1], 7); t = 0; yield (dt) => (t += dt) > 0.3 && (him.toR.off < 0.05 || t > 1.2); this.out = 0; yield wait(0.5); this.level.sound.tap(); this.box.m.visible = false; if (!this.has) this.cog.m.visible = false; } A.bow = 0; A.R = null; A.eye = null;
   }
   *#shows(p) {
     const { him, love } = this, A = love.casts(him, {}); yield* this.#ups(p); A.eye = CAT; if (this.two < 1) { yield* this.#tells('dario', 'two', 0, [[SAY.long]]); yield wait(1.5); } if (this.two < 2) { yield* this.#tells('dario', 'two', 1, [[SAY.cat, () => { A.glad = 0.4; }]]); yield wait(0.5); } let go = false;
@@ -183,7 +186,10 @@ export class Again {
   /** Thumb and finger at the crank */
   #turns() { return pinch('R', () => { const k = this.spin; return this.box.m.localToWorld(d2.set(0.041 + 0.0215, 0.0225 - Math.sin(k) * 0.0215, -0.0300 + Math.cos(k) * 0.0215)); }, [0.80, -0.18, 0.57], [-0.30, 0.90, 0.30], [0.55, 0.62, 0.05], 14); }
   /** One tooth of the comb: clear, and quite loud in the big room. The last one is cut off by his hand */
-  #note(i) { const A = this.game.audio, f = SONG[i], t = i === 2 ? 0.45 : 2.2; A.from(this.box.m.position, () => { A.tone({ f, t, g: 0.13, wet: 1, a: 0.002 }); A.tone({ f: f * 2.003, t: t * 0.4, g: 0.018, wet: 1, a: 0.002 }); A.tone({ f: f * 6.27, t: 0.13, g: 0.022, wet: 1, a: 0.001 }); A.hiss({ f0: 5200, t: 0.012, g: 0.03, q: 2 }); }); }
+  #note(i) { chime(this.game.audio, this.box.m.position, SONG[i], i === 2 ? 0.45 : 2.2); }
+  /** For the chapters after this one: the box with all its wheels in it, and the hand at the crank */
+  whole() { this.cog.to((p, q) => { this.box.m.localToWorld(p.copy(AXLE)); q.copy(this.box.m.quaternion).multiply(q2.setFromEuler(E.set(-this.spin * 12 / 14, 0, -PI / 2))); }, 0); }
+  turns() { return this.#turns(); }
   /** She stops in the middle of what she is doing, and does not turn round */
   #freezes(B) { const h = this.her, P = new V(-0.17, 1.20, 0.335); Object.assign(B, { base: false, home: false, to: null, yaw: RACK.yaw, eye: atR(-0.05, 1.42, 0.9), glad: 0, R: (s, f, dt) => goes(s, 'R', dt, P, [0.30, 0.22, 0.93], [-0.35, 0.92, -0.1], [0.66, 0.7, 0], 7) }); this.level.later(2.4, () => { if (B.eye && !B.base && h.does === B) B.eye = atR(0.02, 1.05, 0.42); }); }
 
@@ -202,7 +208,7 @@ export class Again {
 
   /** After the two of them have moved */
   after(dt) {
-    const { tray, bin, box, love } = this; this.pull = damp(this.pull, this.out ? 1 : 0, 7, dt); tray.position.copy(TILL).addScaledVector(d1.set(Math.sin(BENCH.yaw), 0, Math.cos(BENCH.yaw)), -this.pull * PULL); if (this.slide && !love.on && !this.run && this.#unseen(BINS)) this.slide = 0; this.sl = damp(this.sl || 0, this.slide ? 1 : 0, 9, dt); bin.position.copy(BIN).z -= this.sl * 0.15; const T = (this.tip = damp(this.tip || 0, this.tips || 0, 4, dt)); this.tilt.setFromEuler(E.set(0, -0.35 * T, 0.75 * T)); this.crank.rotation.x = this.spin; this.drum.rotation.x = this.fit || this.stage ? this.spin * 0.6 : 0;
+    const { tray, bin, box, love } = this; this.pull = damp(this.pull, this.out ? 1 : 0, 7, dt); tray.position.copy(TILL).addScaledVector(d1.set(Math.sin(BENCH.yaw), 0, Math.cos(BENCH.yaw)), -this.pull * PULL); if (this.slide && !love.on && !this.run && this.unseen(BINS)) this.slide = 0; this.sl = damp(this.sl || 0, this.slide ? 1 : 0, 9, dt); bin.position.copy(BIN).z -= this.sl * 0.15; const T = (this.tip = damp(this.tip || 0, this.tips || 0, 4, dt)); this.tilt.setFromEuler(E.set(0, -0.35 * T, 0.75 * T)); this.crank.rotation.x = this.spin; this.drum.rotation.x = this.fit || this.stage ? this.spin * 0.6 : 0;
     box.update(dt); if (box.m.visible) box.m.updateMatrixWorld(true); this.cog.update(dt); if (this.purrs) this.cat.model.purr = damp(this.cat.model.purr || 0, 1, 2, dt); if (this.live) { const h = this.cat.model.bones.head; h.updateWorldMatrix(true, false); }
   }
 

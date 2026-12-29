@@ -204,11 +204,17 @@ def bulkhead(a, s, deck='hold'):
             frame_(a, hw, hh, .32, -.02, .12, out=.15); plate(g, (0, 0, .085), hw - .03, hh - .03, t=.05, r=.31, b=.02, tint=(.55, .56, .55), gloss=.42, seg=6, snow=.35); plate(g, (0, 0, .045), hw - .42, hh - .42, t=.03, r=.2, b=.012, tint=(.50, .51, .50), gloss=.42, snow=.35)
             for e in (-1, 1): [g.box((e * .30, k, -.002), (.06, .9, .035), 'paint', (.50, .51, .50), b=.008, gloss=.42) for k in (0,)]
             t = np.linspace(0, 2 * math.pi, 29); a.goods.tube(np.stack([.0 + .16 * np.cos(t), .16 * np.sin(t), np.full(29, -.055)], 1), .013, 8, 'paint', (.62, .42, .05), gloss=.5, caps=False); [a.goods.beam((0, 0, -.05), (.155 * math.cos(q_), .155 * math.sin(q_), -.055), .018, .012, 'paint', (.62, .42, .05), gloss=.5) for q_ in (.5, 2.6, 4.7)]; a.goods.tube([(0, 0, .02), (0, 0, -.065)], .03, 14, 'metal', STEEL, gloss=.55)
-            card(a.goods, 'signs', 'caution', (.45, .72, .014), .22); card(a.goods, 'signs', 'list3', (-.48, .55, .014), .17); a.goods.tube([(0, .62, .02), (0, .62, -.004)], .12, 26, 'metal', STEEL, gloss=.55); a.goods.tube([(0, .62, -.002), (0, .62, -.008)], .095, 24, 'plast', (.012, .014, .02), gloss=.95)
+            card(a.goods, 'signs', 'caution', (.45, .72, .014), .22); card(a.goods, 'signs', 'list3', (-.48, .55, .014), .17)
+            if deck == 'hold': porthole(a.goods)
+            else: a.goods.tube([(0, .62, .02), (0, .62, -.004)], .12, 26, 'metal', STEEL, gloss=.55); a.goods.tube([(0, .62, -.002), (0, .62, -.008)], .095, 24, 'plast', (.012, .014, .02), gloss=.95)
         for e in (-1, 1): rail(a, (X(hx) + e * 1.17, .75, .012), (X(hx) + e * 1.17, 1.85, .012))
         rail(a, (X(9.55), 1.15, .012), (X(11.3), 1.15, .012)) if flip > 0 else rail(a, (X(11.3), 1.15, .012), (X(9.55), 1.15, .012))
         if deck == 'hold': card(a.goods, 'signs', 'air' if s > 0 else 'keep', (X(hx), 2.60 + .16, .013), .95); card(a.ink, 'ink', 'KITTIWAKE' if s < 0 else 'n2', (X(8.1 if s < 0 else 5.0), 3.72, .014), 3.4 if s < 0 else .85, tint=(.055, .13, .27) if s < 0 else (.07, .07, .08), gloss=.3)
         cables(a.goods, [(X(10.9), 6.8, 0), (X(10.85), 5, -.01), (X(10.95), 3.2, 0), (X(10.9), 1.5, 0), (X(10.9), .1, 0)], n=6, wide=.025, seed=77 + s)
+def porthole(g):
+    """The round window in a hatch, seen from the middle of the hatch. Somebody has to be able to look through it (lock.js knows where it is and how wide)"""
+    y, r = .555, .185; t = np.linspace(0, 2 * math.pi, 41); ring = lambda q, z: np.stack([q * np.cos(t), y + q * np.sin(t), 0 * t + z], 1); g.tube(ring(r + .014, -.004), .016, 10, 'metal', STEEL, gloss=.55, caps=False); g.tube(ring(r - .001, -.001), .006, 8, 'rubber', DARK, gloss=.25, caps=False); bolts(g, [(math.cos(q) * (r + .014), y + math.sin(q) * (r + .014), -.019) for q in np.linspace(0, 2 * math.pi, 9)[:-1] + .2], r=.006)
+    g.tube([(0, y, .016), (0, y, .004)], r, 40, 'plast', (.012, .014, .02), gloss=.95)
 def container(a, s, seed):
     """An aluminum box like the ones that go into aircraft: frame, riveted skin, a door with a bar, and room for a fork underneath"""
     w, h, d = s; q = np.random.default_rng(seed); g = a.room; skin = [(.54, .54, .52), (.42, .425, .42), (.17, .25, .28), (.48, .455, .38), (.50, .19, .045), (.54, .54, .52)][seed % 6]; lay = 'metal' if seed % 6 == 1 else 'paint'; e = .06; F = (.42, .425, .42)
@@ -274,7 +280,7 @@ def chest(a, s, seed):
     w, h, d = s; g = a.room; t = (.36, .045, .035); g.box((0, (h + .10) / 2, 0), (w - .02, h - .12, d - .03), 'paint', t, b=.012, gloss=.55, snow=.4); g.box((0, h - .02, 0), (w, .04, d), 'rubber', DARK, b=.012, gloss=.25)
     for k, (y, hh) in enumerate(zip((.23, .43, .59, .72, .84, .94), (.22, .17, .14, .11, .10, .09))): plate(g, (0, y, -d / 2 + .018), w - .07, hh - .012, t=.018, r=.01, tint=t, gloss=.55, snow=.45); a.goods.box((0, y + hh * .25, -d / 2 - .010), (w - .16, .016, .02), 'metal', STEEL, b=.004, gloss=.65)
     for sx in (-1, 1): [a.goods.tube([(sx * (w / 2 - .1) - .018, .045, z), (sx * (w / 2 - .1) + .018, .045, z)], .045, 18, 'rubber', DARK, gloss=.3) for z in (-d / 2 + .1, d / 2 - .1)]
-    card(a.goods, 'signs', 'tag5', (w * .22, .43, -d / 2 - .001), .10); card(a.ink, 'ink', 'h12', (-w * .12, .23, -d / 2 - .001), .30, tint=(.75, .74, .70)); [a.goods.box((x, h + .006, z), (.09, .012, .035), 'metal', STEEL, b=.003, gloss=.6) for x, z in ((-.2, .1), (.1, -.05))]
+    card(a.goods, 'signs', 'tag5', (w * .22, .43, -d / 2 - .001), .10); card(a.ink, 'ink', 'h12', (-w * .12, .23, -d / 2 - .001), .30, tint=(.75, .74, .70))
 def bottles(a, s, seed):
     """Bottles of gas in a rack, held by two belts"""
     w, h, d = s; g = a.room; n = 5; r = min(.135, w / n / 2 - .01); C_ = [(.10, .32, .17), (.10, .32, .17), (.62, .62, .60), (.62, .62, .60), (.05, .05, .055)]; g.box((0, .03, 0), (w, .06, d), 'paint', GRAY, b=.006, gloss=.4, skip='y')

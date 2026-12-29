@@ -47,6 +47,7 @@ import { CARD as FOURTH, Table } from './table.js';
 import { Garden, beds, cards as greens } from './garden.js';
 import { Computer } from './computer.js';
 import { Love } from './love.js';
+import { Adrift } from './adrift.js';
 import { Out } from './out.js';
 import { Company } from './company.js';
 import { shipNaps } from './beds.js';
@@ -97,6 +98,7 @@ export class ShipLevel {
     const B = P.bow; this.window = new THREE.Vector3(0, DECK.bridge.y + (B.y0 + B.y1) / 2, (B.z0 + B.z1) / 2); this.portal = { isOpen: false, get elsewhere() { return AWAY(game); }, amount: 0, center: this.window, update() {}, open() {} }; // the portal of this level stands on the small world, see goal.js
     this.water = new Water(this); this.crew = new Crew(this); this.starChart = new Chart(this); await Promise.all([this.crew.load(), this.starChart.load()]); this.dinner = new Dinner(this); this.toys = [this.lift, ...['commons', 'hold', 'bridge', 'garden'].filter((k) => LIVE.includes(k)).map((k) => new Intercom(this, k)), new Hatches(this), this.dinner].map((t) => Object.assign(t, { jar: true })).concat([new Boxes(this), this.water, new Mugs(this), new Phone(this), new Chains(this), new Chess(this), new Juno(this), new Matti(this), new Dot(this), ...(this.crew.captain ? [new Captain(this), new Keys(this)] : []), new Logbook(this), (this.farewell = new Farewell(this)), (this.inquiry = new Inquiry(this)), (this.when = new When(this)), (this.how = new How(this)), (this.why = new Why(this)), (this.table = new Table(this)), (this.lint = new Lint(this)), (this.garden = new Garden(this)), (this.love = new Love(this)), (this.computer = new Computer(this)), (this.out = new Out(this)), new Company(this), new Mitten(this), (this.naps = shipNaps(this))]); for (const t of this.toys) { const f = t.target.bind(t); t.target = (p) => { const k = f(p); return k && walled(p.pos, k.pos) ? null : k; }; } /* no paw reaches through a wall */ this.arrival = new Arrival(this); this.captain = this.toys.find((t) => t.id === 'hold'); this.crew.portraits(); this.farewell.start(); this.inquiry.start(); this.when.start(); this.how.start(); this.why.start(); await this.lint.start(); await this.garden.start(); this.table.start(); this.love.start(); await step(0.9);
     await import('./nooks.js').then((m) => m.nooks(this)); // two small things that only Lint gets to
+    this.adrift = new Adrift(this);
   }
   /** Nobody on board has seen an animal, so the cat who was not chosen is not here either */
   arrive(p, other, model) { model?.group.removeFromParent(); }
@@ -126,7 +128,7 @@ export class ShipLevel {
   update(dt) {
     this.time += dt; const p = this.cat; shared.uTime.value = this.time; shared.uCat.value.copy(p.pos); this.physics.roof = deckAt(p.pos.y + 0.3).y + 2;
     for (const k of this.timers) if ((k.t -= dt) <= 0) { k.done = true; k.f(); } if (this.timers.some((k) => k.done)) this.timers = this.timers.filter((k) => !k.done);
-    this.drift.update(dt); if (this.drift.phase === 'drift') floaters(this); this.nets.update(dt); for (const t of this.toys) t.update(dt); this.loose.update(dt, this.drift.weight); this.#waits(); this.crew.update(dt); this.love.after(dt); this.sound.update(dt); this.dim = damp(this.dim || 0, where(p.pos.x, p.pos.y + 0.3, p.pos.z, 0.2) === 'bridge' ? 1 : 0, 1.5, dt); this.game.renderer.toneMappingExposure = 1.3 + 0.35 * this.dim; /* on the dim bridge the eye opens a little */
+    this.drift.update(dt); if (this.drift.phase === 'drift') floaters(this); this.nets.update(dt); for (const t of this.toys) t.update(dt); this.loose.update(dt, this.drift.weight); this.#waits(); this.crew.update(dt); this.love.after(dt); this.adrift.update(dt); this.sound.update(dt); this.dim = damp(this.dim || 0, where(p.pos.x, p.pos.y + 0.3, p.pos.z, 0.2) === 'bridge' ? 1 : 0, 1.5, dt); this.game.renderer.toneMappingExposure = 1.3 + 0.35 * this.dim; /* on the dim bridge the eye opens a little */
     this.arrival.update(dt); this.picture.update(dt); this.#back(dt, p); this.#rise(dt);
     // In the shaft the view stays inside the hole in the middle, or every gallery she floats past would push it
     if (this.drift.floating && this.game.rig && where(p.pos.x, p.pos.y + 0.3, p.pos.z, 0.2) === 'shaft') this.game.rig.near = 0.55;
@@ -160,6 +162,6 @@ export class ShipLevel {
     const R = this.game.rig, h = p.host?.view; if (!R) return; this.#over(dt, R, h); if (h) { this.shot = h.soft && h.look; this.soft = null; return; } const x = p.pos.x, z = p.pos.z; if (this.shot) { const dx = this.shot.x - x, dz = this.shot.z - z; this.shot = null; if (Math.hypot(dx, dz) < 3) this.soft = { x: dx, z: dz, t: 0 }; } const S = this.soft; if (!S) return;
     const k = (1 - smooth(0, 1, (S.t += dt))) * Math.exp(16 * dt); R.focus.x = x + S.x * k; R.focus.z = z + S.z * k; if (S.t > 1) this.soft = null;
   }
-  ambience() { return { sea: 0, stream: 0, height: 0, wind: 0, birds: 0, indoor: 1, clock: 0, fire: 0 }; }
+  ambience() { return { sea: 0, stream: 0, height: -0.5, wind: 0, birds: 0, indoor: 1, clock: 0, fire: 0 }; } // height: no wind at all, not even the last bit of it
   titleCamera(cam, t) { const a = Math.sin(t * 0.05) * 0.4; cam.position.set(6.9 + a * 0.3, DECK.hold.y + 2.3 + a * 0.2, 7.7 - a); cam.lookAt(-3.4, DECK.hold.y + 1.25, 4.9); }
 }

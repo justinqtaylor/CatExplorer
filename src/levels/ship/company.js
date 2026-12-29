@@ -35,7 +35,7 @@ const ROUND = { pallet: [[-1.35, -1.0], [1.35, -1.0], [-1.35, 1.0], [1.35, 1.0]]
 
 const SAY = { tea: 'Real tea! We were saving it for the arrival, and then nobody could find it. I\u2019ll make a pot.', harp: 'That\u2019s my harmonica. That locker\u2019s been stuck for six years.', marble: 'That\u2019s my marble. I\u2019ve had it since I was four.', lights: { rack: 'That crate isn\u2019t on my list. Our Christmas lights! So that\u2019s where they were. I\u2019ll take them upstairs.', bench: 'Our Christmas lights! I thought they were gone for good. And they still work. I\u2019ll hang them up in the commons.' } };
 /** The same on the evening after the light */
-const LATE = { tea: 'Real tea. We were saving it for the arrival. I think we need it tonight.', harp: 'That\u2019s my harmonica. Maybe I\u2019ll play something for him later.', marble: 'My marble. I\u2019ve had it since I was four. I\u2019m glad it\u2019s back.', lights: { rack: 'Our Christmas lights. So that\u2019s where they were. I\u2019ll take them upstairs.', bench: 'Our Christmas lights. I thought they were gone for good. I\u2019ll hang them up for Juno.' } };
+const LATE = { tea: 'Real tea. We were saving it for the arrival. I think we need it tonight.', harp: 'That\u2019s my harmonica. Maybe I\u2019ll play something for him later.', marble: 'My marble. I\u2019ve had it since I was four. I looked under every single bunk for it.', lights: { rack: 'Our Christmas lights. So that\u2019s where they were. I\u2019ll take them upstairs.', bench: 'Our Christmas lights. I thought they were gone for good. I\u2019ll hang them up for Juno.' } };
 
 // ---------------------------------------------------------------- in the hold
 

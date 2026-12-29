@@ -172,6 +172,18 @@ def matti(pics=True):
     n = 'Male_Adult_13'; f = hand_('matti', n, (.105, .150, .165), (.150, .120, .080), over=bearded, smile=.25, lids=.07, p=.50, wear=.40, cuffs=(1560, 1730))
     if PICS: a = skin.fill(jacket(n).astype(np.float32), lum(skin.load(n, 'body_color*')) > .004, 48); Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8)).resize((1024, 1024), Image.LANCZOS).save(OUT + 'matti_suit_c.avif', quality=52, speed=3); small('matti_suit_c', 512, 50)
     return f
+def spacesuit(n, name):
+    """For a ship that keeps its air inside: a pale suit, padded, with darker joints, gloves and boots. A second picture for the same body, like the jacket. Collar, chest pack and helmet are pieces of their own (loose.py)"""
+    from PIL import ImageDraw, ImageFont; c0 = skin.load(n, 'body_color*'); L = lum(c0); bare, up, low, foot = parts(n); side = np.abs(PX - 1024) > 400; hand = (PY > 1700) & (np.abs(PX - 1024) > 540); arm = side & (PY > 880) & (PY < 1705); leg = side & (PY <= 880); trunk = ~side & (PY < 1640); shoe = foot | ~(hand | arm | leg | trunk)
+    seen = L > .01; soft = np.clip(L / np.maximum(blur(np.where(seen, L, .25), 70), .04), .55, 1.45) ** .55; weave = 1 + .03 * np.sin(PX * 1.6) * np.sin(PY * 1.6); tone = (soft * weave * (1 + .05 * fractal(14, 260, 3)))[..., None]
+    pale, gray, dark, blue = (np.array(q, np.float32) for q in ((.70, .69, .65), (.40, .42, .43), (.150, .165, .185), (.16, .27, .40))); o = pale * tone; put = lambda k, q: np.where(k[..., None], q * tone, o); lines = lambda v, step, w: np.abs((v / step) % 1 - .5) > .5 - w / step
+    o = put((trunk | leg) & lines(PY, 118, 2.2), pale * .74); o = put(arm & lines(PY, 104, 2.2), pale * .74)  # the seams of the padding
+    o = put(arm & (PY > 1200) & (PY < 1330), gray); o = put(leg & (PY > 380) & (PY < 560), gray); o = put((arm & (PY > 1200) & (PY < 1330) | leg & (PY > 380) & (PY < 560)) & lines(PY, 22, 3.), gray * .68)  # bellows at elbows and knees
+    o = put(arm & (PY > 1040) & (PY < 1082), blue); o = put(trunk & (PY > 1500) & (PY < 1560), dark); o = put(trunk & (PY > 90) & (PY < 150), dark); o = put(arm & (PY > 1590), dark); o = put((np.abs(PX - 1024) < 12) & trunk & (PY > 880), dark)
+    grip = np.clip(L / np.maximum(blur(np.where(hand & seen, L, .4), 40), .05), .6, 1.4)[..., None]; o = np.where(hand[..., None], np.array([.265, .285, .30], np.float32) * grip, o); o = np.where(shoe[..., None], gray * .8 * np.clip(.5 + soft * .5, 0, 1.3)[..., None], o)
+    f = ImageFont.truetype('arialbd.ttf', 40); q = Image.new('L', (220, 64)); ImageDraw.Draw(q).text((110, 32), name, 255, f, 'mm'); a = np.asarray(q, np.float32)[..., None] / 255; s = np.s_[1120:1184, 1090:1310]; o[s] = np.array([.10, .125, .16], np.float32) * (1 - a) + np.array([.86, .84, .74], np.float32) * a; return np.clip(worn(np.clip(o, 0, 1).astype(np.float32), L > -1, .20, 8), 0, 1)
+def suits():
+    n = 'Male_Adult_04'; a = skin.fill(spacesuit(n, 'DARIO').astype(np.float32), lum(skin.load(n, 'body_color*')) > .004, 48); Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8)).resize((1024, 1024), Image.LANCZOS).save(OUT + 'bench_suit_c.avif', quality=52, speed=3); small('bench_suit_c', 512, 50)
 def bearded(c, h, rough):
     """Gray hair at the sides, and a beard that he cuts himself. The lips stay free"""
     L = lum(c); q = np.zeros((N, N), np.float32); side = [(610, 740), (640, 830), (720, 905), (830, 900), (886, 842), (884, 778), (944, 748), (1024, 756)]; low = [(1024, 1120), (860, 1092), (730, 1020), (640, 925), (596, 800)]; P = side + [(2048 - x, y) for x, y in side[::-1]] + [(2048 - x, y) for x, y in low[::-1]] + low; cv2.fillPoly(q, [np.array(P, np.int32)], 1.); lips = np.clip(1.6 * spot(1024, 824, 112, 34, 2), 0, 1); q = blur(q, 15) * (1 - lips)
@@ -210,4 +222,5 @@ CREW = dict(
     watch=lambda: hand_('watch', 'Wood_Male_01', (.175, .165, .145), (.070, .062, .055), over=lambda c, h, r: capped(aged(.25)(c, h, r), (.042, .052, .072)), smile=.25, lids=.06, p=1.1))
 MAKE = dict(renzo=renzo, juno=juno, captain=captain, **{k: (lambda pics=True, f=f: (globals().__setitem__('PICS', pics), f())[1]) for k, f in CREW.items()})
 if __name__ == '__main__':
+    if sys.argv[1:] == ['suits']: suits(); sys.exit()
     for n in [x for x in sys.argv[1:] if x[0] != '-'] or MAKE: MAKE[n]('-g' not in sys.argv)

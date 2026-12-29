@@ -24,8 +24,8 @@ const NET = 1.95, NETZ = 11.53, ENOUGH = 9, LATE = 6.4, GRACE = 23;
 const SAY = {
   gone: 'Dario. I\u2019ve let go.', stay: 'Don\u2019t move!', cant: 'I can\u2019t move. That\u2019s the problem. There\u2019s nothing here to push off from.', long: 'How long have we got?', secs: 'Seventy seconds. And then I\u2019m five meters up, and I weigh something again.',
   short: 'It\u2019s stopped short. I can\u2019t get it any closer.', cat: 'The cat! Can you take her the end of it?', come: 'Come on. A little closer.', got: 'Got it.', fine: 'I\u2019m fine. Give me a minute, and don\u2019t tell anybody.',
-  have: 'I\u2019ve got you.', noticed: 'I noticed.', letgo: 'You can let go now. I\u2019m holding on.', want: 'Do you want me to?', count: 'You\u2019re the one who counts.', stopped: 'I stopped.',
-  heart: 'Your heart\u2019s beating really fast.', yours: 'So\u2019s yours.', oil: 'Have I still got oil on my face?', since: 'Since this morning.', all: 'Yes. The whole time.', /* if days have gone by */ why: 'Why didn\u2019t you say anything?', going: 'I was going to. And then I didn\u2019t want to.',
+  have: 'I\u2019ve got you.', noticed: 'I noticed.', letgo: 'You can let go now. I\u2019m holding on.', want: 'Do you want me to?', count: 'Not long, I think.', stopped: 'Never mind.',
+  heart: 'Your heart\u2019s beating really fast.', yours: 'So\u2019s yours.', oil: 'Do I still have oil on my face?', all: 'Yes. The whole time.', why: 'Why didn\u2019t you say anything?', going: 'I was going to. And then I didn\u2019t want to.',
   sensor: 'Hold? The sensor says something heavy just fell over down there. Is everybody all right?', yes: 'Yes!', nobody: 'Nobody needs to know about this.', strap: 'About the strap?', about: 'Yes, Dario. About the strap.',
 };
 
@@ -58,10 +58,10 @@ class Air {
 /** A place on a body as it stands upright, in its own frame, wherever that body is turned to in the air, and a direction there */
 const body = (f, x, y, z, o) => o.set(x, y - f.S.hip, z).applyQuaternion(f.tip).setY(o.y + f.S.hip), along = (f, x, y, z, o) => o.set(x, y, z).applyQuaternion(f.tip);
 /** A place at one of the joints of somebody: x to their left, y from the floor up, z to the front, all as if they stood upright. In the room */
-const partAt = (f, n, x, y, z, o) => { const S = f.S, i = S.b[n], h = i * 3; return f.world(o.set(x - S.H[h], y - S.H[h + 1], z - S.H[h + 2]).applyQuaternion(q2.fromArray(f.G, i * 4)).add(d2.fromArray(f.H, h))); };
-const partTo = (f, n, x, y, z, o) => o.set(x, y, z).applyQuaternion(q2.fromArray(f.G, f.S.b[n] * 4)).applyAxisAngle(UP, f.yaw);
+export const partAt = (f, n, x, y, z, o) => { const S = f.S, i = S.b[n], h = i * 3; return f.world(o.set(x - S.H[h], y - S.H[h + 1], z - S.H[h + 2]).applyQuaternion(q2.fromArray(f.G, i * 4)).add(d2.fromArray(f.H, h))); };
+export const partTo = (f, n, x, y, z, o) => o.set(x, y, z).applyQuaternion(q2.fromArray(f.G, f.S.b[n] * 4)).applyAxisAngle(UP, f.yaw);
 /** A hand that is somewhere in the room: the wrist, along the fingers, and the back of the hand */
-const puts = (s, e, dt, P, z, y, curl, r) => { const f = s.f; goes(s, e, dt, f.local(P, a), z.applyAxisAngle(UP, -f.yaw).toArray(), y.applyAxisAngle(UP, -f.yaw).toArray(), curl, r); };
+export const puts = (s, e, dt, P, z, y, curl, r) => { const f = s.f; goes(s, e, dt, f.local(P, a), z.applyAxisAngle(UP, -f.yaw).toArray(), y.applyAxisAngle(UP, -f.yaw).toArray(), curl, r); };
 /** An arm that goes along with the body */
 const arm = (e, x, y, z, Z, U, curl = [0.3, 0.3, 0.3], r = 4) => (s, f, dt) => goes(s, e, dt, body(f, x, y, z, a), along(f, ...Z, b).toArray(), along(f, ...U, c).toArray(), curl, r);
 /** Arms that hang in the air */
@@ -126,7 +126,7 @@ export class Strap {
     const { level: L, love, him, her, D } = this; if (love.on || her.near < 15) { this.game.audio.hark(0); L.crew.quiet = Math.max(L.crew.quiet, 9); } her.owes = him.owes = 0; if (love.soul === this.both) her.word = him.word = love.on ? love.tell.word : 0; if (L.farewell.on) return this.#stops(); if (!play) return;
     // The engines wait until the two of them are ready
     if (this.held && D.phase === 'drift') D.t = Math.min(D.t, D.t + D.left - ENOUGH); this.#helps(dt); this.#moves(dt); if (love.on) this.#beside(p, dt); if (this.run && (!this.step || this.step(dt))) { const k = this.run.next(); if (k.done) { this.run = this.step = null; } else this.step = k.value; }
-    const S = this.stage; if (S === 'hangs' || S === 'throws' || S === 'talks') { if (S === 'hangs') { this.game.hud.timer(clamp(D.left / 70), Math.ceil(D.left), 'Until the engines come back on'); this.#mouth(p); if (this.has) { this.slow ||= Math.max(0.3, D.left - LATE) / (Math.max(0.3, D.left - LATE) + GRACE); D.t -= dt * (1 - this.slow); /* once she has the strap in her mouth the rest of the time lasts longer, evenly, so that nobody has to hurry */ } } if (D.phase === 'back' || (D.phase === 'drift' && D.left < LATE)) { this.game.hud.timer(null); this.run = this.#falls(); this.step = null; } }
+    const S = this.stage; if (S === 'hangs' || S === 'throws' || S === 'talks') { if (S === 'hangs') { this.#mouth(p); /* she may have handed it over in this very moment */ if (this.has || this.stage !== 'hangs') this.game.hud.timer(null); else this.game.hud.timer(clamp(D.left / 70), Math.ceil(D.left), 'Until the engines come back on'); if (this.has) { this.slow ||= Math.max(0.3, D.left - LATE) / (Math.max(0.3, D.left - LATE) + GRACE); D.t -= dt * (1 - this.slow); /* once she has the strap in her mouth the rest of the time lasts longer, evenly, so that nobody has to hurry. The clock is gone by then, or one would see it */ } } if (D.phase === 'back' || (D.phase === 'drift' && D.left < LATE)) { this.game.hud.timer(null); this.run = this.#falls(); this.step = null; } }
   }
 
   // ---- 1. She has let go
@@ -197,7 +197,7 @@ export class Strap {
     // She leans her forehead against his
     love.look({ yaw: PI / 2 + 0.08, pitch: -0.03, dist: 1.15 }); yield wait(1.3); B.eye = NODS.her; B.bow = 0.09; this.lean = true; P.w = 1.8; yield wait(0.35); A.bow = 0.09; A.eye = NODS.him; yield wait(0.9); A.doze = B.doze = 1; yield wait(3.6); this.held = false; D.t += D.left - 2.6; yield () => D.phase !== 'drift'; yield* this.#sinks();
     // On the bags
-    love.look({ yaw: PI / 2 + 0.06, pitch: 0.15, dist: 1.85 }); this.film = (S) => { S.look.set(NET - 0.02, Y + 0.76, 10.42); }; yield wait(1.5); yield love.tells([['noor', SAY.heart, () => { B.glad = 0.15; }], ['dario', SAY.yours]]); yield wait(1.0); B.eye = him.f.joint('R_Hand', new V()); yield wait(0.8); B.R = this.#cheek(her); B.eye = HIM; yield wait(0.7); yield love.tells([['noor', SAY.oil], ['dario', this.game.noted('card') ? SAY.all : SAY.since, () => { A.glad = 0.4; }], ['noor', SAY.why, () => { B.R = this.#chest('R', 0.02); B.glad = 0.2; }], ['dario', SAY.going, () => { A.glad = 0.05; }]]); A.eye = HER; yield wait(2.0);
+    love.look({ yaw: PI / 2 + 0.06, pitch: 0.15, dist: 1.85 }); this.film = (S) => { S.look.set(NET - 0.02, Y + 0.76, 10.42); }; yield wait(1.5); yield love.tells([['noor', SAY.heart, () => { B.glad = 0.15; }], ['dario', SAY.yours]]); yield wait(1.0); B.eye = him.f.joint('R_Hand', new V()); yield wait(0.8); B.R = this.#cheek(her); B.eye = HIM; yield wait(0.7); yield love.tells([['noor', SAY.oil], ['dario', SAY.all, () => { A.glad = 0.4; }], ['noor', SAY.why, () => { B.R = this.#chest('R', 0.02); B.glad = 0.2; }], ['dario', SAY.going, () => { A.glad = 0.05; }]]); A.eye = HER; yield wait(2.0);
     this.level.sound.speaker(); A.eye = B.eye = love.tomek.eyes; A.glad = B.glad = 0; A.gape = B.gape = 0.05; yield wait(0.35); yield love.tells([['tomek', SAY.sensor]]); A.gape = B.gape = 0; yield love.tells([['both', SAY.yes]]); love.speaks('noor'); this.film = (S) => { S.look.set(1.15, Y + 1.16, 10.5); }; love.look({ yaw: PI / 2 - 0.04, pitch: 0.08, dist: 2.85 }); yield* this.#rises(); yield* this.#brushes(); yield love.tells([['noor', SAY.nobody, () => { B.eye = HIM; }], ['dario', SAY.strap, () => { A.glad = 0.45; }], ['noor', SAY.about, () => { B.glad = 0.45; }]], 'Done'); yield wait(0.8); this.#ends_(); love.mark(6); yield wait(0.5);
   }
   #joins() {
@@ -281,7 +281,7 @@ export class Strap {
 function floats(S, U) {
   const n = (x) => x.toFixed(6), M = S.mid.toArray ? S.mid.toArray() : S.mid, mid = `vec3(${M.map(n)})`; for (const m of new Set([...S.near, ...S.far].filter((q) => q.kind === 'head' || q.kind === 'opacity').flatMap((q) => [q.m, q.first]))) {
     const own = m._shape || m.onBeforeCompile, key = m._key; m.customProgramCacheKey = () => (key ? key.call(m) : '') + '|tail'; m.onBeforeCompile = (s, r) => { own.call(m, s, r); s.uniforms.uTail = U; s.vertexShader = 'uniform vec2 uTail;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-{ vec3 P = transformed*${n(S.size)} + ${mid}; float w = smoothstep(1.615, 1.575, P.y)*smoothstep(-.146, -.156, P.z); if (w > 0. && uTail.x > .001) { vec3 d = P - vec3(0., 1.605, -.165); float l = clamp(-d.y/.30, 0., 1.), r = .35, a = uTail.x*w*(r + (1. - r)*l + .08*l*sin(uTail.y*.9 - l*4.)), c = cos(a), k = sin(a); P.yz = vec2(1.605, -.165) + vec2(d.y*c - d.z*k, d.y*k + d.z*c); P.x += uTail.x*.022*l*sin(uTail.y*.7 - l*3.5); transformed = (P - ${mid})/${n(S.size)}; } }`); }; m.needsUpdate = true;
+{ vec3 P = transformed*${n(S.size)} + ${mid}; float w = (1. - smoothstep(1.575, 1.615, P.y))*(1. - smoothstep(-.156, -.146, P.z)); if (w > 0. && uTail.x > .001) { vec3 d = P - vec3(0., 1.605, -.165); float l = clamp(-d.y/.30, 0., 1.), r = .35, a = uTail.x*w*(r + (1. - r)*l + .08*l*sin(uTail.y*.9 - l*4.)), c = cos(a), k = sin(a); P.yz = vec2(1.605, -.165) + vec2(d.y*c - d.z*k, d.y*k + d.z*c); P.x += uTail.x*.022*l*sin(uTail.y*.7 - l*3.5); transformed = (P - ${mid})/${n(S.size)}; } }`); }; m.needsUpdate = true;
   }
 }
 /** A foot on the floor, where it stands just now */

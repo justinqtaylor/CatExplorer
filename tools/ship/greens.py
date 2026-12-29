@@ -151,14 +151,14 @@ def skirts(a):
         if o['k'] not in ('planter', 'bed') or o['id'] == 'soft': continue
         i, z, x = o['on']; w, hh, d = o['size']; q = q_(sum(map(ord, o['id'])) * 7)
         with a.side(i, G.Y):
-            m = a.at((x, 0, z)); m.__enter__(); L = 2 * (w + d); n = int(L / .085); t = np.sort(q.random(n)) * L; ok = geo.noise(t, 0 * t + i, .85, 61, 2) > .10; kind = OVER[o['id']]; t = t[ok]; e = np.zeros((len(t), 3)); N = np.zeros((len(t), 3))
+            m = a.at((x, 0, z)); m.__enter__(); L = 2 * (w + d); n = int(L / .085); t = np.sort(q.random(n)) * L; ok = geo.noise(t, 0 * t + i, .85, 61, 2) > .10; some = (q_(int(z * 100)).random(n) < .60)[ok]; kind = OVER[o['id']]; t = t[ok]; e = np.zeros((len(t), 3)); N = np.zeros((len(t), 3))
             for j, u in enumerate(t):
                 if u < w: e[j], N[j] = (u - w / 2, 0, -d / 2), (0, 0, -1)
                 elif u < w + d: e[j], N[j] = (w / 2, 0, u - w - d / 2), (1, 0, 0)
                 elif u < 2 * w + d: e[j], N[j] = (u - w - d - w / 2, 0, d / 2), (0, 0, 1)
                 else: e[j], N[j] = (-w / 2, 0, u - 2 * w - d - d / 2), (-1, 0, 0)
-            keep = (np.linalg.norm(e + [x, 0, z] - np.array([.86, 0, 7.55]), axis=1) > .75) if i == 1 else np.ones(len(e), bool); e, N = e[keep], N[keep]; long = hh * np.clip(.70 + .75 * geo.noise(e[:, 0], e[:, 2], 1.3, 62, 2), .32, 1.12)
-            hanging(a, e + N * .05 + [0, hh + .035, 0], N, long * (1. if kind == 'strand' else 1.15), int(q.integers(1e6)), kind, .55, .25); k = q.random(len(e)) < .25; hanging(a, (e + N * .07 + [0, hh + .04, 0])[k], N[k], long[k] * .8, int(q.integers(1e6)), 'strand', .6, .25)
+            keep = (np.linalg.norm(e + [x, 0, z] - np.array([.86, 0, 7.55]), axis=1) > .75) if i == 1 else np.ones(len(e), bool); e, N, some = e[keep], N[keep], some[keep]; long = hh * np.clip(.70 + .75 * geo.noise(e[:, 0], e[:, 2], 1.3, 62, 2), .32, 1.12)
+            hanging(a, (e + N * .05 + [0, hh + .035, 0])[some], N[some], long[some] * (1. if kind == 'strand' else 1.15), int(q.integers(1e6)), kind, .55, .25); k = (q.random(len(e)) < .25) & some; hanging(a, (e + N * .07 + [0, hh + .04, 0])[k], N[k], long[k] * .8, int(q.integers(1e6)), 'strand', .6, .25)
             k = q.random(len(e)) < (.35 if kind == 'strand' else .20); y_ = hh - q.random(k.sum()) ** 1.5 * long[k] * .75; tufted(a, (e + N * .01)[k] + UP * y_[:, None], N[k], ('heartmat',) if kind == 'strand' else ('strawmat',) if kind == 'berrytrail' else ('tomat',), .27, int(q.integers(1e6)), .5, (.05, .09), .7)  # none on the rim itself: they stand upright, and the board would cut them in two
             if o['k'] == 'planter':  # under the trees the earth is covered
                 y = hh - .012; box = (-w / 2 + .10, w / 2 - .10, -d / 2 + .10, d / 2 - .10); away = lambda x, z, kind: np.hypot(x, z) > .17; carpet(a, *box, y, (('clover', 60, .085, .9, .5), ('sprig', 90, .070, 3.2, .55), ('blade', 22, .19, 2.4, .45)), int(q.integers(1e6)), away); food = o['id'] != 'birch'

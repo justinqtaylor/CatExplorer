@@ -135,7 +135,7 @@ export class Herd extends Toy {
   }
   #thud(a, l) { if (a.v < 0.5) return; const A = this.game.audio, k = smooth(1, 12, a.v), at0 = this.level.frame.here(l.at, tmp); if (a.pos.y < -0.02) { if ((this.beat = !this.beat)) { A.step('hard'); this.game.particles.splash(this.level.frame.here(tmp.copy(l.at).setLength(R), tmp), 5); } return; } A.tone({ f: 96 - 20 * k, f1: 46, t: 0.09, g: 0.025 + 0.055 * k }); if ((this.beat = !this.beat)) { A.step('grass'); if (a.v > 7) this.game.particles.dust(at0, 1, this.level.dust); } }
   /** Content, it hums: very low, with a slow beat in it. The higher parts are there because small loudspeakers cannot play the lowest one. */
-  #hum(a, dt, k) { if ((this.hush -= dt) > 0 || this.level.story?.hush.on) return; this.hush = rnd(3.4, 5.6); const b = rnd(66, 74) / Math.sqrt(a.size), g = k * clamp(1.15 - a.far / 14); for (const [m, v] of [[1, 0.060], [1.045, 0.040], [2, 0.042], [2.05, 0.026], [3, 0.024], [4.02, 0.012]]) this.game.audio.tone({ f: b * m, f1: b * m * 0.93, t: rnd(2.0, 2.4), g: v * g, a: 0.7 }); }
+  #hum(a, dt, k) { if ((this.hush -= dt) > 0 || this.level.story?.hush.on) return; this.hush = rnd(3.4, 5.6); const b = rnd(176, 196) / Math.sqrt(a.size), g = k * clamp(1.15 - a.far / 14), up = Math.random() < 0.5 ? 1.12 : 0.89; /* high enough that nobody takes it for an engine, and it goes up or down like a voice */ for (const [m, v] of [[1, 0.046], [2, 0.016], [3, 0.007]]) this.game.audio.tone({ f: b * m, f1: b * m * up, t: rnd(1.3, 1.6), g: v * g, a: 0.35, wet: 1 }); }
 
   // ---- On their own ----
   /** They stand about, feed, and wander slowly together. If she sits still for a while, the nearest one comes to her. */
