@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { clamp, damp, dampAngle, lerp, rng, smooth, TAU } from '../../../core/util.js';
 import { Islander, PET, hatGeo, strawMat } from '../../../entities/islander.js';
+import { befriend, shins } from '../../../entities/rub.js';
 import { strawHat } from '../../../entities/strawhat.js';
 import { photo } from '../../../photo/state.js';
 import { site } from '../sites.js';
@@ -31,7 +32,7 @@ export class Weaver extends Spot {
     // The hat in her lap, that grows row by row, and the strip that dances
     this.hat = new THREE.Group(); const small = strawHat(level.env); this.hat.add(small); this.work = small.children[0]; for (const m of small.children.slice(1)) m.visible = false; this.full3 = this.work.geometry.index.count; this.work.geometry = this.work.geometry.clone(); this.hat.position.copy(k.world(-0.015, 0.585, 0.285)); this.hat.rotation.set(0.12, S.yaw, 0.04); level.scene.add(this.hat);
     const g = (this.strip = new THREE.BufferGeometry()); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 6), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(Array.from({ length: N }, (_, i) => [0, i * 0.6, 0.5, i * 0.6]).flat(), 2)); const I = []; for (let i = 0; i < N - 1; i++) I.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); g.setIndex(I); this.line = piece(g, plain(0xd9c484, 0.72, { side: THREE.DoubleSide, envMap: level.env, envMapIntensity: 0.4 }), level.scene); this.line.frustumCulled = false; this.line.visible = false; this.q = Array.from({ length: N }, () => ({ p: new V(), o: new V() })); this.hand = new V(); this.pat = [new V(), new V()];
-    this.n = this.have ? 0 : clamp(Math.floor(this.activity.got / 2), 0, NEED - 1); this.talk = 0; this.said = {}; this.out = 99; this.face = this.at.clone().setY(y + 1.05); this.marks = [{ pos: this.at.clone().setY(y + 1.5), label: WHO }]; this.crouch = k.world(0.37, 0, 1.06); this.#grow();
+    this.n = this.have ? 0 : clamp(Math.floor(this.activity.got / 2), 0, NEED - 1); this.talk = 0; this.said = {}; this.out = 99; this.face = this.at.clone().setY(y + 1.05); this.marks = [{ pos: this.at.clone().setY(y + 1.5), label: WHO }]; this.crouch = k.world(0.37, 0, 1.06); befriend(this, shins(this.g, y)); this.#grow();
   }
   get have() { return this.game.pockets.has('straw'); }
   #grow() { const f = this.have ? 0.35 + 0.65 * ((this.n % 6) / 5) : 0.28 + 0.72 * (this.n / NEED); this.work.geometry.setDrawRange(0, Math.floor((this.full3 * f) / 3) * 3); }

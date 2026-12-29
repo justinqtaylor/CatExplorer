@@ -121,7 +121,7 @@ export class BeachLevel {
   #signs() {
     const { game, tide } = this, A = game.audio, say = (id, text) => { this.said ||= {}; if (game.hud.open) return; if ((this.said[id] = (this.said[id] || 0) + 1) < 3 && game.state === 'play' && outAt(game.player.pos.x, game.player.pos.z) > -60) game.hud.hint(text, 5); }, gulls = (n) => { for (let i = 0; i < n; i++) this.later(i * 0.5 + Math.random() * 0.25, () => { for (let k = 0; k < 4; k++) A.voice({ pitch: [820, 1040, 760], form1: [1300, 1600, 1200], form2: [2700, 2900, 2400], t: 0.2, g: 0.045 * smooth(-110, -35, outAt(game.player.pos.x, game.player.pos.z)), delay: k * 0.24, bus: A.air }); }); };
     tide.when('out', () => { gulls(2); say('out', 'The sea is going out'); }); tide.when('low', () => say('low', 'Low tide. Go and see what it has left behind'));
-    tide.when('in', () => { gulls(4); const p = game.player.pos; say('in', outAt(p.x, p.z) > 8 && !this.sheltered(p.x, p.z) ? 'The sea is coming back. Better start walking' : 'The sea is coming back'); });
+    tide.when('in', () => { gulls(4); const p = game.player.pos; say('in', outAt(p.x, p.z) > 8 && !game.player.host && !this.sheltered(p.x, p.z) ? 'The sea is coming back. Better start walking' : 'The sea is coming back'); });
   }
   /** The first time she comes near one of the places everybody here knows: its name, and one thing about it. */
   #landmarks(dt, p) {

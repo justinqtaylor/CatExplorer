@@ -206,9 +206,9 @@ export class Game {
     if (this.state === 'choose') { this.studio?.draw(dt); this.chooser.update(dt); level.update(dt); }
     else if (this.state === 'title') { this.titleT += dt; level.titleCamera(this.camera, this.titleT); player.model.update(dt, { pose: 'sit', speed: 0, grounded: true }); entered = level.update(dt); }
     else {
-      const target = this.state === 'play' ? level.bestTarget(player) : null;
+      const target = this.state === 'play' ? level.bestTarget(player.rub?.stand || player) : null; // what she could do from where she stood, while she rubs against somebody's legs
       if (this.state === 'play') {
-        this.playT += dt; if (this.playT > 16) this.hud.hideKeys(); this.#tab(dt); if (input.hit('act') && !player.host) { if (!target) { player.stalking || player.speed > 5 ? player.lunge(null) : player.swat(); } else if (target.pounce) player.lunge(target.pos); else target.act(); }
+        this.playT += dt; if (this.playT > 16) this.hud.hideKeys(); this.#tab(dt); if (input.hit('act') && !player.host) { player.rub?.over(); if (!target) { player.stalking || player.speed > 5 ? player.lunge(null) : player.swat(); } else if (target.pounce) player.lunge(target.pos); else target.act(); }
         if (input.hit('meow')) { this.audio.meow(); } if (input.hit('sense')) { this.hud.sense(); this.audio.trill(); } if (input.hit('spell')) this.spell();
         this.hud.prompt(target?.label); const L = player.model.lookT, at = target?.pos || player.gaze; if (at && Number.isFinite(at.x + at.y + at.z)) { /* a place without numbers would stay in her neck for good */ const dx = at.x - player.pos.x, dz = at.z - player.pos.z, a = Math.atan2(dx, dz) - player.yaw; L.yaw = Math.atan2(Math.sin(a), Math.cos(a)); L.pitch = -Math.atan2(at.y - player.pos.y - 0.5, Math.hypot(dx, dz)); if (Math.abs(L.yaw) > 2) L.yaw = 0; } else L.yaw = L.pitch = 0;
         if (this.pending > 0 && (this.pending -= dt) <= 0) this.#openPortal();

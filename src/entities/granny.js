@@ -70,7 +70,7 @@ export class Granny {
   #chair(M) {
     const k = new Kit(null), o = { solid: false }; k.box(M.woodIn, 0.6, 0.045, 0.54, 0, 0.4, -0.02, o); for (const s of [-1, 1]) {
       k.beam(M.woodIn, [s * 0.27, 0.1, -0.24], [s * 0.29, 1.28, -0.42], 0.046); k.beam(M.woodIn, [s * 0.27, 0.1, 0.22], [s * 0.29, 0.7, 0.24], 0.042); k.beam(M.woodIn, [s * 0.305, 0.72, -0.36], [s * 0.32, 0.7, 0.3], 0.075, 0.035); k.beam(M.woodIn, [s * 0.27, 0.22, -0.24], [s * 0.27, 0.22, 0.22], 0.026);
-      for (let i = 0; i < 9; i++) { const a = -0.42 + i * 0.105, b = a + 0.108, R = 1.75; k.beam(M.woodIn, [s * 0.27, R + 0.02 - Math.cos(a) * R, Math.sin(a) * R - 0.02], [s * 0.27, R + 0.02 - Math.cos(b) * R, Math.sin(b) * R - 0.02], 0.04, 0.055); } k.add(M.woodIn, new THREE.SphereGeometry(0.035, 12, 10), s * 0.29, 1.3, -0.423); }
+      for (let i = 0; i < 7; i++) { const a = -0.42 + i * 0.1, b = a + 0.103, R = 1.75; /* they end a hand in front of the legs, so that a cat gets past */ k.beam(M.woodIn, [s * 0.27, R + 0.02 - Math.cos(a) * R, Math.sin(a) * R - 0.02], [s * 0.27, R + 0.02 - Math.cos(b) * R, Math.sin(b) * R - 0.02], 0.04, 0.055); } k.add(M.woodIn, new THREE.SphereGeometry(0.035, 12, 10), s * 0.29, 1.3, -0.423); }
     k.beam(M.woodIn, [-0.29, 1.2, -0.41], [0.29, 1.2, -0.41], 0.1, 0.035); k.beam(M.woodIn, [-0.28, 0.6, -0.315], [0.28, 0.6, -0.315], 0.05, 0.03); for (let i = 0; i < 6; i++) k.beam(M.woodIn, [-0.2 + i * 0.08, 0.6, -0.315], [-0.2 + i * 0.08, 1.18, -0.405], 0.02); k.beam(M.woodIn, [-0.27, 0.2, 0.22], [0.27, 0.2, 0.22], 0.028); const c = new THREE.SphereGeometry(0.3, 20, 10); c.scale(0.94, 0.16, 0.86); k.add(M.seat, c, 0, 0.46, -0.02); k.finish(this.rock);
   }
   #face(skinM) {

@@ -1,4 +1,5 @@
 import { clamp, damp, TAU, wrapAngle } from '../../core/util.js';
+import { befriend, shins } from '../../entities/rub.js';
 import { Toy } from '../toy.js';
 import { V, flat } from './isle/base.js';
 import { Chat, Stay, live, person, portrait } from './reeftoys.js';
@@ -71,7 +72,7 @@ export class SeaLap extends Stay {
   exit = 'Hop down';
   constructor(level, S) {
     const C = S.chairs[TAKEN]; super(level, 'willy', S, C.x, C.z, C.y + LOW); this.yaw = S.at.yaw + C.ry; const s = Math.sin(C.ry), c = Math.cos(C.ry); this.man = person(level, S, HAT, C.x, C.z, C.ry, C.y + LOW); S.k.cylinder(C.x - s * 0.04, C.z - c * 0.04, 0.17, C.y + LOW + 0.8, C.y + LOW, 'nocam'); this.spot = this.w(C.x + s * 0.27, C.y + LOW + 0.15, C.z + c * 0.27);
-    this.chat = new Chat(this.game, 'The man in the straw hat', 98, HAT_PIC, this.man); this.pat = [new V(), new V()]; this.last = -1; this.view = { yaw: this.yaw + Math.PI + 0.75, pitch: 0.2, dist: 2.6, look: this.spot.clone().setY(this.spot.y + 0.2) }; this.marks = [{ pos: this.man.head, label: 'Somebody with a lap' }];
+    this.chat = new Chat(this.game, 'The man in the straw hat', 98, HAT_PIC, this.man); this.pat = [new V(), new V()]; this.last = -1; befriend(this, shins(this.man.g, S.at.y + C.y), { known: () => this.game.noted('wil2') }); this.view = { yaw: this.yaw + Math.PI + 0.75, pitch: 0.2, dist: 2.6, look: this.spot.clone().setY(this.spot.y + 0.2) }; this.marks = [{ pos: this.man.head, label: 'Somebody with a lap' }];
   }
   markers() { return this.marks; }
   target(p) { return this.rest > 0 || !p.grounded || p.model.held || flat(p.pos, this.spot) > 1.4 || Math.abs(p.pos.y - this.spot.y) > 1 ? null : { pos: this.spot, label: 'Climb onto the lap', range: 2.2, act: () => { this.go(p, this.spot, this.yaw + HALF, 'loaf'); this.said = this.paid = this.bye = false; } }; }

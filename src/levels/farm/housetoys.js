@@ -5,6 +5,7 @@ import { buildCreature } from '../../world/creature.js';
 import { canvasTexture } from '../../world/textures.js';
 import { Granny, STROKE } from '../../entities/granny.js';
 import { Dog } from '../../entities/dog.js';
+import { befriend, shins } from '../../entities/rub.js';
 import { glaze, POTS, potGeos, curve, centred, book } from '../crockery.js';
 import { Knock } from '../knock.js';
 import { Toy, LapSeat } from '../toy.js';
@@ -120,7 +121,7 @@ const CROSS = ['Ah now! Mind the good china.', 'That was my mother\u2019s, you l
 export class Lap extends LapSeat {
   constructor(level) {
     super(level, 'lap'); level.lap = this; const k = level.cottage, C = H.chair, M = level.M; this.g = new Granny(M, level.env); this.g.group.position.copy(k.world(C.x, H.floor, C.z)); this.yaw = k.yaw + C.yaw; this.g.group.rotation.y = this.yaw; level.scene.add(this.g.group); this.g.group.updateMatrixWorld(true); this.g.group.traverse((o) => { if (o.isMesh) o.receiveShadow = true; });
-    k.solid(0.66, 0.6, C.x - Math.sin(C.yaw) * 0.12, C.z - Math.cos(C.yaw) * 0.12, 1.5, 0, C.yaw, 'nocam'); this.knees = k.solid(0.42, 0.34, C.x + Math.sin(C.yaw) * 0.36, C.z + Math.cos(C.yaw) * 0.36, 0.76, 0, C.yaw, 'nocam'); this.g.lap(this.pos); this.secs = STROKE; this.words = { first: KIND[0], more: KIND.slice(1), done: 'There now. Off you go, and mind yourself.' }; this.cross = 0; this.view = { yaw: this.yaw + 0.62, pitch: 0.2, dist: 2.35, dip: 0.42, look: k.world(C.x + Math.sin(C.yaw) * 0.2, 1.05, C.z + Math.cos(C.yaw) * 0.2) };
+    k.solid(0.66, 0.6, C.x - Math.sin(C.yaw) * 0.12, C.z - Math.cos(C.yaw) * 0.12, 1.5, 0, C.yaw, 'nocam'); this.knees = k.solid(0.42, 0.34, C.x + Math.sin(C.yaw) * 0.36, C.z + Math.cos(C.yaw) * 0.36, 0.76, 0, C.yaw, 'nocam'); this.g.lap(this.pos); this.secs = STROKE; this.words = { first: KIND[0], more: KIND.slice(1), done: 'There now. Off you go, and mind yourself.' }; this.cross = 0; befriend(this, shins(this.g, k.world(0, H.floor, 0).y, 0.5)); this.view = { yaw: this.yaw + 0.62, pitch: 0.2, dist: 2.35, dip: 0.42, look: k.world(C.x + Math.sin(C.yaw) * 0.2, 1.05, C.z + Math.cos(C.yaw) * 0.2) };
   }
   speak(text) { this.talk = Math.max(1.4, this.game.audio.murmur(text)); if (!this.game.audio.ctx) this.talk = 2; this.game.hud.say('The Old Lady', text, this.talk + 2.6); this.gap = this.talk + 5; }
   /** She has opinions about the crockery. */

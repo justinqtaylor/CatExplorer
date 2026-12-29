@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { clamp, damp, smooth, wrapAngle } from '../../../core/util.js';
+import { clamp, damp, smooth, TAU, wrapAngle } from '../../../core/util.js';
 import { recall, store } from '../../../core/pockets.js';
 import { photo } from '../../../photo/state.js';
 import { Toy } from '../../toy.js';
@@ -8,7 +8,7 @@ import { SPOT } from './place.js';
 import { Gate } from './gate.js';
 import { Sounds } from './sound.js';
 import { makeCorn } from './model.js';
-import { BACK, EASY, FULL, Runner, rnd } from './run.js';
+import { BACK, EASY, FULL, Runner, SINK, rnd } from './run.js';
 import { Shine } from './shine.js';
 import { Trail } from './trail.js';
 import { HIGH, ROOM, White } from './white.js';
@@ -88,20 +88,29 @@ export class Corn extends Toy {
   }
   control(dt, p, input, mv) {
     const a = this.rider, R = this.runner; this.t += dt; const u = smooth(0, UP, this.t); if (u < 1) R.go(a, dt, 0, null); else {
-      this.jump = input.hit('jump') ? 0.16 : this.jump - dt; const go = mv.mag > 0.1; if (!this.#ashore(a, dt)) { R.go(a, dt, go ? (input.is('stalk') ? 1.6 : input.is('sprint') ? FULL : EASY) * mv.mag : 0, go ? Math.atan2(mv.x, mv.z) : null, { jump: this.jump > 0 }); if (a.up) this.jump = 0; }
-      this.still = a.v < 0.2 ? this.still + dt : 0; this.leave = input.hit('act') ? 0.6 : (this.leave || 0) - dt; if (this.t > UP + 0.25 && this.leave > 0 && !a.up && !this.going) { this.leave = 0; this.#off(a, p); return false; }
+      this.jump = input.hit('jump') ? 0.16 : this.jump - dt; const go = mv.mag > 0.1; { R.go(a, dt, go ? (input.is('stalk') ? 1.6 : input.is('sprint') ? FULL : EASY) * mv.mag : 0, go ? Math.atan2(mv.x, mv.z) : null, { jump: this.jump > 0 }); if (a.up) this.jump = 0; }
+      this.still = a.v < 0.2 ? this.still + dt : 0; this.leave = input.hit('act') ? 0.6 : (this.leave || 0) - dt; if (this.t > UP + 0.25 && this.leave > 0 && !a.up && !this.going) { this.leave = 0; if (this.#off(a, p)) return false; }
     }
-    this.#sync(p, a, dt, u);
+    this.#out(a, p, dt, mv.mag > 0.1); this.#sync(p, a, dt, u);
     // The camera follows a little closer than it would, or it would be left far behind
     const f = this.game.rig.focus, k = 0.6 * smooth(8, 24, Math.hypot(a.v, a.up ? a.vy : 0)) * dt; f.x += p.vel.x * k; f.z += p.vel.z * k; if (a.up) f.y += a.vy * k * 0.8; return true;
   }
+  /** Out over the sea. Where the bottom falls away it stops, and says so. While it stands still there the view goes down to what swims below. */
+  #out(a, p, dt, go) {
+    const G = this.game, sea = !a.inside && !a.up && a.over > 0.35 && this.runner.water(a.pos.x, a.pos.z) !== SEA + POND, rig = G.rig; if (sea && !this.fish && !this.asked) { this.asked = true; import('./shoal.js').then(async (m) => { this.fish = await m.makeShoals(this.level); }, () => {}); }
+    a.brinkT = a.brink > 0 && go ? (a.brinkT || 0) + dt : 0; if (a.brinkT > 0.25 && !(a.snort > 0)) { a.snort = 5; G.audio.hiss({ f0: 900, f1: 420, t: 0.26, g: 0.08, q: 0.9 }); if (sea && !this.warned) { this.warned = true; G.hud.hint('It won’t go any further. The water gets deep there', 4); } } a.snort = (a.snort || 0) - dt;
+    if (sea && this.still > 1.4 && rig.idle > 1.4) { this.stoop = damp(this.stoop || 0, 1, 1.2, dt); rig.pitch += (0.82 - rig.pitch) * (1 - Math.exp(-0.9 * this.stoop * dt)); } else this.stoop = 0; p.gaze = sea && this.still > 0.8 ? this.fish?.near(p.pos) || null : null;
+  }
+  /** For the camera: it stays over the water. */
+  brim = (x, z) => Math.max(this.level.heightAt(x, z), this.a.inside ? -99 : this.runner.water(x, z) + 0.15);
   #sync(p, a, dt, u) { this.#seat(a, this.feet); p.pos.copy(this.feet); if (u < 1) { p.pos.lerpVectors(this.from, this.feet, u); p.pos.y += Math.sin(u * Math.PI) * 0.36; } this.feet.y -= BACK; p.yaw += wrapAngle(a.yaw - p.yaw) * (1 - Math.exp(-13 * dt)); p.speed = u < 1 ? 0 : a.v; p.hostSpeed = 0; p.happy = Math.max(p.happy, 0.4); p.vel.set(Math.sin(a.yaw) * a.v, 0, Math.cos(a.yaw) * a.v); p.pose = u < 1 ? 'rise' : a.up || a.v > 5 ? 'cling' : a.v > 0.6 || this.still < 1.2 ? 'loaf' : 'sit'; }
   /** The middle of its back, without the bounce. */
   #seat(a, out) { return out.set(a.pos.x - Math.sin(a.yaw) * 0.06, a.h + BACK, a.pos.z - Math.cos(a.yaw) * 0.06); }
-  /** Down again, on whichever side there is room, and rather on dry land. */
+  /** Down again, on whichever side there is room, and rather on dry land. Not where there is only water: a cat does not get off there. */
   #off(a, p) {
     const ph = this.level.physics; let best = 1, bs = 1e9; for (const s of [1, -1]) { const x = a.pos.x + Math.cos(a.yaw) * 1.0 * s, z = a.pos.z - Math.sin(a.yaw) * 1.0 * s, g = ph.ground(x, z, a.pos.y + 0.9).y, bad = (ph.resolve(tmp.set(x, g, z), 0.2, 0.5, 0.3) ? 4 : 0) + Math.abs(g - a.pos.y) + (a.inside ? 0 : Math.max(0, this.runner.water(x, z) - g) * 5); if (bad < bs) { bs = bad; best = s; } }
-    const v = Math.min(a.v, 6) * 0.6; p.vel.set(Math.sin(a.yaw) * v + Math.cos(a.yaw) * 2.8 * best, 3.1, Math.cos(a.yaw) * v - Math.sin(a.yaw) * 2.8 * best); this.game.audio.jump();
+    if (!a.inside) { const x = a.pos.x + Math.cos(a.yaw) * best, z = a.pos.z - Math.sin(a.yaw) * best; if (this.runner.water(x, z) !== SEA + POND && this.runner.water(x, z) - ph.ground(x, z, a.pos.y + 0.9).y > 0.16) { this.game.hud.hint('Not out here. Back to the beach first', 3); return false; } }
+    const v = Math.min(a.v, 6) * 0.6; p.vel.set(Math.sin(a.yaw) * v + Math.cos(a.yaw) * 2.8 * best, 3.1, Math.cos(a.yaw) * v - Math.sin(a.yaw) * 2.8 * best); this.game.audio.jump(); return true;
   }
   /** It stands beside her when the level begins. Fast travel takes it along, from wherever it stands, and if she was riding she still is. `s`: where the cat has arrived. */
   along(s, riding) {
@@ -111,10 +120,6 @@ export class Corn extends Toy {
   released(p) { const a = this.rider; for (const k of [p.model, ...Object.values(this.game.cats || {})]) k.group.rotation.x = k.group.rotation.z = 0; this.rider = null; this.rest = 0.7; this.trail.clear(); if (a) { a.state = a.inside ? 'friend' : 'stay'; a.t = 5; a.ears = 1; this.saveT = 0.4; } }
   /** On its way to dry land: has it hardly come any nearer for a while, because there is a wall of rock in between? Then it leaps. */
   #stuck(a, dt) { const l = flat(a.pos, a.dry); if (a.near == null || a.up) { a.near = l; a.nearT = 0; return false; } if ((a.nearT += dt) < 2.5) return false; const s = l > a.near - 1.2; a.near = l; a.nearT = 0; return s; }
-  /** The tide has come in round it: to where it can stand, by itself. */
-  #ashore(a, dt) {
-    if (a.inside || a.up) return false; const deep = this.runner.deep(a); if (a.dry ? deep < 0.15 : deep < 0.80) { a.dry = null; return false; } if (!a.dry) { const q = this.runner.spot(a.pos.x, a.pos.z, { far: 160, stay: true }); if (!q) return false; a.dry = q; a.near = null; } if (this.#stuck(a, dt)) { this.runner.leave(a); a.dry = null; return false; } this.runner.go(a, dt, 7.5, toward(a.pos, a.dry), { swim: true }); return true;
-  }
 
   // ---- By itself ----
   /** In the white, before it knows her: it looks at her from a distance. If she comes at it fast it keeps out of her way. If she is slow, or sits down, it comes to see who she is. */
@@ -137,7 +142,7 @@ export class Corn extends Toy {
   /** On the island. It stands where she has left it, eats a little and looks about. */
   #stay(a, dt, d) {
     const c = this.cat, near = d < 9 && Math.abs(c.pos.y - a.pos.y) < 3; a.v = 0; a.bend = 0; a.t -= dt; a.ears = near ? 1 : 0.3; a.look = near ? clamp(wrapAngle(toward(a.pos, c.pos) - a.yaw), -1.1, 1.1) : 0; a.sniff = near && d < 1.9 && c.speed < 0.4 && c.grounded && !c.host && Math.abs(a.look) < 0.9 ? 1 : 0; if (a.t < 0) a.t = rnd(14, 24); a.eat = !near && a.t < 9 && !a.on;
-    const y = this.level.physics.ground(a.pos.x, a.pos.z, a.pos.y + 0.6, 0.04), deep = this.runner.water(a.pos.x, a.pos.z) - y.y; a.on = y.col; a.pos.y = Math.abs(y.y - a.pos.y) > 0.4 ? y.y : damp(a.pos.y, y.y, 12, dt); a.h = a.pos.y; a.deep = deep; if (deep > 0.5) { if (d > 90) { this.#stand(a.pos.x, a.pos.z, a.pos.y); this.saveT = 0.1; } else a.state = 'wade'; }
+    const y = this.level.physics.ground(a.pos.x, a.pos.z, a.pos.y + 0.6, 0.04), deep = this.runner.water(a.pos.x, a.pos.z) - y.y; const top = this.runner.top(a.pos.x, a.pos.z) - SINK, to = Math.max(y.y, top); a.on = top > y.y ? null : y.col; a.pos.y = Math.abs(to - a.pos.y) > 0.4 ? to : damp(a.pos.y, to, 12, dt); a.h = a.pos.y; a.over = deep; a.deep = Math.min(deep, SINK); if (deep > 0.5) { if (d > 90) { this.#stand(a.pos.x, a.pos.z, a.pos.y); this.saveT = 0.1; } else a.state = 'wade'; }
   }
   #alone(a, dt) {
     const d = flat(a.pos, this.cat.pos); if (a.state === 'wild') this.#wild(a, dt); else if (a.state === 'friend') this.#follow(a, dt); else if (a.state === 'emerge') { a.ears = 1; a.look = 0; a.eat = false; a.sniff = 0; a.t -= dt; const l = flat(a.pos, a.to); this.runner.go(a, dt, l > 0.35 ? clamp(l * 1.8, 0.9, 2.8) : 0, l > 0.35 ? toward(a.pos, a.to) : null); if ((l < 0.35 && a.v < 0.1) || a.t < 0) { a.to = null; a.state = 'stay'; a.t = 20; this.saveT = 0.1; } }
@@ -156,6 +161,7 @@ export class Corn extends Toy {
       if (!ride) { F?.block(a, p, 0.42, 0.78, [0.30, -0.02, -0.34]); if (a.knows && !p.host && !p.grounded && p.vel.y < 0 && !this.rest && G.state === 'play' && !this.going) { const dx = p.pos.x - a.pos.x, dz = p.pos.z - a.pos.z, s = Math.sin(a.yaw), c = Math.cos(a.yaw); if (Math.abs(dx * c - dz * s) < 0.4 && Math.abs(dx * s + dz * c + 0.05) < 0.55 && p.pos.y > a.pos.y + 0.7 && p.pos.y < a.pos.y + 1.55) this.ride(); } }
       this.#show(a, dt, d); if (!a.inside) this.#berth(a, dt);
     }
+    this.fish?.update(dt, a, ride && a.over > 0.35 && this.runner.water(a.pos.x, a.pos.z) !== SEA + POND, this.still || 0);
     if (this.out && (this.saveT -= dt) < 0) { this.saveT = ride ? 3 : 1e9; this.#save(); }
     // The rings. They open for whoever is big and comes near
     const big = ride && a.inside === inside, px = G.renderer.domElement.height, g = this.gate, far = g.far(p.pos); if (!this.after || this.after.t > 0.6) g.want = (big && g.far(a.pos) < 16) || (a.state === 'emerge' && !a.inside && g.far(a.pos) < 2.2) ? 1 : 0; const seen = !inside && far < 150; g.group.visible = seen; g.update(dt, px, G.camera.position, p.pos); this.shine.update(G.camera, seen); if (inside) { const w = W.gate; w.want = big ? 1 : 0; w.update(dt, px, G.camera.position, p.pos); }
@@ -173,19 +179,24 @@ export class Corn extends Toy {
   /** Puts the model where it is, and the cat on it. */
   #show(a, dt, d) {
     const c = this.cat, G = this.game, mine = !!this.rider, L = this.level; a.group.position.set(a.pos.x, a.h, a.pos.z); a.group.rotation.set(a.lean, a.yaw, a.roll, 'YXZ'); this.#seat(a, a.back); a.wait += dt; a.skip = mine ? 0 : (a.skip + 1) % (d > 90 ? 4 : d > 45 ? 2 : 1); if (a.skip) return;
-    if (a.began) { a.began = false; G.audio.hiss({ f0: 300, f1: 1100, t: 0.35, g: 0.09 }); G.audio.tone({ f: 90, f1: 60, t: 0.14, g: 0.10 }); if (!a.inside && !a.on && a.deep < 0.05) G.particles.dust(a.pos, 8, L.dust); } if (a.landed != null) { const k = clamp(0.35 + a.landed * 0.05); a.landed = null; a.squat = k; G.audio.land(k * 0.9); if (a.deep > 0.05) G.particles.splash(tmp.copy(a.pos).setY(this.runner.water(a.pos.x, a.pos.z)), 22); else if (!a.on && !a.inside) G.particles.dust(a.pos, 6 + k * 10, L.dust); }
-    const v = Math.max(a.v, Math.abs(a.bend) > 0.8 && !a.up ? 0.5 : 0), swim = a.deep > 0.64 && !a.up, was = a.feetDown || 0; let high = 0; if (a.up && !a.small) { const g = a.inside ? HIGH : L.physics.ground(a.pos.x, a.pos.z, a.pos.y + 0.2).y; high = smooth(1.2, 4, a.pos.y - g); } a.high = damp(a.high || 0, high, 9, a.wait); a.vel.set(Math.sin(a.yaw) * a.v, a.up ? a.vy : 0, Math.cos(a.yaw) * a.v);
-    a.move(a.wait, swim ? 3.4 : v, { down: a.eat, reach: a.sniff, ears: a.ears, yaw: a.look, raise: swim ? 0.7 : 0, air: a.up, vy: a.vy, high: a.high }, a.vel); a.wait = 0; a.detail(Math.max(d, G.camera.position.distanceTo(a.group.position) - 3));
+    if (a.began) { a.began = false; G.audio.hiss({ f0: 300, f1: 1100, t: 0.35, g: 0.09 }); G.audio.tone({ f: 90, f1: 60, t: 0.14, g: 0.10 }); if (!a.inside && !a.on) { if (a.deep > 0) G.particles.splash(a.pos, 12); else G.particles.dust(a.pos, 8, L.dust); } } if (a.landed != null) { const k = clamp(0.35 + a.landed * 0.05); a.landed = null; a.squat = k; G.audio.land(k * 0.9); if (this.runner.water(a.pos.x, a.pos.z) > L.heightAt(a.pos.x, a.pos.z) && !a.on && !a.inside) { G.particles.splash(a.pos, 26); if (a.over !== undefined) L.water.ripple(a.pos.x, a.pos.z, 1.5); } else if (!a.on && !a.inside) G.particles.dust(a.pos, 6 + k * 10, L.dust); }
+    const v = Math.max(a.v, Math.abs(a.bend) > 0.8 && !a.up ? 0.5 : 0), was = a.feetDown || 0; let high = 0; if (a.up && !a.small) { const g = a.inside ? HIGH : L.physics.ground(a.pos.x, a.pos.z, a.pos.y + 0.2).y; high = smooth(1.2, 4, a.pos.y - g); } a.high = damp(a.high || 0, high, 9, a.wait); a.vel.set(Math.sin(a.yaw) * a.v, a.up ? a.vy : 0, Math.cos(a.yaw) * a.v);
+    a.move(a.wait, v, { down: a.eat, reach: a.sniff, ears: a.ears, yaw: a.look, raise: 0, air: a.up, vy: a.vy, high: a.high }, a.vel); a.wait = 0; a.detail(Math.max(d, G.camera.position.distanceTo(a.group.position) - 3));
     const down = a.up || a.v < 0.35 ? 15 : a.down, fresh = down & ~was; a.feetDown = down; if (fresh && d < 20 && a.v > 0.35) for (let j = 0; j < 4; j++) if (fresh & (1 << j)) this.#hoof(a, j, mine ? 1 : clamp(1.2 - d / 16));
     if (!mine) { this.trail.update(dt, 0, 0, 0, 0, 0); return; } const s = Math.sin(a.yaw), k = Math.cos(a.yaw); this.trail.update(dt, a.pos.x - s * 0.55, a.h + 0.80, a.pos.z - k * 0.55, a.yaw, a.v);
     const m = c.model.group; m.rotation.order = 'YXZ'; a.group.updateMatrixWorld(); if (this.t < UP) return; m.position.copy(a.b.body.localToWorld(tmp.set(0, 0.145, -0.05))); m.rotation.x = a.lean + a.b.body.rotation.x; m.rotation.z = a.roll; // on the back itself, which goes up and down and tilts at a gallop
-    if (a.inside || a.up) return; if (a.deep > 0.05 && a.v > 1 && Math.random() < dt * 40) G.particles.splash(tmp.set(a.pos.x + rnd(-0.3, 0.3), this.runner.water(a.pos.x, a.pos.z), a.pos.z + rnd(-0.3, 0.3)), 4);
+    if (a.inside || a.up) return; if (a.deep > 0 && a.v > 1) this.#spray(a, dt, s, k);
     // Blades of dry grass fly up behind it
     if (a.v > 26 && !a.on && a.deep < 0 && a.pos.y > SEA + 1.4 && Math.random() < dt * a.v * 0.35) G.particles.emit({ x: a.pos.x + rnd(-0.5, 0.5), y: a.h + 0.1, z: a.pos.z + rnd(-0.5, 0.5), vx: s * a.v * 0.35 + rnd(-1.5, 1.5), vy: rnd(1.5, 4), vz: k * a.v * 0.35 + rnd(-1.5, 1.5), g: -6, drag: 1.8, life: rnd(0.6, 1.2), size: rnd(0.07, 0.13), r: 0.50, gr: 0.50, b: 0.26, shape: 1, spin: rnd(-9, 9) });
   }
+  /** What flies up from the water: drops from its hooves, and at a run a fine spray that has a little of every color in it. */
+  #spray(a, dt, s, c) {
+    const G = this.game, f = smooth(6, 40, a.v); if (Math.random() < dt * (12 + a.v)) G.particles.splash(tmp.set(a.pos.x + rnd(-0.3, 0.3), a.h, a.pos.z + rnd(-0.3, 0.3)), 2); if (f <= 0) return;
+    for (let n = dt * 260 * f + Math.random(); n >= 1; n--) { const w = Math.random() < 0.5 ? -1 : 1, h = Math.random(), hue = (i) => 0.62 + 0.55 * Math.cos(TAU * (h + i / 3)), u = rnd(1.2, 3.4) * (0.5 + f); G.particles.emit({ x: a.pos.x + c * w * 0.14 - s * rnd(0, 0.5), y: a.h + 0.03, z: a.pos.z - s * w * 0.14 - c * rnd(0, 0.5), vx: c * w * u + s * a.v * 0.22, vy: rnd(1.6, 4.2) * (0.5 + f * 0.7), vz: -s * w * u + c * a.v * 0.22, g: -8, drag: 0.9, life: rnd(0.45, 0.95), size: rnd(0.035, 0.085), grow: 0.05, r: hue(0), gr: hue(1), b: hue(2), a: 0.75 }); }
+  }
   #hoof(a, j, k) {
     const A = this.game.audio, L = this.level, back = j % 2 === 0, side = j < 2 ? 0.10 : -0.10, f = (back ? -0.33 : 0.29) + Math.min(0.5, a.v * 0.05), s = Math.sin(a.yaw), c = Math.cos(a.yaw), x = a.pos.x + s * f + c * side, z = a.pos.z + c * f - s * side, g = Math.min(1, 0.45 + a.v * 0.03) * k * (0.8 + Math.random() * 0.4);
-    if (a.inside) { A.tone({ f: 300 + Math.random() * 40, f1: 170, t: 0.09, g: 0.028 * g, wet: 1 }); return; } if (a.deep > 0.04) { if (j % 2) A.hiss({ f0: 1500, f1: 2800, t: 0.10, g: 0.07 * g, q: 0.7 }); if (this.runner.water(a.pos.x, a.pos.z) === SEA + POND) { if (back) L.salina?.drop(x, z, 0.8); } else if (j === 0) L.water.ripple(x, z, 0.8); return; }
+    if (a.inside) { A.tone({ f: 300 + Math.random() * 40, f1: 170, t: 0.09, g: 0.028 * g, wet: 1 }); return; } if (a.deep > 0) { if (j % 2) A.hiss({ f0: 1500, f1: 2800, t: 0.10, g: 0.06 * g, q: 0.7 }); if (a.v < 30 || back) A.tone({ f: 392 * [1, 1.125, 1.25, 1.5][j] * (0.99 + Math.random() * 0.02), f1: 380, t: 0.16, g: 0.016 * g, wet: 0.7 }); /* it rings a little, as in the white */ if (this.runner.water(a.pos.x, a.pos.z) === SEA + POND) { if (back) L.salina?.drop(x, z, 0.8); } else if (j === 0 || a.v < 3) L.water.ripple(x, z, 0.7); return; }
     if (a.on) { A.tone({ f: 330 + Math.random() * 60, f1: 150, t: 0.045, g: 0.05 * g, type: 'triangle' }); A.hiss({ f0: 1700, t: 0.02, g: 0.03 * g, q: 2 }); return; }
     A.tone({ f: 118 + Math.random() * 22, f1: 54, t: 0.08, g: 0.09 * g }); A.hiss({ f0: 620 + Math.random() * 200, f1: 260, t: 0.06, g: 0.045 * g, q: 0.8 }); L.prints?.dent(x, z, 0.036, 0.044, a.yaw, 0.95); if (a.v > 6 && !back) this.game.particles.dust(tmp.set(x, a.pos.y, z), a.v > 30 ? 1 : 2, L.dust);
   }

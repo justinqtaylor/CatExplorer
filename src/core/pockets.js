@@ -22,7 +22,7 @@ export const KEEPSAKES = {
   six: { name: 'The double six', about: 'It fell out of a drum. Somebody is one domino short' },
   ...(import.meta.env.DEV && { robot: { name: 'Lint', about: 'It keeps the air ducts clean. Press M and it answers' } }), // from the ship, which is not on the website yet. Its picture is in levels/ship/robot.js
   ...(import.meta.env.DEV && { tuft: { name: 'A tuft of fur', about: 'Cream and gray. You haven’t met anybody with fur like that', plain: true } }), // from the small world outside, levels/planet/yarn.js
-  ...(import.meta.env.DEV && { bubble: { name: 'A bubble maker', about: 'Found adrift near the Kittiwake. The light on it is still green' } }), // from outside that ship; with it, src/levels/beach/dive opens
+  ...(import.meta.env.DEV && { bubble: { name: 'An air bubble maker', about: 'Puts a bubble of air around you that you can breathe in. For spacewalks, and anywhere else without air' } }), // from outside that ship; with it, src/levels/beach/dive opens
   ...(import.meta.env.DEV && { cog: { name: 'A small cogwheel', about: 'On a piece of blue tape. One part left over', plain: true } }), // from the ship as well, its picture is in levels/ship/song.js
   tag: { name: 'A luggage tag', about: 'From Grand Turk to Salt Cay, once round the island' },
   dollar: { name: 'A sand dollar', about: 'All in one piece. Dug out of the sand', plain: true },

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { clamp, damp, dampAngle, lerp, smooth } from '../../core/util.js';
 import { CHAPTERS, SECOND } from '../../core/pockets.js';
 import { Hermit, STROKE, CAMEO } from '../../entities/hermit.js';
+import { befriend, shins } from '../../entities/rub.js';
 import { LapSeat, Toy } from '../toy.js';
 import { LINES, ONCE } from './lines.js';
 
@@ -33,6 +34,7 @@ export class Urs extends LapSeat {
     this.g = new Hermit(level.M, level.env); this.g.group.position.copy(S.pos); this.g.group.rotation.y = S.yaw; level.scene.add(this.g.group); this.g.group.updateMatrixWorld(true); this.g.lap(this.pos); this.g.group.traverse((o) => { if (o.isMesh) o.receiveShadow = true; });
     if (this.part === 4) this.#carved(2); else if (this.part === 5) this.#carved(this.#fox());
     const k = level.hut, at = (d) => ({ x: S.pos.x + Math.sin(S.yaw) * d, z: S.pos.z + Math.cos(S.yaw) * d }), y = S.pos.y; level.physics.addCylinder({ ...at(-0.05), r: 0.34, top: y + 1.55, bottom: y, tag: 'nocam' }); this.knees = level.physics.addBox({ ...at(0.4), hx: 0.24, hz: 0.2, top: this.pos.y + 0.02, bottom: y, yaw: S.yaw, tag: 'nocam' });
+    befriend(this, shins(this.g, y, 0.5), { known: () => this.trust >= 3 });
     this.view = { yaw: S.yaw + 0.55, pitch: 0.2, dist: 2.35, dip: 0.42, look: new V(S.pos.x + Math.sin(S.yaw) * 0.2, y + 1.02, S.pos.z + Math.cos(S.yaw) * 0.2) };
     const next = () => this.pick('lap'); this.words = { get first() { return next(); }, more: { length: 1, get 0() { return next(); } }, done: null }; this.milk = new Milk(level, this); this.model = new Sitting(level, this);
     const W = level.weather; W.when('warning', () => this.#call()); W.when('storm', () => { this.after = 9; }); W.when('clear', () => { this.after = W.round && this.home ? 1 : 0; if (this.rang) this.missed = true; this.rang = false; });

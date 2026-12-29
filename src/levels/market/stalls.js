@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { clamp, damp, dampAngle, smooth } from '../../core/util.js';
+import { befriend, standing } from '../../entities/rub.js';
 import { Toy } from '../toy.js';
 import { FOLK, STORIES, TRIES } from './lines.js';
 import { glassBall } from './folk.js';
@@ -18,7 +19,7 @@ const facing = (p, at) => Math.atan2(at.x - p.x, at.z - p.z);
 
 /** Somebody at a stall who talks to the cat while she sits there. Every line waits for a click. Between the lines there can be a question with answers: { ask: line, info: { word: meaning }, answers: [{ label, then }] }, and what `then` gives back is said next */
 export class Stall extends Toy {
-  constructor(level, id, who) { super(level, id); this.who = who; this.t = 0; this.talk = 0; this.rest = 0; this.glad = 0; this.acts = { mood: 'rest', talk: 0, glad: 0.3 }; }
+  constructor(level, id, who) { super(level, id); this.who = who; this.t = 0; this.talk = 0; this.rest = 0; this.glad = 0; this.acts = { mood: 'rest', talk: 0, glad: 0.3 }; const f = level.folk[who]; if (f) befriend(this, standing(f.calf, f.group.position.y), { busy: () => this.acts.talk }); }
   get man() { return this.level.folk[this.who]; } get me() { return FOLK[this.who]; } get known() { return this.game.noted('met_' + this.who); }
   get name() { return this.known ? this.me.name : this.me.unknown; }
   /** One line, as text or [text, foreign words]. With `next` it stays until it is clicked away */

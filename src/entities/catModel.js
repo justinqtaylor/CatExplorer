@@ -425,7 +425,7 @@ export class CatModel {
     for (let i = 0; i < P.length; i++) P[i] = damp(P[i], target[i], rate, dt);
     const v = s.speed / CAT_SCALE, moving = s.grounded && ['stand', 'walk', 'run', 'stalk'].includes(s.pose);
     const run = smooth(4.2, 6, s.speed), trot = smooth(1.8, 3.6, s.speed);
-    this.gait = damp(this.gait, moving ? smooth(0.05, 0.7, s.speed) : 0, 12, dt);
+    this.gait = damp(this.gait, moving ? smooth(0.05, this.rub ? 0.3 : 0.7, s.speed) : 0, 12, dt);
     const cad = lerp(lerp(1.25 + v * 0.35, 2.5, trot), 3.0, run) * (s.pose === 'stalk' ? 0.8 : 1);
     if (moving) this.phase = (this.phase + cad * dt * clamp(s.speed / 0.6)) % 1;
     const G = this.gait, ph = this.phase, duty = lerp(lerp(0.64, 0.5, trot), 0.32, run);
@@ -435,6 +435,8 @@ export class CatModel {
     let [by, bz, ba, ha, ca, na, hd, ta, tc] = P; if (this.real) { this.low = damp(this.low || 0, s.pose === 'sit' ? 1 : 0, 5, dt); na += this.low * 0.26; hd -= this.low * 0.27; } // sitting, a real cat carries its head low over the chest
     if (s.pose === 'roll' && this.fold) { const e = this.fold; ba *= 1 - e; ha *= 1 - e; ca *= 1 - e; na = lerp(na, 0.2, e); hd = lerp(hd, -0.05, e); }
     if (s.pose === 'drink' || s.pose === 'sip') { const e = this.dip || 0; ca += e * 0.35; na += e * 0.65 + Math.sin(t * 23) * 0.022 * (this.sip || 0); hd -= e * 0.3; } // as far down as the water is, and the small nod of lapping
+    // Against somebody's legs, see rub.js: a round back while her side goes past, and her tail straight up
+    const rub = this.rub; if (rub) { this.rubs = rub; } const rk = (this.rk = damp(this.rk || 0, rub ? 1 : 0, 5, dt)), rq = rk > 0.01 ? this.rubs : null; if (rq) { const a = rq.arch * rk; by += a * 0.022; ha -= a * 0.36; ca += a * 0.34; na -= a * 0.06; hd -= a * 0.22; }
     const wave = Math.sin(ph * TAU + 0.5);
     by += G * (Math.abs(Math.sin(ph * TAU * 2)) * lerp(0.006, 0.0, run) + run * (0.5 + 0.5 * Math.sin(ph * TAU - 0.6)) * 0.035);
     ba += G * run * wave * 0.13; ha += G * run * Math.sin(ph * TAU + 1.2) * -0.34; ca += G * run * Math.sin(ph * TAU + 1.2) * 0.2;
@@ -483,6 +485,9 @@ export class CatModel {
     b.neck.rotation.set(na + this.look.pitch * 0.4 * awake, this.look.yaw * 0.45 * awake - this.curl * 0.6, 0);
     b.head.rotation.set(hd + this.look.pitch * 0.6 * awake, this.look.yaw * 0.55 * awake - this.curl * 0.4, this.look.yaw * -0.12 + this.curl * 0.35);
 
+    // Her cheek against the leg: she reaches for it, and then her head turns away from it as she goes on
+    if (rq) { const h = rq.head * rk * rq.side; b.neck.rotation.y += h * 0.34; b.head.rotation.y += h * 0.20; b.head.rotation.z -= h * 0.42; b.neck.rotation.x += rq.head * rk * 0.12; b.chest.rotation.y -= rq.side * rq.arch * rk * 0.10; b.hips.rotation.y += rq.side * rq.arch * rk * 0.10; }
+
     // Rolling on her back she looks to the side she is rolling to. `rock`: -1 to 1
     this.over = damp(this.over || 0, s.pose === 'roll' ? 1 : 0, 7, dt); if (this.over > 0.01) { const r = clamp(this.rock || 0, -1, 1) * this.over; b.neck.rotation.y += r * 0.30; b.head.rotation.y += r * 0.42; b.head.rotation.z += r * 0.30; }
 
@@ -494,6 +499,8 @@ export class CatModel {
       b['tail' + i].rotation.set((i === 0 ? ta - ba - ha : tc * (s.pose === 'stand' || s.pose === 'walk' ? (i > 4 ? -1.5 : 1.35) : 1) + down) + Math.sin(lag * 1.3) * 0.03,
         Math.sin(lag) * sway * (0.5 + tip) - this.turn * 0.12 + (s.pose === 'sit' ? 0.3 : 0) + this.curl * 0.42 + this.tuck * 0.34, 0);
     }
+    // Straight up, with a hook at its end and a small tremble, and round the leg as she goes past
+    if (rq) for (let i = 0; i < TAIL_N; i++) { const r = b['tail' + i].rotation, u = i / (TAIL_N - 1); r.x = lerp(r.x, [1.34 - ba - ha, 0.10, 0.05, 0.02, 0.16, 0.42, 0.50][i] + Math.sin(t * 34 - i) * 0.012 * u, rk); r.y = lerp(r.y, Math.sin(t * 1.3 - i * 0.5) * 0.06 - rq.side * rq.tail * [0.30, 0.16, 0.14, 0.12, 0.12, 0.14, 0.16][i], rk); }
     // Without weight it winds slowly, in a long S
     this.limp = damp(this.limp || 0, s.pose === 'float' ? 1 : 0, 2, dt); if (this.limp > 0.01) for (let i = 0; i < TAIL_N; i++) { const r = b['tail' + i].rotation, u = (i / (TAIL_N - 1)) * 5.6; r.x += this.limp * 0.3 * Math.sin(t * 0.5 - u + 0.6); r.y += this.limp * 0.22 * Math.sin(t * 0.37 - u * 0.8 + 2); }
     // Sitting or lying with her paws tucked in, she rests her tail on the ground: it comes down behind her and then lies there, and does not go through the floor

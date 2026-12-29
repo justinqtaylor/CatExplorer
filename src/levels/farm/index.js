@@ -12,6 +12,7 @@ import { Friend } from '../friend.js';
 import { Portal } from '../../world/portal.js';
 import { makeHen, makeBird } from '../../entities/animals.js';
 import { makeCow } from '../../entities/cattle.js';
+import { cowFriend, heed } from '../../entities/rub.js';
 import { Stance } from '../../entities/stance.js';
 import { SIZE, YARD_Y, BOUND, PLACES, PATHS, height, cover, riverX, riverW, coastX } from './layout.js';
 import { makeMaterials, buildBarn, buildWalls, buildCircle, buildBridge, buildPlants } from './build.js';
@@ -97,6 +98,7 @@ export class FarmLevel {
   #livestock() {
     this.hens = Array.from({ length: 7 }, (_, i) => { const h = makeHen(i % 3); Object.assign(h, { brood: i === 0, pos: new THREE.Vector3(-3 + Math.cos(i) * 5, YARD_Y, 5 + Math.sin(i * 2) * 3.5), yaw: i, want: i, v: 0, t: i * 0.6, state: 'peck', ph: i }); this.scene.add(h.group); return h; });
     this.cows = Array.from({ length: 6 }, (_, i) => { const c = makeCow(i), mum = i === 5, home = mum ? PLACES.calf : PLACES.cows, k = mum ? 0 : 1; Object.assign(c, { mum, home, roam: mum ? 9 : 22, pos: new THREE.Vector3(home.x + k * Math.cos(i * 1.4) * (6 + i * 1.8), 0, home.z + k * Math.sin(i * 1.4) * (5 + i * 1.5)), yaw: i * 2.1, v: 0, t: 3 + i * 2, walk: false }); this.scene.add(c.group); c.col = this.physics.addCylinder({ x: c.pos.x, z: c.pos.z, r: 0.55, top: 0, bottom: 0, tag: 'nocam' }); c.pos.y = this.heightAt(c.pos.x, c.pos.z); c.col.t0 = c.pos.y + 1.42; c.col.b0 = c.pos.y; return c; });
+    this.friends = this.cows.map((c) => cowFriend(c, () => !c.walk && c.v < 0.08, () => { c.t = Math.max(c.t, 2.5); }));
     this.gulls = Array.from({ length: 9 }, (_, i) => { const g = makeBird(true); g.o = i * 1.7; this.scene.add(g.group); return g; });
   }
 
@@ -174,7 +176,7 @@ export class FarmLevel {
       // Walk round walls and each other, and carry a cat that is sitting on top
       if (c.v > 0.02) { const x = c.pos.x, y = c.pos.y, z = c.pos.z, on = p.surface === c.col && p.grounded && !p.host; c.pos.x += Math.sin(c.yaw) * c.v * dt; c.pos.z += Math.cos(c.yaw) * c.v * dt; c.col.on = false; if (this.physics.resolve(c.pos, 0.6, 1.4, 0.3)) c.want += dt * 1.6; c.col.on = true; c.pos.y = this.heightAt(c.pos.x, c.pos.z); this.physics.move(c.col, c.pos.x, c.pos.z); if (on) { p.pos.x += c.pos.x - x; p.pos.y += c.pos.y - y; p.pos.z += c.pos.z - z; } }
       c.col.t0 = c.pos.y + 1.42; c.col.b0 = c.pos.y;
-      const S = (c.stand ||= new Stance(this, 0.5, 0.75, 0.18, { up: 0.5 })).update(dt, c.pos.x, c.pos.y, c.pos.z, c.yaw, { upright: 0.15, moved: c.v * dt }); c.group.position.set(c.pos.x, S.y, c.pos.z); c.group.rotation.set(S.pitch, c.yaw, S.roll, 'YXZ'); c.animate(dt, c.v, !c.walk && Math.sin(t * 0.13 + c.home.x) > -0.4);
+      const S = (c.stand ||= new Stance(this, 0.5, 0.75, 0.18, { up: 0.5 })).update(dt, c.pos.x, c.pos.y, c.pos.z, c.yaw, { upright: 0.15, moved: c.v * dt }); c.group.position.set(c.pos.x, S.y, c.pos.z); c.group.rotation.set(S.pitch, c.yaw, S.roll, 'YXZ'); c.animate(dt, c.v, !c.walk && Math.sin(t * 0.13 + c.home.x) > -0.4 && !(c.heeds > 0.05)); heed(c, dt, p);
     }
     for (const g of this.gulls) { const a = t * 0.16 + g.o, r = 16 + Math.sin(g.o * 3) * 9, x = -134 + Math.cos(a) * r, z = 20 + Math.sin(g.o * 2) * 55 + Math.sin(a) * r; g.group.position.set(x, 19 + Math.sin(t * 0.5 + g.o) * 4, z); g.group.rotation.set(0, -a, -0.35, 'YXZ'); g.flap(t * 7 + g.o, 1); if (Math.sin(t * 0.7 + g.o * 2) > 0) g.flap(1.2, 1); }
   }

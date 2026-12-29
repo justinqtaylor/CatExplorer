@@ -3,6 +3,7 @@ import { clamp, damp, dampAngle, lerp, smooth, TAU, wrapAngle } from '../../core
 import { makeChick } from '../../entities/babies.js';
 import { makeHen } from '../../entities/animals.js';
 import { makeCattleEgret, makeDonkey, makeRangeCalf, makeRangeCow, makeRooster } from '../../entities/island.js';
+import { cowFriend, heed } from '../../entities/rub.js';
 import { makeStray } from '../../entities/strays.js';
 import { Toy } from '../toy.js';
 import { STOPS } from './stops.js';
@@ -53,7 +54,7 @@ class Folk {
     const H = this.level.heightAt; if (a.v > 0.01) { a.pos.x += Math.sin(a.yaw) * a.v * dt; a.pos.z += Math.cos(a.yaw) * a.v * dt; if (this.ph.resolve(a.pos, a.r, 1, 0.3)) a.stuck = (a.stuck || 0) + dt; else a.stuck = 0; } a.pos.y = H(a.pos.x, a.pos.z); const s = Math.sin(a.yaw) * half, c = Math.cos(a.yaw) * half; a.lean = damp(a.lean ?? 0, -Math.atan2(H(a.pos.x + s, a.pos.z + c) - H(a.pos.x - s, a.pos.z - c), half * 2), 8, dt); a.group.position.copy(a.pos); a.group.rotation.set(a.lean, a.yaw, 0, 'YXZ');
   }
   /** Big animals do not make room for a cat: she goes round. */
-  block(a, c, r, h, spots) { if (c.host || c.lunging || c.pos.y > a.pos.y + h) return; for (const k of spots) { const x = a.pos.x + Math.sin(a.yaw) * k, z = a.pos.z + Math.cos(a.yaw) * k, d = Math.hypot(c.pos.x - x, c.pos.z - z); if (d < r && d > 0.001) { c.pos.x += ((c.pos.x - x) / d) * (r - d); c.pos.z += ((c.pos.z - z) / d) * (r - d); } } }
+  block(a, c, r, h, spots) { if (c.host || c.rub || c.lunging || c.pos.y > a.pos.y + h) return; for (const k of spots) { const x = a.pos.x + Math.sin(a.yaw) * k, z = a.pos.z + Math.cos(a.yaw) * k, d = Math.hypot(c.pos.x - x, c.pos.z - z); if (d < r && d > 0.001) { c.pos.x += ((c.pos.x - x) / d) * (r - d); c.pos.z += ((c.pos.z - z) / d) * (r - d); } } }
 }
 
 // ---- Donkeys ----
@@ -126,7 +127,7 @@ class Cattle {
   /** A calf wants to know what sits there so quietly: small brave steps, a stretched neck, one touch of the nose, and back to its mother with a skip. Is it busy with that? */
   #visit(a, d, dt) {
     const c = this.level.cat, G = this.level.game, S = this.calves; a.cool -= dt; if (d < 9 && c.speed > 0.5 && !c.host && G.state === 'play') S.tell();
-    if (a.state !== 'visit') { if (this.calm < 1.2 || a.cool > 0 || d > 7.5 || a.skips || Math.abs(c.pos.y - a.pos.y) > 0.8 || this.all.some((o) => o.state === 'visit')) return false; a.state = 'visit'; a.t = 16; a.kiss = 0; a.met = false; }
+    if (a.state !== 'visit') { if (c.rub || this.calm < 1.2 || a.cool > 0 || d > 7.5 || a.skips || Math.abs(c.pos.y - a.pos.y) > 0.8 || this.all.some((o) => o.state === 'visit')) return false; a.state = 'visit'; a.t = 16; a.kiss = 0; a.met = false; }
     const close = d < 1.9, brave = Math.sin(this.level.time * 1.5) > -0.45; if (!close || a.gap == null) a.gap = 1; a.goal = toward(a.pos, c.pos); a.want = !close ? (d > 3 ? 1.15 : brave ? 0.7 : 0) : a.gap > 0.03 && brave ? clamp(a.gap * 1.6, 0.14, 0.6) : 0; a.reach = close ? 1 : 0; if (d < 4) { c.gaze = tmp.set(a.pos.x + Math.sin(a.yaw) * 0.55, a.pos.y + 0.95, a.pos.z + Math.cos(a.yaw) * 0.55).clone(); c.yaw = dampAngle(c.yaw, toward(c.pos, a.pos), 2.4, dt); }
     if (close && a.gap < -0.03) { a.pos.x -= Math.sin(a.yaw) * 0.22 * dt; a.pos.z -= Math.cos(a.yaw) * 0.22 * dt; }
     if (close && a.gap < 0.06 && a.off < 0.08) { a.kiss += dt; if (a.kiss > 1.1 && !a.met) { a.met = true; S.met(a, c); } }
@@ -140,7 +141,7 @@ class Cattle {
       const d = flat(a.pos, c.pos), near = d < 7; a.t -= dt; let want = 0, reach = 0; if (a.calf && this.#visit(a, d, dt)) { want = a.want; reach = a.reach; } else if (a.state === 'walk') { want = a.calf ? (a.skips ? 2.3 : 1.05) : 0.75; a.goal = toward(a.pos, a.to); if (flat(a.pos, a.to) < 0.5 || a.t < 0 || a.stuck > 0.6) { a.state = Math.random() < 0.75 ? 'graze' : 'look'; a.t = rnd(9, 26); a.skips = false; } if (d < 2 && !a.skips && Math.abs(wrapAngle(toward(a.pos, c.pos) - a.yaw)) < 0.7) want = 0; }
       else if (a.t < 0) { if (a.calf) { const m = this.list[0], q = rnd(0, TAU); a.to = new V(m.pos.x + Math.sin(q) * 2.4, 0, m.pos.z + Math.cos(q) * 2.4); if (!F.line(a.pos, a.to.x, a.to.z, a.r)) a.to = null; } else a.to = F.somewhere(a, 8); a.state = a.to ? 'walk' : 'graze'; a.t = a.to ? 18 : 5; }
       if (a.calf && near && d < 1.9 && c.speed < 0.4) reach = 1; F.block(a, c, a.calf ? 0.34 : 0.52, a.calf ? 0.7 : 1.1, a.calf ? [0.22, -0.26] : [0.45, -0.1, -0.65]); for (const o of this.list) if (o !== a) { const q = flat(o.pos, a.pos), m = a.calf || o.calf ? 1.5 : 2.4; if (q < m && q > 0) { a.pos.x += ((a.pos.x - o.pos.x) / q) * (m - q) * 0.08; a.pos.z += ((a.pos.z - o.pos.z) / q) * (m - q) * 0.08; } }
-      a.v = damp(a.v, want, want > a.v ? 1.4 : 3, dt); if (a.v > 0.05 || a.state === 'visit') a.yaw = dampAngle(a.yaw, a.goal, a.state === 'visit' || a.skips ? 3 : 1.2, dt); F.step(a, dt, a.calf ? 0.3 : 0.6); const far = c.pos.distanceTo(a.pos); a.wait = (a.wait || 0) + dt; a.skip = ((a.skip || 0) + 1) % (far > 70 ? 4 : far > 38 ? 2 : 1); if (a.skip) continue; a.pose(a.wait, a.v, { down: a.state === 'graze' && !(near && d < 4), ears: near ? 1 : 0, yaw: near ? wrapAngle(toward(a.pos, c.pos) - a.yaw) : 0, reach }); if (a.calf) this.#meet(a, a.wait); a.wait = 0; if (a.hairs) a.hairs.visible = far < 18;
+      a.v = damp(a.v, want, want > a.v ? 1.4 : 3, dt); if (a.v > 0.05 || a.state === 'visit') a.yaw = dampAngle(a.yaw, a.goal, a.state === 'visit' || a.skips ? 3 : 1.2, dt); F.step(a, dt, a.calf ? 0.3 : 0.6); const far = c.pos.distanceTo(a.pos); a.wait = (a.wait || 0) + dt; a.skip = ((a.skip || 0) + 1) % (far > 70 ? 4 : far > 38 ? 2 : 1); if (a.skip) continue; a.pose(a.wait, a.v, { down: a.state === 'graze' && !(near && d < 4), ears: near ? 1 : 0, yaw: near ? wrapAngle(toward(a.pos, c.pos) - a.yaw) : 0, reach }); if (a.calf) this.#meet(a, a.wait); else heed(a, a.wait, c); a.wait = 0; if (a.hairs) a.hairs.visible = far < 18;
     }
     for (const e of this.birds) {
       const far = c.pos.distanceTo(e.pos); e.t -= dt; if (!e.fly && !e.lead && ((far < 2.6 && c.speed > 2.4) || (far < 1.3) || (e.t < 0 && Math.random() < 0.5))) { e.fly = 0.001; e.from.copy(e.pos); if (!e.up || Math.random() < 0.6) e.up = !e.up; if (!e.up) e.side *= -1; if (this.birds.some((o) => o !== e && o.up && e.up && o.cow === e.cow)) e.cow = this.list.find((o) => !o.calf && o !== e.cow) || e.cow; e.t = rnd(14, 34); } if (e.t < 0) e.t = rnd(6, 14);
@@ -252,5 +253,5 @@ export class Strays extends Toy {
 
 /** Everybody. The toys among them are updated by the level, the rest here. */
 export function buildRoamers(level) {
-  const folk = new Folk(level), donkeys = new Donkeys(level, folk), chickens = new Chickens(level, folk), strays = new Strays(level, folk), cattle = new Cattle(level, folk, [-352, 24], [0, 1, 2]), more = new Cattle(level, folk, [MISSING.mom[0] + 90, MISSING.mom[1] + 20], [1, 2, 2]), foals = new Foals(level, folk, donkeys), calves = new Calves(level, [cattle, more]); donkeys.foals = foals; foals.cattle = donkeys.cattle = cattle; more.donkeys = cattle.donkeys = donkeys; cattle.all = more.all = [...cattle.list, ...more.list]; return { donkeys, foals, cattle, calves, chickens, strays, toys: [foals, strays, chickens, calves], update(dt) { donkeys.update(dt); cattle.update(dt); more.update(dt); } };
+  const folk = new Folk(level), donkeys = new Donkeys(level, folk), chickens = new Chickens(level, folk), strays = new Strays(level, folk), cattle = new Cattle(level, folk, [-352, 24], [0, 1, 2]), more = new Cattle(level, folk, [MISSING.mom[0] + 90, MISSING.mom[1] + 20], [1, 2, 2]), foals = new Foals(level, folk, donkeys), calves = new Calves(level, [cattle, more]); donkeys.foals = foals; foals.cattle = donkeys.cattle = cattle; more.donkeys = cattle.donkeys = donkeys; cattle.all = more.all = [...cattle.list, ...more.list]; (level.friends ||= []).push(...cattle.all.filter((a) => !a.calf).map((a) => cowFriend(a, () => a.state !== 'walk' && a.v < 0.05 && !cattle.all.some((o) => o.state === 'visit'), () => { a.state = 'look'; a.t = Math.max(a.t, 2.5); }))); return { donkeys, foals, cattle, calves, chickens, strays, toys: [foals, strays, chickens, calves], update(dt) { donkeys.update(dt); cattle.update(dt); more.update(dt); } };
 }

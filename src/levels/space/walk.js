@@ -7,9 +7,12 @@ import { far, on } from './hull.js';
 import { PLANET, SUN } from './sky.js';
 import { AtTheWindow } from './tasks.js';
 
-// A small ring that drifts about near the ship, with a green light on it. Whoever takes it on board has a bubble of air of her own, and with it she can leave the boat. Nobody says a word about it, and no list has it before she does. See LEVEL5.md and levels/beach/dive.
+// The air bubble maker: a small ring with a green light on it that drifts about near the ship. When the letters from Earth are in, Noor asks for it over the radio. Whoever takes it on board has a bubble of air of her own, and with it she can leave the shuttle. The card says what it does. That it also works under water is never said anywhere. See LEVEL5.md and levels/beach/dive.
 
 const V = THREE.Vector3, v = new V(), w = new V(), n = new V(), DOOR = new V(2.75, 0.55, 0.3), REACH = 34;
+/** What Noor says over the radio: when she asks for it, and when it is on board */
+const ASK = ['Tern 2, since you\u2019re already out there: one of our air bubble makers is missing.', 'Dario lost it on a spacewalk. It\u2019s a white ring with a green light on it, and it should still be close to the white tanks.'], THANKS = 'There it is! You can keep it. I\u2019ll put \u201ccat\u201d next to it on my list.';
+const CARD = { icon: 'bubble', title: 'You found an air bubble maker!', text: 'Switch it on, and it puts a bubble of air around you that you can breathe in. The crew uses it for spacewalks, and anywhere else where there\u2019s no air to breathe.' };
 const WALK = { id: 'walk', name: 'Out in the bubble', hint: 'Stop the shuttle where nothing\u2019s in front of it, and then go outside', cap: 14 };
 
 /** The ring itself: white paint, a dark grip across it, three small nozzles and a lamp */
@@ -24,10 +27,17 @@ function ring() {
 export class Walk extends Toy {
   constructor(level) {
     super(level, 'walk'); const G = this.game; this.has = !!G.pockets?.has('bubble'); this.t = 0; this.calm = 0; this.on = false; this.exit = ['Click', 'Back into the shuttle'];
-    if (this.has) this.#list(); else { const o = (this.ring = ring()), k = (this.k = level.adrift.add(o, { at: on(-0.7, 30, -15), r: 0.2, heavy: 0.35, how: 'take', wide: 4, name: 'the ring with the lamp', long: 80 })); k.end = 'Take it on board'; k.stow = () => { level.beam.give(); level.net.put(k, 6, () => { o.halo.visible = false; o.removeFromParent(); this.has = true; this.#list(); G.keep('bubble'); }); }; }
+    if (this.has) this.#list(); else { const o = (this.ring = ring()), k = (this.k = level.adrift.add(o, { at: on(-0.7, 30, -15), r: 0.2, heavy: 0.35, how: 'take', wide: 4, name: 'the ring with the green light', long: 80 })); k.end = 'Take it on board'; k.stow = () => { level.beam.give(); level.net.put(k, 6, () => { o.halo.visible = false; o.removeFromParent(); this.#got(); }); }; }
+    if (!this.has) level.log.add({ id: 'space:bubble', title: 'The missing air bubble maker', from: 'Noor', about: 'Noor has a list of everything on board, and one of the air bubble makers is missing. Dario lost it on a spacewalk.', begun: () => G.noted('o_bub'), done: () => this.has, next: () => 'It\u2019s drifting below the large round window, level with the white tanks. Look for a white ring with a green light', marks: () => [{ x: this.k.pos.x, y: this.k.pos.y, z: this.k.pos.z, near: 7, label: 'The missing air bubble maker' }] });
     // Outside of the boat is a place like any other, only the last one that comes to mind: anything else in sight goes first
     this.spot = { pos: new V(), r: 0.4, near: 9, on: () => this.has && !this.on && !this.busy && this.calm > 0.7, label: () => 'Go outside', act: () => this.#leave() }; level.spots.push(this.spot);
   }
+  /** On board. The card first, then Noor, and then how to go outside with it */
+  #got() {
+    const G = this.game, L = this.level; G.audio.fanfare(); G.found({ ...CARD, then: () => { this.has = true; this.#list(); G.keep('bubble'); if (G.noted('o_bub')) L.log.ended('space:bubble'); L.radio.say(0.8, ['Noor', THANKS], 0.6, () => G.hud.hint('Stop the shuttle, and you can go outside in the bubble', 7)); } });
+  }
+  /** Noor asks for it once the letters are in and everybody has had a moment with them */
+  #ask(dt) { const G = this.game, L = this.level; if (this.has || !G.noted('dish') || G.noted('o_bub')) return; this.quiet = G.state === 'play' && !L.radio.busy && !L.world.dive && !L.flight.held && !this.k.held ? (this.quiet || 0) + dt : 0; if (this.quiet < 7) return; L.radio.say(...ASK.map((t) => ['Noor', t]), 0.4, () => { if (this.has) return; G.note('o_bub'); L.log.began('space:bubble'); }); }
   #list() { const L = this.level; if (!L.activities.some((a) => a.id === 'walk')) { const got = Math.min(WALK.cap, this.game.progress?.got?.walk || 0); L.activities.push({ ...WALK, got, closed: got >= WALK.cap }); if (L.log) L.log.all = null; } }
   /** How far the nearest solid thing is: the ship, the small world, the boat, and what drifts about */
   #far = (x, y, z) => { w.set(x, y, z); let d = far(w, n); for (const f of this.level.solids) d = Math.min(d, f(w, n)); const T = this.level.tern.local(w, v); T.z -= clamp(T.z, -1.5, 1.5); return Math.min(d, Math.hypot(T.x, T.y, T.z) - 1.42); };
@@ -53,7 +63,7 @@ export class Walk extends Toy {
   }
   #window() { return (this.pane ||= this.level.toys.find((k) => k instanceof AtTheWindow)); }
   update(dt) {
-    const L = this.level, G = this.game, F = L.flight, k = this.k; this.t += dt;
+    const L = this.level, G = this.game, F = L.flight, k = this.k; this.t += dt; this.#ask(dt);
     if (k && !k.gone) { const b = 0.5 + 0.5 * Math.sin(L.time * 2.4), s = smooth(0.55, 0.95, b), d = G.camera.position.distanceTo(k.pos); this.ring.lamp.material.color.setRGB(0.06 + 0.2 * s, 0.35 + 1.4 * s, 0.16 + 0.5 * s); this.ring.halo.material.opacity = 0.12 + 0.88 * s; this.ring.halo.scale.setScalar(0.16 + clamp(d * 0.011, 0, 0.75)); }
     if (this.has && !this.on) { this.calm = F.vel.length() < 0.7 && F.push.lengthSq() < 0.01 && !L.beam.has && !F.held && G.state === 'play' ? this.calm + dt : Math.min(this.calm, 0); const c = G.camera; n.set(0.208, -0.126, -1).normalize().applyQuaternion(c.quaternion); this.spot.pos.copy(c.position).addScaledVector(n, 7); }
     if (!this.on) return; const p = G.player, B = this.float; if (p.host !== this) { this.#in(); return; }

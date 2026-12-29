@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { CAT_SCALE } from './catModel.js';
 import { clamp, damp, dampAngle, lerp, smooth, wrapAngle } from '../core/util.js';
 import { shared } from '../world/materials.js';
+import { end, rubbing } from './rub.js';
 
 const RADIUS = 0.2, HEIGHT = 0.5, STEP = 0.32, GRAVITY = 19, JUMP = 8.3;
 const SPEED = { stalk: 1.5, walk: 4.3, sprint: 8.8 };
@@ -14,15 +15,15 @@ export class Player {
     this.pos = new THREE.Vector3(); this.vel = new THREE.Vector3(); this.yaw = 0; this.grounded = true; this.host = null; this.pose = 'stand';
     this.coyote = 0; this.buffer = 0; this.idle = 0; this.air = 0; this.lunging = false; this.lungeAim = null; this.swatT = 0; this.happy = 0; this.safe = new THREE.Vector3(); this.safeT = 0; this.fallFrom = 0; this.speed = 0; this.turn = 0; this.slope = 0; this.stepPh = 0; this.surface = null; this.peak = 0; this.n = new THREE.Vector3(); this.wet = 0; this.stalking = false; this.lastLanding = null; this.jammed = 0;
     // Set by the level: something to look at, and a reason to lie down
-    this.gaze = null; this.nestle = false;
+    this.gaze = null; this.nestle = false; this.rub = null; this.sway = new THREE.Vector3(); this.steady = 0;
   }
   spawn({ x, z, yaw }) {
-    this.host = null; this.lunging = this.flung = false; this.lungeAim = null; this.swatT = 0; this.pos.set(x, this.game.level.physics.ground(x, z, 1e4).y, z); this.vel.set(0, 0, 0); this.yaw = yaw; this.safe.copy(this.pos); this.grounded = true; this.peak = this.pos.y; this.sync(0);
+    end(this); this.host = null; this.lunging = this.flung = false; this.lungeAim = null; this.swatT = 0; this.pos.set(x, this.game.level.physics.ground(x, z, 1e4).y, z); this.vel.set(0, 0, 0); this.yaw = yaw; this.safe.copy(this.pos); this.grounded = true; this.peak = this.pos.y; this.sync(0);
   }
   /** Point in front of the cat's chest, used for reach checks. */
   front(out, d = 0.35) { return out.set(this.pos.x + Math.sin(this.yaw) * d, this.pos.y + 0.25, this.pos.z + Math.cos(this.yaw) * d); }
 
-  attach(host) { this.host = host; this.lunging = false; this.vel.set(0, 0, 0); this.idle = 0; }
+  attach(host) { end(this); this.host = host; this.lunging = false; this.vel.set(0, 0, 0); this.idle = 0; }
   release(vx = 0, vy = 0, vz = 0) { this.host?.released?.(this); this.host = null; this.vel.set(vx, vy, vz); this.flung = true; this.grounded = false; this.peak = this.pos.y; this.coyote = 0; this.buffer = 0; }
 
   swat() { this.model.startSwat(); this.swatT = 0.2; this.game.audio.swipe(); this.idle = 0; }
@@ -42,6 +43,7 @@ export class Player {
       if (!this.host.control(dt, this, input, { x: wx, z: wz, mag })) this.release(this.vel.x, this.vel.y, this.vel.z);
       this.sync(dt); return;
     }
+    if (rubbing(this, dt, mag < 0.05 && this.swatT <= 0 && !input.is('stalk') && !input.hit('jump') && !input.hit('act'))) { this.sync(dt); return; }
     this.stalking = input.is('stalk') && this.grounded;
     const top = this.stalking ? SPEED.stalk : input.is('sprint') ? SPEED.sprint : SPEED.walk, want = top * this.gifts.run * mag;
     // Ice has next to no grip
@@ -116,8 +118,10 @@ export class Player {
       if ((this.host ? this.hostSpeed || 0 : this.speed) < 0.3) { const y = this.pos.y, side = (h, m) => (Math.abs(h - 2 * m) < 0.1 || Math.abs(h) < Math.abs(2 * m) ? h : 2 * m); up = side(a - y, ph.ground(this.pos.x + s / 2, this.pos.z + c / 2, y + 0.35).y - y) - side(b - y, ph.ground(this.pos.x - s / 2, this.pos.z - c / 2, y + 0.35).y - y); } /* standing still in front of a crate or a step is not a hillside: what lies between counts as well */
       if (Math.abs(up) < 0.62) slope = -Math.atan2(up, 2 * d); }
     this.slope = slope;
+    // While she goes to and fro at somebody's legs the view stays where it is
+    const R = this.rub; this.steady = R ? damp(this.steady, 1, 1.6, dt) : 0; if (R) this.sway.set((R.mid.x - this.pos.x) * this.steady, 0, (R.mid.z - this.pos.z) * this.steady); else this.sway.multiplyScalar(Math.exp(-3.5 * dt));
     this.tuck = this.#tucked(dt); g.position.x -= Math.sin(this.yaw) * this.tuck; g.position.z -= Math.cos(this.yaw) * this.tuck;
-    if (dt > 0) this.model.update(dt, { pose: this.pose, speed: this.host ? this.hostSpeed || 0 : this.sliding ? 0 : this.speed, grounded: down, slope: this.slope, lean: -this.turn * smooth(3, 8, this.speed) * 0.22, turn: this.turn, wiggle: this.wiggle, happy: this.happy > 0 });
+    if (dt > 0) this.model.update(dt, { pose: this.pose, speed: this.host ? this.hostSpeed || 0 : this.sliding ? 0 : this.speed, grounded: down, slope: this.slope, lean: R ? -R.side * R.lean * 0.13 : -this.turn * smooth(3, 8, this.speed) * 0.22, turn: this.turn, wiggle: this.wiggle, happy: this.happy > 0 });
   }
   /** Her head reaches much further forward than the circle that bumps into things. So in front of a wall she is drawn a little further back, by as much as her head would be in it. */
   #tucked(dt) {
@@ -148,7 +152,7 @@ export class CameraRig {
     this.swing = damp(this.swing || 0, turn, moved ? 30 : 4, dt); this.yaw += this.swing * dt;
     this.lean = damp(this.lean || 0, this.near || 0, this.near ? 1.5 : 2.4, dt); this.near = 0; // something small right beside her is worth coming closer for, as long as somebody says so with every picture
     const shot = p.host?.view; if (shot && this.idle > 0.8) { this.yaw = dampAngle(this.yaw, shot.yaw, 1.7, dt); this.pitch = damp(this.pitch, shot.pitch, 1.7, dt); }
-    const T = this.v.set(p.pos.x, p.pos.y + (p.stalking ? 0.38 : 0.52), p.pos.z); if (shot) T.copy(shot.look); else T.y = Math.min(T.y, physics.ceiling(p.pos.x, p.pos.z, p.pos.y + 0.3) - 0.16); // not up inside a low roof
+    const T = this.v.set(p.pos.x + p.sway.x, p.pos.y + (p.stalking ? 0.38 : 0.52), p.pos.z + p.sway.z); if (shot) T.copy(shot.look); else T.y = Math.min(T.y, physics.ceiling(p.pos.x, p.pos.z, p.pos.y + 0.3) - 0.16); // not up inside a low roof
     this.focus.x = damp(this.focus.x, T.x, 16, dt); this.focus.z = damp(this.focus.z, T.z, 16, dt); this.focus.y = damp(this.focus.y, T.y, 9, dt);
     this.room = damp(this.room || 0, p.game.level.indoors?.(p.pos) || 0, 3, dt); const max = shot ? shot.dist : this.wantDist * (1 - this.room * 0.26) * (p.stalking ? 0.8 : 1) * (1 + smooth(5, 9, p.speed) * 0.14) * (1 - this.lean * 0.4), sy = Math.sin(this.yaw), cy = Math.cos(this.yaw), F = this.focus; this.deep = clamp((this.deep || 0) + (this.walls?.inside(F.x, F.y, F.z) ? dt : -dt * 2), 0, 0.4); this.lost = this.deep > (this.lost ? 0.05 : 0.25);
     const W = this.lost || shot ? null : this.walls; // while she is in a heap of hay, look at the heap from outside; and a fixed view has been chosen by hand
@@ -160,7 +164,7 @@ export class CameraRig {
       const e = 0.13 / room; let n = 0, l = room; for (let i = 0; i < 5 && n + 5 - i > 2; i++) { const u = i === 1 || i === 2 ? (i * 2 - 3) * e : 0, v = i > 2 ? (i * 2 - 7) * e : 0, dx = x + k * u - s * y * v, dy = y + c * v, dz = z - s * u - k * y * v, m = Math.hypot(dx, dy, dz), r = W.ray(X, Y, Z, dx / m, dy / m, dz / m, room + 0.16); if (r < room + 0.16) { n++; l = Math.min(l, r - 0.16); } } return n > 2 ? Math.max(0.12, l) : room;
     };
     // Rising ground behind the cat: look down from just high enough to see over it. This changes smoothly, because the ground does
-    let lift = 0; const H = physics.heightAt; if (F.y > H(F.x, F.z)) for (let d = 0.8; d <= max; d += 0.2) lift = Math.max(lift, Math.atan2(H(F.x + sy * d, F.z + cy * d) + 0.24 - F.y, d) - this.pitch);
+    let lift = 0; const H = p.host?.brim || physics.heightAt; if (F.y > H(F.x, F.z)) for (let d = 0.8; d <= max; d += 0.2) lift = Math.max(lift, Math.atan2(H(F.x + sy * d, F.z + cy * d) + 0.24 - F.y, d) - this.pitch);
     lift = Math.min(lift, 0.95, Math.max(0, 1.4 - this.pitch)); const L0 = this.lift || 0, rise = clamp((lift - L0) * 5, -0.55, 1.15); this.rise = damp(this.rise || 0, rise, 12, dt); this.lift = Math.max(0, L0 + this.rise * dt); this.peek = damp(this.peek || 0, this.hides > 0.25 ? 0.6 : 0, this.hides > 0.25 ? 2.2 : 0.9, dt); const pt = Math.min(Math.max(this.pitch, 1.4), this.pitch + this.lift + this.peek);
     // A wall close behind: there is no room back there, so the view climbs and looks over the cat instead of pressing against her
     const back = clear(pt); let over = shot ? 0 : smooth(1.2, 0.35, back) * smooth(1.35, 0.9, pt) * 0.8, top = 9; if (over > 0.01 || this.over > 0.01) { top = physics.ceiling(F.x, F.z, F.y - 0.1) - F.y; if (W) top = W.ray(F.x, F.y, F.z, 0, 1, 0, Math.min(top, 1.2)); top = Math.max(0, top - 0.24); for (let h = 0.1; h <= Math.min(top, 0.85); h += 0.1) if (physics.solid(F.x + sy * 0.12, F.y + h, F.z + cy * 0.12, 0.04)) { top = h - 0.1; break; } over = Math.min(over, top); } this.climb = damp(this.climb || 0, clamp((over - (this.over || 0)) * 9, -0.8, Math.max(0.3, 1.4 - Math.max(0, this.rise))), 14, dt); this.over = Math.max(0, (this.over || 0) + this.climb * dt); const up = Math.min(this.over, top);

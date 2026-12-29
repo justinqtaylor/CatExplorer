@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { clamp, damp } from '../../core/util.js';
+import { befriend, shins } from '../../entities/rub.js';
 import { Toy } from '../toy.js';
 import { V, flat, piece, plain } from './isle/base.js';
 import { Chat, Stay, live, person, portrait } from './reeftoys.js';
@@ -27,7 +28,7 @@ const SAY = {
 class Diver extends Stay {
   exit = 'Hop down';
   constructor(level, S) {
-    super(level, 'divers', S, MAN + 0.62, BENCH.z, BENCH.seat); this.spot = this.w(MAN + 0.62, BENCH.seat + 0.002, BENCH.z + 0.03); this.man = person(level, S, LOOK, MAN, BENCH.z - 0.05, 0.12, BENCH.seat); S.k.cylinder(MAN, BENCH.z, 0.19, BENCH.seat + 0.75, DECK, 'nocam'); this.chat = new Chat(this.game, 'The man from the dive shop', 112, PIC, this.man); this.pat = [new V(), new V()]; this.pet = 0; this.last = -1; this.left = [];
+    super(level, 'divers', S, MAN + 0.62, BENCH.z, BENCH.seat); this.spot = this.w(MAN + 0.62, BENCH.seat + 0.002, BENCH.z + 0.03); this.man = person(level, S, LOOK, MAN, BENCH.z - 0.05, 0.12, BENCH.seat); S.k.cylinder(MAN, BENCH.z, 0.19, BENCH.seat + 0.75, DECK, 'nocam'); this.chat = new Chat(this.game, 'The man from the dive shop', 112, PIC, this.man); this.pat = [new V(), new V()]; this.pet = 0; this.last = -1; this.left = []; befriend(this, shins(this.man.g, this.spot.y - BENCH.seat + DECK), { known: () => this.game.noted('divers') });
     this.cam = { yaw: S.at.yaw - 0.3, pitch: 0.12, dist: 2.25, look: this.w(MAN + 0.34, BENCH.seat + 0.3, BENCH.z + 0.1) }; this.marks = [{ pos: this.man.head, label: 'The man from the dive shop' }];
   }
   markers() { return this.marks; }

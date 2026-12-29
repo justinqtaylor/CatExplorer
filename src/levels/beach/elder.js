@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { clamp, dampAngle, lerp, rng, smooth } from '../../core/util.js';
 import { TALES as ORDER } from '../../core/pockets.js';
 import { ELDER_CAMEO, Islander, PET } from '../../entities/islander.js';
+import { befriend, shins } from '../../entities/rub.js';
 import { Toy } from '../toy.js';
 import { photo } from '../../photo/state.js';
 import { site } from './sites.js';
@@ -38,6 +39,7 @@ export class Elder extends Toy {
     super(level, 'elder'); const S = site('elder'), y = level.heightAt(S.x, S.z), P = this.game.past, ph = level.physics; this.at = new V(S.x, y, S.z); this.known = P.has('elder'); this.said = this.known ? { call: 0 } : {}; this.out = 999; this.far = true; this.talk = 0; this.wave = 0; this.on = 0; this.trip = 0; this.tip = 0;
     this.g = new Islander(level.env, LOOK, 'rest'); this.g.group.position.copy(this.at); level.scene.add(this.g.group); const k = new TownKit(null, { x: S.x, y, z: S.z }); chair(k, { ...level.town.mats.c, ...(photo.on && { pine: level.town.mats.wood(0xb3a58d, 1), ply: level.town.mats.wood(0x978a75, 1) }) }); /* a crate that has stood outside for fifty years */ k.finish(level.scene); this.seat = k.group;
     ph.addCylinder({ x: S.x, z: S.z + 0.02, r: 0.3, top: y + 1.5, bottom: y, tag: 'nocam' }); this.box = ph.addBox({ x: S.x + SIDE, z: S.z - 0.05, hx: 0.25, hz: 0.27, top: y + CRATE + 0.01, bottom: y, tag: 'nocam' }); this.box.foot = 'hard'; this.pos = new V(S.x + SIDE, y + CRATE + 0.01, S.z - 0.03); this.yaw = 0.12;
+    befriend(this, shins(this.g, y), { known: () => this.heard > 0 });
     this.view = { yaw: 0.34, pitch: 0.12, dist: 2.9, dip: 0.3, look: new V(S.x + 0.27, y + 0.6, S.z) }; this.pat = [new V(), new V()];
     // The first thing on the island for whoever has never met him. Most of what there is to look for begins with him
     this.stir = 0; level.log.add({ watch: true, first: true, id: 'meet', act: 'elder', title: 'Somebody by the road', from: 'Next to the Brown House', about: 'An old man sits in a blue chair by the road, next to the Brown House, with an empty crate beside him. He looks as if he has been there for a long time, and as if he knows the island.',
