@@ -4,10 +4,10 @@ const MAP = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 
 export class Input {
   constructor(el) {
     this.el = el; this.held = new Set(); this.pressed = new Set(); this.lookX = 0; this.lookY = 0; this.zoom = 0; this.pad = {}; this.pads = []; this.move = { x: 0, y: 0 }; this.pace = 0; this.fresh = 0;
-    this.locked = false; this.dragging = false; this.enabled = false; this.onLockLost = null;
+    this.locked = false; this.dragging = false; this.enabled = false; this.onLockLost = null; this.paging = false; this.leaf = 0;
     addEventListener('keydown', (e) => {
       const a = MAP[e.code]; if (!a || !this.enabled) return;
-      e.preventDefault(); if (e.metaKey) return; if (!e.repeat) this.pressed.add(a); this.held.add(a);
+      e.preventDefault(); if (e.metaKey) return; if (this.paging && e.code.startsWith('Arrow')) { this.leaf = e.code === 'ArrowUp' || e.code === 'ArrowLeft' ? -1 : 1; return; } /* the arrow keys turn the pages of the list, she walks with the others */ if (!e.repeat) this.pressed.add(a); this.held.add(a);
     });
     // A Mac never says that a key was let go while Cmd is down, and the cat would run on by herself, so Cmd lets go of everything
     addEventListener('keyup', (e) => { const a = MAP[e.code]; if (a) this.held.delete(a); if (e.key === 'Meta') this.held.clear(); });
@@ -47,9 +47,10 @@ export class Input {
       const B = { 0: 'jump', 2: 'act', 7: 'act', 1: 'stalk', 6: 'stalk', 5: 'sprint', 10: 'sprint', 3: 'meow', 4: 'sense', 11: 'spell', 8: 'journal', 9: 'pause', 12: 'map', 13: 'quests' };
       const now = {}; for (const b in B) now[B[b]] ||= g.buttons[b]?.pressed;
       for (const a in now) { if (now[a] && !this.pad[a]) { this.pads.push(a); if (this.enabled || a === 'pause') this.pressed.add(a); this.held.add(a); } else if (!now[a] && this.pad[a]) this.held.delete(a); }
+      const turn = (g.buttons[15]?.pressed ? 1 : 0) - (g.buttons[14]?.pressed ? 1 : 0); if (this.paging && turn && turn !== this.turned) this.leaf = turn; this.turned = turn;
       this.pad = now; this.gamepad = true;
     }
     const l = Math.hypot(m.x, m.y); if (l > 1) { m.x /= l; m.y /= l; }
   }
-  endFrame() { this.pressed.clear(); this.pads.length = 0; this.lookX = this.lookY = this.zoom = 0; }
+  endFrame() { this.pressed.clear(); this.pads.length = 0; this.lookX = this.lookY = this.zoom = this.leaf = 0; }
 }

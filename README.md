@@ -47,7 +47,7 @@ Don't edit `public/cat` in the site repo; the next push replaces it. The work ha
 | Click or E | Paw, pounce, play |
 | C or right click | Stalk quietly |
 | F | Sense nearby fun. What is behind the cat gets an arrow at the edge of the screen |
-| Tab | List of things to play with |
+| Tab | List of things to play with, one card for each. The mouse wheel or the arrow keys turn the page (on Salt Cay, one page for each part of the island) |
 | M | Meow |
 | Q | Quests, and everything else there is to do |
 | B | Map, on Salt Cay. Drag it, scroll to look closer, and click a donkey's head to go there |

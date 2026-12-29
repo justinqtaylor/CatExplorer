@@ -153,8 +153,97 @@ def cahier(a):
     open_book(a, .148, .210, (.07, .13, .20), 11, .006, blank=True)
 def lid(a): import shaft; r, a.room = a.room, a.goods; shaft.leaf(a, False); a.room = r  # the closed hatch of a deck whose room is there, but not open yet
 def lidsign(a): card(a.ink, 'ink', 's4', (0, .30, .125 - .076), .34, tint=(.35, .05, .03), gloss=.2)  # and what is written on it
+def sack(a, tint=(.70, .69, .655), seed=21):
+    """A soft bag from the rack, not quite full. One can fall onto it"""
+    bag(a, (0, -.155, 0), (.94, .31, .62), k=5.2, fat=.075, tint=tint, seed=seed, n=18, straps=2, tag='tag2', pocket=False, soft=2.4, corners=False)
+def ladder(a):
+    """It hangs on the second beam of the rack by two hooks, and its feet stand on the floor. y is along it, from the floor up, and its front is -z"""
+    g = a.goods; T = (.56, .56, .55); L = 2.60; W = .205
+    for s in (-1, 1): g.box((s * W, L / 2, 0), (.026, L, .062), 'metal', T, b=.005, gloss=.5, snow=.25); g.box((s * W, .022, 0), (.036, .044, .078), 'rubber', (.035, .035, .04), b=.006, gloss=.2); g.beam((s * W, L - .03, .02), (s * W, L - .03, .115), .030, .010, 'paint', (.50, .23, .025), b=.002, gloss=.45, snow=.4); g.beam((s * W, L - .035, .110), (s * W, L - .115, .110), .030, .010, 'paint', (.50, .23, .025), b=.002, gloss=.45, snow=.4)
+    for k in range(1, 9): y = k * .28; g.box((0, y, 0), (2 * W - .02, .024, .050), 'metal', T, b=.006, gloss=.45, snow=.5); [g.box((0, y + .0125, z), (2 * W - .05, .003, .008), 'rubber', (.05, .05, .055), b=0, gloss=.15) for z in (-.014, 0, .014)]
+SLING = (.74, .185, .03)
+def hook_(g, z=0):
+    """The steel hook at the end of a strap. It hangs from z toward +z"""
+    M = (.56, .56, .55); t = np.linspace(-.3 * PI, 1.25 * PI, 22); g.box((0, 0, z + .006), (.050, .007, .012), 'metal', M, b=.002, gloss=.7); [g.tube([(s * .021, 0, z + .008), (s * .010, 0, z + .028)], .0032, 7, 'metal', M, gloss=.7) for s in (-1, 1)]; g.tube(np.stack([.0185 * np.cos(t), 0 * t, z + .049 + .0185 * np.sin(t)], 1), .0046, 8, 'metal', M, gloss=.72); g.tube([(-.012, 0, z + .030), (-.0175, 0, z + .058)], .0024, 6, 'metal', M, gloss=.7)
+def sling(a):
+    """A long strap, rolled up, with a hook at its end. It lies flat, its middle in the middle of the roll"""
+    g = a.goods; n = 7; t = np.linspace(0, n * 2 * PI, 170); r = .026 + .0068 * t / (2 * PI); P = np.stack([r * np.cos(t), .0015 * np.sin(t * .37), r * np.sin(t)], 1); P = np.r_[P, [[.0745, 0, .020], [.078, 0, .045], [.079, 0, .062]]]; N = np.r_[np.stack([np.cos(t), 0 * t, np.sin(t)], 1), np.tile([1., 0, 0], (3, 1))]; strip(g, P, N, .044, tint=SLING, gloss=.16)
+    with a.at((.079, 0, .060), az=PI / 2): hook_(g)
+def clip(a):
+    """The end of it: sewn double, with the hook. The strap comes from -z"""
+    g = a.goods; [strip(g, [(0, s * .0022, z) for z in (-.085, -.05, -.02, .004)], (0, s, 0), .044, tint=SLING, gloss=.16, both=False) for s in (-1, 1)]; [g.box((0, s * .0052, -.030), (.030, .0008, .022), 'web', (.80, .78, .70), b=0) for s in (-1, 1)]; hook_(g)
+# ---- for the third chapter of LOVESTORY.md
+BRASS = (.46, .33, .12); STEEL_ = (.50, .50, .49)
+def gear(g, r, n, t, hole, tint, lies=False):
+    """A cogwheel round y, its middle at 0. r: up to the end of its teeth. lies: nobody sees it from below"""
+    q = r - 2.1 * r / n; P = [(rr * math.cos(w), rr * math.sin(w)) for k in range(n) for rr, w in ((q, (k - .30) * 2 * PI / n), (r, (k - .13) * 2 * PI / n), (r, (k + .13) * 2 * PI / n), (q, (k + .30) * 2 * PI / n))]; m = len(P)
+    for i in range(m):
+        (x0, z0), (x1, z1) = P[i], P[(i + 1) % m]; k0, k1 = hole / math.hypot(x0, z0), hole / math.hypot(x1, z1); g.poly([(x0, -t / 2, z0), (x0, t / 2, z0), (x1, t / 2, z1), (x1, -t / 2, z1)], 'metal', tint, gloss=.7); [g.poly([(x0, s * t / 2, z0), (x1, s * t / 2, z1), (x1 * k1, s * t / 2, z1 * k1), (x0 * k0, s * t / 2, z0 * k0)], 'metal', tint, n=(0, s, 0), gloss=.72) for s in ((1,) if lies else (-1, 1))]
+    if not lies: g.lathe([(hole, -t * .8), (hole * 1.9, -t * .8), (hole * 1.9, t * .8), (hole, t * .8), (hole, -t * .8)], 14, 'metal', tint, gloss=.7, hard=(1, 2, 3))
+A_, B_, C_ = (.024, .008), (.034, -.0149), (.0225, -.0300)  # the three axles of the music box (y, z): the roller, the little wheel that is missing, the crank
+def mbox(a):
+    """A music box, no bigger than a fist, made of what is left over from fans: the plate, the teeth that ring, and a pin on which nothing sits yet. The roller, the crank and the wheel are pieces of their own"""
+    g = a.goods; g.box((0, .002, 0), (.086, .004, .080), 'paint', (.40, .41, .39), b=.001, gloss=.45, snow=.4)
+    for x in (-1, 1): [g.tube([(x * .036, -.004, z), (x * .036, .001, z)], .0045, 10, 'rubber', DARK, gloss=.2) for z in (-.033, .033)]; g.box((x * .0325, .0235, -.008), (.0030, .040, .058), 'metal', STEEL_, b=.0008, gloss=.62); [g.tube([(x * .036, .004, z), (x * .036, .0062, z)], .0028, 8, 'metal', STEEL_, gloss=.7) for z in (-.033, .033)]
+    g.box((0, .0125, .0335), (.056, .018, .008), 'metal', BRASS, b=.0008, gloss=.6); g.box((0, .0245, .0325), (.056, .0030, .010), 'metal', STEEL_, b=.0006, gloss=.75); [g.tube([(x, .0255, .0335), (x, .0275, .0335)], .0026, 10, 'metal', BRASS, gloss=.75) for x in (-.019, 0, .019)]
+    for k in range(17): x = -.0245 + k * .00306; g.box((x, .0245, .0245), (.0022, .0010, .0075 + .0012), 'metal', (.60, .60, .60), b=0, gloss=.85)
+    # its back is a blade out of a fan, still bent as it was
+    t = np.linspace(0, 1, 9); y = .004 + .043 * np.sin(t * PI / 2 * .95); z = -.041 + .034 * (1 - np.cos(t * PI / 2 * .95))
+    for i in range(8):
+        for e in (0, 1): q = [(-.041, y[i], z[i]), (.029, y[i], z[i]), (.029 - .002 * i, y[i + 1], z[i + 1]), (-.041, y[i + 1], z[i + 1])]; q = [(p[0], p[1] - e * .0016, p[2] + e * .0010) for p in q]; g.poly(q if e else q[::-1], 'plast', (.07, .085, .095), gloss=.5)
+    g.tube([(.033, *B_), (.0475, *B_)], .0013, 8, 'metal', STEEL_, gloss=.8); g.tube([(.033, *B_), (.0375, *B_)], .0030, 10, 'metal', BRASS, gloss=.7)
+def mdrum(a):
+    """Its roller with the pins of the song, and the wheel that turns it. Round x"""
+    g = a.goods; q = np.random.default_rng(4018)
+    with a.at((0, 0, 0), az=-PI / 2): g.lathe([(.001, -.028), (.0108, -.028), (.0112, -.0276), (.0112, .0276), (.0108, .028), (.001, .028)], 28, 'metal', BRASS, gloss=.72); g.tube([(0, -.036, 0), (0, .043, 0)], .0016, 8, 'metal', STEEL_, gloss=.8)
+    with a.at((.041, 0, 0), az=-PI / 2): gear(g, .0147, 20, .0024, .0022, BRASS)
+    for k in range(64): x = -.0245 + int(q.integers(17)) * .00306; t = k * 2 * PI / 64 * 1.0; c, s = math.cos(t), math.sin(t); g.beam((x, .0110 * c, .0110 * s), (x, .0126 * c, .0126 * s), .0008, .0008, 'metal', STEEL_, b=0, gloss=.8)
+def mcrank(a):
+    """The crank, with a small wheel on its axle. Round x"""
+    g = a.goods; g.tube([(-.010, 0, 0), (.012, 0, 0)], .0015, 8, 'metal', STEEL_, gloss=.8); g.beam((.012, 0, -.003), (.012, 0, .024), .0050, .0018, 'metal', STEEL_, b=.0004, gloss=.7); g.tube([(.012, 0, .0215), (.0145, 0, .0215), (.016, 0, .0215), (.027, 0, .0215), (.0285, 0, .0215)], [.0015, .0020, .0040, .0046, .0030], 12, 'plast', (.50, .09, .03), gloss=.6)
+    with a.at((0, 0, 0), az=-PI / 2): gear(g, .0087, 12, .0024, .0018, STEEL_)
+def cog(a): gear(a.goods, .0112, 14, .0026, .0016, BRASS)  # the smallest one. Round y
+def till(a):
+    """A small drawer that somebody has hung under the workbench: what it runs in. y 0 is its middle, its open front looks along -z"""
+    g = a.goods; w, h_, d = .300, .108, .37; T = (.20, .27, .33); [g.box((s * (w / 2 - .0015), 0, d / 2), (.003, h_, d), 'paint', T, b=.0006, gloss=.42, snow=.4) for s in (-1, 1)]; g.box((0, -h_ / 2 + .0015, d / 2), (w - .006, .003, d), 'paint', T, b=.0006, gloss=.42, snow=.3); g.box((0, 0, d - .0015), (w - .006, h_ - .006, .003), 'rubber', (.02, .025, .03), b=0, gloss=.1); [g.box((s * (w / 2 + .010), h_ / 2 - .002, d / 2), (.020, .004, d - .04), 'metal', STEEL_, b=.0008, gloss=.5) for s in (-1, 1)]
+def tillbox(a):
+    """The drawer itself: a knob, a lock, and green felt inside"""
+    g = a.goods; w, h_, d = .292, .098, .345; T = (.22, .30, .37); g.box((0, 0, -.006), (w, h_, .012), 'paint', T, b=.003, gloss=.45, snow=.5); [g.box((s * (w / 2 - .008), -.010, d / 2), (.003, .070, d), 'metal', STEEL_, b=.0005, gloss=.5) for s in (-1, 1)]; g.box((0, -.010, d - .0015), (w - .019, .070, .003), 'metal', STEEL_, b=.0005, gloss=.5); g.box((0, -.0440, d / 2), (w - .019, .003, d - .004), 'metal', STEEL_, b=0, gloss=.5); g.box((0, -.0415, d / 2), (w - .022, .002, d - .008), 'cloth', (.035, .10, .075), b=0, gloss=.05)
+    with a.at((0, .004, -.012), ax=-PI / 2): g.lathe([(.001, 0), (.0070, 0), (.0070, .010), (.0125, .018), (.0135, .024), (.0110, .029), (.001, .030)], 22, 'metal', BRASS, gloss=.7)
+    with a.at((.085, .004, -.012), ax=-PI / 2): g.lathe([(.0125, 0), (.0125, .0015), (.0115, .0025), (.001, .0025)], 22, 'metal', BRASS, gloss=.7); g.box((0, .0026, 0), (.0022, .0006, .0085), 'rubber', (.01, .01, .01), b=0, gloss=0); g.tube([(0, .0024, .0025), (0, .0030, .0025)], .0026, 10, 'rubber', (.01, .01, .01), gloss=0)
+BIN = (.118, .098)
+def bins(a):
+    """A little cabinet for small parts: three times four drawers. One of them is a piece of its own, because it opens: the one on the left in the third row from below"""
+    g = a.goods; w, h_, d = .40, .50, .28; T = (.19, .23, .25); F = (.40, .43, .42); g.box((0, .030, .008), (w - .03, .06, d - .03), 'rubber', DARK, b=.004, gloss=.2)
+    for s in (-1, 1): g.box((s * (w / 2 - .003), .06 + (h_ - .06) / 2, d / 2 - .14), (.006, h_ - .06, d), 'paint', T, b=.0015, gloss=.42, snow=.4)
+    g.box((0, h_ - .005, 0), (w, .010, d), 'paint', T, b=.003, gloss=.42, snow=.5); g.box((0, .066, 0), (w - .012, .012, d), 'paint', T, b=.001, gloss=.4); g.box((0, .28, d / 2 - .002), (w - .012, .43, .004), 'paint', T, b=0, gloss=.3)
+    for r in range(5): g.box((0, .073 + r * .104, 0), (w - .012, .005, d - .004), 'paint', T, b=0, gloss=.35)
+    for c in (-1, 1): g.box((c * .0645, .28, 0), (.005, .42, d - .004), 'paint', T, b=0, gloss=.35)
+    for r in range(4):
+        for c in range(3):
+            x, y = (c - 1) * .129, .073 + .052 + r * .104
+            if (c, r) != (2, 2): binfront(a, x, y, -d / 2 + .004, r * 3 + c)
+def binfront(a, x, y, z, k):
+    g = a.goods; g.box((x, y, z), (*BIN, .008), 'paint', (.40, .43, .42), b=.002, gloss=.45, snow=.4); g.box((x, y - .014, z - .010), (.046, .006, .014), 'metal', STEEL_, b=.002, gloss=.6); card(g, 'signs', f'tag{k % 8}', (x, y + .018, z - .004), .052)
+def bin_(a):
+    """The one that opens. In it are cogwheels, the smallest ones in front. y 0 is its middle, its front looks along -z"""
+    g = a.goods; w, h_ = BIN; d = .24; q = np.random.default_rng(12); binfront(a, 0, 0, .004, 10); [g.box((s * (w / 2 - .004), -.008, d / 2), (.002, .072, d), 'metal', STEEL_, b=0, gloss=.5) for s in (-1, 1)]; g.box((0, -.008, d - .001), (w - .008, .072, .002), 'metal', STEEL_, b=0, gloss=.5); g.box((0, -.043, d / 2), (w - .008, .002, d), 'metal', (.36, .36, .36), b=0, gloss=.45)
+    for z0, z1, r, n, m in ((.020, .070, .0112, 14, 7), (.085, .140, .0170, 16, 5), (.155, .225, .0240, 18, 3)):
+        for k in range(m):
+            c = (q.uniform(-w / 2 + r + .006, w / 2 - r - .006), -.040 + .0028 * (k % 4) + q.uniform(0, .002), q.uniform(z0 + r * .5, z1 - r * .2))
+            with a.at(c, ay=q.uniform(0, 6), ax=q.uniform(-.25, .25), az=q.uniform(-.25, .25)): gear(g, r, n, .0026, r * .16, BRASS if q.random() < .65 else STEEL_, True)
+    [g.box((0, -.024, z), (w - .010, .034, .0015), 'metal', STEEL_, b=0, gloss=.5) for z in (.076, .148)]
+def tins(a):
+    """Two gray boxes, and on top of them a case of aluminum with its lid open. She is counting what is in it. The back is at +z"""
+    q = np.random.default_rng(6); r, a.room = a.room, a.goods; g = a.goods; G_ = (.27, .28, .27); [h.tote(a, (0, k * .316, 0), (.58, .31, .42), q, tint=G_ if k else (.17, .19, .215)) for k in (0, 1)]; a.room = r; M = (.54, .54, .54); y = .632; w, H_, d = .50, .24, .34
+    for s in (-1, 1): g.box((s * (w / 2 - .003), y + H_ / 2, 0), (.006, H_, d), 'metal', M, b=.001, gloss=.55); g.box((0, y + H_ / 2, s * (d / 2 - .003)), (w - .012, H_, .006), 'metal', M, b=.001, gloss=.55); g.box((0, y + H_ - .004, s * (d / 2 - .001)), (w + .004, .012, .012), 'metal', M, b=.002, gloss=.65); g.box((s * (w / 2 - .001), y + H_ - .004, 0), (.012, .012, d), 'metal', M, b=.002, gloss=.65); [g.ball((s * (w / 2 - .004), y + e, z * (d / 2 - .004)), (.014, .014, .014), 'metal', STEEL_, 12, 8, gloss=.6) for e in (.008, H_ - .008) for z in (-1, 1)]
+    g.box((0, y + .004, 0), (w - .012, .008, d - .012), 'metal', M, b=0, gloss=.4); [g.box((s * .14, y + H_ * .55, -d / 2 - .004), (.04, .05, .010), 'metal', STEEL_, b=.002, gloss=.65) for s in (-1, 1)]; g.tube(curve([(-.05, y + H_ * .62, -d / 2 - .002), (-.045, y + H_ * .62, -d / 2 - .026), (.045, y + H_ * .62, -d / 2 - .026), (.05, y + H_ * .62, -d / 2 - .002)], .008), .005, 8, 'rubber', DARK, gloss=.3)
+    for i in range(5):
+        for j in range(3): x, z = -.19 + i * .095, -.10 + j * .10; hh = .15 + .03 * ((i * 2 + j) % 3 == 0); g.box((x, y + .008 + hh / 2, z), (.086, hh, .090), 'card', shade((.60, .585, .54), .05), b=.003, gloss=.2); g.box((x, y + .0085 + hh, z), (.086, .0006, .018), 'plast', (.06, .13, .30), b=0, gloss=.5)
+    with a.at((0, y + H_ + .002, d / 2), ax=LID): g.box((0, .165, 0), (w, .33, .012), 'metal', M, b=.003, gloss=.6); [g.box((s * (w / 2 - .005), .165, -.012), (.010, .33, .024), 'metal', M, b=.002, gloss=.6) for s in (-1, 1)]; g.box((0, .325, -.012), (w, .010, .024), 'metal', M, b=.002, gloss=.6)
+LID = .33  # how far the lid leans back
 ALL = dict(mug=mug, mugb=lambda a: mug(a, (.055, .10, .21), (.50, .49, .45)), mugc=lambda a: mug(a, (.44, .16, .06), (.50, .49, .45)), bowl=bowl, plate=dish, spoon=spoon, can=can, book=book, ball=ball_, cushion=cushion, wrench=wrench, tape=tape, torch=torch, carton=box_, strap=strap, apple=apple, appleb=lambda a: apple(a, (.52, .33, .05), (.22, .33, .05)), jar=jar, pot=pot, wool=wool, novel=lambda a: open_book(a, .105, .165, (.05, .12, .22)), tale=lambda a: open_book(a, .135, .205, (.36, .10, .045), 8), log=lambda a: open_book(a, .165, .235, (.045, .10, .075), 5, .016), board=board, knife=knife, cutting=cutting, ladle=ladle, driver=driver, fan=fan, rotor=rotor, screw=screw, pin=pin, hooks=hooks, vent=vent, cahier=cahier, jarbeans=lambda a: jar_(a, 'j0', (.30, .10, .045)), jaronion=lambda a: jar_(a, 'j5', (.58, .40, .13)), jarsalt=lambda a: jar_(a, 'j6', (.66, .65, .62)), supper=supper, drone=drone, handset=handset,
-    pawn=lambda a: man(a, 1, True), rook=lambda a: man(a, 3, True), bishop=lambda a: man(a, 2, True), pawnd=lambda a: man(a, 1, False), bishopd=lambda a: man(a, 2, False), kingd=lambda a: man(a, 5, False), car=car, gate=gate, web=web, lid=lid, lidsign=lidsign, lath=lath, sand=sand, flask=flask, king=lambda a: man(a, 5, True), nut=nut, tern=tern, ternsign=lambda a: tern(a, True))
+    pawn=lambda a: man(a, 1, True), rook=lambda a: man(a, 3, True), bishop=lambda a: man(a, 2, True), pawnd=lambda a: man(a, 1, False), bishopd=lambda a: man(a, 2, False), kingd=lambda a: man(a, 5, False), car=car, gate=gate, web=web, lid=lid, lidsign=lidsign, lath=lath, sand=sand, flask=flask, king=lambda a: man(a, 5, True), nut=nut, sack=sack, sackb=lambda a: sack(a, (.62, .62, .60), 34), ladder=ladder, sling=sling, clip=clip, mbox=mbox, mdrum=mdrum, mcrank=mcrank, cog=cog, till=till, tillbox=tillbox, bins=bins, bin=bin_, tins=tins, tern=tern, ternsign=lambda a: tern(a, True))
 OWN = dict(glasses=lambda a: __import__('bridge').glasses(a, -.034), dividers=lambda a: __import__('bridge').dividers(a), pencil=lambda a: pencil(a), boss=lambda a: __import__('bridge').chair(a, (.62, 1.0, .66), 0), spy=lambda a: __import__('bridge').glasses(a, -.034, False), bossfoot=lambda a: __import__('bridge').foot(a))  # only on the bridge, and only in its file
 def pencil(a): g = a.goods; g.tube([(0, 0, -.085), (0, 0, .070)], .0042, 6, 'plast', (.62, .36, .03), gloss=.5); g.tube([(0, 0, .070), (0, 0, .085)], [.0042, .0008], 6, 'wood', (.52, .36, .20)); g.tube([(0, 0, -.085), (0, 0, -.096)], .0042, 8, 'rubber', (.45, .16, .13))
 def make():

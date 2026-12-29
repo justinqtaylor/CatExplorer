@@ -200,6 +200,16 @@ They get up. She brushes off her trousers.
 
 **If the strap is not there in time,** he has pulled the net tight under her, and she lands in it, soft and cross: "I'm fine. Give me a minute, and don't tell anybody." At the next rest it begins again.
 
+**Built on 2026-12-29.** Different from the script:
+
+- "It's too short. I can't get it any closer." is now "It's stopped short. I can't get it any closer."
+- "Come on. A little closer." comes when the cat gets near, "Got it." when Noor has the strap in her hand.
+- After the case "Since this morning." is "Yes. The whole time.", because the morning is long over by then.
+- If the strap is not there in time, he pushes the bags under her, no net is pulled tight.
+- He takes the strap from his workbench. After the catch it floats away behind them.
+- At the net he has one arm round her back, and her hand lies on his chest.
+- The oil is gone after this chapter, once nobody is looking.
+
 ## 3. Ask me again
 
 *Both of them tell the cat, each on their own side of the hold.*
@@ -264,6 +274,14 @@ Noor has stopped in the middle of a movement. She does not turn round.
 And if the cat goes back to Noor:
 
 > "Did you hear that, too?"
+
+**Built on 2026-12-29.** All lines are as written. Different in the staging:
+
+- Noor walks over to the boxes next to the little drawer and counts there, so that her face shows in the lid. After that she goes back to the rack and writes it down.
+- He takes the music box into his palm, and the cat sits on his left this time, so that nobody is in the way of it.
+- He doesn't turn it over, he tilts it and points at the empty axle.
+- After his last line he strokes the cat's neck without a word, and puts the box back into the drawer.
+- "Did you hear that, too?" comes if the cat goes to Noor within two and a half minutes.
 
 ## 4. Soup
 

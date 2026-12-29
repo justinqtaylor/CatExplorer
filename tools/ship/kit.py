@@ -58,7 +58,7 @@ def strip(g, P, N, w, layer='web', tint=CREAM, gloss=.1, t=.0025, m=None, both=T
 def cube(n):
     """The six sides of a cube as nets of points, each -1..1"""
     a = np.linspace(-1, 1, n + 1); a = np.sign(a) * (np.abs(a) ** .72); u, v = np.meshgrid(a, a); o = np.ones_like(u); return [np.stack(q, -1) for q in ((u, v, -o), (-u, v, o), (-o, v, -u), (o, v, u), (u, o, v), (u, -o, -v))]
-def bag(a, c, size, turn=0, tint=(.74, .73, .695), k=13., fat=.03, seed=0, n=14, name=None, straps=2, layer='cloth', loop=True, tag=None, web=(.72, .69, .60), pocket=None, soft=1.):
+def bag(a, c, size, turn=0, tint=(.74, .73, .695), k=13., fat=.03, seed=0, n=14, name=None, straps=2, layer='cloth', loop=True, tag=None, web=(.72, .69, .60), pocket=None, soft=1., corners=True):
     """A stuffed bag of white cloth, as they are used for everything that has to be sent anywhere. c: middle of its underside, its front is -z. k: how square it is"""
     q = np.random.default_rng(seed); w, h, d = size; H = np.array([w, h, d]) / 2; ph = q.random(16) * 6.28; lean = q.normal(size=2) * .02; pocket = q.random() < .6 if pocket is None else pocket
     def f(p):
@@ -81,7 +81,7 @@ def bag(a, c, size, turn=0, tint=(.74, .73, .695), k=13., fat=.03, seed=0, n=14,
         x, nn = round_(1, .70); strip(g, x + nn * .002, nn, .020, tint=(.60, .58, .53), both=False)  # the zipper of the lid
         face = lambda u, v: f(np.array([[u, v, -1.]]))[0]
         for sx in (-1, 1):
-            for sy in (-1, 1): z = face(sx * .86, sy * .82); card(g, 'signs', 'blank', (sx * (w / 2 - .055), z[1], z[2]), .055, tint=(.80, .77, .66), gloss=.05, lift=.0035)  # squares of hook and loop in the corners
+            for sy in (-1, 1) if corners else (): z = face(sx * .86, sy * .82); card(g, 'signs', 'blank', (sx * (w / 2 - .055), z[1], z[2]), .055, tint=(.80, .77, .66), gloss=.05, lift=.0035)  # squares of hook and loop in the corners
         if loop: t = np.linspace(-1, 1, 13); b = face(0, .30); x = np.stack([t * w * .15, b[1] - .045 * np.sqrt(np.clip(1 - t * t, 0, 1)) + .01, b[2] - .010 - .014 * (1 - t * t)], -1); strip(g, x, (0, .25, -1), .030, tint=web)
         if pocket and w > .4: z = face(.52, -.2); card(g, 'signs', 'blank', (w * .27, -h * .10, z[2] - .003), .13, tint=(.62, .63, .63), gloss=.88, h=.17, lift=.003); card(g, 'signs', f'list{int(q.integers(4))}', (w * .27, -h * .10, z[2] - .003), .095, tint=(.8, .8, .78), gloss=.8, lift=.0036)
         elif tag: z = face(.5, -.25); card(g, 'signs', tag, (w * .25, -h * .12, z[2] - .003), min(.13, w * .3), lift=.003)

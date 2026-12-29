@@ -395,15 +395,36 @@ As in every level (`src/levels/naps.js`), there are places to lie down until she
 - **On the ship, eight** (`ship/beds.js`): the open box and the flat one up high in the hold, the nest in the apple tree, the captain's cushion, the bench under the round window, the blue sofa, the folded blanket on the warm cabinet on the bridge, and the bench under the big window. **No points for them**, because on board there must never be more than 390 (the goal is 500, and the portal is on the planet). Nobody asks her to lie down while the captain has a question, and not from the alarm until the engines run again.
 - **On the small world, six** (`planet/beds.js`): a fallen leaf near the shuttle, the flat grass where a large animal slept, a hollow in the moss beside the arch, a dry one of the warm stones, petals under the tall trees, and half a round stone. Two points each and four for the last one. They are things like the rocks, so she stands on what is drawn. The place where somebody else has lain (see the thread) is on no list: it is a surprise.
 
-### Thirteen days, chapter 1 built on 2026-12-29
+### Thirteen days, chapters 1 to 3 built on 2026-12-29
 
-The story of the two in the cargo hold. The whole script is in LOVESTORY.md, the code is in `love.js`. Address for testing: `?level=ship&story=love1`.
+The story of the two in the cargo hold. The whole script is in LOVESTORY.md, the code is in `love.js` (chapter 1 and everything that goes on between the chapters), `strap.js` (chapter 2), `again.js` (chapter 3) and `pair.js` (where the two of them stand, walk, reach and look, for all chapters). Addresses for testing: `?level=ship&story=love1`, `love2` and `love3`.
 
-- Quest "Thirteen days", without points. It counts as finished after chapter 1 until chapter 2 is there (`LAST` in love.js).
+- Quest "Thirteen days", without points. It stays open between the chapters and says what comes next, or that there is nothing to do right now. For now it is never finished (`done: () => false` in love.js), that comes with chapter 7.
 - It is offered once the cat has been on the bridge and has heard both of them talk, before the accident or after the case. In between it isn't. If the accident begins while she has the tape or the pencil in her mouth, it goes back to where it came from, and she gets the tape again after the case.
 - Notes: `lv_call`, `lv_yes`, `lv_tape`, `lv_pencil`, `lv1`. Every scene can be left with the space bar. If she leaves while his hand is at Noor's ear, the two of them finish the scene without her.
 - What stays: the smear of oil on Noor's right cheek (drawn in the shader of her head, not a texture), and the looks across the hold.
 - Both of them play a part (`acts`) while a scene lasts. What a hand does is given in the frame of the figure, and what touches her head in the frame of her head, so it follows when she moves.
+
+Chapter 2, `strap.js`:
+
+- After chapter 1 she gets her ladder ready at the rack, about 20 seconds later and only while nobody is looking. Then it begins with the next rest of the engines, if the cat is in the cargo hold. The button next to the hatch asks for a rest. If the cat is carrying something, it doesn't begin, and the quest says why. Note: `lv2`.
+- Once she has the strap in her mouth the clock runs evenly slower, 23 seconds in all (`GRACE`), so that nobody has to hurry. It isn't mentioned anywhere.
+- Until Noor has the strap the player floats about freely and the lines go on by themselves. From then on it is a scene like all the others, with the space bar to leave.
+- Without the strap Dario pushes the bags under her before the weight comes back. She is fine, and it begins again with the next rest. This is also what happens if the player doesn't want to help.
+- If she leaves, the two of them finish it without her, wherever they are at that moment. If the accident begins meanwhile, `#stops` puts them back on the floor and at their places.
+- Their heads touch because the outlines of both faces were measured (`FACE`, `#touch`). If one of the heads is changed, measure them again.
+- Her ponytail floats in the shader (`floats`), only while there is no weight.
+- After chapter 1 the pencil sits 6 cm further back behind her ear (`wears`), or it would touch his face here. The oil goes away after chapter 2, once nobody is looking at her.
+
+Chapter 3, `again.js`:
+
+- About 20 seconds after chapter 2, and only while nobody is looking, Noor sits down on two bags next to the rack. The small parts cabinet and the boxes with the shiny lid appear at the end of the rack at the same time. All of it goes away again unseen after the chapter. If the engines rest meanwhile, the quest says to wait.
+- Notes: `lv_told`, `lv_box`, `lv_cog`, `lv3`. If she leaves in the middle, the two of them go on with the line where she left (`#tells`). If she leaves while the three notes play, the chapter counts as played.
+- An invisible box lies on Noor's lap while the cat is there (`walls[3]`), because the cat's body follows the ground under it. When she hops down, Noor's own collider is off until the cat is clear of her.
+- The lid is a real mirror: a second camera behind it draws into a small picture (`draw`, called from `below` in index.js), only during that scene. The cat isn't drawn in it. The lid hangs too high for her, and her fur would be most of the work.
+- The music box has a cylinder, a comb and a crank that turn. The cogwheel sits on its axle after the scene. Three notes (`SONG`: A5, F sharp 6, E6), the start of the song for chapter 7.
+- If the accident begins meanwhile, `#stops` puts everything away and it goes on after the case where Dario asks for the cogwheel.
+- The bags on the floor, the ladder, the strap and its clip are loose pieces from `loose.py` in `ship.bin`.
 
 ## Not decided yet
 

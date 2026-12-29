@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { KEEPSAKES } from './pockets.js';
 import { AWARDS, AWARD_COUNT } from './awards.js';
+import { Todo } from './todo.js';
 import { clamp, damp } from './util.js';
 import { FACES } from '../entities/cats.js';
 const $ = (id) => document.getElementById(id), v = new THREE.Vector3(), RISE = 64; // how far a reward rises, as in style.css
@@ -135,12 +136,19 @@ export class Hud {
   }
   fade(on, color = '#fff') { const f = $('fade'); f.style.background = color; f.style.opacity = on ? 1 : 0; }
   get listed() { return !$('journal').classList.contains('hidden'); }
+  /** The list of what there is to do, see todo.js. */
   journal(on) {
-    const j = $('journal'), opens = on && j.classList.contains('hidden'); j.classList.toggle('hidden', !on); if (!on) return; const pal = (a) => +this.game.level.toys.some((t) => t.id === a.id && t.buddy && !this.game.hides(a));
-    j.classList.toggle('many', this.game.level.activities.length > 27);
-    j.innerHTML = `<h2>Things to play with<small>Tab or a click closes this list. Achievements: ${this.game.awards.list.length} of ${AWARD_COUNT}, see the pause menu</small></h2><ul>` + [...this.game.level.activities].sort((a, b) => pal(b) - pal(a)).map((a) => { const hid = this.game.hides(a); return `<li class="${a.got >= a.cap ? 'full' : hid ? 'hid' : pal(a) ? 'buddy' : ''}"><b>${hid ? 'Not found yet' : a.name}</b><div class="bar"><i style="width:${(a.got / a.cap) * 100}%"></i></div><small>${a.got >= a.cap ? 'Completed' : hid ? a.secret || 'Behind a closed door' : this.game.buddies.hint(a.id) || a.hint}${pal(a) ? '. Could come along with you' : ''}</small></li>`; }).join('') + '</ul>' + (this.game.pockets.list.length ? `<h2>What you have found</h2><ul class="kept">${this.kept(this.game.pockets.list)}</ul>` : '');
+    const j = $('journal'), opens = on && !this.listed; this.game.input.paging = on; j.classList.toggle('hidden', !on); if (!on) return; const T = (this.todo ||= new Todo(this.game)); if (opens) T.open(); this.#list(j, opens);
+  }
+  /** The next page of the list, or the one before. */
+  leaf(n) { if (this.listed && this.todo.turn(n)) this.#list($('journal'), true); }
+  #list(j, fresh) {
+    const T = this.todo, s = T.html((l) => this.kept(l)); if (s === j.last && !fresh) return; j.last = s; j.innerHTML = s; j.classList.toggle('split', T.split); if (!fresh) return;
+    const m = j.querySelector('main'), c = m.querySelector('.cards'), l = c && [...c.children]; j.style.removeProperty('--ui'); m.scrollTop = 0;
+    // No column stays empty: two short places can share one
+    if (l?.length > 1) for (let n = l.length; n > 1 && c.getBoundingClientRect().right - Math.max(...l.map((e) => e.getBoundingClientRect().right)) > l[0].offsetWidth * 0.5;) c.style.setProperty('--n', --n);
     // A long list on a small screen: a little smaller, until all of it can be seen
-    if (opens) { j.style.removeProperty('--ui'); for (let u = parseFloat(getComputedStyle(j).getPropertyValue('--ui')) || 1; u > 0.74 && j.scrollHeight > j.clientHeight + 1;) j.style.setProperty('--ui', (u -= 0.03).toFixed(2)); }
+    for (let u = parseFloat(getComputedStyle(j).getPropertyValue('--ui')) || 1; u > 0.74 && m.scrollHeight > m.clientHeight + 1;) j.style.setProperty('--ui', (u -= 0.03).toFixed(2));
   }
   sense() { this.senseT = 6; }
   /** Floating labels over toys while sensing, and always over an open portal. */

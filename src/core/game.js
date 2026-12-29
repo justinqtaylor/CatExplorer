@@ -186,9 +186,11 @@ export class Game {
   #wayOut() { const { input, hud, player } = this, f = this.state === 'play' && !player.host && hud.leave; if (f && input.pressed.has('jump')) { input.pressed.delete('jump'); hud.leave = null; f(); } input.asked = false; }
   #way(dt) { const { input, hud } = this, h = this.player.host, x = [h?.exit || 'Get up'].flat(), text = this.state !== 'play' ? null : h ? (input.asked ? (hud.open ? 'Leave' : x.at(-1)) : null) : hud.leave ? 'Leave' : null; this.wayT = text ? 0.3 : (this.wayT || 0) - dt; if (text || this.wayT <= 0) hud.way(text, x.length > 1 ? x[0] : undefined); }
 
+  /** One notch of the wheel is one page of the list, and so is one swipe on a trackpad, which goes on sending for a while. */
+  #wheel(dt) { const z = this.input.zoom, w = (this.roll ||= { quiet: 1, since: 1 }); w.since += dt; const go = z && (w.quiet > 0.09 || w.since > 0.6); w.quiet = z ? 0 : w.quiet + dt; if (go) w.since = 0; return go; }
   /** The list of what there is to do. Held down, Tab shows it as long as it is held; after a tap it stays until the next one, or until she does something else. */
   #tab(dt) {
-    const { input, hud } = this, down = input.is('journal'), P = input.pressed; if (input.hit('journal')) { this.tabT = this.tabR = 0; hud.journal(!hud.listed); return; } if (!hud.listed) return; if (down) this.tabT += dt;
+    const { input, hud } = this, down = input.is('journal'), P = input.pressed; if (input.hit('journal')) { this.tabT = this.tabR = 0; hud.journal(!hud.listed); return; } if (!hud.listed) return; if (down) this.tabT += dt; if (input.leaf || this.#wheel(dt)) hud.leaf(input.leaf || Math.sign(input.zoom)); input.zoom = 0;
     if ((!down && this.tabT > 0.4) || ['act', 'jump', 'stalk', 'up', 'down', 'left', 'right'].some((a) => P.has(a))) { hud.journal(false); P.delete('act'); P.delete('jump'); } else if ((this.tabR += dt) > 0.5) { this.tabR = 0; hud.journal(true); }
   }
 
