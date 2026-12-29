@@ -8,6 +8,8 @@ export const TABLET = medal('#4b5650', '<path d="M38 31q0-6 6-6h12q6 0 6 6" stro
 export const LIFT = medal('#4b5a63', '<path d="M50 24l17 22H56v8H44v-8H33zM50 96L33 74h11v-8h12v8h11z" fill="#f3ead2"/>');
 export const PHONE = medal('#b8705c', '<g transform="rotate(-28 50 60)"><path d="M41 30h18c5 0 7 3 7 8s-3 8-7 8h-3v28h3c4 0 7 3 7 8s-2 8-7 8H41c-5 0-7-3-7-8s2-8 7-8V46c-5 0-7-3-7-8s2-8 7-8z" fill="#26262a"/><path d="M40 35h16M40 85h16M46 48v24" stroke="#55555c" stroke-width="2" stroke-linecap="round"/></g>');
 
+/** The screen over the keyboard on the bridge */
+export const SCREEN = medal('#3f4a4c', '<rect x="16" y="32" width="68" height="50" rx="4" fill="#7d8583"/><rect x="21" y="37" width="58" height="40" rx="2" fill="#120b05"/><path d="M27 45h26M27 52h18M27 59h42M27 66h38" stroke="#ffc27a" stroke-width="2.8"/><path d="M68 63v6" stroke="#ffe0b0" stroke-width="3"/><path d="M30 90h40l5 9H25z" fill="#cfc7b2"/>');
 export const STRIP = medal('#5c4a45', '<path d="M33 18h34v80q-17-9-34 0z" fill="#efe6d0"/><path d="M33 30h34M33 46h34M33 62h34M33 78h34" stroke="#c9bda0" stroke-width="1.4"/><path d="M58 20v18l-16 4 16 4v20l-16 4 16 4v18" stroke="#a8332a" stroke-width="2.6" fill="none"/>');
 
 const V = new THREE.Vector3(), eye = new THREE.Vector3(), way = new THREE.Vector3();

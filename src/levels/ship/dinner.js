@@ -67,7 +67,7 @@ export class Dinner extends Seat {
   gone() { this.bowl.visible = false; }
 
   target(p) {
-    if ((p.host && p.host !== this.level.drift.paddler) || this.level.inquiry?.has || this.level.lint?.has || this.level.when?.has /* her mouth is full */) return null; const fly = p.host === this.level.drift.paddler, s = this.seat, d = Math.hypot(s.x - p.pos.x, s.z - p.pos.z), up = Math.abs(p.pos.y - s.y) < 1.4;
+    if ((p.host && p.host !== this.level.drift.paddler) || this.level.lint?.has || this.level.case.some((q) => q?.has) /* her mouth is full */) return null; const fly = p.host === this.level.drift.paddler, s = this.seat, d = Math.hypot(s.x - p.pos.x, s.z - p.pos.z), up = Math.abs(p.pos.y - s.y) < 1.4;
     if (this.has) { const c = v.copy(s).lerp(this.soul.home.pos, 0.42).setY(s.y + 0.45), n = Math.hypot(c.x - p.pos.x, c.z - p.pos.z); if (up && n < 2.0) return { pos: c.clone(), label: `Give ${this.game.noted('met_renzo') ? 'Renzo' : 'the cook'} ${this.has.name}`, range: 2.0, weight: -3, act: () => this.#give(p) }; return null; }
     if (this.asked && !this.over) for (const o of this.list) if (!o.brought && o.home.distanceTo(w.copy(p.pos).setY(p.pos.y + 0.2)) < (fly ? 1.4 : 1.3)) return { pos: o.m.position, label: `Take ${o.name}`, range: 1.5, weight: -2, act: () => this.#grab(o, p) };
     if (fly || this.rest > 0 || !this.free || !up || d > 1.7) return null; const known = this.game.noted('met_renzo'); return { pos: s, label: this.asked && this.n === 3 && !this.over ? 'Sit down. He has something for you' : known ? 'Talk to Renzo' : 'Hop onto the stool in front of the cook', range: 1.7, weight: this.asked && this.n === 3 && !this.over ? -2 : 0, act: () => this.sit(p) };

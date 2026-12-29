@@ -48,9 +48,10 @@ const AX = new V(1, 0, 0), KNEE_L = new V(0.75, 0.8, 0.35), KNEE_R = new V(-0.75
 
 // ---- The ladybugs
 /** One of them, one unit long: a round red back with seven dots, a black neck with two pale corners, a head, and six legs. It looks along z */
-function ladybug() {
+/** few: without legs and with fewer corners, for the setting Low */
+function ladybug(few) {
   const P = [], N = [], I = [], ball = (x, y, z, rx, ry, rz, n, m, half) => { const o = P.length / 3; for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) { const t = (i / n) * 2 * PI, h = (j / m) * (half ? PI / 2 : PI) - (half ? 0 : PI / 2), q = v.set(Math.sin(t) * Math.cos(h), Math.sin(h), Math.cos(t) * Math.cos(h)); P.push(x + q.x * rx, y + q.y * ry, z + q.z * rz); q.set(q.x / rx, q.y / ry, q.z / rz).normalize(); N.push(q.x, q.y, q.z); } for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const k = o + j * (n + 1) + i; I.push(k, k + 1, k + n + 2, k, k + n + 2, k + n + 1); } };
-  ball(0, 0.09, -0.03, 0.40, 0.37, 0.47, 16, 6, true); ball(0, 0.15, 0.43, 0.15, 0.11, 0.12, 8, 4); for (const s of [-1, 1]) for (const [z, d] of [[0.24, 0.25], [0, 0.02], [-0.24, -0.22]]) { ball(s * 0.40, 0.055, z + d * 0.5, 0.13, 0.035, 0.035, 5, 2); }
+  ball(0, 0.09, -0.03, 0.40, 0.37, 0.47, few ? 10 : 16, few ? 3 : 6, true); ball(0, 0.15, 0.43, 0.15, 0.11, 0.12, few ? 6 : 8, few ? 3 : 4); if (!few) for (const s of [-1, 1]) for (const [z, d] of [[0.24, 0.25], [0, 0.02], [-0.24, -0.22]]) { ball(s * 0.40, 0.055, z + d * 0.5, 0.13, 0.035, 0.035, 5, 2); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setIndex(I); return g;
 }
 const DOTS = /* glsl */`#include <color_fragment>
@@ -65,8 +66,9 @@ class Swarm {
   constructor(group, leaves) {
     this.leaves = leaves; this.list = RIMS.map(([id, s, x0, x1], i) => { const o = PLAN.things.find((k) => k.id === id), [j, d, x] = o.on, y = o.size[1] + 0.0245, z = d + s * (o.size[2] / 2 - 0.035); return { p: at(j, z, x + x0, y), q: at(j, z, x + x1, y), u: (i * 0.37) % 1, dir: i % 2 ? 1 : -1, rest: i, turn: 0, len: x1 - x0 }; });
     for (const [kind, n, apart] of [['lettuce', 7, 0.3], ['tomato', 3, 0.7], ['bean', 3, 0.6], ['berry', 2, 0.6]]) for (const l of leaves.perch(kind, n, apart)) this.list.push({ leaf: l, turn: l.u * 40 }); this.home = leaves.perch('lettuce', 1, 0, bed(-0.245, 0.31, 0.5))[0];
-    this.geo = ladybug(); this.mat = paint(); this.m = new THREE.InstancedMesh(this.geo, this.mat, 24); this.m.frustumCulled = false; this.m.userData.noWall = true; this.m.name = 'ladybugs'; group.add(this.m); this.update(0, false);
+    this.geo = ladybug(); this.few = ladybug(true); this.mat = paint(); this.m = new THREE.InstancedMesh(this.geo, this.mat, 24); this.m.frustumCulled = false; this.m.userData.noWall = true; this.m.name = 'ladybugs'; group.add(this.m); this.update(0, false);
   }
+  low(on) { this.m.geometry = on ? this.few : this.geo; }
   /** all: the twenty-fourth is there too */
   update(dt, all, t = shared.uTime.value) {
     const { list, m, leaves } = this; let n = 0; for (const o of list) {
@@ -83,6 +85,7 @@ export class Hana extends Seat {
     const self = this; level.log.add({ id: 'ship:hana', title: 'The missing ladybug', get from() { return self.name; }, act: 'hana', about: 'In the garden they count the ladybugs every evening. There should be twenty-four of them, and tonight there are twenty-three.', begun: () => this.yes, done: () => this.over, offer: () => !this.yes && G.noted('hana_ask'), take: () => this.#take(), next: () => (this.has ? 'It sits between your ears. Take it to Hana at the lettuce, right behind the door to the shaft' : 'It went toward the light. Look on the bench under the tall window in the garden'), marks: () => { const k = this.#lead(); return [{ x: k.pos.x, y: k.pos.y, z: k.pos.z, near: 1.4, label: k.label }]; } });
   }
   get name() { return this.soul?.name || 'The gardener'; }
+  low(on) { this.swarm?.low(on); }
   /** She comes with her garden, see garden.js */
   async join(group, leaves, rest, ready) {
     // One thing after the other, because she may be playing meanwhile. Her picture for the frame is a file, as taking it would stop the game for a moment

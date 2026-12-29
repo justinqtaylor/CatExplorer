@@ -21,7 +21,7 @@ function rod(q) {
   };
   for (let i = 0; i < 5; i++) { const a = (i / 5) * TAU + R(); arm(new V3(0, -0.03, 0), new V3(Math.cos(a), 0.7, Math.sin(a)).normalize(), 0.021, 2, R.range(0.6, 0.8)); } return mergeGeometries(l);
 }
-export const shapes = () => ({ fan: [fan(1), fan(0), fan(0)], plume: [plume(1, 9), plume(0, 6), plume(0, 4)], tuft: [tuft(), tuft(), tuft()], rod: [rod(1), rod(0), rod(0)] });
+export const SHAPES = { fan: () => [fan(1), fan(0), fan(0)], plume: () => [plume(1, 9), plume(0, 6), plume(0, 4)], tuft: () => [tuft(), tuft(), tuft()], rod: () => [rod(1), rod(0), rod(0)] };
 /** `soft`: how far the swell moves it. */
 export const plantSkin = (map, name, soft, thin = 0.5) => wet(new THREE.MeshStandardMaterial({ map, alphaTest: name === 'rod' ? 0 : 0.42, side: name === 'rod' ? THREE.FrontSide : THREE.DoubleSide, roughness: 0.9 }), {
   key: 'p' + name, thin, uniforms: {}, after: `{ float h = position.y; vec3 o = (modelMatrix*instanceMatrix[3]).xyz; float s = length(instanceMatrix[1].xyz); vec2 w = uwSurge*(1. + .35*sin(o.x*.7 + o.z)) + .05*vec2(sin(uwT*1.1 + o.x*3. + h*2.), cos(uwT*.9 + o.z*3. + h*2.)); uwP.xz += w*h*h*s*${soft.toFixed(2)}; uwP.y -= dot(w, w)*h*h*s*${(soft * 0.5).toFixed(2)}; }` });

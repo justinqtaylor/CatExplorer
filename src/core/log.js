@@ -62,7 +62,7 @@ export class QuestLog {
   moved(id) { const q = this.get(id); if (this.open(q) && q !== this.followed) this.game.hud.quest('One step further', q.title); }
   ended(id) { const G = this.game, q = this.get(id); if (!q) return; if (G.settings.quest === id) { const was = this.back && this.get(this.back.id), next = this.open(was) ? was : this.active.find((k) => k.id !== id); this.follow(next?.id); } G.hud.quest('Quest completed', q.title); }
   /** Something to play with has given everything it has. Called by the game, once. */
-  full(a) { const g = this.goals.find((k) => k.play === a), G = this.game; if (!g || a.closed) return; a.closed = true; if (G.settings.quest === g.id) this.follow(null); if (this.#same(g)) return; const l = this.level.activities; G.hud.notice({ icon: 'done', small: `Completed, ${l.filter((k) => k.got >= k.cap).length} of ${l.length}`, big: a.name, gain: 5 }); }
+  full(a) { const g = this.goals.find((k) => k.play === a), G = this.game; if (!g || a.closed) return; a.closed = true; if (G.settings.quest === g.id && !this.list.some((q) => q.id === g.id)) this.follow(null); /* a quest of the same name hands the marker on by itself, see ended() */ if (this.#same(g)) return; const l = this.level.activities; G.hud.notice({ icon: 'done', small: `Completed, ${l.filter((k) => k.got >= k.cap).length} of ${l.length}`, big: a.name, gain: 5 }); }
 
   /** Marks the place of the quest she follows, unless something more important is marked. A place she has chosen on the map herself (`level.aim`, see beach/aim.js) goes before the quest. The mark goes away where the thing itself can be seen, and inside a circle that has to be searched. */
   update(dt) {

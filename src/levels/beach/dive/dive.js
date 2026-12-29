@@ -3,33 +3,43 @@ import { clamp, damp, smooth } from '../../../core/util.js';
 import { photo } from '../../../photo/state.js';
 import { Floater, makeBubble, WIDE } from '../../../entities/bubble.js';
 import { down, GLSL, makeBlue, makeMotes, makeSurface, setFine, Shafts, SUN, U, Waves } from './water.js';
-import { buildReef, fetchReef, START } from './reef.js';
+import { buildReef, fetchReef } from './reef.js';
 import { Crowd } from './stock.js';
 import { DIVE_ACTIVITIES } from './list.js';
+import { rest, shadowSide, soon } from './pace.js';
 
 // Under water. It is a world of its own with its own measures: as long as she is down there, the island is neither drawn nor moved, and it is all put back when she comes up again.
 // So that nothing on the island has to know about it, this file takes the place of a few functions of the level and of the camera while she dives, see #take and #give.
 
-const V3 = THREE.Vector3, v = new V3(), col = new THREE.Color(), rest = () => new Promise((ok) => setTimeout(ok, 0));
+const V3 = THREE.Vector3, v = new V3(), col = new THREE.Color(), ALONE = 31; // the layer on which one thing is drawn by itself
 let files = null; export const fetchDive = () => (files ||= fetchReef().catch((e) => { files = null; throw e; }));
 
 export class Dive {
   constructor(level) { this.level = level; this.game = level.game; this.on = false; this.time = 0; }
-  /** Builds the place, once. */
+  /** Builds the place, once, in small pieces: see pace.js. */
   async build() { if (!this.scene) await (this.making ||= this.#make().catch((e) => { this.making = null; throw e; })); }
   async #make() {
     const F = await fetchDive(), G = this.game, Q = photo.on ? 2 : { high: 2, medium: 1, low: 0 }[G.settings.quality] ?? 1, scene = new THREE.Scene(); this.Q = Q; setFine(Q > 1);
-    this.waves = new Waves(G.renderer, Q); for (const t of [F.sheet, F.plants, ...Object.values(F.ground), ...Object.values(F.things).flatMap((k) => [k.map, k.relief])]) { G.renderer.initTexture(t); await rest(); }
+    await rest(); const W = (this.waves = new Waves(G.renderer, Q)); G.renderer.setRenderTarget(W.slope); const w = [W.one, W.two].map((s) => G.renderer.compileAsync(s, W.cam)); G.renderer.setRenderTarget(null); await Promise.all(w); await rest(); W.draw();
+    for (const t of [F.sheet, F.plants, ...Object.values(F.ground), ...Object.values(F.things).flatMap((k) => [k.map, k.relief])]) { await rest(); G.renderer.initTexture(t); }
     this.sun = new THREE.DirectionalLight(0xffffff, 3.1); const sh = this.sun.shadow; this.sun.castShadow = Q > 0; sh.mapSize.setScalar(Q > 1 ? 2048 : 1024); Object.assign(sh.camera, { left: -19, right: 19, top: 19, bottom: -19, near: 1, far: 70 }); sh.bias = -0.0006; sh.normalBias = 0.05; sh.radius = 3.5; scene.add(this.sun, this.sun.target, (this.hemi = new THREE.HemisphereLight(0xffffff, 0xffffff, 1)));
     scene.add(makeBlue(), makeSurface(this.waves), (this.motes = makeMotes(Q))); scene.add(new Shafts(Q).mesh); await rest(); this.reef = await buildReef(scene, F, Q, rest);
     this.bubble = makeBubble({ head: GLSL, env: 'vec3 around(vec3 d){ return uwWater(d, -vP.y)*2.1 + vec3(.55,.80,.85)*smoothstep(.55, 1., d.y)*uwDown(-vP.y*.5); }', uniforms: U, sun: SUN.toArray() }); scene.add(this.bubble.mesh);
     this.float = new Floater(G, this.bubble, this.far, { hold: this.reef.hold, bump: (k) => { this.float.jolt = Math.min(2, k * 0.6); G.audio.tone({ f: 170, f1: 90, t: 0.16, g: 0.05 * Math.min(1, k / 4) }); } }); this.scene = scene; this.#lists();
     for (const c of this.reef.crowds) for (const s of c.sets) { s.visible = true; s.count = 1; } await this.warm(scene);
   }
-  /** The programs of all materials in there, before the first picture. */
+  /** Whatever the first picture would have to wait for, a small piece at a time: the programs of all materials and of their shadows, and then each thing is drawn once, by itself and very small, so that all of it lies on the graphics card before she goes down. */
   async warm(o) {
-    const G = this.game, S = this.scene, g = G.player.model.group, home = g.parent, L = photo.light?.U, was = [G.renderer.toneMappingExposure, L?.uGIc.value, L?.uGIopen.value.clone()]; if (o === S) S.add(g); this.#light(START.y); G.renderer.setRenderTarget(G.composer.renderTarget1); const ok = G.renderer.compileAsync(o, G.camera, S);
-    G.renderer.setRenderTarget(null); if (o === S) home?.add(g); G.renderer.toneMappingExposure = was[0]; if (L) { L.uGIc.value = was[1]; L.uGIopen.value.copy(was[2]); } await Promise.race([ok, new Promise((f) => setTimeout(f, 15000))]);
+    const G = this.game, R = G.renderer, S = this.scene, to = G.composer.renderTarget1, all = [], own = [], wait = [], done = new Set(); o.traverse((k) => { if (k.isMesh || k.isPoints) all.push(k); }); if (o === S) { G.player.model.group.traverse((k) => { if (k.isMesh) own.push(k); }); own.push(G.particles.points); }
+    for (const k of [...all, ...own]) {
+      const l = [k.material].flat(), how = `${!!k.isInstancedMesh}${!!k.instanceColor}${!!k.isSkinnedMesh}`, a = how + l.map((m) => m.uuid); if (!done.has(a)) { done.add(a); await rest(); wait.push(soon(G, k, S)); }
+      if (k.castShadow && this.sun.castShadow) for (const m of l) { const b = `${how}${k.customDepthMaterial?.uuid} ${shadowSide(m)} ${m.alphaTest > 0} ${!!m.map}`; if (!done.has(b)) { done.add(b); await rest(); wait.push(soon(G, k, S, m)); } }
+    }
+    await Promise.race([Promise.all(wait), new Promise((f) => setTimeout(f, 15000))]);
+    const t = new THREE.WebGLRenderTarget(16, 16, { type: to.texture.type, samples: to.samples }), cam = new THREE.PerspectiveCamera(60, 1, 0.1, 400), sh = R.shadowMap; cam.layers.set(ALONE); this.sun.layers.enable(ALONE); this.hemi.layers.enable(ALONE);
+    const draw = (k) => { const up = [], cull = k.frustumCulled, n = k.count, auto = sh.autoUpdate, need = sh.needsUpdate; for (let a = k; a && a !== S; a = a.parent) { up.push(a.visible); a.visible = true; } k.frustumCulled = false; if (k.isInstancedMesh) k.count = Math.max(1, n); k.layers.enable(ALONE); sh.autoUpdate = true; R.setRenderTarget(t); R.render(S, cam); R.setRenderTarget(null); sh.autoUpdate = auto; sh.needsUpdate = need; k.layers.disable(ALONE); k.frustumCulled = cull; if (k.isInstancedMesh) k.count = n; for (let a = k, i = 0; a && a !== S; a = a.parent) a.visible = up[i++]; };
+    for (const k of all) { await rest(); draw(k); } for (const k of own) { await rest(); let g = k; while (g.parent && !g.parent.isScene) g = g.parent; const home = g.parent; S.add(g); draw(k); home?.add(g); } if (o === S) { const B = this.reef.beasts; for (const b of [B.turtle, B.ray, B.barracuda, B.shark, B.whales.mother]) for (const g of b.lods.slice(1)) { await rest(); const was = b.mesh.geometry; b.mesh.geometry = g; draw(b.mesh); b.mesh.geometry = was; } }
+    t.dispose();
   }
 
   /** How far it is to the nearest solid thing: the reef, and what is only there when she has come with the boat (site.js). */

@@ -41,6 +41,8 @@ import { Farewell, rehearse } from './farewell.js';
 import { CARD, Inquiry } from './inquiry.js';
 import { CARD as RATTLES, Lint } from './lint.js';
 import { CARD as FIRST, When } from './when.js';
+import { CARD as SECOND, How } from './how.js';
+import { CARD as THIRD, Why } from './why.js';
 import { Garden, beds, cards as greens } from './garden.js';
 import { Out } from './out.js';
 import { Company } from './company.js';
@@ -68,7 +70,7 @@ export class ShipLevel {
       { id: 'phone', name: 'The telephone', hint: 'In the commons, on the pink wall next to the list of dishes. The cord hangs down', cap: 12 },
       { id: 'chains', name: 'Paper chains', hint: 'Three of them, under the ceiling of the commons. She has to come up there first', cap: 12 },
       { id: 'logbook', name: 'The ship\u2019s log', hint: 'In the commons, on the tablet that lies on the table with the ship', cap: 5 },
-      ...(game.noted('case_call') ? [CARD()] : []), ...(game.noted('when_call') ? [FIRST()] : []), ...(game.noted('lint_call') ? [RATTLES()] : []), ...greens(game),
+      ...(game.noted('case_call') ? [CARD()] : []), ...(game.noted('when_call') ? [FIRST()] : []), ...(game.noted('two_call') ? [SECOND()] : []), ...(game.noted('two_ask') ? [THIRD()] : []), ...(game.noted('lint_call') ? [RATTLES()] : []), ...greens(game),
     ]; for (const a of this.activities) a.got = 0;
   }
   get cat() { return this.game.player; }
@@ -86,7 +88,7 @@ export class ShipLevel {
     await this.picture.load(step); this.drift = new Drift(this); this.nets = new Nets(this); this.sound = new Sound(this); plain(this); this.lift = new Lift(this); gear(this); this.loose = new Loose(this); for (const o of ROOMS.loose) { if (!DECK[o.deck].open) continue; const [m, how] = thing(o.k, this.picture, o.deck), at = place(o.on, o.deck), y = ph.ground(at.x, at.z, DECK[o.deck].y + 1.6).y; m.position.set(at.x, y + how.h[1], at.z); m.rotation.y = Math.random() * 6; scene.add(m); this.loose.add(m, how); }
     this.drift.on.warn.push(() => { this.sound.chime(); game.hud.hint('The engines are about to rest', 5); }); this.drift.on.soon.push(() => { this.sound.chime(true); game.hud.hint('The engines are about to start again', 4); }); this.drift.on.drift.push(() => { if (this.drift.count === 1) game.hud.hint('Nothing has any weight now. Space pushes off and goes up, C goes down, W A S D paddles', 8); });
     const B = P.bow; this.window = new THREE.Vector3(0, DECK.bridge.y + (B.y0 + B.y1) / 2, (B.z0 + B.z1) / 2); this.portal = { isOpen: false, get elsewhere() { return AWAY(game); }, amount: 0, center: this.window, update() {}, open() {} }; // the portal of this level stands on the small world, see goal.js
-    this.water = new Water(this); this.crew = new Crew(this); this.starChart = new Chart(this); await Promise.all([this.crew.load(), this.starChart.load()]); this.dinner = new Dinner(this); this.toys = [this.lift, ...['commons', 'hold', 'bridge', 'garden'].filter((k) => LIVE.includes(k)).map((k) => new Intercom(this, k)), new Hatches(this), this.dinner].map((t) => Object.assign(t, { jar: true })).concat([new Boxes(this), this.water, new Mugs(this), new Phone(this), new Chains(this), new Chess(this), new Juno(this), new Matti(this), new Dot(this), ...(this.crew.captain ? [new Captain(this), new Keys(this)] : []), new Logbook(this), (this.farewell = new Farewell(this)), (this.inquiry = new Inquiry(this)), (this.when = new When(this)), (this.lint = new Lint(this)), (this.garden = new Garden(this)), (this.out = new Out(this)), new Company(this)]); for (const t of this.toys) { const f = t.target.bind(t); t.target = (p) => { const k = f(p); return k && walled(p.pos, k.pos) ? null : k; }; } /* no paw reaches through a wall */ this.arrival = new Arrival(this); this.captain = this.toys.find((t) => t.id === 'hold'); this.crew.portraits(); this.farewell.start(); this.inquiry.start(); this.when.start(); await this.lint.start(); await this.garden.start(); await step(0.9);
+    this.water = new Water(this); this.crew = new Crew(this); this.starChart = new Chart(this); await Promise.all([this.crew.load(), this.starChart.load()]); this.dinner = new Dinner(this); this.toys = [this.lift, ...['commons', 'hold', 'bridge', 'garden'].filter((k) => LIVE.includes(k)).map((k) => new Intercom(this, k)), new Hatches(this), this.dinner].map((t) => Object.assign(t, { jar: true })).concat([new Boxes(this), this.water, new Mugs(this), new Phone(this), new Chains(this), new Chess(this), new Juno(this), new Matti(this), new Dot(this), ...(this.crew.captain ? [new Captain(this), new Keys(this)] : []), new Logbook(this), (this.farewell = new Farewell(this)), (this.inquiry = new Inquiry(this)), (this.when = new When(this)), (this.how = new How(this)), (this.why = new Why(this)), (this.lint = new Lint(this)), (this.garden = new Garden(this)), (this.out = new Out(this)), new Company(this)]); for (const t of this.toys) { const f = t.target.bind(t); t.target = (p) => { const k = f(p); return k && walled(p.pos, k.pos) ? null : k; }; } /* no paw reaches through a wall */ this.arrival = new Arrival(this); this.captain = this.toys.find((t) => t.id === 'hold'); this.crew.portraits(); this.farewell.start(); this.inquiry.start(); this.when.start(); this.how.start(); this.why.start(); await this.lint.start(); await this.garden.start(); await step(0.9);
   }
   /** Nobody on board has seen an animal, so the cat who was not chosen is not here either */
   arrive(p, other, model) { model?.group.removeFromParent(); }
@@ -106,16 +108,24 @@ export class ShipLevel {
     for (const k of this.game.buddies.all) this.game[k]?.shade?.(bodies); this.loose?.shade(bodies, this.cat.pos);
   }
   /** With a jar, a ribbon or a battery in her mouth she can take the lift, call the engine room, scratch at a hatch and bring it to whom it is for, and nothing else */
-  bestTarget(p) { return p.host && p.host !== this.drift.paddler ? (p.host.clicks ? { pos: p.gaze || this.window, label: p.host.clicks, act() {} } : null) : aim(this.dinner?.has || this.inquiry?.has || this.lint?.has || this.when?.has ? { physics: this.physics, toys: this.toys.filter((t) => t.jar) } : this, p); }
+  /** The three questions and what led to them. While one of their scenes runs, while the girl talks over the loudspeaker, and while the cat carries something for them, nobody else begins with anything of their own */
+  get case() { return [this.inquiry, this.when, this.how, this.why]; }
+  get asking() { return this.case.some((q) => q.on || q.has) || !!this.when.run || !!this.inquiry.free_ || this.when.air.length > 0; }
+  bestTarget(p) { return p.host && p.host !== this.drift.paddler ? (p.host.clicks ? { pos: p.gaze || this.window, label: p.host.clicks, act() {} } : null) : aim(this.dinner?.has || this.lint?.has || this.case.some((q) => q?.has) ? { physics: this.physics, toys: this.toys.filter((t) => t.jar) } : this, p); }
 
   update(dt) {
     this.time += dt; const p = this.cat; shared.uTime.value = this.time; shared.uCat.value.copy(p.pos); this.physics.roof = deckAt(p.pos.y + 0.3).y + 2;
     for (const k of this.timers) if ((k.t -= dt) <= 0) { k.done = true; k.f(); } if (this.timers.some((k) => k.done)) this.timers = this.timers.filter((k) => !k.done);
-    this.drift.update(dt); if (this.drift.phase === 'drift') floaters(this); this.nets.update(dt); for (const t of this.toys) t.update(dt); this.loose.update(dt, this.drift.weight); this.crew.update(dt); this.sound.update(dt); this.dim = damp(this.dim || 0, where(p.pos.x, p.pos.y + 0.3, p.pos.z, 0.2) === 'bridge' ? 1 : 0, 1.5, dt); this.game.renderer.toneMappingExposure = 1.3 + 0.35 * this.dim; /* on the dim bridge the eye opens a little */
+    this.drift.update(dt); if (this.drift.phase === 'drift') floaters(this); this.nets.update(dt); for (const t of this.toys) t.update(dt); this.loose.update(dt, this.drift.weight); this.#waits(); this.crew.update(dt); this.sound.update(dt); this.dim = damp(this.dim || 0, where(p.pos.x, p.pos.y + 0.3, p.pos.z, 0.2) === 'bridge' ? 1 : 0, 1.5, dt); this.game.renderer.toneMappingExposure = 1.3 + 0.35 * this.dim; /* on the dim bridge the eye opens a little */
     this.arrival.update(dt); this.picture.update(dt); this.#back(dt, p); this.#rise(dt);
     // In the shaft the view stays inside the hole in the middle, or every gallery she floats past would push it
     if (this.drift.floating && this.game.rig && where(p.pos.x, p.pos.y + 0.3, p.pos.z, 0.2) === 'shaft') this.game.rig.near = 0.55;
     RAIL.uDay.value.copy(this.film?.day || DARK); /* the film on the big window lights the rails of the bridge */
+  }
+  /** See `asking`. Whoever would call begins to count again when it is over. What rattles waits until the question she is at has its answer, because its call takes the marker along */
+  #waits() {
+    const I = this.inquiry, W = this.when, H = this.how, open = (I.n && I.n < 7) || (W.n && W.n < 9) || (H.n && (H.n < 5 || this.why.n < 7)); if (open && !this.lint.n) this.lint.age = 0; if (!this.asking) return;
+    if (!this.case.some((q) => q.on)) this.crew.quiet = Math.max(this.crew.quiet, 1); if (!this.lint.n) this.lint.age = 0; if (!H.n) H.age = 0; if (!W.n) W.age = Math.min(W.age, 45);
   }
   /** When she sits down somewhere with a view of its own, that view may be on the other side of a counter. So it first stays with her, and moves over there as fast as it comes round */
   #over(dt, R, h) {

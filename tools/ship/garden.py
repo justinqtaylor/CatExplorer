@@ -78,11 +78,17 @@ def floor(a, i):
         for _ in range(7): z = q.uniform(5, 11.8); x = q.uniform(-1, 1) * z * TAN * .8; card(a.ink, 'dirt', f'd{[2, 4, 7, 10, 12, 15, 3][int(q.integers(7))]}', (x, 0, z), q.uniform(.6, 1.4), n=(0, 1, 0), right=(math.cos(q.random() * 6), 0, math.sin(q.random() * 6)), tint=(.050, .036, .022), h=q.uniform(.5, 1.2), lift=.0018, seg=3)  # earth that was carried around on boots
 def lambda_tint(t, X, Z, wet): u, v = np.meshgrid(np.linspace(0, 1, 8), np.linspace(0, 1, 7)); return t[None, None] * (1 - .52 * wet(X(u, v), Z(v))[..., None])
 def lambda_gloss(X, Z, wet): u, v = np.meshgrid(np.linspace(0, 1, 8), np.linspace(0, 1, 7)); return .42 + .50 * np.clip(wet(X(u, v), Z(v)) * 1.3, 0, 1)
+def plank(a, c, d, axis, out, tint, b=.005, gloss=.16, k=.10, step=.42, sides=1):
+    """A board of which one side is never seen: only its face, the soft edges beside it and its narrow sides. axis: the way it runs, out: the axis its face looks along, with its sign. sides 0: not even the narrow ones"""
+    c, d = np.asarray(c, float), np.asarray(d, float); o, sg = abs(out) - 1, 1 if out > 0 else -1; w = 3 - axis - o; L, hw, ho = d[axis], d[w] / 2, d[o] / 2; n = max(1, round(L / step)); t = np.linspace(-L / 2, L / 2, n + 1); S_ = [(-hw, ho - b, -1, 0), (-hw + b, ho, 0, 1), (hw - b, ho, 0, 1), (hw, ho - b, 1, 0)]; S_ = [(-hw, -ho, -1, 0), *S_, (hw, -ho, 1, 0)] if sides else S_; m = len(S_); P, N_, U = np.zeros((n + 1, m, 3)), np.zeros((n + 1, m, 3)), np.zeros((n + 1, m, 2)); per = np.cumsum([0] + [math.dist(S_[i][:2], S_[i + 1][:2]) for i in range(m - 1)]); u0 = kit.q0.random(2); g = cm.NOW[0].goods; col = cm.board(tint, k); g_ = layers.LAY['wood'][1]
+    for i, (x, y, nx, ny) in enumerate(S_): P[:, i, w], P[:, i, o], P[:, i, axis] = x, y * sg, t; N_[:, i, w], N_[:, i, o] = nx, ny * sg; U[:, i, 0], U[:, i, 1] = t / g_ + u0[0], per[i] / g_ + u0[1]
+    i0 = np.arange(n)[:, None] * m + np.arange(m - 1); T = np.concatenate([np.stack([i0, i0 + 1, i0 + m + 1], -1).reshape(-1, 3), np.stack([i0, i0 + m + 1, i0 + m], -1).reshape(-1, 3)]); g.put(P + c, N_, U, T, 'wood', col, gloss=gloss)
+    for r_, s_ in ((0, -1), (n, 1)): e = np.zeros(3); e[axis] = s_; g.put(P[r_] + c, np.tile(e, (m, 1)), P[r_][:, [w, o]] / g_, [[0, i, i + 1] for i in range(1, m - 1)], 'wood', col, gloss=gloss)
 def duckboards(a):
     """A path of wooden slats from the hatch to the window"""
     q = np.random.default_rng(5); w = 1.25
     with a.side(0, Y):
-        for z in np.arange(OUT + .32, 11.45, .118): cm.wood(a.room, (q.normal() * .004, .028, z), (w, .020, .098), LARCH if q.random() < .75 else LARCH2, b=.004, gloss=.20, k=.13, grain=0)
+        for z in np.arange(OUT + .32, 11.45, .118): plank(a, (q.normal() * .004, .028, z), (w, .020, .098), 0, 2, LARCH if q.random() < .75 else LARCH2, b=.004, gloss=.20, k=.13)
         [cm.wood(a.room, (x, .010, (OUT + .28 + 11.45) / 2), (.05, .018, 11.45 - OUT - .3), LARCH2, b=.002, gloss=.1, grain=2) for x in (-.5, 0, .5)]
 def ceiling(a, i):
     q = np.random.default_rng(1900 + i); g = a.room
@@ -132,13 +138,13 @@ def timber(a, w, hh, d, n=3, tint=LARCH):
     """A box of boards with posts in its corners and a broad rim"""
     g = a.room; b = hh / n
     for k in range(n):
-        for s in (-1, 1): cm.wood(g, (0, (k + .5) * b, s * (d / 2 - .02)), (w - .02, b - .006, .036), tint, b=.005, gloss=.16, k=.12, grain=0); cm.wood(g, (s * (w / 2 - .02), (k + .5) * b, 0), (.036, b - .006, d - .08), tint, b=.005, gloss=.16, k=.12, grain=2)
+        for s in (-1, 1): plank(a, (0, (k + .5) * b, s * (d / 2 - .02)), (w - .02, b - .006, .036), 0, 3 * s, tint, k=.12); plank(a, (s * (w / 2 - .02), (k + .5) * b, 0), (.036, b - .006, d - .08), 2, s, tint, k=.12)
     for sx in (-1, 1):
         for sz in (-1, 1): cm.wood(g, (sx * (w / 2 - .035), hh / 2, sz * (d / 2 - .035)), (.075, hh, .075), LARCH2, b=.006, gloss=.16, k=.08, grain=1)
-        cm.wood(g, (sx * (w / 2 - .035), hh + .012, 0), (.10, .024, d + .03), tint, b=.006, gloss=.22, k=.10, grain=2)
-    for sz in (-1, 1): cm.wood(g, (0, hh + .0125, sz * (d / 2 - .035)), (w - .13, .024, .10), tint, b=.006, gloss=.22, k=.10, grain=0)
+        cm.wood(g, (sx * (w / 2 - .035), hh + .012, 0), (.10, .024, d + .03), tint, b=.006, gloss=.22, k=.10, step=.45)
+    for sz in (-1, 1): cm.wood(g, (0, hh + .0125, sz * (d / 2 - .035)), (w - .13, .024, .10), tint, b=.006, gloss=.22, k=.10, step=.45)
     bolts(a.goods, [(sx * (w / 2 - .035), (k + .5) * b + e, -d / 2 - .001) for sx in (-1, 1) for k in range(n) for e in (-.03, .03)], r=.009); bolts(a.goods, [(sx * (w / 2 - .035), (k + .5) * b, d / 2 + .001) for sx in (-1, 1) for k in range(n)], n=(0, 0, 1), r=.009)
-def soil(w, d, y, seed=0, rough=.016, step=.08, layer='soil', tint=(.062, .042, .028), rise=.03, rows=0):
+def soil(w, d, y, seed=0, rough=.016, step=.10, layer='soil', tint=(.062, .042, .028), rise=.03, rows=0):
     """Earth inside a frame: a little higher in the middle, with crumbs and furrows"""
     q = np.random.default_rng(seed); ph = q.random() * 9
     def f(u, v): x, z = (u - .5) * w, (v - .5) * d; e = np.minimum(np.minimum(u, 1 - u) * w, np.minimum(v, 1 - v) * d); return x, y + rise * (1 - np.exp(-e / .12)) - .012 + rough * geo.noise(x + ph, z + seed, 7., seed, 4) * 1.6 + (.014 * np.cos(z / d * 2 * PI * rows) if rows else 0), z
@@ -172,13 +178,13 @@ def tomato(a, c, hh, seed):
         for s in (-1, 1): d = u * .5 + np.array([-math.sin(b), .1, math.cos(b)]) * s; leaves(a, 'tomato', p + unit(u) * L * .2, d, (0, 1, 0), L * .55, .5, .8, .5)
         if k % 3 == 1 and k < n * .72:
             b2 = b + 1.6; v = np.array([math.cos(b2), 0, math.sin(b2)]); T_ = curve([p, p + v * .05 + (0, .015, 0), p + v * .10 - (0, .03, 0), p + v * .11 - (0, .13, 0)], .02); tiny(go).tube(T_, .0026, 5, 'plast', (.13, .22, .06), gloss=.2, caps=False); ripe = 1.15 - k / (n * .72)
-            for j in range(int(q.integers(4, 7))): o = T_[min(len(T_) - 1, 4 + j)]; s = 1 if j % 2 else -1; f = np.clip(ripe + q.normal() * .18 - j * .10, 0, 1); col = np.array([.13, .22, .035]) * (1 - f) ** 1 + np.array([.62, .045, .012]) * f + np.array([.5, .2, 0]) * f * (1 - f) * 2; r = q.uniform(.017, .024); m = o + np.array([-v[2], -.4, v[0]]) * s * (r + .008); (tiny(go) if j % 5 > 1 else go).ball(m, (r, r * .94, r), 'plast', tuple(col), 10, 6, gloss=.82); tiny(go).tube([o, m + (0, r * .85, 0)], .0016, 4, 'plast', (.13, .22, .06), caps=False)
+            for j in range(int(q.integers(4, 7))): o = T_[min(len(T_) - 1, 4 + j)]; s = 1 if j % 2 else -1; f = np.clip(ripe + q.normal() * .18 - j * .10, 0, 1); col = np.array([.13, .22, .035]) * (1 - f) ** 1 + np.array([.62, .045, .012]) * f + np.array([.5, .2, 0]) * f * (1 - f) * 2; r = q.uniform(.017, .024); m = o + np.array([-v[2], -.4, v[0]]) * s * (r + .008); (tiny(go) if j > 1 or j and k % 2 else go).ball(m, (r, r * .94, r), 'plast', tuple(col), 9, 6, gloss=.82); tiny(go).tube([o, m + (0, r * .85, 0)], .0016, 4, 'plast', (.13, .22, .06), caps=False)
 def crops(a):
     q = np.random.default_rng(77)
     for id in ('lettuce', 'herbs', 'tomatoes', 'tomatoes2', 'strawberries', 'beans', 'soft'):
         o = THINGS[id]; i, d_, x_ = o['on']; w, hh, d = o['size']; b = i * T30; c = (math.sin(b) * d_ + math.cos(b) * x_, Y, math.cos(b) * d_ - math.sin(b) * x_)
         with a.at(c, ay=b + math.radians(o.get('turn', 0))):
-            timber(a, w, hh, d, 3 if hh > .4 else 2); y = soil(w - .07, d - .07, hh - .055, int(q.integers(999)), rows=3 if id in ('lettuce', 'strawberries') else 0, rough=.016 if id != 'soft' else .030, rise=.03 if id != 'soft' else .07, step=.08 if id != 'soft' else .055)
+            timber(a, w, hh, d, 3 if hh > .4 else 2); y = soil(w - .07, d - .07, hh - .055, int(q.integers(999)), rows=3 if id in ('lettuce', 'strawberries') else 0, rough=.016 if id != 'soft' else .030, rise=.03 if id != 'soft' else .07, step=.10 if id != 'soft' else .065)
             if id != 'soft': jute(a, w - .10, d - .10, y, 3); [drip(a, w, z, y) for z in ((-d / 6, d / 6) if d > .85 else (0,))]
             if id == 'lettuce':
                 for r, z in enumerate((-.31, 0, .31)):
@@ -229,7 +235,7 @@ def grown(seed, start, crown, n=420, step=.11, near=.75, kill=.20, most=420, pul
         T = np.array(X); A = A[np.linalg.norm(A[:, None] - T[None], axis=2).min(1) > kill]
         if len(X) > 1600: break
     return np.array(X), np.array(F_)
-def tree(a, X, Fa, r_tip, power, layer, tint, r_min=0., fix=None, m=None, base=0, step=.05):
+def tree(a, X, Fa, r_tip, power, layer, tint, r_min=0., fix=None, m=None, base=0, step=.065):
     """Wood along the twigs. How thick: as thick as everything it carries. Gives the radius at every place"""
     n = len(X); kids = [[] for _ in range(n)]; [kids[f].append(i) for i, f in enumerate(Fa) if f >= 0]; R_ = np.zeros(n)
     for i in range(n - 1, -1, -1): R_[i] = max(r_tip, sum(R_[k] ** power for k in kids[i]) ** (1 / power)) if kids[i] else r_tip
@@ -243,7 +249,7 @@ def tree(a, X, Fa, r_tip, power, layer, tint, r_min=0., fix=None, m=None, base=0
             if not kids[k]: break
             k = max(kids[k], key=lambda q: R_[q])
         if len(path) < 2: continue
-        Q = X[path]; r = R_[path].copy(); r[0] = min(r[0], r[1] * 1.25) if Fa[i] >= 0 else r[0]; big = r.max(); S = curve(Q, step if big > .02 else .12); s0 = np.r_[0, np.cumsum(np.linalg.norm(np.diff(Q, axis=0), axis=1))]; s1 = np.r_[0, np.cumsum(np.linalg.norm(np.diff(S, axis=0), axis=1))]; rr = np.interp(s1 / s1[-1] * s0[-1], s0, r); seg = 18 if big > .06 else 12 if big > .025 else 7 if big > .008 else 4; m_ = m or geo.LAY[layer][1]; (tiny(EARTH) if seg == 4 else EARTH).tube(S, rr, seg, layer, tint if big > .012 else tuple(np.array(tint) * .75), caps=False, gloss=.12, m=2 * PI * big / max(1, round(2 * PI * big / m_)) if big > .03 else m_)
+        Q = X[path]; r = R_[path].copy(); r[0] = min(r[0], r[1] * 1.25) if Fa[i] >= 0 else r[0]; big = r.max(); S = curve(Q, step if big > .05 else .08 if big > .02 else .12); s0 = np.r_[0, np.cumsum(np.linalg.norm(np.diff(Q, axis=0), axis=1))]; s1 = np.r_[0, np.cumsum(np.linalg.norm(np.diff(S, axis=0), axis=1))]; rr = np.interp(s1 / s1[-1] * s0[-1], s0, r); seg = 16 if big > .06 else 11 if big > .025 else 6 if big > .008 else 4; m_ = m or geo.LAY[layer][1]; (tiny(EARTH) if seg == 4 else EARTH).tube(S, rr, seg, layer, tint if big > .012 else tuple(np.array(tint) * .75), caps=False, gloss=.12, m=2 * PI * big / max(1, round(2 * PI * big / m_)) if big > .03 else m_)
     return R_, kids
 def shoots(a, X, Fa, R_, kids, kind, each, size, seed, thin=.010, mid=(0, 0, 0), r=1.5, tone=.45, hang=0., spread=1., sway=.5, spur=0., tint=(.17, .14, .10), gap=None):
     """Leaves along everything that is thin enough, turned to the light, and darker further inside the crown. spur: how long the short shoots are that stand off from the twigs, with a tuft of leaves on each. gap(p): where none shall be"""
@@ -271,7 +277,7 @@ def lemon(a):
     for k, b in enumerate((.3, 2.4, 4.4)): p = np.array([0, fork, 0]); f = 4; [S.append((tuple(p + np.array([math.cos(b) * .10 * j, .115 * j, math.sin(b) * .10 * j])), f if j == 1 else len(S) - 1)) for j in (1, 2, 3)]
     c = np.array([0, fork + 1.15, 0]); X, Fa = grown(8, S, ball_crown(c, 1.12, .45, (1, .92, 1)), 420, .10, .8, .19); R_, kids = tree(a, X, Fa, .0032, 2.35, 'bark', (.30, .265, .20), fix=np.array([.062, .055, .052, .052, .056])); n = shoots(a, X, Fa, R_, kids, 'lemon', 15, .105, 12, .0095, c, 1.15, .42, 0, 1.1, .35, .13)
     tips = [i for i in range(len(X)) if R_[i] < .008 and np.linalg.norm(X[i] - c) > .62 and X[i][1] < c[1] + .5]; q.shuffle(tips)
-    for i in tips[:30]: p = X[i] - (0, .052, 0); ripe = q.random(); r = q.uniform(.026, .031); tiny(a.goods).tube([X[i], p + (0, .036, 0)], .0022, 5, 'plast', (.16, .22, .06), caps=False); m = a.at(p, ay=q.random() * 6, ax=q.normal() * .2, az=q.normal() * .2); m.__enter__(); a.goods.lathe([(.0006, -r * 1.42), (.0055, -r * 1.32), (.010, -r * 1.16), (r * .72, -r * .78), (r * .97, -r * .22), (r, r * .10), (r * .80, r * .70), (r * .34, r * 1.10), (.001, r * 1.18)], 12, 'plast', (.78, .56, .035) if ripe > .25 else (.42, .50, .06), gloss=.55); m.__exit__()
+    for j, i in enumerate(tips[:30]): p = X[i] - (0, .052, 0); ripe = q.random(); r = q.uniform(.026, .031); tiny(a.goods).tube([X[i], p + (0, .036, 0)], .0022, 5, 'plast', (.16, .22, .06), caps=False); m = a.at(p, ay=q.random() * 6, ax=q.normal() * .2, az=q.normal() * .2); m.__enter__(); (tiny(a.goods) if j % 2 else a.goods).lathe([(.0006, -r * 1.42), (.0055, -r * 1.32), (.010, -r * 1.16), (r * .72, -r * .78), (r * .97, -r * .22), (r, r * .10), (r * .80, r * .70), (r * .34, r * 1.10), (.001, r * 1.18)], 12, 'plast', (.78, .56, .035) if ripe > .25 else (.42, .50, .06), gloss=.55); m.__exit__()
     print('lemon', len(X), 'places', n, 'leaves'); M_.__exit__()
 def birch(a):
     M_, y, q = planter(a, 'birch', 32); y0 = y(0, 0) - .03; t = np.linspace(0, 1, 46); top = 5.55; X0 = np.stack([.10 * np.sin(t * 5) * t + .16 * t, y0 + t * (top - y0), .08 * np.sin(t * 4 + 1) * t], 1); S = [(tuple(p), i - 1) for i, p in enumerate(X0)]; r = np.interp(t, [0, .06, .5, .9, 1], [.088, .070, .046, .014, .006])
@@ -305,25 +311,25 @@ def apple(a):
     new = np.cumsum(~dead) - 1; Fa = np.array([new[f_] if f_ >= 0 else -1 for f_ in np.asarray(Fa)[~dead]]); X = np.asarray(X)[~dead]; R_, kids = tree(a, X, Fa, .0030, 2.3, 'bark', (.215, .180, .135), fix=np.array(r)); c = np.array([.1, 3.6, 0]); n = shoots(a, X, Fa, R_, kids, 'apple', 17, .086, 14, .0095, c, 1.8, .45, .05, 1., .5, .15, gap=outlook)
     tips = [i for i in range(len(X)) if R_[i] < .008 and X[i][1] < 4.6]; q.shuffle(tips)
     tips = [i for i in tips if not outlook(X[i] - (0, .06, 0), 1.2) and np.linalg.norm(X[i] - EYE) > 1.5]
-    for i in tips[:34]:
-        p = X[i] - (0, .062, 0); f = q.random(); R1 = q.uniform(.030, .036); tiny(a.goods).tube([X[i], p + (0, .022, 0)], .0018, 5, 'plast', (.16, .12, .05), caps=False); m = a.at(p, ay=q.random() * 6, az=q.normal() * .15); m.__enter__(); prof = [(.001, -R1 * .80), (R1 * .30, -R1 * .92), (R1 * .72, -R1 * .70), (R1 * .98, -R1 * .10), (R1 * .98, R1 * .35), (R1 * .66, R1 * .80), (R1 * .28, R1 * .82), (.002, R1 * .58)]; an = np.linspace(0, 2 * PI, 19); a.goods.lathe(prof, 12, 'plast', np.repeat(((np.array([.50, .045, .03]) * f + np.array([.40, .42, .07]) * (1 - f))[None] * 1.0), 1, 0)[0], gloss=.62); m.__exit__()
+    for j, i in enumerate(tips[:34]):
+        p = X[i] - (0, .062, 0); f = q.random(); R1 = q.uniform(.030, .036); tiny(a.goods).tube([X[i], p + (0, .022, 0)], .0018, 5, 'plast', (.16, .12, .05), caps=False); m = a.at(p, ay=q.random() * 6, az=q.normal() * .15); m.__enter__(); prof = [(.001, -R1 * .80), (R1 * .30, -R1 * .92), (R1 * .72, -R1 * .70), (R1 * .98, -R1 * .10), (R1 * .98, R1 * .35), (R1 * .66, R1 * .80), (R1 * .28, R1 * .82), (.002, R1 * .58)]; an = np.linspace(0, 2 * PI, 19); (tiny(a.goods) if j % 2 else a.goods).lathe(prof, 12, 'plast', np.repeat(((np.array([.50, .045, .03]) * f + np.array([.40, .42, .07]) * (1 - f))[None] * 1.0), 1, 0)[0], gloss=.62); m.__exit__()
     basket(a, NEST); print('apple', len(X), 'places', n, 'leaves', LIMBS); M_.__exit__()
 def basket(a, c, r=.27, R1=.35, hh=.17):
     """What Hana picks apples into: a wide flat basket of willow, tied into the fork, with an old blanket in it"""
     q = np.random.default_rng(77); go = a.goods; n = 27; W_ = (.36, .235, .115); f = lambda y: r + (R1 - r) * np.clip(y / hh, 0, 1) ** .7
     with a.at(c, ay=.4):
-        go.lathe([(.001, .010), (r - .012, .010), (f(.05) - .014, .05), (f(.1) - .014, .10), (R1 - .014, hh)], 36, 'weave', (.17, .105, .05), gloss=.1)
-        for b in np.arange(n) * 2 * PI / n: go.tube([(math.cos(b) * (f(y) - .004), y, math.sin(b) * (f(y) - .004)) for y in (.004, .05, .10, hh)], .0055, 5, 'wood', W_, caps=False, gloss=.3)
+        go.lathe([(.001, .010), (r - .012, .010), (f(.05) - .014, .05), (f(.1) - .014, .10), (R1 - .014, hh)], 28, 'weave', (.17, .105, .05), gloss=.1)
+        for b in np.arange(n) * 2 * PI / n: tiny(go).tube([(math.cos(b) * (f(y) - .004), y, math.sin(b) * (f(y) - .004)) for y in (.004, .05, .10, hh)], .0055, 5, 'wood', W_, caps=False, gloss=.3)
         t = np.linspace(0, 2 * PI, 82)
-        for j, y in enumerate(np.arange(.010, hh - .012, .0145)): t_ = shade(W_, .16); w = np.sign(np.cos(np.round(t * n / (2 * PI)) * PI + j * PI)) * np.abs(np.cos((t * n / (2 * PI) - np.round(t * n / (2 * PI))) * PI)); go.tube(np.stack([np.cos(t) * (f(y) - .004 + .0078 * w), y + .002 * np.sin(t * 3 + j), np.sin(t) * (f(y) - .004 + .0078 * w)], 1), .0072, 5, 'wood', t_, caps=False, gloss=.32)
-        for ph in (0, PI): go.tube(np.stack([np.cos(t) * (R1 + .010 * np.cos(t * 16 + ph)), hh + .004 + .010 * np.sin(t * 16 + ph), np.sin(t) * (R1 + .010 * np.cos(t * 16 + ph))], 1), .0125, 7, 'wood', shade(W_, .1), caps=False, gloss=.32)
+        for j, y in enumerate(np.arange(.010, hh - .012, .0145)): t_ = shade(W_, .16); w = np.sign(np.cos(np.round(t * n / (2 * PI)) * PI + j * PI)) * np.abs(np.cos((t * n / (2 * PI) - np.round(t * n / (2 * PI))) * PI)); tiny(go).tube(np.stack([np.cos(t) * (f(y) - .004 + .0078 * w), y + .002 * np.sin(t * 3 + j), np.sin(t) * (f(y) - .004 + .0078 * w)], 1), .0072, 4, 'wood', t_, caps=False, gloss=.32)
+        for ph in (0, PI): go.tube(np.stack([np.cos(t) * (R1 + .010 * np.cos(t * 16 + ph)), hh + .004 + .010 * np.sin(t * 16 + ph), np.sin(t) * (R1 + .010 * np.cos(t * 16 + ph))], 1), .0125, 6, 'wood', shade(W_, .1), caps=False, gloss=.32)
         for b in (.95, .95 + PI): e = np.linspace(0, PI, 13); go.tube(np.stack([np.cos(b + (np.cos(e)) * .28) * (R1 + .004), hh + .085 * np.sin(e), np.sin(b + np.cos(e) * .28) * (R1 + .004)], 1), .011, 7, 'wood', W_, caps=False, gloss=.32)
         # the blanket: down in the middle, with folds, and out over the rim on one side
         def sheet(u, v):
             b = u * 2 * PI; out = np.clip(np.cos(b - 2.2) * 1.5 - .62, 0, 1) ** .7; far = .335 + .20 * out + .010 * np.sin(b * 5); m = v * far; x = np.minimum(m, R1 - .012); over = np.clip(m - (R1 - .012), 0, 1); y = .034 + .105 * np.clip((x - .16) / (R1 - .17), 0, 1) ** 1.6 + .010 * np.sin(b * 6 + v * 5) * np.clip(v * 1.6, 0, 1) * (1 - np.clip(over * 9, 0, 1)) + .008 * np.sin(b * 11 - v * 7) * v; turn = np.clip(over / .045, 0, 1); y = y + .030 * np.sin(turn * PI / 2) * (over > 0) - np.clip(over - .045, 0, 1); rr = x + .040 * np.sin(turn * PI / 2) + .006 * np.sin(b * 14) * (over > .05); return np.cos(b) * rr, y, np.sin(b) * rr
-        nu, nv = 72, 28; U, V_ = np.meshgrid(np.linspace(0, 1, nu + 1), np.linspace(0, 1, nv + 1)); go.sheet(sheet, nu, nv, 'knit', np.array([(.21, .050, .036), (.21, .050, .036), (.52, .47, .37), (.21, .050, .036), (.21, .050, .036), (.075, .10, .085)])[np.floor((np.cos(U * 2 * PI + .5) * V_ * .4 + .01 * np.sin(U * 30)) / .045).astype(int) % 6], uv=lambda u, v: (u * 9, v * 3), both=True, gloss=.02)
+        nu, nv = 60, 20; U, V_ = np.meshgrid(np.linspace(0, 1, nu + 1), np.linspace(0, 1, nv + 1)); go.sheet(sheet, nu, nv, 'knit', np.array([(.21, .050, .036), (.21, .050, .036), (.52, .47, .37), (.21, .050, .036), (.21, .050, .036), (.075, .10, .085)])[np.floor((np.cos(U * 2 * PI + .5) * V_ * .4 + .01 * np.sin(U * 30)) / .045).astype(int) % 6], uv=lambda u, v: (u * 9, v * 3), both=True, gloss=.02)
     for b, y in ((.96, -.02), (-1.02, -.03)):  # rope round the limb and the rim
-        p = np.array(c) + (.10, .075 + y, 0) + np.array([0, 0, math.copysign(.385, b)]); t = np.linspace(0, 6 * PI, 60); go.tube(np.stack([p[0] + (t / (6 * PI) - .5) * .055, p[1] + .098 * np.sin(t), p[2] + .092 * np.cos(t)], 1), .0065, 5, 'web', (.40, .30, .17), gloss=.05); s_ = -math.copysign(1, b); [go.tube(curve([p + (e, .08, .04 * s_), p + (e * .6, .125, .075 * s_), p + (e * .3, .06, .10 * s_)], .03), .006, 5, 'web', (.40, .30, .17), gloss=.05) for e in (-.03, .03)]
+        p = np.array(c) + (.10, .075 + y, 0) + np.array([0, 0, math.copysign(.385, b)]); t = np.linspace(0, 6 * PI, 48); go.tube(np.stack([p[0] + (t / (6 * PI) - .5) * .055, p[1] + .098 * np.sin(t), p[2] + .092 * np.cos(t)], 1), .0065, 4, 'web', (.40, .30, .17), gloss=.05); s_ = -math.copysign(1, b); [go.tube(curve([p + (e, .08, .04 * s_), p + (e * .6, .125, .075 * s_), p + (e * .3, .06, .10 * s_)], .03), .006, 5, 'web', (.40, .30, .17), gloss=.05) for e in (-.03, .03)]
 def ivy(a):
     """What climbs on the pink wall of the shaft: along steel wires, up to the lamps"""
     q = np.random.default_rng(41)
@@ -334,14 +340,14 @@ def ivy(a):
             for k in range(9):
                 x = (-w * .62 if k % 2 else w * .55) + q.normal() * .05; y = .28; x0 = x; P_ = [(x, y, OUT + .24)]; top = q.uniform(1.8, 5.2) * (1 if abs(i) == 1 else .85); dr = q.normal() * .22; y = .42; low = abs(i) == 1 and k % 2 == 0
                 while y < top: P_.append((x, y, z + .012 + .01 * q.random())); dr = np.clip(dr * .92 + q.normal() * .12, -.7, .7); x = np.clip(x + dr * .11, -w + .02, w - .02); y += .10
-                S = curve(P_, .14); (tiny(go) if k % 3 == 2 else go).tube(S, np.linspace(.0065, .0022, len(S)), 5, 'wood', (.22, .15, .08), gloss=.15, caps=False); n = len(S) * 8; t = q.uniform(.04, 1, n); m = S[(t * (len(S) - 1)).astype(int)]; b = q.random(n) * 6.28; e = np.stack([np.cos(b) * q.uniform(.02, .11, n), np.sin(b) * q.uniform(.02, .08, n), q.uniform(.012, .055, n)], 1); far = np.clip(m + e, [-w - .02, .1, 0], [w + .02, 9, 99])
+                S = curve(P_, .14); (tiny(go) if k % 3 else go).tube(S, np.linspace(.0065, .0022, len(S)), 5, 'wood', (.22, .15, .08), gloss=.15, caps=False); n = len(S) * 8; t = q.uniform(.04, 1, n); m = S[(t * (len(S) - 1)).astype(int)]; b = q.random(n) * 6.28; e = np.stack([np.cos(b) * q.uniform(.02, .11, n), np.sin(b) * q.uniform(.02, .08, n), q.uniform(.012, .055, n)], 1); far = np.clip(m + e, [-w - .02, .1, 0], [w + .02, 9, 99])
                 leaves(a, 'ivy', far, np.stack([np.cos(b) * .5, np.sin(b) * .5 - .55, .16 + 0 * b], 1), np.stack([q.normal(size=n) * .35, .35 + q.normal(size=n) * .25, np.ones(n)], 1), q.uniform(.05, .095, n) * (1.1 - .35 * t), np.clip(.35 + q.normal(size=n) * .15 + .25 * t, 0, 1), np.clip(.55 + e[:, 2] * 8, 0, 1), .25)
 
 # ---- things
 def clay(a, c, r=.09, hh=.16, soil_=True, tint=None, tilt=0., small=False):
     """A clay pot"""
     q = kit.q0; t = shade(tint or (.40, .165, .085), .10)
-    with a.at(c, ay=q.random() * 6, ax=tilt): (tiny(EARTH) if small else EARTH).lathe([(r * .30, .002), (r * .66, 0), (r * .90, hh * .76), (r * 1.03, hh * .765), (r * 1.06, hh * .98), (r * 1.01, hh), (r * .92, hh), (r * .88, hh * .76), (r * .60, .02), (.001, .02)], 18, 'clay', t, gloss=.10, hard=(1, 3, 4, 6)); soil_ and EARTH.lathe([(r * .885, hh * .80), (r * .5, hh * .84), (.001, hh * .85)], 12, 'soil', (.062, .042, .028), gloss=.1)
+    with a.at(c, ay=q.random() * 6, ax=tilt): (tiny(EARTH) if small else EARTH).lathe([(r * .30, .002), (r * .66, 0), (r * .90, hh * .76), (r * 1.03, hh * .765), (r * 1.06, hh * .98), (r * 1.01, hh), (r * .92, hh), (r * .88, hh * .76), *([] if soil_ else [(r * .60, .02), (.001, .02)])], 16, 'clay', t, gloss=.10, hard=(1, 3, 4, 6)); soil_ and EARTH.lathe([(r * .885, hh * .80), (r * .5, hh * .84), (.001, hh * .85)], 12, 'soil', (.062, .042, .028), gloss=.1)
 def tank(a, w, hh, d):
     """The fish tank: a steel table, a frame, and behind it all what keeps it clean. The glass and the water are made in the game"""
     g, go = a.room, a.goods; base = .36; t = .04; G = (.20, .22, .20)
@@ -349,26 +355,26 @@ def tank(a, w, hh, d):
     for y, f_ in ((base + .055, .12), (hh - .03, .05)): [g.box((0, y, e * (d / 2 - t / 2)), (w, f_, t), 'paint', G, b=.005, gloss=.4, snow=.3) for e in (-1, 1)]; [g.box((s * (w / 2 - t / 2), y, 0), (t, f_, d), 'paint', G, b=.005, gloss=.4, snow=.3) for s in (-1, 1)]
     g.box((0, (base + hh) / 2, d / 2 - .012), (w - .06, hh - base - .06, .012), 'paint', (.045, .085, .080), b=0, gloss=.3, skip='xXyYZ'); [bolts(go, [(x, .12 + k * .16, -d / 2 + .049) for x in np.linspace(-w / 2 + .12, w / 2 - .12, 7)], r=.009) for k in (0, 1)]
     cm.wood(g, (0, base + .160, -d / 2 - .031), (w + .04, .080, .058), LARCH2, b=.014, gloss=.34, k=.08, grain=0); [go.box((x, base + .09, -d / 2 - .012), (.035, .10, .022), 'metal', STEEL, b=.003, gloss=.5) for x in np.linspace(-w / 2 + .25, w / 2 - .25, 4)]; [g.box((x, hh - .012, 0), (.035, .022, d - .06), 'paint', G, b=.004, gloss=.4) for x in (-w / 6, w / 6)]  # a rail of wood to lean on, and the bars of the lid, which keeps the water in while the engines rest
-    q = np.random.default_rng(5); f = lambda u, v: ((u - .5) * (w - .05), base + .055 + .05 * v + .035 * geo.noise(u * w, v * d, 3., 5, 3) + .05 * np.exp(-((u - .28) / .13) ** 2), (v - .5) * (d - .05)); EARTH.sheet(f, 46, 16, 'pebble', (.30, .265, .21), uv=lambda u, v: (u * w / .42, v * d / .42), flip=True, gloss=.3)
-    for x, z, r in ((-.95, .12, .17), (-.70, .24, .12), (.62, .20, .20), (.92, .05, .11), (1.25, .25, .14)): m = a.at((x, base + .07, z), ay=q.random() * 6, az=q.normal() * .3); m.__enter__(); EARTH.sheet(lambda u, v: ((lambda s: (s * np.cos(u * 2 * PI) * r * 1.2, np.cos(v * PI) * r * .75, s * np.sin(u * 2 * PI) * r))(np.sin(v * PI) * (1 + .22 * geo.noise(np.cos(u * 2 * PI) * 2 + x, np.sin(u * 2 * PI) * 2 + v * 3, 1.6, 6, 3)))), 26, 16, 'pebble', (.20, .19, .17), uv=lambda u, v: (u * .9, v * .5), gloss=.3, flip=False); m.__exit__()
+    q = np.random.default_rng(5); f = lambda u, v: ((u - .5) * (w - .05), base + .055 + .05 * v + .035 * geo.noise(u * w, v * d, 3., 5, 3) + .05 * np.exp(-((u - .28) / .13) ** 2), (v - .5) * (d - .05)); EARTH.sheet(f, 40, 12, 'pebble', (.30, .265, .21), uv=lambda u, v: (u * w / .42, v * d / .42), flip=True, gloss=.3)
+    for x, z, r in ((-.95, .12, .17), (-.70, .24, .12), (.62, .20, .20), (.92, .05, .11), (1.25, .25, .14)): m = a.at((x, base + .07, z), ay=q.random() * 6, az=q.normal() * .3); m.__enter__(); EARTH.sheet(lambda u, v: ((lambda s: (s * np.cos(u * 2 * PI) * r * 1.2, np.cos(v * PI) * r * .75, s * np.sin(u * 2 * PI) * r))(np.sin(v * PI) * (1 + .22 * geo.noise(np.cos(u * 2 * PI) * 2 + x, np.sin(u * 2 * PI) * 2 + v * 3, 1.6, 6, 3)))), 20, 11, 'pebble', (.20, .19, .17), uv=lambda u, v: (u * .9, v * .5), gloss=.3, flip=False); m.__exit__()
     for _ in range(9): x, z = q.uniform(-.46, .46) * w, q.uniform(.0, .42) * d; clump(a, (x, base + .08, z), .05, .03, 'blade', 14, int(q.integers(1e6)), 3.5, q.uniform(.35, .75), .45, .8)
     bar(a, 0, hh + .55, 0, w - .4, 85., colour=(.92, 1., .95)); [go.tube(curve([(s, 2.62, d / 2 + .28), (s, hh + .25, d / 2 + .26), (s, hh + .14, d / 2 - .02), (s, hh + .10, d / 2 - .18), (s, hh - .02, d / 2 - .20)], .05), .026, 14, 'metal', ZINC, gloss=.55) for s in (1.2, 1.34)]
 def pipes(a, w, hh, d):
     """Salad out of the water of the fish: a pump under the tank lifts it to the top, it runs down through six pipes with a plant in every hole, and back under the tank"""
     g, go = a.room, a.goods; q = np.random.default_rng(15); r = .058; ys = np.linspace(hh - .14, .62, 6); W_ = (.60, .61, .56); L = w / 2 - .20; z = -.02
-    for s in (-1, 0, 1): x = s * (w / 2 - .42); g.box((x, hh / 2, d / 2 - .07), (.05, hh, .05), 'paint', FERN, b=.006, gloss=.4, skip='y', snow=.3); g.box((x, .012, d / 2 - .10), (.12, .024, .16), 'paint', FERN, b=.005, gloss=.4); [g.box((x, y - r - .016, z + .05), (.035, .022, .20), 'paint', FERN, b=.004, gloss=.4) for y in ys]; [go.tube(np.stack([0 * pr(17) + x, y + (r + .003) * np.sin(pr(17)), z + (r + .003) * np.cos(pr(17))], 1), .006, 5, 'metal', STEEL, gloss=.6, caps=False) for y in ys]
+    for s in (-1, 0, 1): x = s * (w / 2 - .42); g.box((x, hh / 2, d / 2 - .07), (.05, hh, .05), 'paint', FERN, b=.006, gloss=.4, skip='y', snow=.3); g.box((x, .012, d / 2 - .10), (.12, .024, .16), 'paint', FERN, b=.005, gloss=.4); [g.box((x, y - r - .016, z + .05), (.035, .022, .20), 'paint', FERN, b=.004, gloss=.4) for y in ys]; [tiny(go).tube(np.stack([0 * pr(17) + x, y + (r + .003) * np.sin(pr(17)), z + (r + .003) * np.cos(pr(17))], 1), .006, 5, 'metal', STEEL, gloss=.6, caps=False) for y in ys]
     for j, y in enumerate(ys):
         sl = .012 * (1 if j % 2 else -1); go.tube([(-L, y + sl, z), (0, y, z), (L, y - sl, z)], r, 20, 'plast', shade(W_, .04), gloss=.5, caps=False); s = 1 if j % 2 == 0 else -1
         for e in (-1, 1): go.tube([(e * (L - .03), y, z), (e * (L + .035), y, z)], r + .009, 20, 'plast', W_, gloss=.5)
-        if j < 5: go.tube(curve([(s * (L + .02), y, z), (s * (L + .085), y, z), (s * (L + .115), y - .04, z), (s * (L + .115), ys[j + 1] + .04, z), (s * (L + .085), ys[j + 1], z), (s * (L + .02), ys[j + 1], z)], .035), .032, 12, 'plast', W_, gloss=.5)
+        if j < 5: go.tube(curve([(s * (L + .02), y, z), (s * (L + .085), y, z), (s * (L + .115), y - .04, z), (s * (L + .115), ys[j + 1] + .04, z), (s * (L + .085), ys[j + 1], z), (s * (L + .02), ys[j + 1], z)], .055), .032, 11, 'plast', W_, gloss=.5)
         n = int(round(2 * L / .185))
         for k in range(n):
-            x = -L + .11 + (k + .5) * (2 * L - .22) / n; u = (j * 5 + k * 3) % 11; go.tube([(x, y + r - .016, z), (x, y + r + .010, z)], [.034, .037], 14, 'plast', (.045, .05, .045), gloss=.35, caps=False); tiny(EARTH).ball((x, y + r + .002, z), (.032, .009, .032), 'pebble', (.24, .13, .08), 8, 4)
+            x = -L + .11 + (k + .5) * (2 * L - .22) / n; u = (j * 5 + k * 3) % 11; go.tube([(x, y + r - .016, z), (x, y + r + .010, z)], [.034, .037], 12, 'plast', (.045, .05, .045), gloss=.35, caps=False); tiny(EARTH).ball((x, y + r + .002, z), (.032, .009, .032), 'pebble', (.24, .13, .08), 8, 4)
             c = (x, y + r + .006, z); size = q.uniform(.095, .145)
             if j in (0, 3) and u < 9: clump(a, c, .035, .13, 'herb' if j else 'leafy', 20, int(q.integers(1e6)), .9, .095 if j else .135, .6, .3)
             elif j == 2 and u < 9: clump(a, c, .035, .07, 'berry', 16, int(q.integers(1e6)), .9, .095, .55, .3)
             elif u < 10: rosette(a, c, size * 1.15, int(q.integers(1e6)), n=12, tone=.75 if j % 2 else .5)
-    go.tube(curve([(L + .02, ys[0], z), (L + .16, ys[0], z), (L + .20, ys[0] - .05, z), (L + .20, 1.2, z), (L + .20, .26, z), (L + .20, .20, z - .05), (L + .21, .20, z - .24), (L + .27, .20, z - .30), (L + .46, .20, z - .30)], .05), .017, 10, 'metal', COPPER, gloss=.6); go.tube(curve([(-L - .02, ys[-1], z), (-L - .085, ys[-1], z), (-L - .115, ys[-1] - .05, z), (-L - .115, .16, z), (-L - .07, .10, z), (0, .09, z), (L + .08, .08, z), (L + .15, .08, z - .08), (L + .16, .08, z - .32), (L + .24, .08, z - .40), (L + .46, .08, z - .40)], .06), .030, 12, 'plast', W_, gloss=.5)
+    go.tube(curve([(L + .02, ys[0], z), (L + .16, ys[0], z), (L + .20, ys[0] - .05, z), (L + .20, 1.2, z), (L + .20, .26, z), (L + .20, .20, z - .05), (L + .21, .20, z - .24), (L + .27, .20, z - .30), (L + .46, .20, z - .30)], .08), .017, 9, 'metal', COPPER, gloss=.6); go.tube(curve([(-L - .02, ys[-1], z), (-L - .085, ys[-1], z), (-L - .115, ys[-1] - .05, z), (-L - .115, .16, z), (-L - .07, .10, z), (0, .09, z), (L + .08, .08, z), (L + .15, .08, z - .08), (L + .16, .08, z - .32), (L + .24, .08, z - .40), (L + .46, .08, z - .40)], .10), .030, 11, 'plast', W_, gloss=.5)
     go.tube([(L + .20, .96, z - .03), (L + .20, .96, z)], .012, 8, 'metal', COPPER, gloss=.6); t = pr(21); go.tube(np.stack([L + .20 + .036 * np.cos(t), .96 + .036 * np.sin(t), 0 * t + z - .035], 1), .006, 6, 'paint', RED, gloss=.5, caps=False); go.beam((L + .166, .96, z - .035), (L + .234, .96, z - .035), .008, .005, 'paint', RED, gloss=.5)
     bar(a, 0, hh + .28, -.42, w - .5, 70.)
 def bench(a, w, hh, d):
@@ -392,7 +398,7 @@ def bench(a, w, hh, d):
         elif k % 3 == 1: go.beam((-.032, -.175, -.018), (.032, -.175, -.018), .010, .006, 'metal', STEEL, gloss=.6); [go.tube([(e * .028, -.175, -.018), (e * .030, -.28, -.026)], [.0036, .0018], 6, 'metal', STEEL, gloss=.6) for e in (-1, 0, 1)]
         else: go.tube([(0, -.17, -.018), (0, -.30, -.018)], [.011, .002], 10, 'metal', STEEL, gloss=.6)
         m.__exit__()
-    kit.bag(a, (-.75, .235, .02), (.52, .34, .42), .05, (.36, .30, .20), 9., .05, 5, 12, straps=0, layer='web', loop=False, pocket=False) if False else None; kit.bag(a, (-.80, .235, .02), (.50, .34, .42), .06, (.42, .34, .22), 6., .06, 5, 12, straps=0, loop=False, pocket=False, tag='tag2'); kit.bag(a, (-.18, .235, .0), (.46, .28, .42), -.08, (.40, .33, .22), 6., .06, 6, 12, straps=0, loop=False, pocket=False, tag='tag4'); can(a, (.72, .235, .02), 1.0, .6); bar(a, 0, hh + 1.60, -.10, w - .5, 60., top=H - .1)
+    kit.bag(a, (-.75, .235, .02), (.52, .34, .42), .05, (.36, .30, .20), 9., .05, 5, 12, straps=0, layer='web', loop=False, pocket=False) if False else None; kit.bag(a, (-.80, .235, .02), (.50, .34, .42), .06, (.42, .34, .22), 6., .06, 5, 9, straps=0, loop=False, pocket=False, tag='tag2'); FINE.__setitem__(0, 1); kit.bag(a, (-.18, .235, .0), (.46, .28, .42), -.08, (.40, .33, .22), 6., .06, 6, 9, straps=0, loop=False, pocket=False, tag='tag4'); FINE.__setitem__(0, 0); can(a, (.72, .235, .02), 1.0, .6); bar(a, 0, hh + 1.60, -.10, w - .5, 60., top=H - .1)
 def can(a, c, k=1., turn=0.):
     """A watering can of zinc"""
     with a.at(c, ay=turn, k=k): g = a.goods; g.lathe([(.001, .004), (.100, .004), (.104, .012), (.100, .20), (.092, .235), (.060, .245), (.056, .255)], 28, 'metal', ZINC, gloss=.5, hard=(1, 2)); g.tube(curve([(.095, .05, 0), (.18, .12, 0), (.26, .235, 0), (.30, .27, 0)], .03), [.022] * 3 + [.015] * (len(curve([(.095, .05, 0), (.18, .12, 0), (.26, .235, 0), (.30, .27, 0)], .03)) - 3), 12, 'metal', ZINC, gloss=.5); g.tube([(.298, .268, 0), (.325, .292, 0)], [.018, .042], 16, 'metal', COPPER, gloss=.55); t = np.linspace(-.3, PI + .5, 16); g.tube(np.stack([-.10 + -.075 * np.sin(t), .155 + .095 * np.cos(t), 0 * t], 1), .008, 8, 'metal', ZINC, gloss=.5); g.tube(np.stack([.075 * np.cos(np.linspace(0, PI, 12)), .235 + .07 * np.sin(np.linspace(0, PI, 12)), 0 * np.linspace(0, 1, 12)], 1), .007, 8, 'metal', ZINC, gloss=.5)
@@ -428,7 +434,7 @@ def tanks(a, w, hh, d):
     g, go = a.room, a.goods; r = .46
     for s in (-1, 1):
         with a.at((s * .55, 0, 0)):
-            g.lathe([(.001, .16), (r * .86, .16), (r, .24), (r, hh - .22), (r * .80, hh - .08), (r * .30, hh - .02), (.001, hh)], 40, 'metal', (.43, .44, .43), gloss=.48); [go.tube(np.stack([(r + .004) * np.cos(pr(41)), 0 * pr(41) + y, (r + .004) * np.sin(pr(41))], 1), .010, 6, 'metal', (.36, .37, .36), gloss=.5, caps=False) for y in (.32, 1.15, hh - .32)]; [go.tube([(r * .75 * math.cos(b), 0, r * .75 * math.sin(b)), (r * .75 * math.cos(b), .2, r * .75 * math.sin(b))], .03, 10, 'metal', (.3, .31, .3), gloss=.5) for b in (.8, 2.4, 3.9, 5.5)]
+            g.lathe([(.001, .16), (r * .86, .16), (r, .24), (r, hh - .22), (r * .80, hh - .08), (r * .30, hh - .02), (.001, hh)], 40, 'metal', (.43, .44, .43), gloss=.48); [go.tube(np.stack([(r + .004) * np.cos(pr(41)), 0 * pr(41) + y, (r + .004) * np.sin(pr(41))], 1), .010, 4, 'metal', (.36, .37, .36), gloss=.5, caps=False) for y in (.32, 1.15, hh - .32)]; [go.tube([(r * .75 * math.cos(b), 0, r * .75 * math.sin(b)), (r * .75 * math.cos(b), .2, r * .75 * math.sin(b))], .03, 10, 'metal', (.3, .31, .3), gloss=.5) for b in (.8, 2.4, 3.9, 5.5)]
             card(a.ink, 'signs', 'air' if False else 'tag3', (0, 1.52, -r - .002), .16) if False else card(go, 'signs', 'tag3', (0, 1.52, -r - .004), .16, seg=1); go.tube([(-.16, 1.30, -r + .01), (-.16, .62, -r + .01)], .006, 8, 'plast', (.35, .55, .60), gloss=.9); go.tube([(.0, 1.18, -r + .03), (.0, 1.18, -r - .035)], .055, 22, 'metal', STEEL, gloss=.6); go.tube([(.0, 1.18, -r - .034), (.0, 1.18, -r - .037)], .047, 22, 'plast', (.66, .63, .54), gloss=.5); go.beam((0, 1.18, -r - .039), (.028, 1.205, -r - .039), .005, .002, 'plast', (.5, .04, .03)); go.tube(curve([(.24, .34, -r + .08), (.24, .30, -r - .02), (.24, .20, -r - .06), (.24, .10, -r - .05)], .03), .017, 10, 'metal', COPPER, gloss=.6)
     go.tube(curve([(-.55, hh - .02, 0), (-.55, hh + .18, 0), (-.40, hh + .26, 0), (.40, hh + .26, 0), (.55, hh + .18, 0), (.55, hh - .02, 0)], .06), .030, 14, 'metal', COPPER, gloss=.55); go.tube([(.0, hh + .26, 0), (0, H - .4, 0)], .030, 14, 'metal', COPPER, gloss=.55)
 MAKE = dict(tank=tank, pipes=pipes, bench=bench, drawers=drawers, seat=seat, stool=stool, shelf=shelf, tanks=tanks)
@@ -441,9 +447,13 @@ def things(a):
     with a.side(-2, Y): bucket(a, (-1.25, 0, 11.35), .15, .27, (.10, .19, .10), 'soil'); bucket(a, (-1.05, 0, 11.75), .14, .25, (.36, .06, .03))
     with a.side(2, Y): bucket(a, (.45, 0, 11.85), .15, .27, (.10, .19, .10)); bucket(a, (2.35, 0, 11.6), .16, .28, (.30, .30, .28), 'soil')
 
+def behind(a, i):
+    """Something dark behind the plates of the shaft wall, or one looks through the joints between them, and over the top, into the shaft"""
+    w, z, o = OUT * TAN + .02, OUT - .05, P['door']['hw'] + .08; top = P['door']['h'] + .13
+    with a.side(i, Y): [a.goods.poly([(x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z)], 'paint', (.0135, .0142, .0145), n=(0, 0, 1), axes=((1, 0, 0), (0, 1, 0)), emit=1.) for x0, x1, y0, y1 in (((-w, w, 0, H + .04),) if i else ((-w, -o, 0, H + .04), (o, w, 0, H + .04), (-o, o, top, H + .04)))]
 def all_(a):
     cm.NOW[:] = [a]
-    for i in range(-N, N + 1): wall(a, i); floor(a, i); ceiling(a, i); h.core(a, i, Y, H, 6)
+    for i in range(-N, N + 1): wall(a, i); floor(a, i); ceiling(a, i); h.core(a, i, Y, H, 6); behind(a, i)
     for i in range(-N, N): rib(a, i)
     rails(a)
     window(a); duckboards(a); bulkhead(a, 1); bulkhead(a, -1); lamps(a); crops(a); lemon(a); birch(a); apple(a); ivy(a); things(a)

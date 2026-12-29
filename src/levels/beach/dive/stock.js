@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { rest } from './pace.js';
 import { wet } from './water.js';
 
 // The corals, sponges and animals: small files made by tools/dive, in the same format as those of photo/things.js. Sources: data/LICENSE.txt.
@@ -6,14 +7,15 @@ import { wet } from './water.js';
 const FILES = import.meta.glob('./data/*.*', { eager: true, query: '?url', import: 'default' }), got = new Map();
 const get = async (name) => { const r = await fetch(FILES['./data/' + name]); if (!r.ok || /html/.test(r.headers.get('content-type'))) throw new Error(`${name} (${r.status})`); return r; };
 /** The meshes of a file: short numbers, every row on its own and as steps from the vertex before. See save() in tools/things/pack.py. */
-function unpack(buf) {
+async function unpack(buf) {
   const n = new Uint32Array(buf, 0, 1)[0], head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))); let at = 4 + n;
-  const rows = (T, v, k) => { const a = new T(buf, at, v * k), o = new T(v * k); at += v * k * T.BYTES_PER_ELEMENT; for (let j = 0; j < k; j++) for (let i = 0, s = 0; i < v; i++) { s += a[j * v + i]; o[i * k + j] = s; } return o; };
-  return head.lods.map(({ v, i, lo, e, ul, ue }) => {
-    const p = rows(Uint16Array, v, 3), t = rows(Uint16Array, v, 2), q = rows(Uint8Array, v, 3), b = new Uint8Array(buf, at, i * 4), ix = new (v > 65535 ? Uint32Array : Uint16Array)(i), P = new Float32Array(v * 3), T = new Float32Array(v * 2), N = new Int8Array(v * 4); at += i * 4; at += -(at - 4 - n) & 3;
-    for (let k = 0, s = 0; k < i; k++) { s = (s + (b[k] | b[i + k] << 8 | b[2 * i + k] << 16 | b[3 * i + k] << 24)) | 0; ix[k] = s; }
-    for (let k = 0; k < v; k++) { for (let j = 0; j < 3; j++) { P[k * 3 + j] = lo[j] + p[k * 3 + j] / 65535 * e[j]; N[k * 4 + j] = q[k * 3 + j]; } for (let j = 0; j < 2; j++) T[k * 2 + j] = ul[j] + t[k * 2 + j] / 65535 * ue[j]; }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 4, true)); g.setAttribute('uv', new THREE.BufferAttribute(T, 2)); g.setIndex(new THREE.BufferAttribute(ix, 1)); g.computeBoundingSphere(); g.computeBoundingBox(); return g; });
+  const rows = async (T, v, k) => { const a = new T(buf, at, v * k), o = new T(v * k); at += v * k * T.BYTES_PER_ELEMENT; for (let j = 0; j < k; j++) { await rest(); for (let i = 0, s = 0; i < v; i++) { s += a[j * v + i]; o[i * k + j] = s; } } return o; }, out = [];
+  for (const { v, i, lo, e, ul, ue } of head.lods) {
+    const p = await rows(Uint16Array, v, 3), t = await rows(Uint16Array, v, 2), q = await rows(Uint8Array, v, 3), b = new Uint8Array(buf, at, i * 4), ix = new (v > 65535 ? Uint32Array : Uint16Array)(i), P = new Float32Array(v * 3), T = new Float32Array(v * 2), N = new Int8Array(v * 4); at += i * 4; at += -(at - 4 - n) & 3;
+    for (let k = 0, s = 0; k < i; k++) { if (k % 20000 === 0) await rest(); s = (s + (b[k] | b[i + k] << 8 | b[2 * i + k] << 16 | b[3 * i + k] << 24)) | 0; ix[k] = s; }
+    for (let k = 0; k < v; k++) { if (k % 8000 === 0) await rest(); for (let j = 0; j < 3; j++) { P[k * 3 + j] = lo[j] + p[k * 3 + j] / 65535 * e[j]; N[k * 4 + j] = q[k * 3 + j]; } for (let j = 0; j < 2; j++) T[k * 2 + j] = ul[j] + t[k * 2 + j] / 65535 * ue[j]; }
+    await rest(); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 4, true)); g.setAttribute('uv', new THREE.BufferAttribute(T, 2)); g.setIndex(new THREE.BufferAttribute(ix, 1)); g.computeBoundingSphere(); g.computeBoundingBox(); out.push(g);
+  } return out;
 }
 async function picture(name, color) {
   const t = new THREE.Texture(await createImageBitmap(await (await get(name + '.avif')).blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' })); t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = /reef|crust/.test(name) ? 8 : 4; if (color) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t;

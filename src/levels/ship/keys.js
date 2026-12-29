@@ -24,13 +24,13 @@ export class Keys extends Toy {
     const dx = SEAT.x - p.pos.x, dz = SEAT.z - p.pos.z, weight = p.pos.z > F0 && dx * Math.sin(p.yaw) + dz * Math.cos(p.yaw) > 0.7 * Math.hypot(dx, dz) ? -1.3 : 0; // whoever stands in front of it and looks at it means the keys, and not the mug that has rolled under the desk
     return R.want ? { pos: SEAT, weight, label: 'Press another key', range: 1.5, act: () => this.#end(true) } : R.rests ? { pos: SEAT, weight, label: 'Lie down on the keyboard', range: 1.5, act: () => this.sit(p) } : null;
   }
-  sit(p) { this.from = p.pos.clone(); this.t = 0; this.open = this.bye = false; this.typed = 0; Object.assign(this.view, NEAR); this.view.look.copy(this.near); this.side = Math.cos(p.yaw - PI / 2) >= 0 ? 1 : -1; this.game.hud.hush(); p.attach(this); this.game.audio.jump(); }
+  sit(p) { this.from = p.pos.clone(); this.t = 0; this.open = this.bye = false; this.typed = 0; Object.assign(this.view, NEAR); this.eye = (this.game.rig?.focus || this.near).clone(); this.view.look.copy(this.eye); this.side = Math.cos(p.yaw - PI / 2) >= 0 ? 1 : -1; this.game.hud.hush(); p.attach(this); this.game.audio.jump(); }
   control(dt, p, input, mv) {
     const was = this.t, t = (this.t += dt), u = smooth(0, 0.55, t), A = this.game.audio, S = this.view; if (t < 0.6) { p.pos.lerpVectors(this.from, SEAT, u); p.pos.y += Math.sin(u * PI) * 0.22; p.pose = 'rise'; } else { if (was < 0.6) { p.pos.copy(SEAT); A.land(0.25); } p.pose = t < 1.1 ? 'stand' : t < 9 ? 'loaf' : 'sleep'; } p.yaw = dampAngle(p.yaw, (this.side * PI) / 2, 6, dt); p.model.purr = clamp((t - 9) / 3); p.gaze = this.rain.show > 0.1 && t < 9 ? FAR : null;
     // Every key she lies on writes its letter for as long as she lies on it
     if (t > 0.6 && this.typed < 34 && t > 0.62 + this.typed * 0.07) { this.typed++; A.tick(this.typed % 4 ? 0.5 : 1); this.level.picture.panels.type(this.typed, false); }
     if (was < 3.1 && t >= 3.1) this.#start();
-    const k = smooth(3.2, 6.6, t); S.look.lerpVectors(this.near, this.wide, k); for (const n of ['yaw', 'pitch', 'dist', 'fov']) S[n] = NEAR[n] + (WIDE[n] - NEAR[n]) * k;
+    const k = smooth(3.2, 6.6, t); S.look.lerpVectors(this.near, this.wide, k); if (t < 1.1) { /* up first, and then over the edge of the console, or it would push the view right up to her */ const e = 1 - smooth(0.2, 1.1, t); S.look.x += (this.eye.x - this.near.x) * e; S.look.z += (this.eye.z - this.near.z) * e; S.look.y += (this.eye.y - this.near.y) * (1 - smooth(0, 0.35, t)); } for (const n of ['yaw', 'pitch', 'dist', 'fov']) S[n] = NEAR[n] + (WIDE[n] - NEAR[n]) * k;
     if (this.clicks && input.hit('act')) this.rain.want ? this.#end(true) : this.#start(); if (mv.mag < 0.2) this.open = true; return !(t > 0.9 && (input.hit('jump') || (this.open && mv.mag > 0.4)));
   }
   released(p) { p.gaze = null; p.model.purr = 0; p.yaw = PI; p.vel.set(0, 1.6, -2.3); this.rest = 1; if (this.t < 3.1) this.level.picture.panels.type(0); }

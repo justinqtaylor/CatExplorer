@@ -106,6 +106,11 @@ export class Panels {
     x.save(); x.beginPath(); x.rect(0, 596, 512, 284); x.clip(); x.fillStyle = '#080503'; x.fillRect(0, 596, 512, 284); x.translate(0, 600); const T = 'hjjjjjjjjjjjjjjkkkkkkkkk;;;;;;;;m,,,,,'.slice(0, n); say(x, '> ' + T.slice(0, 24), 22, 34, AMBER, 30, 'left', MONO, 700); say(x, T.slice(24), 58, 72, AMBER, 30, 'left', MONO, 700);
     if (asks) ['WINDOW: FILM 1 OF 1', 'WEATHER, 52 MINUTES', 'LAST SHOWN: DAY 731'].forEach((t, i) => say(x, t, 22, 130 + i * 40, i ? AMBER2 : AMBER, 28)); x.restore(); this.face.needsUpdate = true;
   }
+  /** What somebody has written on it last, k letters of it, line by line (why.js) */
+  mail(list, k) {
+    const x = this.pen; this.typing = true; if (!this.note) return; if (!this.note.parent) { this.note.frustumCulled = false; this.note.userData.noWall = true; this.level.scene.add(this.note); } this.note.visible = true; x.save(); x.beginPath(); x.rect(0, 596, 512, 284); x.clip(); x.fillStyle = '#080503'; x.fillRect(0, 596, 512, 284); x.translate(0, 600);
+    list.forEach((t, i) => { if (k <= 0) return; say(x, t.slice(0, k) + (k <= t.length || i === list.length - 1 ? '_' : ''), 20, 30 + i * 36, i < 2 ? AMBER2 : AMBER, 26, 'left', MONO, 700); k -= t.length; }); x.restore(); this.face.needsUpdate = true;
+  }
   /** After the light it is ten past seven in the evening, and there is more in the log */
   evening() { if (this.late) return; this.late = true; const { x, t } = this.sheet; cell(x, 'text', (p, w, h) => DRAW.text(p, w, h, true)); t.needsUpdate = true; }
   /** The clock over the window, and what the engines are doing */

@@ -111,16 +111,29 @@ So it was somebody. Juno writes three questions on a new page: **When? How? Why?
 6. **The strip.** The survey drone measures how wide the shaft is, and draws it on a paper strip. It comes over to the gallery in front of the commons, and she pulls on the strip: first her own way down and up, then many hours in which nobody came past, and then 18:24, in the pause that was too early. For one second the shaft was half a meter narrower, and twenty seconds later once more. She takes the piece along in her mouth and puts it on Juno's page
 7. **The answer.** Juno writes it under the first question: *In the pause before he left, at 18:24.* "One of the two who were up there wasn't in their chair. I won't say that to anybody yet. First I want to know how, and why"
 
+*How?* and *Why?* are open at the same time. About a minute after the first answer Juno calls once more. She asks for both in one talk, and it does not matter which comes first.
+
 **How?**
 
-8. **On top of the rack.** On the bridge, on the two folded blankets over the warm grille, there is something hard. She kneads the blanket until it comes out: the pin, with a bit of red thread on it. Before the farewell there is nothing there
+*(built, `ship/how.js`)*
+
+8. **On top of the rack.** On the bridge, in the folded blanket over the warm grille, there is something hard. She kneads the blanket, one paw and then the other, until it comes out: the pin, with a bit of red thread on it. While she does it the captain says: "She's found the only warm place up here." And then: "Emil? Did you hear me?" He is a moment too late with his answer. Before the farewell there is nothing there
+9. **What it is for.** She takes the pin down to Dario in her mouth. He goes down on one knee and holds out his hand. The pin holds the fuel valve of the main engine, and without it the valve shakes open as soon as that engine runs. *Tern 1* went out on her small thrusters, and Matti used the main engine for the first time on his way home, to brake. A shuttle checks herself and stays here if something is wrong, everybody learns that. But she only checks if the valve is closed, and it was. "Whoever did this may have thought that she wouldn't leave at all"
+10. **The answer.** She puts the pin on Juno's page, and Juno draws a line around it, as Matti did with the cat. *The pin was hidden on the bridge*
+
 
 **Why?**
 
-9. **Ruth's letter.** She lies on Ruth's lap and has it read to her. "Last spring I asked her whether the pear tree is still standing. And she writes that it's in bloom."
-10. **Juno does the sum.** "A letter takes four years to get home. And four years to come back. That's almost as old as I am." Then she is quiet, and then: "So who wrote it?"
-11. **The keys.** On the bridge she lies down on the keyboard once more. The machine goes on where somebody stopped last: *Dear Mama, the pears are so heavy this year that we have to prop up the branches.* It has next month's date
-12. **The map.** It hangs on the notice board now, with the cat on it. Around her runs the line that Matti wanted to fly, past the dish, and next to it in small letters: *Take a look at the dish. It points the wrong way. E. says that is how it has to be*
+*(built, `ship/why.js`)*
+
+11. **Ruth's letter.** She lies on Ruth's lap and has it read to her, on the sofa next to the round window. "You asked me if the pear tree is still standing. It is, and it's in bloom." Ruth asked that last spring. Four years ago the mail stopped for a while, and then it came again: "Emil brings them down himself, after his night watch. He never forgets anybody." The letter has the day 4011 on it
+12. **Juno does the sum.** She has drawn the way home, with a mark for every year. The cat puts her paw on the place where Ruth's question is now: it has not even come past the first mark. "So it needs three more years until it's home. And then the answer needs four years to get here." Then she is quiet, and then: "But the answer came last week. So who wrote it?"
+13. **The keys.** On the bridge she lies down on the keyboard once more. The machine goes on where somebody stopped last: *Dear Mama, the pears are so heavy this year that we have to prop up the branches.* It is mail for day 4041, and today is day 4018. It comes out on paper. Emil: "That's only a test page, captain. I'll throw it away." The captain: "Let her have it. We've got enough paper"
+14. **The same tree.** She puts the sheet on Juno's page. "That's next month's letter, and it's already written." So all of them come from up there, also the ones from Juno's grandmother
+15. **The map.** It hangs on the wall right above Juno, too high for her. The cat jumps up at it, the pins come out, and it lies on the floor in front of the two of them, with the cat as an island in the middle. Around her runs the line that Matti wanted to fly, past the dish, and next to it in small letters: *Take a look at the dish. It points the wrong way. E. says that is how it has to be.* Juno thinks it through aloud: nothing comes in, and nothing goes out. "Somebody just went on writing, for four years, so that nobody would be sad"
+16. **The answer.** *No letters come from home anymore* "I know who E. is, too. I'm not going to write that down yet"
+
+After the last of the three answers Juno says that she reads it all through once more, and then gives it to the captain. She adds that Renzo looks in on her every ten minutes.
 
 ### 4. Everybody at one table
 

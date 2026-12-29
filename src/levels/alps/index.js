@@ -154,7 +154,7 @@ export class AlpsLevel {
   /** A dent under every paw as it comes down, and a furrow where the snow is deep. */
   #prints(dt, p) {
     const T = this.terrain, S = this.trail, w = this.weather; if (w.phase === 'storm' && w.amount > 0.6) S.fill(dt, 1 / 34);
-    if (p.grounded && !p.surface && !p.host) { this.paws ||= ['fFootL', 'fFootR', 'hFootL', 'hFootR'].map((n) => ({ b: p.model.bones[n], h: n[0] === 'h', at: new THREE.Vector3(), last: new THREE.Vector3(1e6, 0, 0) })); p.model.group.updateMatrixWorld(true); const deep = powderAt(p.pos.x, p.pos.z);
+    if (p.grounded && !p.surface && !p.host) { this.paws ||= ['fFootL', 'fFootR', 'hFootL', 'hFootR'].map((n) => ({ b: p.model.bones[n], h: n[0] === 'h', at: new THREE.Vector3(), last: new THREE.Vector3(1e6, 0, 0) })); p.model.group.updateMatrixWorld(true); const deep = powderAt(p.pos.x, p.pos.z) * (1 - (this.firmAt?.(p.pos.x, p.pos.z) || 0));
       for (const k of this.paws) { k.b.localToWorld(k.at.set(0, k.h ? -0.085 : -0.042, 0.02)); const h = k.at.y - p.pos.y, d = k.at.distanceTo(k.last), land = h < 0.052 && !k.down; if (h > 0.062) k.down = false; else if (h < 0.052) k.down = true; if (k.down && d > (land ? 0.1 : p.speed < 0.4 ? 0.14 : 0.45)) { k.last.copy(k.at); S.dent(k.at.x + Math.sin(p.yaw) * 0.02, k.at.z + Math.cos(p.yaw) * 0.02, 0.046, 0.054, p.yaw, 0.92); } }
       if (deep > 0.15) S.dent(p.pos.x, p.pos.z, 0.15, 0.3, p.yaw, deep * 0.85); else if (p.pose === 'loaf' || p.pose === 'sit') S.dent(p.pos.x, p.pos.z, 0.15, 0.24, p.yaw, 0.45); }
     S.update(p.pos);

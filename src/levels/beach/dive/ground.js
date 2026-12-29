@@ -36,26 +36,27 @@ const g = new THREE.Vector3();
 export function away(x, y, z) { const d = solid(x, y, z); if (d > 4) return d * 0.6; const e = 0.1, l = Math.hypot(solid(x + e, y, z) - d, solid(x, y + e, z) - d, solid(x, y, z + e) - d) / e; return d / Math.max(0.8, l); }
 
 const BOX = { x: 105, back: 66, deep: 74 };
-/** The drawn ground, in pieces. `fine`: about how many centimeters between two points in the middle. `rest()`: a breath in between, so that the picture does not stand still meanwhile. */
+/** The drawn ground, in pieces. `fine`: about how many centimeters between two points in the middle. `rest()`: is there time for the next small piece of work? See pace.js. */
 export async function makeGround(q, tex, rest) {
   const nx = [250, 280, 360][q], top = [148, 168, 215][q], side = [96, 124, 170][q], ns = top + side, P = new Float32Array((nx + 1) * (ns + 1) * 3), C = new Float32Array((nx + 1) * (ns + 1) * 3), spread = (t, k) => Math.sinh(t * k) / Math.sinh(k);
-  for (let i = 0; i <= nx; i++) { if (i % 24 === 23) await rest(); const x0 = spread((i / nx) * 2 - 1, 1.5) * BOX.x, e = edge(x0); for (let j = 0; j <= ns; j++) {
+  for (let i = 0; i <= nx; i++) { await rest(); const x0 = spread((i / nx) * 2 - 1, 1.5) * BOX.x, e = edge(x0); for (let j = 0; j <= ns; j++) {
     let x = x0, y, z; const o = (i * (ns + 1) + j) * 3; if (j <= top) { const t = 1 - j / top; z = e + 0.2 + spread(t, 1.9) * (BOX.back - e); y = heightAt(x, z); } else { const t = (j - top) / side; y = heightAt(x, e) - 0.35 - spread(t, 1.5) * BOX.deep; z = face(x, y); }
     // Onto the body: the edge is round, and the wall has a relief of its own
     if (Math.abs(j - top) < (q + 1) * 14) for (let k = 0; k < 5; k++) { const d = solid(x, y, z); if (Math.abs(d) < 0.01) break; out(x, y, z, g); const s = clamp(-d, -0.6, 0.6) * 0.8; y += g.y * s; z += g.z * s; }
     P[o] = x; P[o + 1] = y; P[o + 2] = z; const r = Math.max(j > top ? 1 : reefAt(x, z), ...(z > -12 ? HEADS.map(([a, b, w]) => smooth(1.08, 0.86, Math.hypot(x - a, z - b) / w)) : [0])); C[o] = r; C[o + 2] = noise(x * 0.3, y * 0.3, z * 0.3) * 0.5 + 0.5;
   } }
-  const w = ns + 1, ix = new Uint32Array(nx * ns * 6); let n = 0; for (let i = 0; i < nx; i++) for (let j = 0; j < ns; j++) { const a = i * w + j, b = a + 1, c = a + w, d = c + 1; ix[n++] = a; ix[n++] = c; ix[n++] = b; ix[n++] = b; ix[n++] = c; ix[n++] = d; }
-  const all = new THREE.BufferGeometry(); all.setAttribute('position', new THREE.BufferAttribute(P, 3)); all.setIndex(new THREE.BufferAttribute(ix, 1)); all.computeVertexNormals(); const N = all.attributes.normal.array;
+  const w = ns + 1, ix = new Uint32Array(nx * ns * 6); let n = 0; for (let i = 0; i < nx; i++) { if (i % 30 === 0) await rest(); for (let j = 0; j < ns; j++) { const a = i * w + j, b = a + 1, c = a + w, d = c + 1; ix[n++] = a; ix[n++] = c; ix[n++] = b; ix[n++] = b; ix[n++] = c; ix[n++] = d; } }
+  const N = new Float32Array(P.length); for (let t = 0; t < n; t += 3) { if (t % 24000 === 0) await rest(); const a = ix[t] * 3, b = ix[t + 1] * 3, c = ix[t + 2] * 3, ux = P[c] - P[b], uy = P[c + 1] - P[b + 1], uz = P[c + 2] - P[b + 2], wx = P[a] - P[b], wy = P[a + 1] - P[b + 1], wz = P[a + 2] - P[b + 2], x = uy * wz - uz * wy, y = uz * wx - ux * wz, z = ux * wy - uy * wx; N[a] += x; N[a + 1] += y; N[a + 2] += z; N[b] += x; N[b + 1] += y; N[b + 2] += z; N[c] += x; N[c + 1] += y; N[c + 2] += z; }
+  for (let o = 0; o < N.length; o += 3) { if (o % 60000 === 0) await rest(); const l = Math.sqrt(N[o] * N[o] + N[o + 1] * N[o + 1] + N[o + 2] * N[o + 2]) || 1; N[o] /= l; N[o + 1] /= l; N[o + 2] /= l; }
   // Hollows are darker: how far a point lies below its neighbors
-  for (let i = 0; i <= nx; i++) { if (i % 60 === 59) await rest(); for (let j = 0; j <= ns; j++) { const o = (i * w + j) * 3; let s = 0, m = 0; for (const [a, b] of [[2, 0], [-2, 0], [0, 2], [0, -2], [4, 0], [-4, 0], [0, 4], [0, -4]]) { const u = i + a, v = j + b; if (u < 0 || v < 0 || u > nx || v > ns) continue; const p = (u * w + v) * 3, x = P[p] - P[o], y = P[p + 1] - P[o + 1], z = P[p + 2] - P[o + 2]; s += (x * N[o] + y * N[o + 1] + z * N[o + 2]) / (Math.hypot(x, y, z) || 1); m++; } C[o + 1] = clamp(1 - (s / m) * 1.7, 0.25, 1.15); } }
-  const group = new THREE.Group(), mat = groundMaterial(tex), I = 6, J = 5; for (let a = 0; a < I; a++) for (let b = 0; b < J; b++) { if (!b) await rest();
+  for (let i = 0; i <= nx; i++) { if (i % 4 === 0) await rest(); for (let j = 0; j <= ns; j++) { const o = (i * w + j) * 3; let s = 0, m = 0; for (const [a, b] of [[2, 0], [-2, 0], [0, 2], [0, -2], [4, 0], [-4, 0], [0, 4], [0, -4]]) { const u = i + a, v = j + b; if (u < 0 || v < 0 || u > nx || v > ns) continue; const p = (u * w + v) * 3, x = P[p] - P[o], y = P[p + 1] - P[o + 1], z = P[p + 2] - P[o + 2]; s += (x * N[o] + y * N[o + 1] + z * N[o + 2]) / (Math.hypot(x, y, z) || 1); m++; } C[o + 1] = clamp(1 - (s / m) * 1.7, 0.25, 1.15); } }
+  const group = new THREE.Group(), mat = groundMaterial(tex), I = 6, J = 5; for (let a = 0; a < I; a++) for (let b = 0; b < J; b++) { await rest();
     const i0 = Math.round((a / I) * nx), i1 = Math.round(((a + 1) / I) * nx), j0 = Math.round((b / J) * ns), j1 = Math.round(((b + 1) / J) * ns), W = j1 - j0 + 1, m = (i1 - i0 + 1) * W, p = new Float32Array(m * 3), h = new Int8Array(m * 4), c = new Uint8Array(m * 4), x = new (m > 65535 ? Uint32Array : Uint16Array)((i1 - i0) * (j1 - j0) * 6); let k = 0;
     for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const o = (i * w + j) * 3, t = ((i - i0) * W + j - j0); for (let d = 0; d < 3; d++) { p[t * 3 + d] = P[o + d]; h[t * 4 + d] = Math.round(N[o + d] * 127); c[t * 4 + d] = Math.round(clamp(C[o + d] * (d === 1 ? 0.8 : 1)) * 255); } }
     for (let i = 0; i < i1 - i0; i++) for (let j = 0; j < j1 - j0; j++) { const q0 = i * W + j; x[k++] = q0; x[k++] = q0 + W; x[k++] = q0 + 1; x[k++] = q0 + 1; x[k++] = q0 + W; x[k++] = q0 + W + 1; }
     const s = new THREE.BufferGeometry(); s.setAttribute('position', new THREE.BufferAttribute(p, 3)); s.setAttribute('normal', new THREE.BufferAttribute(h, 4, true)); s.setAttribute('aG', new THREE.BufferAttribute(c, 4, true)); s.setIndex(new THREE.BufferAttribute(x, 1)); const o = new THREE.Mesh(s, mat); o.receiveShadow = true; group.add(o);
   }
-  all.dispose(); return group;
+  return group;
 }
 
 /** What a spot of rock looks like: photos of a real reef laid on from three sides, and on them, near by, what grows on every bit of it (crust: a factor on the color, .3 changes nothing). Also for the edges of the scanned pieces, so that they run into the ground. */

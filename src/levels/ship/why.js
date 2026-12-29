@@ -1,0 +1,184 @@
+import * as THREE from 'three';
+import { clamp, damp, smooth } from '../../core/util.js';
+import { GOLD, Glow } from '../beach/glow.js';
+import { wait } from './scene.js';
+import { PageScene } from './page.js';
+import { DECK, P as SHIP_, STEP, deckAt } from './plan.js';
+import { SCREEN as FACE } from './cameos.js';
+import { FIRST, NEXT, SHEET, letter } from './letters.js';
+import { HOME, SHIP, WAY, WHY, back, now, there, way, who, year } from './drawn.js';
+import { ALL, ONE } from './how.js';
+
+// "Why?", the third of the girl's questions (see when.js and how.js, and MYSTERY.md for what it is all about). The cat lies on somebody's knees and has a letter read to her, puts her paw where a question is now that was asked last spring, lies down on the keyboard on the bridge once more, and gets the map down from the wall.
+// NOTES: the girl has asked, the letter, the sum, the sheet from the bridge, the girl has read it, the map is down, and thank you.
+
+const V = THREE.Vector3, Q = THREE.Quaternion, PI = Math.PI, NOTES = ['two_ask', 'why_ruth', 'why_sum', 'why_sheet', 'why_same', 'why_map', 'why_done'], Y = DECK.commons.y, F = DECK.bridge.y, v = new V(), w = new V(), a = new V(), b = new V(), c = new V(), q1 = new Q(), q2 = new Q(), E = new THREE.Euler();
+/** Her place on the sofa next to the round window, and where the cat stands before she jumps up */
+const SOFA = { x: 1.93, z: 10.72, yaw: -PI / 2 }, FRONT = new V(1.12, Y, 10.72);
+/** The keyboard on the bridge, the place in front of it, the screen, and the slot between the two screens where the paper comes out */
+const KEYS = new V(0.02, F + 0.832, 8.90), STOOL = new V(0.02, F, 8.02), SCREEN = new V(-0.36, F + 0.93, 9.21), SLOT = new V(0, F + 0.822, 9.172), LEAN = new Q().setFromEuler(E.set(0.27, 0, 0)).multiply(new Q().setFromEuler(E.set(0, PI, 0)));
+/** From above, over her back: there it comes out */
+const WIDE = { yaw: PI + 0.62, pitch: 0.34, dist: 1.75, at: new V(0, F + 1.0, 8.95) };
+const OVER = { at: new V(-0.01, F + 0.96, 9.06), yaw: PI + 0.10, pitch: 0.86, dist: 0.42 };
+const MAIL = ['THE LAST TEXT GOES ON', 'MAIL FOR DAY 4041, TO: RUTH', 'Dear Mama,', 'the pears are so heavy this', 'year that we have to prop', 'up the branches.'];
+/** The map on the wall over the girl: which way is out of the wall, and which way is to the right on it. And where it lies afterwards, in her own frame: its upper left corner */
+const OUTW = new V(-Math.sin(STEP), 0, Math.cos(STEP)), RIGHT = OUTW.clone().negate().cross(new V(0, 1, 0)), HUNG = OUTW.clone().multiplyScalar(SHIP_.shaft.out + 0.040).setY(Y + 2.02), LAID = new V(-0.98, 0.003, 0.66);
+/** The lamps are right over the floor. With less light on it one can read the pencil */
+const FULL = new THREE.Color(0xd9d6cf), SOFT = new THREE.Color(0xa9a69f);
+const hung = new Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(RIGHT, OUTW, new V(0, -1, 0))), laid = new Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(RIGHT, new V(0, 1, 0), OUTW));
+
+const SAY = {
+  letter: ['Oh. You\u2019ve come to me. Stay, there\u2019s room.', 'This is from my daughter. The mail came last week, and I know it by heart already.', 'Shall I read it to you?', '\u201cDear Mama. You asked me if the pear tree is still standing. It is, and it\u2019s in bloom. The whole yard is white.\u201d', 'I asked her about that last spring. We planted it when she was six.', '\u201cI\u2019m fine. I still have your blue bowl, and I use it every day. You don\u2019t have to worry about me.\u201d', 'Four years ago the mail stopped for a while. I couldn\u2019t eat, and I couldn\u2019t sleep.', 'And then it came again, and since then there\u2019s been a letter every month. Emil brings them down himself, after his night watch. He never forgets anybody.', 'Thank you. It\u2019s better when I can read it to somebody. Stay as long as you like.'],
+  sum: ['I could hear her from here. The pear tree is in bloom.', 'She asked about it last spring. And then I drew something.'], line: ['This is us, and this is home. Every mark is a year.', 'A letter is as fast as light, and it still needs four years.'], where: 'Ruth asked her question last spring. Where is it now? Put your paw on it.',
+  spots: ['No. The mail goes out every evening, so it\u2019s left.', null, 'No. It would be there after two years. It\u2019s been less than one.', 'No. It takes four years until it\u2019s home.'],
+  not: ['Yes. It hasn\u2019t even come past the first mark.', 'So it needs three more years until it\u2019s home. And then the answer needs four years to get here.'], long: ['Eight years. That\u2019s almost as old as I am.'], but: ['But the answer came last week.'], who: ['So who wrote it?'],
+  keys: ['All the letters are printed. They come out of the machine on the bridge, between the two screens.', 'It remembers where somebody stopped. I once wrote half a story on it, and a week later it was still there.', 'You only have to lie down on the keyboard. It\u2019s the one under the big window.'],
+  screen: ['\u201cThe last text goes on. Mail for day 4041, to Ruth.\u201d', '\u201cDear Mama, the pears are so heavy this year that we have to prop up the branches.\u201d'], test: [['watch', 'That\u2019s only a test page, captain. I\u2019ll throw it away.'], ['captain', 'Let her have it. We\u2019ve got enough paper.']],
+  what: ['What do you have there?'], same: ['\u201cDear Mama, the pears are so heavy this year that we have to prop up the branches.\u201d', 'That\u2019s the same tree. First it\u2019s in bloom, and next it has pears.', 'Day 4041. Today is day 4018. That\u2019s next month\u2019s letter, and it\u2019s already written.'], all: ['Then all of them are from up there. The ones for Dario and Noor, too.', 'And the ones from my grandma.'],
+  map: ['But why? Why don\u2019t we get any real ones?', 'Matti knew what everything looks like from outside. There\u2019s something on his map, next to the dish. It\u2019s very small, and I never asked him what it says.', 'The map\u2019s on the wall right above me. Can you get it down? You jump higher than I do.'],
+  down: ['That\u2019s all right. It\u2019s only the pins that came out.', 'There you are, in the middle of it. And everything else is around you.'], dish: 'Where does he say something about the dish? It\u2019s on the outside of the ship. Put your paw on it.',
+  places: ['That\u2019s where we\u2019re going. Thirteen days.', 'That\u2019s his small light. He measured it four times, and he wanted to go and look.', null, 'That\u2019s home.'],
+  reads: ['\u201cTake a look at the dish. It points the wrong way. E. says that is how it has to be.\u201d'], think: ['The dish is where the mail comes in, and where it goes out.', 'If it points the wrong way, nothing comes in. And nothing goes out. Ruth\u2019s question never left at all.', 'Nobody told us. Somebody just went on writing, for four years, so that nobody would be sad.', 'And Matti wanted to fly past the dish. He would\u2019ve seen it from close up.'],
+  thanks: ['Now I know why.', 'I know who E. is, too. I\u2019m not going to write that down yet.', 'Thank you. I couldn\u2019t have read that from down here.'],
+};
+/** What the pause menu says */
+const FINDS = [[2, 'letter', 'Ruth\u2019s daughter writes that the pear tree is in bloom. Ruth asked her about it last spring.'], [3, 'sum', 'A letter takes four years to get home, and the answer takes four years to come back. This answer came after less than one.'], [5, 'page', 'The machine on the bridge has a letter to Ruth that\u2019s meant for next month. It\u2019s about the same pear tree.'], [7, 'dish', 'Matti wrote on his map that the dish points the wrong way, and that E. says that is how it has to be.']];
+
+// ---- on the sofa
+/** She reads her letter. s.lap: the cat lies on her knees. Then she holds it in one hand, and the other one is on the cat */
+function reads(s, dt, n, f) {
+  const m = s.page; f.play('ease'); f.sit = 0.37; f.back = 0; f.rise = 0.10 * n + Math.sin(s.t * 0.5) * 0.012 * n; const k = (s.near_ = damp(s.near_ || 0, s.lap ? 1 : 0, 2.4, dt)), y = 0.74 + f.rise + Math.sin(s.t * 0.9) * 0.003; f.bow = 0.05 + 0.03 * k; if (!m) return;
+  m.position.set(0, y, 0.36).lerp(a.set(-0.245, y + 0.185, 0.385), k); q1.setFromEuler(E.set(0.82, PI, 0, 'YXZ')); q1.setFromAxisAngle(XX, 0.80).multiply(TURN); q2.setFromAxisAngle(YY, 0.26).multiply(q3.setFromAxisAngle(XX, 0.42)).multiply(TURN); m.quaternion.slerpQuaternions(q1, q2, k); const here = m.position, at = (x, z, o) => o.set(x * SHEET.W, z * SHEET.H, 0).applyQuaternion(m.quaternion).add(m.position);
+  at(0.42, -0.36, b); s.hand('R', b.add(v.set(-0.035, -0.085, -0.050)), [0.25, 0.80, 0.52], [-0.45, -0.50, 0.72], [0.30, 0.45, 0.15]); if (s.lap && k > 0.55) { const o = s.level.cat.model.bones.neck, q = f.local(o.localToWorld(c.set(0, 0.050, -0.09 - 0.05 * Math.sin(s.t * 1.2))), w), d = b.copy(q).sub(v.set(0.17, 0.52 + f.rise, 0.02)).setY(-0.1).normalize(); s.hand('L', v.copy(q).addScaledVector(d, -0.080).setY(q.y + 0.036), [d.x, -0.32, d.z], [0.1, 0.95, 0.2], [0.22, 0.2, 0.3]); } else { at(-0.42, -0.36, b); s.hand('L', b.add(v.set(0.035, -0.085, -0.050)), [-0.25, 0.80, 0.52], [0.45, -0.50, 0.72], [0.30, 0.45, 0.15]); }
+  if (!f.look || (s.word > 0 && s.aloud)) f.look = f.world(c.copy(here)); f.world(here); m.quaternion.premultiply(q3.setFromAxisAngle(YY, f.yaw)); /* it lies in the room, so that it is still there when one looks through her at it */ if (n > 0.05) { s.foot('L', 0.12, 0.14, 0.38, 0.3); s.foot('R', -0.08, 0.19, 0.42, 0.3); } else s.feet(false);
+}
+const XX = new V(1, 0, 0), YY = new V(0, 1, 0), TURN = new Q().setFromAxisAngle(YY, PI), q3 = new Q();
+
+export class Why extends PageScene {
+  constructor(level) {
+    super(level, 'why'); const G = this.game, L = level; this.n = NOTES.reduce((m, k, i) => (G.noted(k) ? i + 1 : m), 0); this.chart = L.starChart; this.glow = new Glow(L.scene, GOLD, { r: 0.34, k: 0.55, front: 0.12 }); this.sheet = null; this.fall = null;
+    // The slot in the console where the paper comes out. It has been there for eleven years
+    const m = new THREE.Mesh(new THREE.BoxGeometry(0.142, 0.016, 0.020), new THREE.MeshStandardMaterial({ color: 0x0b0b0c, roughness: 0.6, envMapIntensity: 0.4 })); m.position.copy(SLOT); m.position.y -= 0.007; m.userData.noWall = true; L.scene.add(m); this.slot = m;
+    this.machine = { who: 'screen', name: 'The screen on the bridge', P: {}, f: { pos: KEYS.clone() }, floor: F, eyes: SCREEN, gaze: 0, word: 0 };
+    L.log.add({ id: 'ship:why', title: 'Why?', from: 'Juno', act: 'why', about: 'Somebody didn\u2019t want Matti to fly. Juno has no idea why. And Ruth, the woman with the gray hair, sits alone on the sofa next to the round window.', begun: () => this.n > 0, done: () => this.n > 6, next: () => this.#next(), marks: () => this.#marks() });
+  }
+  get finds() { return FINDS.filter((k) => this.n >= k[0]).map(([, icon, text]) => ({ icon, text })); }
+  get answer() { return this.n > 6 ? 'The dish points the wrong way, and no letters come from home anymore. Somebody writes them himself, and Matti would have seen the dish.' : ''; }
+  get inks() { return this.n > 6 ? WHY() : []; }
+  /** What the girl is looking for now, in one sentence, for the page in the menu */
+  get seeks() { return ['', 'Ruth sits alone with her daughter\u2019s letter. She has gray hair, and she\u2019s on the sofa next to the round window, in the commons.', 'Something\u2019s wrong with Ruth\u2019s letter, and Juno has drawn it. She sits next to the door to the shaft, in the commons.', 'Who wrote Ruth\u2019s letter? The machine on the bridge remembers, if somebody lies down on the keyboard under the big window.', 'What does the sheet from the bridge say? Juno sits next to the door to the shaft, in the commons.', 'What did Matti write next to the dish? His map hangs on the wall next to the door to the shaft, right above Juno.', 'What did Matti write next to the dish? His map lies on the floor in front of Juno, next to the door to the shaft.', ''][this.n]; }
+  get wants() { return [2, 4, 5, 6].includes(this.n); }
+  /** Is the sheet from the bridge in her mouth? */
+  get has() { return this.n === 4 && !this.put; }
+  start() { this.crew.faces.screen = FACE; const n = this.n; if (n) this.#sits(); if (n === 4) this.#holds(); if (n === 6) this.#lies(); if (this.level.how.n) this.says(); }
+  /** The girl has asked for it (how.js) */
+  begins() { if (this.n) return; this.n = 1; const L = this.level; L.activities.push(CARD()); L.log.all = null; L.log.began('ship:why'); this.settle = true; this.says(); }
+  #step(k, points, label, pos, word) { if (this.steps(NOTES, 'ship:why', k, points, label, pos, word)) this.says(); }
+  /** What the girl says now and then while how and why are open */
+  says() {
+    const h = this.level.how.n, y = this.n, J = this.crew.juno, l = []; if (h === 1) l.push('Can you come here for a moment?'); if (h === 4 || y === 4) l.push('What do you have there?'); if (y === 2) l.push('Come here, please. I\u2019ve drawn something.'); if (y === 5) l.push('The map\u2019s right above me. You jump higher than I do.'); if (y === 6) l.push('Come here, please. The map\u2019s on the floor now.'); if (h === 2) l.push('It\u2019s the tall rack on the bridge, the one with the instruments.'); if (h === 3) l.push('Dario knows what a pin is for.'); if (y === 1) l.push('Ruth\u2019s on the sofa next to the round window.'); if (y === 3) l.push('It\u2019s the keyboard under the big window, on the bridge.'); if (h > 4 && y > 6) l.push('I\u2019m reading it through once more.'); if (!l.length) return; J.late = { last: l[0], more: l, float: ['I let go. That\u2019s the only thing that\u2019s still the same.'] }; J.last = l[0]; const R = this.crew.walk2; if (y > 1) { R.late = { last: 'It\u2019s in bloom. I\u2019d like to see that once more.', more: ['Thank you for before. Sit here whenever you like.', 'I\u2019ve already written my answer. I asked her about the pears.'], float: ['I hold on to the letter, and the sofa holds on to me.'] }; R.last = null; } else if (y) { R.late = { last: 'There\u2019s room here, if you like.', more: ['There\u2019s room here, if you like.'], float: ['I hold on to the letter.'] }; R.last = R.late.last; }
+  }
+
+  // ---- the page of the log
+  #next() {
+    if (this.on) return this.soul === this.machine || this.soul.deck === 'bridge' ? 'Look at the screen' : this.fall || this.n === 5 ? 'Get the map down' : `Listen to ${this.soul.name}`; if (this.level.drift.floating) return 'Wait until the engines run again';
+    return ['', 'Sit with Ruth. She sits on the sofa next to the round window, in the commons, and reads a letter', 'Go to Juno. She sits next to the door to the shaft, in the commons', 'Lie down on the keyboard under the big window, on the bridge', 'Take the sheet to Juno. She sits next to the door to the shaft, in the commons', 'Get Matti\u2019s map down. It hangs on the wall next to the door to the shaft, right above Juno', 'Go to Juno. Matti\u2019s map lies on the floor in front of her, next to the door to the shaft'][this.n];
+  }
+  #spot() { const J = this.crew.juno, n = this.n; return { 1: () => [new V(SOFA.x - 0.2, Y + 1.0, SOFA.z), 'Ruth, on the sofa next to the round window'], 3: () => [KEYS.clone().setY(F + 1.15), 'The keyboard under the big window, on the bridge'], 5: () => [this.#wall(0, 1.05, 0.12), 'Matti\u2019s map, on the wall above Juno'] }[n]?.() || (n && n < 7 ? [J.f.pos.clone().setY(J.floor + 0.9), 'Juno, next to the door to the shaft'] : null); }
+  #marks() { const k = this.on ? null : this.#spot(); if (!k) return []; const q = this.level.lead(...k); return [{ x: q.pos.x, y: q.pos.y, z: q.pos.z, near: 1.2, label: q.label }]; }
+  markers() { const k = this.on ? null : this.#spot(); if (!k) return []; const q = this.level.lead(...k); return q.label === this.level.beacon?.label ? [] : [q]; }
+  /** A place in front of the map while it hangs: along it from its middle, how high over the floor, how far from the wall */
+  #wall(x, y, out) { return HUNG.clone().addScaledVector(RIGHT, x).addScaledVector(OUTW, out).setY(Y + y); }
+
+  // ---- what she can do
+  target(p) {
+    const n = this.n, J = this.crew.juno, hold = this.level.captain; if (!n || n > 6 || !this.idles(p) || (this.level.farewell?.tale)) return null; const flat = (q) => Math.hypot(q.x - p.pos.x, q.z - p.pos.z), low = Math.abs(p.pos.y - Y) < 0.6;
+    if (n === 1) return low && !this.settle && flat(SOFA) < 2 ? { pos: new V(SOFA.x, Y + 0.7, SOFA.z), label: 'Jump onto Ruth\u2019s lap', range: 2.3, weight: -2.7, act: () => this.#lap(p) } : null;
+    if (n === 3) return Math.abs(p.pos.y - F) < 1.3 && flat(KEYS) < 1.6 && !hold?.phase && this.level.film.rests ? { pos: KEYS, label: 'Lie down on the keyboard', range: 1.8, weight: -2.7, act: () => this.#desk(p) } : null;
+    if (n === 5) { const q = this.#wall(0, 1.0, 0.1); return low && flat(q) < 3.1 ? { pos: q, label: 'Jump up at the map', range: 3.4, weight: -2.8, act: () => this.#jumps(p) } : null; }
+    return low && flat(J.f.pos) < 2.9 ? { pos: v.copy(J.f.pos).setY(Y + 0.4).clone(), label: n === 4 ? 'Show Juno the sheet' : 'Sit down with Juno', range: 3.1, weight: -2.7, act: () => (n === 6 ? this.#sheet_(p) : this.with(p, n === 4 ? this.#same(p) : this.#sum(p))) } : null;
+  }
+
+  // ---- the letter
+  /** From now on she sits there, as soon as nobody can see how she gets there */
+  #sits() { const s = this.crew.walk2, C = this.crew; if (C.walker === s) C.walker = null; s.page ||= letter(FIRST, { folds: true, shade: 0xf4efe2 }); s.f.sit = 0.37; s.f.back = 0; s.rail = null; s.act = null; s.f.drop('R'); s.f.drop('L'); s.put(SOFA.x, SOFA.z, SOFA.yaw, 'commons', reads); s.f.play('ease', true); this.level.scene.add(s.page); this.settle = false; }
+  /** Could anybody see it? */
+  #seen(x, z) { const C = this.crew, cam = this.game.camera.position; if (Math.abs(cam.y - Y - 1.5) > 4) return false; C.ball.center.set(x, Y + 0.9, z); C.ball.radius = 1.3; return C.fr.intersectsSphere(C.ball); }
+  #lap(p) {
+    const s = this.crew.walk2, f = s.f; this.lies_ = f.world(new V(0.02, 0.535, 0.245)); this.begin(p, s, this.#reads(p), { seat: FRONT, by: [new V(0.9, Y, 9.2), new V(0.9, Y, 11.4)], watch: [new V(0.2, Y, 11.0), new V(0.1, Y, 9.2)], shot: { yaw: -PI / 2 - 0.62, pitch: 0.16, dist: 2.5, at: new V(1.75, Y + 0.80, 10.70) } });
+  }
+  *#reads(p) {
+    const s = this.crew.walk2, f = s.f, M = p.model; yield* this.walk(p); yield* this.leap(p, this.lies_, { yaw: f.yaw + PI / 2 }); this.stands = false; this.posed = 'loaf'; s.lap = true; M.purr = 0; const purr = (dt) => { M.purr = damp(M.purr || 0, 1, 1.2, dt); this.eyes = null; }; yield wait(0.5); const L = SAY.letter, S = (list, how) => { const d = this.say(list, (t) => { s.aloud = t[0] === '\u201c'; }, how); return (dt) => { purr(dt); return d(); }; };
+    yield S(L.slice(0, 3), { last: 'Listen' }); const m = s.page, n = new V(0, 0, 1).applyQuaternion(m.quaternion); this.look({ at: m.position.clone().add(new V(0, -0.045, 0)), yaw: Math.atan2(n.x, n.z) - 0.04, pitch: 0.46, dist: 0.455 }); yield (dt) => { purr(dt); return (this.k_ = (this.k_ || 0) + dt) > 1.6; }; this.k_ = 0; yield S(L.slice(3, 6)); s.aloud = false; this.look({ yaw: -PI / 2 - 0.62, pitch: 0.16, dist: 2.2, at: new V(1.75, Y + 0.80, 10.70) }); yield S(L.slice(6, 8)); this.game.note('met_watch'); yield S(L.slice(8)); this.#step(2, 1, 'A letter from home', p.pos.clone().setY(p.pos.y + 0.4), null); this.idle = true; this.posed = 'sleep'; yield (dt) => { purr(dt); return false; };
+  }
+  hops(p) { if (this.soul === this.crew.walk2) p.vel.set(-1.9, 1.9, 0); }
+
+  // ---- how long it takes
+  *#sum(p) {
+    const s = this.crew.juno, B = this.book; let ok = false; yield* this.walk(p); yield this.say(SAY.sum); this.look({ ...this.lap(s), dist: 1.35 }); yield wait(0.7); B.leaf(() => B.sheet(way())); this.sheeted = true; yield () => !B.busy; yield wait(0.4); s.puts = 'show'; this.game.audio.rustle?.(0.06); this.look(this.open(s, 151, 88, 0.56)); yield wait(1.4); yield this.say(SAY.line);
+    yield* this.picks_(p, SAY.where, [[SHIP - 7, 'the ship'], [year(0.55), 'the line, before the first mark'], [year(2), 'the middle of the line'], [HOME + 11, 'home']].map(([x, t], i) => ({ at: [x, WAY], r: i % 3 ? [17, 14] : [17, 15], label: `Put a paw on ${t}`, says: SAY.spots[i], then: () => { ok = i === 1; } })), 4, () => ok, { hint: 'A and D go along the line, and a click puts her paw there' });
+    const all = [...way(), ...now()]; B.sheet(all); this.game.audio.hiss({ f0: 3300, f1: 2700, t: 0.3, g: 0.02, q: 1.1 }); this.eyes = null; yield this.say(SAY.not.slice(0, 1)); s.puts = 'knees'; this.look({ ...this.lap(s), dist: 1.35 }); yield wait(1.4); B.writes(there()); yield () => !B.busy; yield this.say(SAY.not.slice(1)); B.writes(back()); yield () => !B.busy; this.look(this.both(s)); yield this.say(SAY.long); yield wait(2.2); yield this.say(SAY.but); yield wait(1.6); this.look(this.lap(s)); B.writes(who()); yield () => !B.busy; yield wait(0.3); s.puts = 'show'; this.game.audio.rustle?.(0.06); this.look(this.open(s, 151, 172, 0.52)); yield wait(2.4); yield this.say(SAY.who); s.puts = 'knees'; this.#step(3, 1, 'So who wrote it?', s.f.world(new V(0, 0.8, 0.3)), 'An answer that came too early'); this.look(this.both(s)); yield wait(0.6); yield this.say(SAY.keys); this.#leaves(); this.idle = true;
+  }
+  /** Back to the page with the three questions */
+  #leaves() { const B = this.book; this.sheeted = false; B.leaf(() => { B.n = -1; B.fill(7); }, true); }
+
+  // ---- the keyboard once more
+  #desk(p) { this.begin(p, this.machine, this.#types(p), { seat: STOOL, by: [new V(-1.3, F, 8.0), new V(1.3, F, 8.0), new V(1.2, F, 7.3), new V(-1.2, F, 7.3)], watch: [new V(1.3, F, 7.9), new V(1.5, F, 7.1)], shot: { ...WIDE } }); }
+  *#types(p) {
+    const A = this.game.audio, T = this.level.picture.panels, C = this.crew, W = C.watch, K = C.captain; if (Math.abs(p.pos.y - F) < 0.3) { yield* this.walk(p); } yield* this.leap(p, KEYS, { yaw: PI / 2 - 0.45, up: 0.2 }); /* a little aslant, so that her tail does not lie in front of the text */ this.posed = 'loaf'; let t = 0, k = 0; yield (dt) => { t += dt; const n = Math.min(16, Math.floor(t / 0.08)); if (n > k) { k = n; A.tick(k % 4 ? 0.5 : 1); T.type(k, false); } return t > 1.9; };
+    if (W) { W.heeds = KEYS.clone().setY(F + 1.05); } this.look({ at: new V(-0.42, F + 1.0, 9.05), yaw: PI + 0.20, pitch: 0.70, dist: 0.75 }); this.eyes = SCREEN; yield wait(1.0); const all = MAIL.join('').length; t = k = 0; yield (dt) => { t += dt; const n = Math.min(all, Math.floor(t * 34)); if (n > k) { if (n % 2) A.tick(0.35); k = n; T.mail(MAIL, k); } return t > all / 34 + 0.5; }; yield this.say(SAY.screen, null, { voice: null });
+    // And out it comes, on paper
+    const m = (this.sheet ||= letter(NEXT, { shade: 0xb8b4a8 })); m.visible = true; this.level.scene.add(m); m.position.copy(SLOT); m.quaternion.copy(LEAN); m.scale.setScalar(1); m.feeds(0); this.eyes = SLOT.clone().setY(SLOT.y + 0.1); this.look(OVER); t = 0; let line = 0; yield (dt) => { t += dt; const u = Math.min(1, t / 2.6), step = Math.floor(u * 13) / 13; m.feeds(step + Math.min(1 / 13, (u - step) * 3)); if (Math.floor(u * 13) > line) { line = Math.floor(u * 13); A.hiss({ f0: 1500, f1: 900, t: 0.09, g: 0.05, q: 2 }); A.tick(0.6); } return t > 3.0; };
+    if (W && K) { this.base = KEYS.y; this.look({ at: new V(-0.72, F + 1.0, 7.6), yaw: 0.72, pitch: 0.14, dist: 2.9 }); yield wait(0.9); yield this.talk(SAY.test); this.game.note('met_watch'); for (const s of [K, W]) { s.talks = false; s.word = 0; } this.soul = this.machine; yield wait(0.9); this.look(OVER); yield wait(1.0); }
+    yield this.choose('Take the sheet'); p.swat(); A.rustle?.(0.12); yield wait(0.2); this.#step(4, 2, 'Next month\u2019s letter', SLOT.clone(), 'Next month\u2019s letter'); this.#holds(); T.type(0); this.posed = 'stand'; this.look(WIDE); this.idle = true; yield wait(1.4);
+  }
+  #holds() { const h = this.cat.model.bones?.head; if (!h) return; const m = (this.sheet ||= letter(NEXT, { shade: 0xb8b4a8 })); this.put = false; h.add(m); m.bend(0.55); m.position.set(0, -0.012, 0.108); m.quaternion.setFromEuler(E.set(-0.75, 0, 0)); m.scale.setScalar(0.85); m.visible = true; }
+
+  // ---- the same tree
+  *#same(p) {
+    const s = this.crew.juno, B = this.book, m = this.sheet; yield* this.walk(p); yield this.say(SAY.what); s.puts = 'show'; this.game.audio.rustle?.(0.06); this.look(this.open(s, 222, 112, 0.58)); yield wait(1.2); this.eyes = this.spot(226, 104, new V()); yield this.choose('Put it down'); this.put = true; yield* this.lays(m, 226, 106, { up: 0.014, turn: new Q().setFromEuler(new THREE.Euler(-PI / 2, 0, 0)), size: 1, each: (u) => m.bend(0.55 * (1 - u)) }); this.look(this.open(s, 224, 122, 0.36)); yield wait(1.6);
+    yield this.say(SAY.same); m.visible = false; this.game.audio.rustle?.(0.08); s.puts = 'knees'; this.eyes = null; this.look(this.both(s)); yield wait(1.8); yield this.say(SAY.all); yield wait(1.6); yield this.say(SAY.map); this.#step(5, 0, '', null, 'The same pear tree'); this.idle = true; yield wait(0.3);
+  }
+
+  // ---- the map
+  /** In the girl's own frame: from its upper left corner, in meters */
+  #on(x, y, o = new V(), up = 0.008) { return this.crew.juno.f.world(o.set(LAID.x + x, up, LAID.z + y)); }
+  /** Her place next to the map, where she can reach over it. And how one looks at the map from above: the view needs some air under it */
+  #beside() { return this.#on(-0.17, 0.46, new V(), 0).setY(Y); }
+  #above(x, y, dist, pitch) { const k = this.crew.juno.f.yaw - 0.04, o = this.#on(x, y, new V(), 0.17), r = 0.17 / Math.tan(pitch); o.x += Math.sin(k) * r; o.z += Math.cos(k) * r; return { at: o, yaw: k, pitch, dist }; }
+  #lies() { const C = this.chart; C.group.position.copy(this.#on(0.62, 0, new V(), 0.003)); C.group.quaternion.copy(laid); C.group.updateMatrixWorld(true); C.m.material.color.copy(SOFT); this.floor_ = true; }
+  #hangs() { const C = this.chart; C.group.position.copy(HUNG); C.group.quaternion.copy(hung); C.group.updateMatrixWorld(true); C.m.material.color.copy(FULL); this.floor_ = false; }
+  /** One looks at the wall over the girl */
+  #jumps(p) {
+    const s = this.crew.juno, y = OUTW.x, yaw = Math.atan2(y, OUTW.z); this.begin(p, s, this.#leaps(p), { seat: this.#wall(-0.10, 0, 0.95), by: [this.#wall(0.9, 0, 1.5), this.#wall(-0.9, 0, 1.6)], watch: [this.#wall(1.3, 0, 2.2), this.#wall(-1.2, 0, 2.3)], shot: { yaw: yaw + 0.62, pitch: 0.10, dist: 3.5, at: this.#wall(0.15, 0.95, 0.4) } }); this.crew.part(this.#wall(0, 0, 0.9)); s.puts = 'knees'; this.toward = yaw + PI; this.eyes = this.#wall(0, 1.5, 0);
+  }
+  *#leaps(p) {
+    const C = this.chart, A = this.game.audio, s = this.crew.juno; yield* this.walk(p); s.sees = this.#wall(0, 1.3, 0.2); yield wait(0.35); p.wiggle = true; yield (dt) => { p.wiggle = true; return (this.k_ = (this.k_ || 0) + dt) > 0.55; }; this.k_ = 0; const from = p.pos.clone(), top = this.#wall(-0.10, 0.50, 0.30), low = this.#beside(); let t = 0; this.airs = true; this.base = Y; A.jump();
+    yield (dt) => { t += dt; const u = Math.min(1, t / 0.42); p.pos.lerpVectors(from, top, u); p.pos.y += Math.sin(u * PI) * 0.12; return u >= 1; }; A.scratch?.(); A.rustle?.(0.14); this.hangs_ = true; t = 0; yield (dt) => { t += dt; p.pos.copy(top); p.pos.y -= 0.03 * smooth(0, 0.3, t); return t > 0.32; };
+    // The pins come out, and everything comes down together
+    for (const [f, d] of [[2300, 0], [2700, 0.09], [2050, 0.16], [2500, 0.22]]) A.tone({ f, t: 0.08, g: 0.03, wet: 1, a: 0.002, delay: d }); this.hangs_ = false; this.falls = true; C.group.getWorldPosition(a); const g0 = a.clone(), g1 = this.#on(0.62, 0, new V(), 0.003); t = 0; let on = false; yield (dt) => { t += dt; const u = Math.min(1, t / 0.62), k = u * u, h = smooth(0, 1, Math.min(1, t / 0.95)), G = C.group; p.pos.lerpVectors(top, low, u); p.pos.y = top.y + (Y - top.y) * k; if (u >= 1 && !on) { on = true; this.airs = false; A.land(0.3); }
+      G.position.lerpVectors(g0, g1, h); G.position.y = g0.y + (g1.y - g0.y) * h * h + Math.sin(h * PI) * 0.10; G.position.addScaledVector(OUTW, Math.sin(h * PI) * 0.12); G.quaternion.slerpQuaternions(hung, laid, smooth(0.15, 1, h)); C.m.material.color.lerpColors(FULL, SOFT, h); G.updateMatrixWorld(true); return t > 1.0; }; this.falls = false; this.#lies(); A.rustle?.(0.12); this.base = null; this.seat = low; s.sees = null; this.#step(6, 0, '', null, null); yield wait(0.5); yield* this.#finds(p);
+  }
+  /** It lies there already, and she sits down with the girl */
+  #sheet_(p) { const s = this.crew.juno; this.begin(p, s, this.#finds(p), { seat: this.#beside(), by: [this.#on(-0.35, 1.15, new V(), 0).setY(Y), this.#on(1.0, 1.25, new V(), 0).setY(Y)], watch: [this.#on(0.1, 1.45, new V(), 0).setY(Y), this.#on(1.1, 1.45, new V(), 0).setY(Y)], shot: this.#above(0.55, 0.47, 1.38, 0.98) }); this.crew.part(this.#beside()); s.puts = 'knees'; }
+  *#finds(p) {
+    const s = this.crew.juno, B = this.book; let ok = false; const at = this.#beside(), mid = this.#on(0.45, 0.36); this.toward = Math.atan2(mid.x - at.x, mid.z - at.z); this.eyes = null; if (!this.floor_) this.#lies(); this.look(this.#above(0.55, 0.47, 1.38, 0.98)); yield* this.walk(p, at); yield this.say(SAY.down);
+    yield* this.picks_(p, SAY.dish, [[64, 66, 40, 36, 'the large planet'], [694, 292, 26, 24, 'the small world, in the middle of the cat'], [300, 214, 84, 40, 'the small letters next to the ship'], [1168, 806, 38, 34, 'the sun in the corner']].map(([x, y, r, q, t], i) => ({ at: [x, y], r: [r, q], label: `Put a paw on ${t}`, says: SAY.places[i], then: () => { ok = i === 2; } })), 2, () => ok, { on: (x, y, o) => this.#on(x / 1000, y / 1000, o, 0.012), yaw: s.f.yaw });
+    this.eyes = this.#on(0.30, 0.21); this.look(this.#above(0.292, 0.235, 0.36, 1.12)); yield wait(1.8); yield this.say(SAY.reads); yield wait(0.6); this.eyes = null; this.look(this.both(s)); yield wait(1.0); yield this.say(SAY.think); this.look(this.lap(s)); yield wait(1.0); if (B.n < 0) { B.n = -1; B.fill(7); } B.writes(WHY()); yield () => !B.busy; yield wait(0.5); s.puts = 'show'; this.game.audio.rustle?.(0.05); this.look(this.open(s, 212, 172, 0.42)); yield wait(3.2);
+    const other = this.level.how.n > 4; s.puts = 'knees'; this.look(this.both(s)); yield wait(0.5); yield this.say([...SAY.thanks, ...(other ? [] : [ONE])]); this.#step(7, 1, 'Why', s.f.world(new V(0, 0.8, 0.3)), other ? 'All three answers' : 'One question is left'); this.ends('ship:why'); if (other) { yield wait(0.4); yield this.say(ALL); } this.idle = true; yield () => false;
+  }
+
+  /** She has got up. What was half done is as it was before */
+  left(p) {
+    const C = this.crew, J = C.juno, R = C.walk2, n = this.n, B = this.book; this.clears(); p.model.purr = 0; R.lap = R.aloud = false; J.puts = 'knees'; J.sees = null; this.hangs_ = false; if (this.sheeted) this.#leaves(); if (n === 3) { this.level.picture.panels.type(0); if (this.sheet) this.sheet.visible = false; } if (n === 4) this.#holds(); if (n > 4 && this.sheet) this.sheet.visible = false; if (n > 5 && this.soul === J) { B.n = -1; B.fill(7); } if (this.falls) { this.falls = false; this.#lies(); this.#step(6, 0, '', null, null); } else if (n === 5 && !this.floor_) this.#hangs(); if (C.watch?.heeds) this.glance = 2.5;
+  }
+  update(dt) {
+    super.update(dt); const L = this.level, D = L.drift, p = this.cat, C = this.crew, R = C.walk2; this.paws(dt); const deck = deckAt(p.pos.y + 0.3)?.key; this.slot.visible = deck === 'bridge'; if (R.page) R.page.visible = deck === 'commons' || deck === 'garden' || Math.abs(this.game.camera.position.y - Y - 1.5) < 4; if (this.settle && !this.#seen(SOFA.x, SOFA.z) && !this.#seen(R.f.pos.x, R.f.pos.z)) this.#sits();
+    if (this.on && this.hangs_) p.pose = 'hang'; if (this.glance > 0 && (this.glance -= dt) <= 0 && C.watch) C.watch.heeds = null; if (this.on && this.soul === this.machine && C.watch) this.glance = 2.5;
+    // When all of it is over she hangs it up again, and nobody sees that. While the engines rest it lies in the air over its place
+    if (this.floor_) { const G = this.chart.group, up = 1 - D.weight; if (!this.on) { this.#on(0.62, 0, G.position, 0.003); G.position.y += up * (0.16 + 0.02 * Math.sin(L.time * 0.6)); G.quaternion.copy(laid); if (up) G.quaternion.multiply(q1.setFromEuler(E.set(-0.06 * up, 0, 0.05 * up * Math.sin(L.time * 0.4)))); G.updateMatrixWorld(true); } this.#on(0.62, 0.45, v); if (this.n > 6 && !this.on && !this.#seen(v.x, v.z) && !this.#seen(HUNG.x, HUNG.z)) this.#hangs(); }
+    this.glow.at(w.copy(KEYS), this.n === 3 && !this.on && this.slot.visible, dt);
+  }
+}
+/** In the list of what there is to do, as soon as she has been asked */
+export const CARD = () => ({ id: 'why', name: 'Why?', hint: 'Juno sits in the commons, on the floor next to the door to the shaft', cap: 5, got: 0 });

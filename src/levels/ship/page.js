@@ -1,0 +1,60 @@
+import * as THREE from 'three';
+import { clamp, damp, smooth } from '../../core/util.js';
+import { Scene, wait } from './scene.js';
+
+// Everything that happens in front of the girl with the notebook: where the cat sits down with her, how one looks at the two of them and at the open pages, and the paw that is put on something (when.js, how.js, why.js).
+
+const V = THREE.Vector3, PI = Math.PI;
+
+/** What her paw leaves behind for a moment */
+function pad() { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.fillStyle = 'rgba(74,52,36,1)'; const o = (a, b, w, h, r) => { x.beginPath(); x.ellipse(a, b, w, h, r, 0, 7); x.fill(); }; o(64, 84, 24, 19, 0); o(47, 92, 11, 11, 0); o(81, 92, 11, 11, 0); o(26, 58, 9, 13, -0.45); o(49, 36, 10, 15, -0.12); o(79, 36, 10, 15, 0.12); o(102, 58, 9, 13, 0.45); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
+
+export class PageScene extends Scene {
+  constructor(level, id) {
+    super(level, id); this.jar = true; this.crew = level.crew; this.book = level.inquiry.book; this.mark = 0; this.ink = new V();
+    // The red ring round what she could choose, and the print of her paw. There is one of each on board
+    if (!level.paw) { const mat = (o) => new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6, ...o }), make = (g, m, n) => { const k = new THREE.Mesh(g.rotateX(-PI / 2), m); k.userData.noWall = true; k.visible = false; k.renderOrder = n; level.scene.add(k); return k; }; level.paw = { ring: make(new THREE.RingGeometry(0.91, 1, 64), mat({ color: new THREE.Color(0.95, 0.20, 0.03) }), 4), print: make(new THREE.PlaneGeometry(0.026, 0.026), mat({ map: pad() }), 3) }; }
+    this.ring = level.paw.ring; this.print = level.paw.print;
+  }
+  /** All of it is done. If its marker was on, whatever else has begun has it now. (With its last point the log lets go of it, and then nothing would be marked) */
+  ends(quest) { const L = this.level.log; L.ended(quest); if (this.led && !L.followed) { const q = L.active.find((k) => k.id !== quest); if (q) L.follow(q.id); } }
+  /** The next step: its note, its points, and what the girl writes down */
+  steps(notes, quest, k, points, label, pos, word) { if (this.n >= k) return false; if (k === notes.length) this.led = this.level.log.followed?.id === quest; this.n = k; this.game.note(notes[k - 1]); if (points) this.earn(points, label, pos); this.calm(); if (k < notes.length) this.level.log.moved(quest); if (word) this.level.later(1.2, () => this.game.hud.notice({ icon: 'quest', small: 'Juno has written it down', big: word, gain: 4 })); return true; }
+  /** With every step the engines give her some time for the next one */
+  calm() { const D = this.level.drift; if (D.phase === 'way') D.t = Math.min(D.t, D.wait - 45); }
+  /** Can she sit down with somebody now? Not with something in her mouth that belongs to somebody else */
+  idles(p) { const L = this.level, D = L.drift; return !p.host && !(this.rest > 0) && !D.floating && D.phase === 'way' && !L.dinner.has && !L.lint?.has && ![L.inquiry, L.when, L.how, L.why].some((q) => q && q !== this && q.has); }
+
+  // ---- the two of them
+  with(p, tale) { const s = this.crew.juno, at = (x, z) => s.f.world(new V(x, 0, z)); this.begin(p, s, tale, { seat: at(0.42, 1.14), by: [at(0.9, 1.3), at(-0.9, 1.3)], watch: [at(-1.0, 1.5), at(-0.2, 2.35)], shot: this.both(s) }); this.crew.part(at(0.42, 1.14)); s.puts = 'knees'; }
+  /** The two of them from the side, her knees with the notebook on them, or a place on the open pages in front of the cat. How far away */
+  both(s) { return { yaw: s.f.yaw + 1.38, pitch: 0.17, dist: 2.9, at: s.f.world(new V(0.20, 0.30, 0.55)) }; }
+  lap(s) { return { at: s.f.world(new V(0.02, 0.44, 0.24)), dist: 1.5, pitch: 0.42, yaw: s.home.yaw + 1.05 }; }
+  open(s, x, y, dist) { return { at: this.spot(x, y, new V(), 0.02), dist, pitch: 1.12, yaw: s.f.yaw - 0.06 }; }
+  /** A place on the pages while they lie turned round in front of the cat. up: how high over the floor, or else where the paper is */
+  spot(x, y, out, up) { this.book.spot(x, y, out); return this.crew.juno.f.world(out.set(out.x - 0.10, up ?? out.y + 0.010, out.z + 0.67)); }
+  /** What she puts down goes out of her mouth and onto the page: mesh, where to (in millimeters), how it lies there. each: with every picture, from 0 to 1 */
+  *lays(m, x, y, { up = 0.014, turn = new THREE.Quaternion(), size = 1, secs = 0.6, each } = {}) {
+    const B = this.book; this.cat.swat(); B.group.attach(m); const from = m.position.clone(), q0 = m.quaternion.clone(), s0 = m.scale.x, to = B.spot(x, y, new V()).setY(up); let k = 0; this.game.audio.rustle?.(0.1);
+    yield (dt) => { k = Math.min(1, k + dt / secs); const u = smooth(0, 1, k); m.position.lerpVectors(from, to, u); m.position.y += Math.sin(u * PI) * 0.05; m.scale.setScalar(s0 + (size - s0) * u); m.quaternion.slerpQuaternions(q0, turn, u); each?.(u); return k >= 1; };
+  }
+
+  // ---- her paw on something
+  /** She puts her paw on something, until `done`. spots: [{ at, r, label, says, then }] in millimeters. cols: how many stand next to each other. on: where a place is in the room, if it is not one on the page. yaw: which way is up there */
+  *picks_(p, ask, spots, cols, done, { on = (x, y, o) => this.spot(x, y, o), yaw = this.crew.juno.f.yaw, hint } = {}) {
+    const R = this.ring, I = this.ink, lay = () => { const k = spots[this.mark]; this.size = k.r; on(k.at[0], k.at[1], I); (this.eyes ||= new V()).copy(I); }; this.mark = clamp(this.mark, 0, spots.length - 1); this.picks = true; lay(); R.position.copy(I); R.rotation.y = yaw; R.visible = true; R.material.opacity = 0; this.rounds(spots[this.mark].r, 1); this.game.hud.hint(hint || (cols > 1 ? 'W A S D goes from one to the next, and a click puts her paw there' : 'W and S go from line to line, and a click puts her paw there'), 5); yield this.say([ask], null, { last: 'Choose' });
+    while (!done()) {
+      let push = [1, 1], t = 0; yield (dt, input) => { // one step for each press of a key
+        t += dt; const m = input.move, x = Math.abs(m.x) > 0.5 ? Math.sign(m.x) : 0, y = Math.abs(m.y) > 0.5 ? Math.sign(m.y) : 0, n = spots.length, z = Math.sign(input.zoom || 0); let k = this.mark; if (y && y !== push[1]) { const to = k - y * cols; if (to >= 0 && to < n) k = to; else if (to >= n && Math.floor(k / cols) < Math.floor((n - 1) / cols)) k = n - 1; } if (x && x !== push[0] && cols > 1 && Math.floor((k + x) / cols) === Math.floor(k / cols) && k + x < n && k + x >= 0) k += x; if (z) k = clamp(k + z, 0, n - 1); push = [x, y];
+        if (k !== this.mark) { this.mark = k; this.game.audio.tick(1); lay(); } if (this.game.state === 'play') this.game.hud.prompt(spots[k].label); this.idle = t > 12; if (t < 0.25 || !input.hit('act')) return false; this.idle = false; p.swat(); return true;
+      }; yield wait(0.18); this.level.sound.tap(); const k = spots[this.mark]; this.print.position.copy(I); this.print.rotation.y = yaw - 0.25 + (this.mark % 3) * 0.2; this.stamp = 3.2; yield wait(0.45); k.then?.(); if (k.says) yield this.say([k.says], null, { last: 'Continue' });
+    } R.visible = false; this.picks = false;
+  }
+  /** The ring is as large as what it goes round. k: at once, or a little further each time */
+  rounds(r, k) { const S = this.ring.scale, [a, b] = r; S.set(S.x + (a / 1000 - S.x) * k, 1, S.z + (b / 1000 - S.z) * k); }
+  /** She has got up, or it is over */
+  clears() { this.ring.visible = this.print.visible = false; this.stamp = 0; }
+  paws(dt) {
+    const R = this.ring; if (this.on && R.visible) { R.material.opacity = damp(R.material.opacity, this.tell.on ? 0.25 : 0.75 + 0.2 * Math.sin(this.level.time * 4), 8, dt); R.position.lerp(this.ink, 1 - Math.exp(-14 * dt)); this.rounds(this.size, 1 - Math.exp(-14 * dt)); } if (this.stamp > 0) { this.stamp -= dt; this.print.material.opacity = 0.62 * smooth(0, 1.4, this.stamp); this.print.visible = this.stamp > 0; }
+  }
+}

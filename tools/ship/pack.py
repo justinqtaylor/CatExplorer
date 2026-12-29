@@ -14,6 +14,9 @@ def even(a, d, n=2):
 root = lambda a, K, deep=False: np.round(np.clip(a / K, 0, 1) ** (.25 if deep else .5) * 255); LUM = np.array([.3, .6, .1]); head = dict(parts=[], uv=8192)
 def picture(a, f, q, gray=False, deep=False):
     K = min(4.5, float(np.percentile(a, 99.9)) * 1.1) + 1e-4 * deep; e = np.clip(a / K, 0, 1) ** (.25 if deep else .5); e = (e[::-1] * 255 + np.random.default_rng(1).random(e.shape[:2] + (1,)) * .999).astype(np.uint8); (Image.fromarray(e[..., 0]).convert('RGB') if gray else Image.fromarray(e)).save(f'{OUT}/{f}.avif', quality=q, subsampling='4:2:0' if gray else '4:4:4', speed=5); return round(K, 4)
+def finer(sect, c, most=5000):
+    """The garden is high and full: what is large there is cut once more, near the shaft and far from it, below and above, so that less of it is drawn that nobody sees"""
+    many = dict(zip(*np.unique(sect, return_counts=True))); b = np.radians(sect * 30); far = c[:, 0] * np.sin(b) + c[:, 2] * np.cos(b) > 8.4; return sect * 4 + np.where([many[k] > most for k in sect], 2 * far + (c[:, 1] > 25.), 0).astype(int)
 def file(name):
     """One file with shapes and light. The bridge has its own, which is only fetched when its hatch is open"""
     global out, head; out, head = bytearray(), dict(parts=[], uv=8192)
@@ -21,7 +24,7 @@ def file(name):
     for k, d, small in [(k, d, q) for k, d in [*w['G'].items(), *w['free'].items()] for q in ((False, True) if k in w.get('small', ()) else (None,))]:  # small: what the setting Low leaves out is a part of its own
         if k.startswith('leaf'): continue
         if (k.split('_')[1] in ('bridge', *w.get('own', ()))) != (name == 'bridge'): continue
-        kind, area = k.split('_'); p, T = d['p'], d['tri'] if small is None else d['tri'][w['small'][k] == small]; sect = np.zeros(len(T), int) if kind == 'loose' else np.floor((np.degrees(np.arctan2(*p[T].mean(1)[:, [0, 2]].T)) + 15) / 30).astype(int) if area != 'shaft' else np.floor(p[T].mean(1)[:, 1] / 7.3).astype(int); order = np.argsort(sect, kind='stable'); T, sect = T[order], sect[order]; deep = area == 'bridge' and kind != 'loose'; H = dict(name=k, kind=kind, area=area, pieces=[], **(dict(deep=True) if deep else {}), **(dict(small=True) if small else {}), **(dict(ink=True) if k.endswith('sign') else {}), **(dict(px=w['size'][k]) if kind == 'room' else {})); V, I = [], []
+        kind, area = k.split('_'); p, T = d['p'], d['tri'] if small is None else d['tri'][w['small'][k] == small]; sect = np.zeros(len(T), int) if kind == 'loose' else np.floor((np.degrees(np.arctan2(*p[T].mean(1)[:, [0, 2]].T)) + 15) / 30).astype(int) if area != 'shaft' else np.floor(p[T].mean(1)[:, 1] / 7.3).astype(int); sect = finer(sect, p[T].mean(1)) if area == 'garden' else sect; order = np.argsort(sect, kind='stable'); T, sect = T[order], sect[order]; deep = area == 'bridge' and kind != 'loose'; H = dict(name=k, kind=kind, area=area, pieces=[], **(dict(deep=True) if deep else {}), **(dict(small=True) if small else {}), **(dict(ink=True) if k.endswith('sign') else {}), **(dict(px=w['size'][k]) if kind == 'room' else {})); V, I = [], []
         if kind == 'room': uv = np.load(f'{W}/uv_{k}.npy')[order].reshape(-1, 2); key = np.c_[T.ravel(), np.round(uv * 65535)].astype(np.int64); _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); src = T.ravel()[first]; uv1 = uv[first]; T = inv.reshape(-1, 3)
         else: src = np.arange(len(p)); uv1 = None
         n0 = i0 = 0

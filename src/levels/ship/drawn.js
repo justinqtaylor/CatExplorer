@@ -31,3 +31,16 @@ export const someone = (i) => { const o = WHO[ABOARD[i]], k = o.size || 1; retur
 /** With the pencil round somebody, once and a little further */
 export const ringed = (i) => on(i, [Array.from({ length: 24 }, (_, j) => { const w = 0.5 + j * 0.3; return [10 + Math.sin(w) * (12.6 + j * 0.03), 18.6 + Math.cos(w) * (21.4 + j * 0.04)]; })]);
 export const crossed = (i) => on(i, [[[0, 36], [10, 18], [20, 2]], [[20, 35], [9, 19], [1, 3]]]);
+
+// ---- how, and why
+/** Under the second and the third question, once they are known */
+export const HOW = () => [...text('The pin was hidden', 180, 117, 5, 92), ...text('on the bridge.', 180, 125, 5, 93)], WHY = () => [...text('No letters come', 180, 174, 5, 94), ...text('from home anymore.', 180, 182, 5, 95)];
+/** Once round the pin while it lies on the page: its ring, down one side, round the tip and up the other, and a bit of the thread. x, y: the middle of it, w and h: how large it is, in millimeters */
+export const around = (x, y, w, h) => { const r = w / 2, k = r * 0.5, top = y - h / 2 + r, end = y + h / 2; return [soft([[x - k, top + r * 0.95], [x - r, top + r * 0.35], [x - r * 1.02, top - r * 0.4], [x - r * 0.45, top - r], [x + r * 0.45, top - r], [x + r * 1.02, top - r * 0.4], [x + r, top + r * 0.35], [x + k, top + r * 0.95]]), soft([[x + k, top + r * 0.95], [x + k * 1.05, (top + end) / 2], [x + k * 0.95, end - k], [x + k * 0.3, end + 0.6], [x - k * 0.4, end + 0.5], [x - k, end - k], [x - k * 1.04, (top + end) / 2], [x - k * 0.95, top + r * 0.9]])]; };
+
+/** How far it is from here to home: the ship, the earth, and a line with a mark for each year. All of it lies across both pages */
+export const SHIP = 50, HOME = 252, WAY = 88, year = (k) => SHIP + ((HOME - SHIP) * k) / 4;
+export const way = () => [...text('A letter', 31, 24, 6, 5), ...text('4 years', 180, 24, 6, 6), ...pts('-9,-6 5,-6 9,0 5,6 -9,6 -9,-6|-9,-4 -13,-7|-9,4 -13,7|-3,-6 -3,6|3,-6 3,6').map((l) => l.map(([a, b]) => [SHIP - 8 + a, WAY + b])), ring(HOME + 11, WAY, 10, 10, 14), soft([[HOME + 5, WAY - 7], [HOME + 9, WAY - 3], [HOME + 8, WAY + 2], [HOME + 12, WAY + 6]]), soft([[HOME + 15, WAY - 8], [HOME + 14, WAY - 3], [HOME + 19, WAY]]), [[SHIP + 4, WAY], [HOME - 2, WAY - 0.4]], ...[1, 2, 3].map((k) => [[year(k), WAY - 5], [year(k) + 0.4, WAY + 5]]), ...text('here', SHIP - 18, WAY + 20, 5, 7), ...text('home', HOME - 6, WAY + 24, 5, 8), ...['1', '2', '3'].flatMap((t, i) => text(t, year(i + 1) - 1.5, WAY + 14, 4, 20 + i))];
+/** Where her question is now, and how long the way there and back takes */
+export const now = () => [[[year(0.6) - 3, WAY - 3], [year(0.6) + 3, WAY + 3]], [[year(0.6) + 3, WAY - 3], [year(0.6) - 3, WAY + 3]], ring(year(0.6), WAY, 6.5, 6, 12)];
+export const there = () => [soft([[year(0.75), WAY - 14], [year(1.6), WAY - 23], [year(2.6), WAY - 23], [year(3.85), WAY - 12]]), [[year(3.85), WAY - 12], [year(3.7), WAY - 18]], [[year(3.85), WAY - 12], [year(3.7), WAY - 11]], ...text('4', 160, WAY - 27, 6, 24)], back = () => [soft([[year(3.8), WAY + 34], [year(2.6), WAY + 46], [year(1.4), WAY + 46], [year(0.15), WAY + 32]]), [[year(0.15), WAY + 32], [year(0.32), WAY + 32]], [[year(0.15), WAY + 32], [year(0.22), WAY + 39]], ...text('4', 160, WAY + 60, 6, 25)], who = () => text('So who wrote it?', 170, 192, 6.5, 26);

@@ -147,7 +147,7 @@ No action comes twice, neither from this level nor from the other four. A star m
 | **The fish** | Garden | They swim differently while the ship drifts |
 | **Eleven years** | Cabins | Behind each door that is ajar lies one thing from Earth. If she carries something from an earlier level, somebody recognizes it |
 
-Together with *Dinner for sixty-two* (24 points) and *An unfinished map* (12 points) these are worth 255 points, and 275 as soon as Juno has asked her question (*What happened to Tern 1*, 20 points), and 295 with the robot (*What rattles*, 20 points), and 305 with the first of Juno's questions (*When?*, 10 points). Two small ones are on no list: 4 points for lying down next to Dario after the accident, and 4 for lying down with Juno. With the garden (14 points) and the lights in the commons (2) that makes 329. Everything on board together stays below 390, so that Tabby with her quarter more does not fill the meter there either. The goal is 500, and the portal is not on board, see "The end".
+Together with *Dinner for sixty-two* (24 points) and *An unfinished map* (12 points) these are worth 255 points, and 275 as soon as Juno has asked her question (*What happened to Tern 1*, 20 points), and 295 with the robot (*What rattles*, 20 points), and 314 with Juno's three questions (*When?* 10 points, *How?* 4, *Why?* 5). Three small ones are on no list: 4 points for lying down next to Dario after the accident, 4 for lying down with Juno, and 2 for the lights in the commons. With the garden (26 points: getting in 2, Hana's leaves 12, the tree 6, the fish 6) that makes 350. Everything on board together stays below 390, so that Tabby with her quarter more does not fill the meter there either. The goal is 500, and the portal is not on board, see "The end".
 
 **Rules for every talk and quest.** She can leave at any time, a way out is always on the screen, and walking away closes the talk. A quest is offered, can be turned down, ends with a thank-you or a reward, and is then over for good. Nobody has a name before they have said it. Whoever has said it once keeps it. **Nothing may wait for something that nobody ends:** whatever holds up the engines or the lift has to end by itself when she leaves the room, reloads the page, is caught by a drift, opens the menu or changes the cat or a buddy there.
 
@@ -181,7 +181,7 @@ In the log, as in the other levels. Each is offered, can be turned down, can be 
 
 ## The end
 
-The goal is 500 points (`GOAL` in `goal.js`). It is one meter for the ship, for what is outside and for the small world, and it is more than everything on board together (329 so far).
+The goal is 500 points (`GOAL` in `goal.js`). It is one meter for the ship, for what is outside and for the small world, and it is more than everything on board together (350 so far).
 
 **There is no portal on board.** It stands on the small world, at its highest place, so she needs the card and the shuttle first. If the meter is full before that, the game only says where the portal is not (`AWAY` in `goal.js`), and later where it is.
 
@@ -245,6 +245,19 @@ The first of Juno's three questions. `when.js` is the story, `drawn.js` what is 
 - **Nothing can get lost.** The strip hangs there until she takes it, and then it stays in her mouth until it lies on the page, also after a reload.
 - **After a reload** it goes on from the last of these notes: `when_call` Juno has called, `when_ask` she helps, `when_ears` she has listened, `when_line` the wrong line is found, `when_phone` she has rung, `when_who` it is clear who was not there, `when_run` it can be done, `when_strip` it is in her mouth, `when_done` Juno has thanked her.
 - **To look at it:** `/?level=ship&story=` and then `when`, `table`, `line`, `ring`, `who`, `clock`, `strip`, `paper` or `whendone`. Nothing is saved there.
+
+### How? and Why?, built on 2026-12-28
+
+The other two questions. Both are open at once, and either can come first. `how.js` and `why.js` are the stories, `page.js` is what all three questions have in common (putting a paw on something on the page, lying things down on it, drawing), `blanket.js` the blanket that gives way under a paw, and `letters.js` the two printed letters. What comes out of it is in `MYSTERY.md`.
+
+- **When:** about a minute after the answer to *When?*, in which nothing else happens. Juno calls and asks for both in one talk. She can say *Not now*. When one of them has its answer, the marker goes over to the other.
+- **What there is to do in *How?*** (4 points in four steps): knead the blanket on top of the rack on the bridge until something hard comes out, carry it to Dario, hear what it is for, and put it on Juno's page.
+- **What there is to do in *Why?*** (5 points in six steps): lie on the lap of the woman with the gray hair while she reads her letter aloud, put a paw on Juno's drawing, lie down on the keyboard of the bridge, carry a sheet of paper to Juno, jump up at Matti's map so that it comes down, and put a paw on what is written on it.
+- **Nothing can get lost.** What she carries stays in her mouth until it lies where it belongs, also in weightlessness and after a reload. The map hangs back on the wall later, when nobody looks.
+- **Nobody else calls in between.** From the moment Juno has asked one of her questions until it has its answer, *What rattles* does not make its first call (`#waits` in `index.js`), because that would take the marker along. If it has already begun, it goes on.
+- **The page in the menu** has a line *What Juno wants to know now*, one sentence for each step (`seeks` in each of the stories). Whoever comes back after a day finds there where to go on.
+- **After a reload** it goes on from the last of these notes. How: `two_call` Juno has called, `two_ask` she helps (counts for both), `how_pin` it is in her mouth, `how_valve` Dario has told her, `how_done`. Why: `why_ruth` the letter, `why_sum` the drawing, `why_sheet` the sheet is in her mouth, `why_same` Juno has seen it, `why_map` the map is down, `why_done`.
+- **To look at it:** `/?level=ship&story=` and then `two` (Juno asks), `rack`, `pin`, `valve`, `howdone`, `ruth`, `sum`, `keys`, `sheet`, `map`, `note`, `whydone`, `lasthow`, `lastwhy` (the last step of the last question) or `answers` (all three have their answer). Nothing is saved there.
 
 ### The robot behind the vent, the way to it is built
 
