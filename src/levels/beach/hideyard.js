@@ -5,7 +5,7 @@ import { makeChick } from '../../entities/babies.js';
 import { Toy } from '../toy.js';
 import { Hermits } from './hermits.js';
 
-// In front of Pirates Hideaway: a hen with five chicks lives in the hollow of the hedge by the green stair, and in the shade under its steps the hermit crabs gather.
+// In front of Pirates Hideaway: a hen with five chicks lives in the hollow of the hedge by the foot of the green stair, and in the shade under its landing the hermit crabs gather.
 // All places are in the frame of the house, see town/hideaway.js. The hollow itself is cut out in nature.js.
 
 const V = THREE.Vector3, tmp = new V(), rnd = (a, b) => a + (b - a) * Math.random(), flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), toward = (a, b) => Math.atan2(b.x - a.x, b.z - a.z);
@@ -13,7 +13,7 @@ const V = THREE.Vector3, tmp = new V(), rnd = (a, b) => a + (b - a) * Math.rando
 export const YARD_ACTIVITIES = [{ id: 'yard', name: 'The yard of Pirates Hideaway', hint: 'By the foot of the green stair. Look low down, and take your time', cap: 14, again: true }];
 
 /** Where the hen walks: out of the hollow, and along the front of the house. She only ever goes from one place to the next. */
-const WAY = [[0.48, 4.5], [0.74, 3.74], [-0.5, 3.35], [-2.3, 3.5], [-4.0, 3.05], [-5.4, 3.5]];
+const WAY = [[0.48, 4.5], [0.74, 3.8], [-0.2, 3.76], [-0.9, 3.4], [-2.3, 3.5], [-4.0, 3.05], [-5.4, 3.5]];
 /** In the hollow: where the chicks lie, and the place that is left for a cat. */
 const NEST = [[0.27, 4.36], [0.4, 4.27], [0.58, 4.28], [0.68, 4.42], [0.34, 4.56]], BED = [1.0, 4.44], MOUTH = [0.8, 4.18];
 /** Around a cat that lies still: to the side, to the front, how high. One of them always climbs up. */
@@ -75,5 +75,5 @@ class Brood extends Toy {
 
 /** Everything that lives in front of the house. `birds`: the two that go up to the screen door, see hidetoys.js. */
 export function yardToys(level, hide, birds) {
-  if (!hide) return []; const w = hide.k.world(2.12, 0, 1.42); return [new Brood(level, hide.k, birds), new Hermits(level, { id: 'yard', at: { x: w.x, z: w.z }, many: 12, wide: [0.17, 0.4], game: false })];
+  if (!hide) return []; const w = hide.k.world(2.12, 0, 1.95); return [new Brood(level, hide.k, birds), new Hermits(level, { id: 'yard', at: { x: w.x, z: w.z }, many: 12, wide: [0.17, 0.4], game: false })];
 }

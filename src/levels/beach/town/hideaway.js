@@ -5,7 +5,7 @@ import { canvasTexture } from '../../../world/textures.js';
 import { TownKit, boxGeo, faces, railing, rect, shutter } from './parts.js';
 import { plastered } from './seawall.js';
 
-// Pirates Hideaway, a holiday house on the land side of the main road: a low wing, a porch with a balcony on top of it, and a part with two floors. An outside stair goes up to the apartment, see hideroom.js: one room, and a small bedroom behind the balcony. Another stair comes down from its back door.
+// Pirates Hideaway, a holiday house on the land side of the main road: a low wing, a porch with a balcony on top of it, and a part with two floors. An outside stair with a quarter turn goes up to the apartment, see hideroom.js: one room, and a small bedroom behind the balcony. Another stair comes down from its back door.
 // Local +z looks at the road, z = 0 is the front of the house, x runs to the right as seen from the road. Only the porch, the balcony, the apartment and its back landing are open.
 // Everything here is counted from the place of the house in ../homes.js. Move that, and all of it moves.
 
@@ -17,7 +17,8 @@ export const HOLES = { screen: [1.7, 2.5, 0, 2.03], sink: [3.95, 4.95, 1.08, 0.9
 export const PITCH = 0.25, MID = D / 2;
 /** The white panels under the roof of the apartment, over a place at z. */
 export const ceiling = (z) => 5.08 + PITCH * (-MID - Math.abs(z - MID));
-export const STAIR = { x0: X.flat + 0.03, x1: 2.75, z0: 0.75, z1: 3.85, n: 14 };
+/** The stair at the front: the upper flight runs along z from z0 with `n` steps to a landing at height y, from z1 to z2, the other one from there along x with `low` steps to its foot. `g`: how deep a step is. */
+export const STAIR = { x0: X.flat + 0.03, x1: 2.75, z0: 0.75, z1: 2.3, z2: 3.4, y: 1.2, g: 0.2214, n: 8, low: 6, foot: X.flat + 0.03 - 5 * 0.2214 };
 const FRONT = 1.3, GX = (X.porch + X.flat) / 2, roofTop = (z) => ceiling(z) + 0.12, wingTop = (z) => 3.0 + 0.33 * (-MID - Math.abs(z - MID)), gableTop = (x) => 6.33 - 0.7 * Math.abs(x - GX), under = (x) => gableTop(x) - 0.06;
 /** The bedroom: its walls from the inside, where its ceiling is highest, and how high that is over a place at x. */
 export const BED = { x0: X.porch + T, x1: X.flat, z0: D + T, z1: BACK - T, mid: GX, top: (x) => gableTop(x) - 0.1 };
@@ -115,11 +116,29 @@ function flat(k, c, white) {
   const x0 = X.flat - 0.02, x1 = X.end + 0.28, w = x1 - x0, q = (x0 + x1) / 2; for (const z of [0.36, D - 0.36]) { const s = z > 0 ? 1 : -1; slope(k, c, x0, x1, [z, roofTop(z)], [MID, roofTop(MID)]); k.box(c.trim, w, 0.17, 0.035, q, roofTop(z) - 0.16, z - s * 0.01, { solid: false }); k.box(c.trim, w - 0.05, 0.02, 0.35, q, roofTop(z) - 0.075, z - s * 0.18, { solid: false }); } cap(k, c, PITCH, w, [q, roofTop(MID), MID]);
   const [a, b, y] = H.sink; boards(k, c.brownDark, 0.5, 1.04, a - 0.02, F + y - 0.03, 0.035, Math.PI); boards(k, c.brownDark, 0.5, 1.04, b + 0.03, F + y - 0.03, 0.05, -1.22); k.box(c.brownDark, 1.1, 0.06, 0.1, (a + b) / 2, F + y - 0.06, 0.03, { solid: false }); k.box(c.brownDark, 0.1, 2.0, 0.06, X.end - 0.08, F + 0.18, 0.03, { solid: false });
 }
-/** The stair, the landing in front of the screen door, the green rail. */
+/** One board of the rails, sawn like lace: 14 cm wide and 76 cm high, its foot at zero. */
+const lace = () => {
+  const half = [[0.05, 0], [0.052, 0.022], [0.042, 0.032], [0.068, 0.046], [0.068, 0.2], [0.03, 0.206], [0.03, 0.232], [0.047, 0.246], [0.064, 0.272], [0.069, 0.305], [0.06, 0.34], [0.046, 0.366]], right = [...half, ...half.map(([u, v]) => [u, 0.76 - v]).reverse()], s = new THREE.Shape([...right, ...right.map(([u, v]) => [-u, v]).reverse()].map((p) => new THREE.Vector2(...p)));
+  for (const up of [0, 1]) { const y = (v) => (up ? 0.76 - v : v); s.holes.push(new THREE.Path([[0, 0.278], [0.011, 0.29], [0, 0.302], [-0.011, 0.29]].map(([u, v]) => new THREE.Vector2(u, y(v))))); for (const e of [-1, 1]) s.holes.push(new THREE.Path([[0.046, 0.176], [0.03, 0.168], [0.021, 0.142], [0.024, 0.1], [0.033, 0.142], [0.044, 0.156]].map(([u, v]) => new THREE.Vector2(e * u, y(v))))); }
+  return new THREE.ExtrudeGeometry(s, { depth: 0.02, bevelEnabled: false }).translate(0, 0, -0.01);
+};
+/** A rail of such boards between two wine red bars, from [x, z] at height ya to [x, z] at height yb, level or down a flight. */
+function sawn(k, c, board, a, b, ya, yb = ya) {
+  const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz), up = (yb - ya) / l, ry = -Math.atan2(dz, dx), n = Math.round(l / 0.152), bar = (v, wide, high) => { const g = boxGeo(l, high, wide, 1, true), P = g.attributes.position; for (let i = 0; i < P.count; i++) P.setY(i, P.getY(i) + P.getX(i) * up); g.computeVertexNormals(); k.add(c.wine, g, (a[0] + b[0]) / 2, (ya + yb) / 2 + v, (a[1] + b[1]) / 2, 0, ry); };
+  bar(0.1, 0.075, 0.05); bar(0.14, 0.045, 0.03); bar(0.93, 0.095, 0.045); for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, g = board.clone(), P = g.attributes.position; for (let j = 0; j < P.count; j++) P.setY(j, P.getY(j) + P.getX(j) * up); k.add(c.mint, g, a[0] + dx * t, ya + (yb - ya) * t + 0.152, a[1] + dz * t, 0, ry); }
+  k.solid(l, 0.07, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, [ya + 0.97, yb + 0.97], [ya, yb], ry, 'nocam');
+}
+/** The stair: from the landing at the screen door towards the road, then over a second landing a quarter turn to the right, so that it ends in front of the porch and not in the hedge. */
 function stair(k, c) {
-  const { x0, x1, z0, z1, n } = STAIR, w = x1 - x0, m = (x0 + x1) / 2, l = z1 - z0, gx = x1 + 0.03, G = c.green, rise = (z) => F * (1 - (z - z0) / l); for (let i = 0; i < 6; i++) k.box(c.brownDark, w, 0.04, 0.12, m, F - 0.04, 0.065 + i * 0.126, { solid: false }); k.solid(w, z0, m, z0 / 2, F, F - 0.18); for (let i = 1; i < n; i++) k.box(c.brownDark, w - 0.06, 0.045, 0.265, m, F - (F / n) * i - 0.045, z0 + (l / n) * (i - 0.5) + 0.02, { solid: false });
-  for (const x of [x0 + 0.02, x1 - 0.02]) k.beam(c.brownDark, [x, F - 0.2, z0 - 0.05], [x, -0.08, z1 - 0.02], 0.05, 0.24); for (const x of [x0 + 0.08, x1 - 0.04]) k.box(c.brownDark, 0.1, F + 0.3, 0.1, x, -0.45, z0 - 0.08, { tag: 'nocam' }); k.solid(w, l, m, (z0 + z1) / 2, [F, 0.02], [F - 0.32, -0.4]); k.solid(w, z1 - 2.6, m, (z1 + 2.6) / 2, [rise(2.6) - 0.34, -0.38], -0.5, 0, 'nocam'); // and too low for a cat to crawl under the last steps
-  railing(k, G, [gx, 0.06], [gx, z0], F, { h: 0.96, every: 0.13, post: 2 }); for (const z of [z0, 2.3, z1]) k.box(G, 0.09, 1.1, 0.09, gx, rise(z) - 0.08, z, { solid: false }); for (const v of [0.12, 0.96]) k.beam(G, [gx, rise(z0) + v, z0], [gx, rise(z1) + v, z1], v > 0.5 ? 0.09 : 0.05, 0.05); for (let i = 1; i < 24; i++) { const z = z0 + (l * i) / 24; k.beam(G, [gx, rise(z) + 0.12, z], [gx, rise(z) + 0.95, z], 0.03); } k.solid(0.07, l, gx, (z0 + z1) / 2, [F + 0.99, 0.99], [F, 0], 0, 'nocam');
+  const { x0, x1, z0, z1, z2, y, g, n, low, foot } = STAIR, w = x1 - x0, m = (x0 + x1) / 2, d = z2 - z1, q = (z1 + z2) / 2, step = F / (n + low), a = x0 + 0.035, b = x1 - 0.035, e = z1 + 0.035, f = z2 - 0.035, plank = (pw, pd, x, top, z) => k.box(c.tread, pw, 0.045, pd, x, top - 0.045, z, { solid: false });
+  for (let i = 0; i < 6; i++) plank(w, 0.121, m, F, 0.065 + i * 0.126); for (let i = 0; i < 8; i++) plank(w, 0.132, m, y, z1 + (d / 8) * (i + 0.5)); for (let i = 1; i < n; i++) for (const o of [-0.067, 0.067]) plank(w - 0.05, 0.13, m, F - step * i, z0 + g * (i - 0.5) + 0.02 + o); for (let i = 1; i < low; i++) for (const o of [-0.067, 0.067]) plank(0.13, d - 0.05, x0 - g * (i - 0.5) - 0.02 - o, y - step * i, q);
+  for (const x of [x0 + 0.02, x1 - 0.02]) k.beam(c.brownDark, [x, F - 0.2, z0 - 0.05], [x, y + step - 0.2, z1 + 0.02], 0.05, 0.24); for (const z of [z1 + 0.02, z2 - 0.02]) { k.beam(c.brownDark, [x0 + 0.03, y - 0.17, z], [foot + 0.02, -0.08, z], 0.24, 0.05); k.box(c.brownDark, w, 0.16, 0.05, m, y - 0.205, z, { solid: false }); } for (const x of [x0 + 0.02, m, x1 - 0.02]) k.box(c.brownDark, 0.05, 0.16, d - 0.1, x, y - 0.205, q, { solid: false });
+  /* the posts: under the upper landing, at the lower one down to the ground, and at the foot */
+  for (const [x, z, from, to] of [[a, z0 - 0.02, -0.45, F + 1.02], [b, z0 - 0.02, -0.45, F + 1.02], [a, e, -0.45, y + step + 1.0], [b, e, -0.45, y + step + 1.0], [a, f, -0.45, y + 1.02], [b, f, -0.45, y + 1.02], [foot + 0.05, e, -0.45, 1.27], [foot + 0.05, f, -0.45, 1.27]]) k.box(c.wine, 0.09, to - from, 0.09, x, from, z, { tag: 'nocam' });
+  /* boards close the low space under the last steps */
+  for (const z of [z1 + 0.05, z2 - 0.05]) for (let i = 0; i < 9; i++) { const x = foot + 0.18 + i * 0.108, h = ((x - foot) / (x0 - foot)) * y - 0.3; if (h > -0.1) k.box(c.brownDark, 0.1, h + 0.35, 0.02, x, -0.3, z, { solid: false }); } for (let i = 0; i < 10; i++) k.box(c.brownDark, 0.02, y + 0.1, 0.1, x0 + 0.045, -0.3, z1 + 0.055 + i * 0.11, { solid: false });
+  const l = n * g, s = low * g; k.solid(w, z0, m, z0 / 2, F, F - 0.18); k.solid(w, l, m, z0 + l / 2, [F, y], [F - 0.32, y - 0.2]); k.solid(w, d, m, q, y, y - 0.2); k.solid(d, s, x0 - s / 2, q, [0.02, y], -0.5, HALF); k.solid(d, 0.06, x0 + 0.03, q, y, -0.5, HALF, 'nocam');
+  const board = lace(); sawn(k, c, board, [b, 0.06], [b, z0 - 0.06], F); for (const x of [a, b]) sawn(k, c, board, [x, z0 + 0.03], [x, z1], F - step * 0.12, y + step); sawn(k, c, board, [b, z1 + 0.08], [b, z2 - 0.08], y); sawn(k, c, board, [b - 0.045, f], [a + 0.045, f], y); for (const z of [e, f]) sawn(k, c, board, [a - 0.045, z], [foot + 0.09, z], y - 0.01, ((foot + 0.09 - x0 + s) / s) * y);
 }
 /** At the back door: a landing, a stair down along the wall of the house, and the same green rail. */
 function rear(k, c) {
@@ -137,7 +156,7 @@ function front(k, mats, c) {
 
 /** `at`: the place of the house. Its front stands a little before the middle of it. */
 export function buildHideaway(level, mats, at) {
-  const k = new TownKit(level.physics, { ...at, x: at.x + Math.sin(at.yaw) * FRONT, z: at.z + Math.cos(at.yaw) * FRONT }), c = { ...mats.c, tinWhite: mats.tin(0xe9ecec) }, white = c.kerb; k.box(c.concrete, X.end - X.wing + 0.14, 0.56, -D + 0.14, (X.wing + X.end) / 2, -0.5, D / 2); k.box(c.concrete, X.flat - X.porch, 0.62, OUT - BACK, GX, -0.5, (OUT + BACK) / 2); k.box(c.concrete, 1.3, 0.56, 0.7, -4.42, -0.5, 0.35);
+  const k = new TownKit(level.physics, { ...at, x: at.x + Math.sin(at.yaw) * FRONT, z: at.z + Math.cos(at.yaw) * FRONT }), c = { ...mats.c, tinWhite: mats.tin(0xe9ecec), tread: mats.wood(0x6a7a77, 1), mint: mats.wood(0xaef0d2, 0.08), wine: mats.wood(0x6e3a3c, 0.12) }, white = c.kerb; k.box(c.concrete, X.end - X.wing + 0.14, 0.56, -D + 0.14, (X.wing + X.end) / 2, -0.5, D / 2); k.box(c.concrete, X.flat - X.porch, 0.62, OUT - BACK, GX, -0.5, (OUT + BACK) / 2); k.box(c.concrete, 1.3, 0.56, 0.7, -4.42, -0.5, 0.35);
   wing(k, c, white); middle(k, c, white); flat(k, c, white); stair(k, c); rear(k, c); front(k, mats, c);
   // On the porch a bench. On the balcony two chairs, a small table, a towel over the rail. Behind the house a tank for the rain
   k.box(c.brown, 1.5, 0.045, 0.38, -0.85, 0.5, -1.75); for (const e of [-1, 1]) k.box(c.brown, 0.06, 0.4, 0.34, -0.85 + e * 0.6, 0.1, -1.75, { solid: false }); for (const [x, z, r] of [[-1.15, -0.95, 0.35], [0.45, -1.4, -0.25]]) chair(k, c, x, F, z, r); { const x = -0.3, z = -1.35, y = F + 0.44; k.cylinder(x, z, 0.23, y + 0.02, F, 'nocam'); k.add(c.weathered, new THREE.CylinderGeometry(0.25, 0.25, 0.03, 20), x, y + 0.005, z); for (let i = 0; i < 3; i++) { const p = Math.sin(i * 2.1), q = Math.cos(i * 2.1); k.beam(c.weathered, [x + p * 0.05, y, z + q * 0.05], [x + p * 0.19, F, z + q * 0.19], 0.032); } }
