@@ -23,7 +23,7 @@ const MOODS = ['DAY', 'EVENING', 'NIGHT'], SKIES = ['STARS', 'RAIN', 'SNOW'];
 const SAY = {
   chair: ['This chair\u2019s yours now.', 'Dario put the card reader on an arm, so you can reach it from there.'],
   dario: 'I\u2019m down in the cargo hold, right next to Tern\u00a02. The pin\u2019s in her fuel valve. I\u2019ve got my hand on it.',
-  ready: ['Then Tern\u00a02 is ready to go. Nobody\u2019s flown since Matti, and I\u2019m glad it\u2019s you who goes next.', 'Take the lift down to the cargo hold. The hatch is in the wall right beside the shuttle, and the lamp over it is green now.', 'Thank you for doing this for us. I\u2019ll keep your chair free.'],
+  ready: ['Then Tern\u00a02 is ready to go. I\u2019m glad it\u2019s you.', 'Take the lift down to the cargo hold. The hatch is in the wall right beside the shuttle, and the lamp over it is green now.', 'Thank you for doing this for us. I\u2019ll keep your chair free.'],
   light: 'Did you just turn the lights down in the commons? It\u2019s nice like that. Leave it for a while.',
 };
 

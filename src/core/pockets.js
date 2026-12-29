@@ -21,7 +21,7 @@ export const KEEPSAKES = {
   crystal: { name: 'A salt crystal', about: 'Press M near a donkey. They can smell it' },
   six: { name: 'The double six', about: 'It fell out of a drum. Somebody is one domino short' },
   ...(import.meta.env.DEV && { robot: { name: 'Lint', about: 'It keeps the air ducts clean. Press M and it answers' } }), // from the ship, which is not on the website yet. Its picture is in levels/ship/robot.js
-  ...(import.meta.env.DEV && { tuft: { name: 'A tuft of fur', about: 'Cream and grey. You have met nobody with fur like that', plain: true } }), // from the small world outside, levels/planet/yarn.js
+  ...(import.meta.env.DEV && { tuft: { name: 'A tuft of fur', about: 'Cream and gray. You haven’t met anybody with fur like that', plain: true } }), // from the small world outside, levels/planet/yarn.js
   ...(import.meta.env.DEV && { bubble: { name: 'A bubble maker', about: 'Found adrift near the Kittiwake. The light on it is still green' } }), // from outside that ship; with it, src/levels/beach/dive opens
   tag: { name: 'A luggage tag', about: 'From Grand Turk to Salt Cay, once round the island' },
   dollar: { name: 'A sand dollar', about: 'All in one piece. Dug out of the sand', plain: true },

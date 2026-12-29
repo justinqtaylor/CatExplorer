@@ -48,7 +48,9 @@ def cabbage(a, c, r, seed, red=False):
     """Outer leaves that lie open, some that stand, and a head with leaves laid round it"""
     q = q_(seed); c = np.asarray(c, float); R = r * .44; m = c + UP * (R * .95 + .03); kind, hd = ('redcab', 'redhead') if red else ('cabbage', 'cabhead'); a.goods.ball(m, (R * .93, R * .92, R * .93), 'plast', (.085, .040, .085) if red else (.17, .27, .13), 12, 8, gloss=.35); n = 8; upright(a, c + UP * .03, kind, n, r * 1.02, seed, .18, .95, .35, .03, .1, .06, .1); b = np.arange(5) * GOLD + q.random() * 6; G.leaves(a, kind, m + out(b) * R * .55 - UP * R * .85, out(b) * .75 + UP * 1.3, -out(b) * 1.2 + UP * .8, r * .92 * q.uniform(.9, 1.08, 5), .55, .9, .08)
     b = np.arange(5) * 1.2566 + q.random() * 6 + q.normal(size=5) * .15; e = R * q.uniform(.96, 1.10, 5); G.leaves(a, hd, m + out(b) * (e * .80)[:, None] - UP * R * .62, out(b) * .34 + UP + q.normal(size=(5, 3)) * .10, out(b) - UP * .3, R * 2.05 * q.uniform(.9, 1.05, 5), np.clip(.62 + q.normal(size=5) * .1, 0, 1), .95, .03)
-def salad(a, c, r, seed, red=False): G.rosette(a, c, r, seed, 'salad', 15, .04 if red else .62)
+def salad(a, c, r, seed, sort=0):
+    """Three kinds: a soft green one, a curly dark red one, and one that stands upright"""
+    import racks; G.rosette(a, c, r, seed, 'salad', 15, .62) if sort == 0 else G.rosette(a, c, r * 1.05, seed, 'lollo', 17, .55) if sort == 1 else racks.head(a, c, r * 1.1, seed, 'cos')
 def corn(a, c, hh, seed, ears=2, turn=None):
     """A stalk with long leaves on two sides, one or two ears, and the flower on top. One ear is open, with yellow grains"""
     q = q_(seed); c = np.asarray(c, float); b0 = q.random() * 6 if turn is None else turn + q.normal() * .35; top = c + arr(q.normal() * .05, hh, q.normal() * .05); S = stalk(a, [c, (c + top) / 2 + arr(q.normal() * .02, 0, q.normal() * .02), top], (.0145, .006), (.13, .21, .055), 7, .16); at = lambda k: arr(*[np.interp(k, np.linspace(0, 1, len(S)), S[:, j]) for j in range(3)]); n = 10
@@ -94,13 +96,13 @@ def path(a):
         for k, z in enumerate(Z): px, pz = s * x + q.normal() * wob, z + q.normal() * wob; f(k, (px, float(y(px, pz)), pz), int(q.integers(1e6)))
         if hose: line(a, y, s * (x + hose), z0 - .04, z1 + .02)
         if tag: px = s * (x - .02); G.label(a, (px, float(y(px, z0 - .03)) - .02, z0 - .045), q.normal() * .3)
-    C = lambda big: lambda k, p, i: cabbage(a, p, big * (.9 + .2 * ((i % 97) / 97)), i, k % 2 == 1); H = lambda big: lambda k, p, i: chard(a, p, big * (.88 + .24 * ((i % 89) / 89)), i, ('chardred', 'chardgold')[(k + k // 3) % 2]); K = lambda big: lambda k, p, i: kale(a, p, big * (.9 + .2 * ((i % 83) / 83)), i); L_ = lambda r: lambda k, p, i: salad(a, p, r * (.88 + .24 * ((i % 79) / 79)), i, k % 3 == 1); car = lambda k, p, i: i % 11 and carrot(a, p, i); be = lambda k, p, i: beet(a, p, i)
+    C = lambda big: lambda k, p, i: cabbage(a, p, big * (.9 + .2 * ((i % 97) / 97)), i, k % 2 == 1); H = lambda big: lambda k, p, i: chard(a, p, big * (.88 + .24 * ((i % 89) / 89)), i, ('chardred', 'chardgold')[(k + k // 3) % 2]); K = lambda big: lambda k, p, i: kale(a, p, big * (.9 + .2 * ((i % 83) / 83)), i); L_ = lambda r: lambda k, p, i: salad(a, p, r * (.88 + .24 * ((i % 79) / 79)), i, (0, 1, 0, 2)[k % 4]); car = lambda k, p, i: i % 11 and carrot(a, p, i); be = lambda k, p, i: beet(a, p, i)
     y = bed(a, .74, 1.86, 5.05, 6.62, 501, (.92, 1.24, 1.60)); row(1, y, .92, 5.16, 6.54, .082, car); row(1, y, 1.26, 5.74, 6.56, .275, C(.190), hose=0); row(1, y, 1.62, 5.14, 6.52, .165, H(.47))
     y = bed(a, -1.86, -.74, 5.05, 6.62, 521, (-.93, -1.24, -1.60)); row(-1, y, .93, 5.14, 6.54, .20, L_(.15)); row(-1, y, 1.25, 5.78, 6.54, .105, be); row(-1, y, 1.61, 5.14, 6.50, .25, K(.37))
     y = bed(a, .74, 1.78, 7.98, 11.02, 503, (.93, 1.24, 1.56)); row(1, y, .95, 8.06, 9.36, .27, C(.175), hose=0); row(1, y, 1.27, 8.52, 9.30, .105, be); row(1, y, 1.57, 8.50, 9.34, .165, H(.50))
     patch(a, y, .80, 1.72, 9.45, 10.96, 640, ((1.02, 9.72, .135, 1.), (1.40, 10.02, .185, 1.), (.98, 10.36, .115, .92), (1.34, 10.62, .150, 1.), (1.60, 9.66, .10, .35)), ([(1.62, 9.50), (1.20, 9.62), (.92, 9.98), (.98, 10.62), (1.12, 10.92)], [(1.66, 9.60), (1.62, 10.0), (1.58, 10.45), (1.62, 10.90)], [(1.58, 9.48), (1.25, 9.86), (1.18, 10.30), (1.50, 10.78)], [(.90, 9.55), (.80, 9.80), (.70, 10.12), (.735, 10.5)]))
     y = bed(a, -1.78, -.74, 7.98, 11.02, 523, (-.92, -1.23, -1.55)); row(-1, y, .92, 8.06, 9.46, .082, car); row(-1, y, 1.24, 8.52, 9.46, .20, L_(.14)); row(-1, y, 1.56, 8.50, 9.40, .23, K(.40))
-    for x, z0, n in ((1.27, 9.78, 4), (1.58, 9.66, 5)):
+    for x, z0, n in ((1.27, 9.74, 3), (1.58, 9.62, 4)):
         for k in range(n): px, pz = -x + q.normal() * .02, z0 + k * .275 + q.normal() * .02; corn(a, (px, float(y(px, pz)) - .01, pz), q.uniform(1.42, 1.78) * (1. if x > 1.4 else .88), int(q.integers(1e6)), 2, PI / 2 if k % 2 else .9)
     line(a, y, -1.43, 9.6, 10.95); G.label(a, (-1.43, float(y(-1.43, 9.60)), 9.57), .2)
     for _ in range(44):  # marigolds before the corn, against the flies. They open toward the window
@@ -146,7 +148,7 @@ def arch(a, z, hw, hh, seed, thick, sides):
         b = PI * (.26 + .12 * k); R = np.array([math.cos(b) * (hw - .10), hh - r + math.sin(b) * (r - .10), z]); u = np.array([-math.sin(b), math.cos(b), 0]); down = -np.array([math.cos(b), math.sin(b), 0]); go.beam(R - u * .13, R + u * .13, .030, .014, 'metal', (.115, .120, .110), b=.003, gloss=.45); go.beam(R - u * .12 + down * .009, R + u * .12 + down * .009, .020, .006, 'plast', GLOW, b=.002, emit=9., gloss=.3); G.light(a, R + down * .02, u, down, .24, .02, 2.3 * thick, GLOW, 170); G.light(a, R - down * .02, u, -down, .24, .02, 1.5 * thick, GLOW, 175)
     for s_ in (-1, 1):  # and one low down at every foot, behind the leaves
         for y_, n_ in ((.42, (-.25 * s_, .5, -1.)), (1.25, (-.5 * s_, .2, -1.)), (.75, (-.4 * s_, .4, 1.))): G.light(a, (s_ * (hw - .10), y_, z + .42 * np.sign(n_[2])), (0, 1, 0), -np.array(n_) * [0, 0, 1.] + np.array([s_ * .45, .15, 0]), .50, .05, 15. * thick, GLOW, 175)
-    for s_ in (-1, 1): rail(a, (s_ * (hw - .03), .62, z), (s_ * (hw - .03), 1.52, z), n=(-s_, 0, 0), tint=(.10, .30, .10))
+    for s_ in (-1, 1): rail(a, (s_ * (hw - .03), .62, z), (s_ * (hw - .03), 1.52, z), n=(-s_, 0, 0), tint=(.040, .062, .036))
 
 # ---- in pots
 def bush(a, c, hh, R, kind, n, size, seed, tone, stem=(.12, .19, .055), r=.008):
@@ -154,9 +156,10 @@ def bush(a, c, hh, R, kind, n, size, seed, tone, stem=(.12, .19, .055), r=.008):
     q = q_(seed); c = np.asarray(c, float); ends = []; fork = c + UP * hh * .30; stalk(a, [c, c + UP * hh * .15 + arr(.01, 0, 0), fork], (r, r * .85), stem, 6)
     for i in range(6): o = out(i * GOLD + q.random() * .5); k = (i + .5) / 6; e = fork + o * R * (.85 - .45 * k) * q.uniform(.85, 1.1) + UP * hh * (.25 + .45 * k); S = stalk(a, [fork, fork + (e - fork) * .5 + UP * .03, e], (r * .7, r * .35), stem, 5, .06, G.mid(a.goods)); ends += [S[int(len(S) * f)] for f in (.45, .7)] + [S[-1]]
     ends = np.array(ends); p = ends[q.integers(0, len(ends), n)] + q.normal(size=(n, 3)) * R * .10; o = unit((p - fork) * [1, .35, 1] + q.normal(size=(n, 3)) * .06); G.leaves(a, kind, p, o + UP * q.uniform(-.55, .35, n)[:, None], UP + o * .3 + q.normal(size=(n, 3)) * .3, size * q.uniform(.7, 1.15, n), np.clip(tone + q.normal(size=n) * .15, 0, 1), .9, .35); return ends, fork, q
-def pepper(a, c, hh, seed):
-    ends, m, q = bush(a, c, hh, .30, 'lemon', 74, .135, seed, .85)
-    for k, i in enumerate((1, 4, 7, 10, 13, 16, 3, 9)): p = ends[i] + unit((ends[i] - m) * [1, 0, 1]) * .035 - UP * .02; col = ((.60, .018, .010), (.78, .42, .015), (.62, .022, .012), (.085, .200, .025), (.80, .20, .010))[k % 5]; L, r = q.uniform(.085, .115), q.uniform(.033, .041); gourd(a, p - UP * (L + .02), [(.001, .010), (r * .45, .0), (r * .78, L * .22), (r * .98, L * .64), (r * .94, L * .84), (r * .55, L * .98), (.001, L * .93)], col, 2, .13, seed + k, 16, 8, q.random() * 6, q.normal() * .15, q.normal() * .15, .66, np.array(col) * .7); stalk(a, [p - UP * (.02 + L * .10), p, p + UP * .02], (.0065, .004), (.12, .22, .05), 5, .02, G.mid(a.goods))
+def pepper(a, c, hh, seed, sort=0):
+    """sort: 0 mostly red, 1 yellow and red"""
+    ends, m, q = bush(a, c, hh, .30, 'lemon', 104, .150, seed, .85)
+    for k, i in enumerate((1, 4, 7, 10, 13, 16, 3, 9)): p = ends[i] + unit((ends[i] - m) * [1, 0, 1]) * .035 - UP * .02; col = (((.60, .018, .010), (.78, .42, .015), (.62, .022, .012), (.085, .200, .025), (.80, .20, .010)), ((.80, .44, .015), (.62, .020, .010), (.80, .42, .015), (.78, .46, .02), (.62, .022, .012)))[sort][k % 5]; L, r = q.uniform(.085, .115), q.uniform(.033, .041); gourd(a, p - UP * (L + .02), [(.001, .010), (r * .45, .0), (r * .78, L * .22), (r * .98, L * .64), (r * .94, L * .84), (r * .55, L * .98), (.001, L * .93)], col, 2, .13, seed + k, 14, 7, q.random() * 6, q.normal() * .15, q.normal() * .15, .66, np.array(col) * .7, g=G.mid(a.goods) if k % 3 == 2 else None); stalk(a, [p - UP * (.02 + L * .10), p, p + UP * .02], (.0065, .004), (.12, .22, .05), 5, .02, G.mid(a.goods))
 def eggplant(a, c, hh, seed):
     ends, m, q = bush(a, c, hh, .32, 'runner', 44, .20, seed, .30, (.10, .060, .085), .010)
     for k, i in enumerate((1, 4, 7, 10, 13)): p = ends[i] + unit((ends[i] - m) * [1, 0, 1]) * .05 - UP * .01; L, r = q.uniform(.15, .20), q.uniform(.038, .048); gourd(a, p - UP * (L + .03), [(.001, 0), (r * .62, L * .05), (r, L * .28), (r * .90, L * .55), (r * .62, L * .82), (r * .42, L * .97), (.001, L)], (.030, .009, .040), 0, 0, seed + k, 16, 9, q.random() * 6, q.normal() * .10, q.normal() * .10, .74, (.060, .016, .070)); gourd(a, p - UP * (L * .16 + .03), [(r * .74, -.012), (r * .66, L * .06), (r * .30, L * .18), (.006, L * .20)], (.10, .17, .055), 5, .45, seed + k, 15, 4, 0, 0, 0, .3, (.09, .15, .05), g=G.mid(a.goods)); stalk(a, [p - UP * .035, p + UP * .005, p + UP * .03], (.0065, .005), (.10, .15, .055), 5, .02, G.mid(a.goods))

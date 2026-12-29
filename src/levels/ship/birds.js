@@ -15,8 +15,8 @@ const BOX = at(0, 11.95, 0.80, 0.52), KEY = at(0, 11.96, 0.74, 0.60), SEAT = at(
 const WATCH = [at(0, 10.9, -0.9, 0), at(0, 10.7, 1.5, 0)], BY = at(0, 10.2, 0.2, 0);
 /** Where she looks while they sing: up into the trees, where at home somebody would be sitting */
 const EYES = [at(-1, 9.1, 0.95, 4.2), at(1, 8.55, -1.05, 2.6), at(-2, 8.7, 0.75, 3.6), at(0, 7, 0.4, 5.2), at(-1, 9.4, 0.2, 3.1)];
-const SAY = { over: ['That\u2019s a blackbird. One of them used to wake me up at four every morning, and I was always cross with it.', 'I hadn\u2019t played that recording in a long time. It\u2019s nicer when somebody listens with me.'], late: ['Thank you. I didn\u2019t think I could listen to that tonight.', 'It\u2019s still the same blackbird. I\u2019m glad that hasn\u2019t changed.'] };
-export const CARD = () => ({ id: 'birds', name: 'What a morning sounds like', hint: 'Turn on the little speaker. It\u2019s on the bench under the tall window in the garden', cap: 2, got: 0 });
+const SAY = { over: ['That\u2019s a blackbird. One of them used to wake me up at four every morning, and I was always mad at it.', 'I hadn\u2019t played that recording in a long time. It\u2019s nicer when somebody listens with me.'], late: ['Thank you. I didn\u2019t think I could listen to that tonight.', 'It\u2019s still the same blackbird. He never learns any new songs.'] };
+export const CARD = () => ({ id: 'birds', name: 'Birdsong in the garden', hint: 'Turn on the little speaker. It\u2019s on the bench under the tall window in the garden', cap: 2, got: 0 });
 
 export class Birds extends Toy {
   constructor(level) { super(level, 'birds'); this.done = this.game.noted('birds_done'); this.exit = 'Get down'; this.rest = 0; this.t = -1; this.fade = 0; this.tells = []; this.wait = 0; this.view = { yaw: 0, pitch: 0.12, dist: 2.6, fov: 50, dip: 0.12, look: SEAT.clone().setY(Y + 0.86), soft: true }; }
@@ -59,7 +59,7 @@ export class Birds extends Toy {
     if (!this.fade && (!here || L.drift.phase !== 'way')) this.#stop(here ? 5 : 1.4); C.quiet = Math.max(C.quiet, 1.5); if (H && !H.talks) H.gaze = Math.max(H.gaze, 0.4); // nobody talks now, and Hana lets her hands rest
     let k = 1; if (this.fade) { this.gone += dt; k = clamp(1 - this.gone / this.fade); if (k <= 0) return this.#end(); }
     const day = smooth(12, 76, t) * 0.5 + clamp((t - 12) / 64) * 0.5; this.mine = damp(this.mine, p.host === this ? 1 : 0.55, 0.7, dt); /* not as dark for somebody who walks about meanwhile */ U.set(smooth(0.4, 6, t) * k * this.mine, day, smooth(9, 30, t) * (1 - smooth(82, LASTS - 2, t)) * k, t); if (this.vol) this.vol.gain.setTargetAtTime(1.5 * k * k * (0.45 + 0.55 * smooth(13, 2, p.pos.distanceTo(BOX))), c.currentTime, 0.1);
-    if (t > LASTS) { this.#end(); this.wait = 1.6; this.told = C.grave ? 'birds_late' : 'birds_told'; if (!G.noted(this.told)) this.tells = [...(C.grave ? SAY.late : SAY.over)]; /* once, and once more in the sad part of the story */ if (!this.done) { this.done = true; G.note('birds_done'); this.earn(2, 'A morning', v.copy(p.pos).setY(p.pos.y + 0.4)); } }
+    if (t > LASTS) { this.#end(); this.wait = 1.6; this.told = C.grave ? 'birds_late' : 'birds_told'; if (!G.noted(this.told)) this.tells = [...(C.grave ? SAY.late : SAY.over)]; /* once, and once more in the sad part of the story */ if (!this.done) { this.done = true; G.note('birds_done'); this.earn(2, 'Birdsong', v.copy(p.pos).setY(p.pos.y + 0.4)); } }
   }
   markers() { return this.done || !this.lamp ? [] : [this.level.lead(BOX, 'The small speaker on the bench under the tall window')]; }
 }

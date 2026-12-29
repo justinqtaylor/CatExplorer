@@ -46,7 +46,7 @@ def sheet(D, plants, size=3072, pad=7):
     for k in np.arange(.66, .40, -.02):  # the drawn ones as large as there is room
         try: return packed(D, plants, size, pad, k)
         except AssertionError as e: print(round(k, 2), e)
-ALL, SIZE = {}, dict(monstera=.62, cala=.64, arrow=.64, pachira=.66, ivy=.62, fern=.78, banana=.80)
+ALL, SIZE = {}, dict(cala=.64, ivy=.62, fern=.78, banana=.80)
 def packed(D, plants, size, pad, drawn):
     if not ALL: q = croppaint.singles(); ALL['crops'] = set(q); q = {**old(D), **leafpaint.singles(plants), **q}; ALL.update(one=q, tufts=leafpaint.tufts(q))
     C, N, A = np.zeros((size, size, 3), np.float32) + np.array([.07, .13, .03]), np.zeros((size, size, 3), np.float32) + .5, np.zeros((size, size), np.float32); cells = {}; used = {c for v in KINDS.values() for c in v[0]}; one_, new = ({k: v for k, v in ALL[n].items() if k in used} for n in ('one', 'tufts')); crop = {k: v for k, v in one_.items() if k in ALL['crops']}; one_ = {k: v for k, v in one_.items() if k not in crop}; less = lambda d, k: {n: tuple(fit(x, round(q[2].shape[0] * j), round(q[2].shape[1] * j)) for x in q) for n, q in d.items() for j in (SIZE.get(n.rstrip('0123456789'), k),)}; one_ = {**less({k: v for k, v in one_.items() if k.rstrip('0123456789') in CUT}, .79), **less({k: v for k, v in one_.items() if k.rstrip('0123456789') not in CUT}, .86), **less(crop, drawn), **less(new, .77)}; todo = sorted(one_.items(), key=lambda q: -max(q[1][2].shape)); free = [(0, 0, size, size)]

@@ -65,7 +65,7 @@ export class Rings extends Toy {
     const G = this.game, p = this.cat, d = apart(this.level.top, this.side.hoof); if (!this.answered) { this.answered = true; this.#lead(); this.earn(5, 'An answer from the far shore', p.pos); if (!this.#meet()) G.hud.hint('Somebody on the far shore answered you. Walk across the salt to them', 6); return; }
     if (this.done || !r.tapped || !this.crossed || d > NEAR + 6) return; if (++this.times === 1) { this.mine = this.at.clone(); } if (this.times < TIMES) { this.earn(3, 'It answers', p.pos); G.hud.hint(this.times === 1 ? 'It answers the way you tap. Look, your rings stay where they meet' : 'Once more', 5); return; }
     this.done = true; this.level.log.ended('planet:rings'); /* before the last points, or the log forgets which one she was following */ const k = this.activity; this.earn(Math.max(8, k.cap - k.got), 'What the rings have drawn', p.pos); G.note('rings'); const m = this.mine.clone().normalize(), a = Math.round((((Math.atan2(m.z, m.y) * R + Math.PI * 2 * R) % (Math.PI * 2 * R)) - 560) * 5), l = Math.round((Math.asin(m.x) * R + 40) * 5); G.note('tapped' + (a * 1000 + l).toString(36));
-    G.hud.hint('Nobody had ever answered it before. From now on it\u2019ll tap back whenever you tap on the salt', 7);
+    G.hud.hint('From now on it\u2019ll tap back whenever you tap on the salt', 7);
   }
   /** She has to know now where the far shore is, whatever she was following before. That comes back when this has ended, or when she has gone somewhere else. */
   #lead() { const L = this.level.log, id = 'planet:rings', was = L.followed; if (was?.id === id) return; if (was) L.back = { id: was.id, q: id, far: 350 }; L.follow(id); }

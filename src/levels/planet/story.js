@@ -41,7 +41,7 @@ const SAID = {
   name: [['Captain Okoro', 'So that\u2019s the end of his map. It still needs a name.'], ['Captain Okoro', 'He didn\u2019t want anybody to name it before he\u2019d been there. Juno, did he write anything down?'], ['Juno', 'There\u2019s something next to the island that looks like a cat. It\u2019s very small.'], ['Juno', 'It says: Ask the cat.']],
   last: [['Captain Okoro', 'Write that down.']],
   back: [['Juno', 'You can come back, you know. The door doesn\u2019t close.']],
-  ask: [['Juno', 'Do you think it goes somewhere where somebody\u2019s waiting for you? Or do we only wish it did?']],
+  ask: [['Juno', 'Do you think somebody\u2019s waiting for you on the other side?']],
   ride: [['Ines', 'Matti said he could walk around it before breakfast. He was right!']],
 };
 const VOICE = { 'Captain Okoro': 172, Juno: 262 }, HORN = medal('#4a5560', '<path d="M34 50h10l14-12v36L44 62H34z" fill="#efe6d0"/><path d="M65 46c4 5 4 15 0 20M72 40c7 9 7 23 0 32" stroke="#efe6d0" stroke-width="4" fill="none" stroke-linecap="round"/>');

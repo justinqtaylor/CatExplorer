@@ -167,11 +167,11 @@ def lamps_before(a):
         with a.side(i, Y): sun(a, x, y, z, L, w, p, t)
 
 # ---- beds
-def timber(a, w, hh, d, n=3, tint=LARCH):
-    """A box of boards with posts in its corners and a broad rim"""
-    g = a.room; b = hh / n
+def timber(a, w, hh, d, n=3, tint=LARCH, ledge=0):
+    """A box of boards with posts in its corners and a broad rim. ledge: how high the strip under the rim is. The shadow of the rim stays on it, and does not run down over the first board. The boards then end beside the posts and not behind them, for the same reason"""
+    g = a.room; b = (hh - ledge) / n; e = .075 if ledge else 0; ledge and [cm.wood(g, p, s, tint, b=0, gloss=.16, k=.10) for k in (-1, 1) for p, s in (((0, hh - ledge / 2, k * (d / 2 - .02)), (w - .02, ledge, .026)), ((k * (w / 2 - .02), hh - ledge / 2, 0), (.026, ledge, d - .08)))]
     for k in range(n):
-        for s in (-1, 1): plank(a, (0, (k + .5) * b, s * (d / 2 - .02)), (w - .02, b - .006, .036), 0, 3 * s, tint, k=.12, step=.36); plank(a, (s * (w / 2 - .02), (k + .5) * b, 0), (.036, b - .006, d - .08), 2, s, tint, k=.12, step=.36)
+        for s in (-1, 1): plank(a, (0, (k + .5) * b, s * (d / 2 - .02)), (w - .02 - 2 * e, b - .006, .036), 0, 3 * s, tint, k=.12, step=.36); plank(a, (s * (w / 2 - .02), (k + .5) * b, 0), (.036, b - .006, d - .08 - e), 2, s, tint, k=.12, step=.36)
     for sx in (-1, 1):
         for sz in (-1, 1): cm.wood(g, (sx * (w / 2 - .035), hh / 2, sz * (d / 2 - .035)), (.075, hh, .075), LARCH2, b=.006, gloss=.16, k=.08, grain=1)
         cm.wood(g, (sx * (w / 2 - .035), hh + .012, 0), (.10, .024, d + .03), tint, b=.006, gloss=.22, k=.10, step=.45)
@@ -225,7 +225,7 @@ def crops(a):
                         if (r, k) in ((0, 3), (1, 3)): continue  # somebody has already had dinner
                         red = r == 1; young = r == 2 and k in (4, 5)  # the two that Hana is just putting in
                         if young: rosette(a, (x, y(x, z + .06) + .004, z + .06), .062, 40 + k, 'lettuce', 7, .8); continue
-                        rosette(a, (x + q.normal() * .012, y(x, z) + .004, z + q.normal() * .012), q.uniform(.13, .19), int(q.integers(1e6)), 'lettuce', 18, .06 if red else .62)
+                        rosette(a, (x + q.normal() * .012, y(x, z) + .004, z + q.normal() * .012), q.uniform(.13, .19), int(q.integers(1e6)), 'lollo' if red else 'lettuce', 18, .55 if red else .62)
                 bar(a, 0, 1.75, 0, w - .2, 55.); [label(a, (-w / 2 + .10, hh, z - .1), .3) for z in (-.31, 0, .31)]
             if id == 'herbs':
                 for k, (kind, n, r, H_, s, tone, lean) in enumerate((('herb', 150, .15, .26, .075, .45, .5), ('fern', 60, .13, .20, .12, .7, .9), ('leafy', 40, .10, .16, .20, .55, 1.6), ('herb', 190, .16, .18, .05, .25, .4), ('blade', 90, .07, .02, .30, .5, 3.), ('fern', 70, .15, .26, .15, .5, .9), ('herb', 160, .14, .30, .09, .8, .6), ('leafy', 36, .10, .14, .18, .2, 1.4))):
@@ -310,7 +310,7 @@ def lemon(a):
     for k, b in enumerate((.3, 2.4, 4.4)): p = np.array([0, fork, 0]); f = 4; [S.append((tuple(p + np.array([math.cos(b) * .10 * j, .115 * j, math.sin(b) * .10 * j])), f if j == 1 else len(S) - 1)) for j in (1, 2, 3)]
     c = np.array([0, fork + 1.15, 0]); X, Fa = grown(8, S, ball_crown(c, 1.12, .45, (1, .92, 1)), 420, .10, .8, .19); R_, kids = tree(a, X, Fa, .0032, 2.35, 'bark', (.30, .265, .20), fix=np.array([.062, .055, .052, .052, .056])); n = shoots(a, X, Fa, R_, kids, 'lemon', 15, .105, 12, .0095, c, 1.15, .42, 0, 1.1, .35, .13)
     tips = [i for i in range(len(X)) if R_[i] < .008 and np.linalg.norm(X[i] - c) > .62 and X[i][1] < c[1] + .5]; q.shuffle(tips)
-    for j, i in enumerate(tips[:30]): p = X[i] - (0, .052, 0); ripe = q.random(); r = q.uniform(.026, .031); tiny(a.goods).tube([X[i], p + (0, .036, 0)], .0022, 5, 'plast', (.16, .22, .06), caps=False); m = a.at(p, ay=q.random() * 6, ax=q.normal() * .2, az=q.normal() * .2); m.__enter__(); (tiny(a.goods) if j % 2 else mid(a.goods)).lathe([(.0006, -r * 1.42), (.0055, -r * 1.32), (.010, -r * 1.16), (r * .72, -r * .78), (r * .97, -r * .22), (r, r * .10), (r * .80, r * .70), (r * .34, r * 1.10), (.001, r * 1.18)], 12, 'plast', (.78, .56, .035) if ripe > .25 else (.42, .50, .06), gloss=.55); m.__exit__()
+    for j, i in enumerate(tips[:24]): p = X[i] - (0, .062, 0); ripe = q.random(); r = q.uniform(.032, .039); tiny(a.goods).tube([X[i], p + (0, .036, 0)], .0022, 5, 'plast', (.16, .22, .06), caps=False); m = a.at(p, ay=q.random() * 6, ax=q.normal() * .2, az=q.normal() * .2); m.__enter__(); (tiny(a.goods) if j % 2 else mid(a.goods)).lathe([(.0006, -r * 1.42), (.0055, -r * 1.32), (.010, -r * 1.16), (r * .72, -r * .78), (r * .97, -r * .22), (r, r * .10), (r * .80, r * .70), (r * .34, r * 1.10), (.001, r * 1.18)], 12, 'plast', (.78, .56, .035) if ripe > .25 else (.42, .50, .06), gloss=.55); m.__exit__()
     print('lemon', len(X), 'places', n, 'leaves'); M_.__exit__()
 def birch(a):
     M_, y, q = planter(a, 'birch', 32); y0 = y(0, 0) - .03; t = np.linspace(0, 1, 46); top = 5.55; X0 = np.stack([.10 * np.sin(t * 5) * t + .16 * t, y0 + t * (top - y0), .08 * np.sin(t * 4 + 1) * t], 1); S = [(tuple(p), i - 1) for i, p in enumerate(X0)]; r = np.interp(t, [0, .06, .5, .9, 1], [.088, .070, .046, .014, .006])
@@ -344,8 +344,8 @@ def apple(a):
     new = np.cumsum(~dead) - 1; Fa = np.array([new[f_] if f_ >= 0 else -1 for f_ in np.asarray(Fa)[~dead]]); X = np.asarray(X)[~dead]; R_, kids = tree(a, X, Fa, .0030, 2.3, 'bark', (.215, .180, .135), fix=np.array(r)); c = np.array([.1, 3.6, 0]); n = shoots(a, X, Fa, R_, kids, 'apple', 17, .086, 14, .0095, c, 1.8, .45, .05, 1., .5, .15, gap=outlook)
     tips = [i for i in range(len(X)) if R_[i] < .008 and X[i][1] < 4.6]; q.shuffle(tips)
     tips = [i for i in tips if not outlook(X[i] - (0, .06, 0), 1.2) and np.linalg.norm(X[i] - EYE) > 1.5]
-    for j, i in enumerate(tips[:34]):
-        p = X[i] - (0, .062, 0); f = q.random(); R1 = q.uniform(.030, .036); tiny(a.goods).tube([X[i], p + (0, .022, 0)], .0018, 5, 'plast', (.16, .12, .05), caps=False); m = a.at(p, ay=q.random() * 6, az=q.normal() * .15); m.__enter__(); prof = [(.001, -R1 * .80), (R1 * .30, -R1 * .92), (R1 * .72, -R1 * .70), (R1 * .98, -R1 * .10), (R1 * .98, R1 * .35), (R1 * .66, R1 * .80), (R1 * .28, R1 * .82), (.002, R1 * .58)]; an = np.linspace(0, 2 * PI, 19); (tiny(a.goods) if j % 2 else mid(a.goods)).lathe(prof, 12, 'plast', np.repeat(((np.array([.50, .045, .03]) * f + np.array([.40, .42, .07]) * (1 - f))[None] * 1.0), 1, 0)[0], gloss=.62); m.__exit__()
+    for j, i in enumerate(tips[:52]):
+        p = X[i] - (0, .070, 0); f = q.random() ** .6; R1 = q.uniform(.038, .046); tiny(a.goods).tube([X[i], p + (0, .022, 0)], .0018, 5, 'plast', (.16, .12, .05), caps=False); m = a.at(p, ay=q.random() * 6, az=q.normal() * .15); m.__enter__(); prof = [(.001, -R1 * .80), (R1 * .30, -R1 * .92), (R1 * .72, -R1 * .70), (R1 * .98, -R1 * .10), (R1 * .98, R1 * .35), (R1 * .66, R1 * .80), (R1 * .28, R1 * .82), (.002, R1 * .58)]; (tiny(a.goods) if j % 3 == 1 else mid(a.goods) if j % 3 else a.goods).lathe(prof, 9, 'plast', np.repeat(((np.array([.56, .030, .022]) * f + np.array([.44, .40, .06]) * (1 - f))[None] * 1.0), 1, 0)[0], gloss=.62); m.__exit__()
     basket(a, NEST); print('apple', len(X), 'places', n, 'leaves', LIMBS); M_.__exit__()
 def basket(a, c, r=.27, R1=.35, hh=.17):
     """What Hana picks apples into: a wide flat basket of willow, tied into the fork, with an old blanket in it"""
@@ -416,7 +416,7 @@ def pipes(a, w, hh, d):
             c = (x, y + r + .006, z); size = q.uniform(.095, .145)
             if j in (0, 3) and u < 9: clump(a, c, .035, .13, 'herb' if j else 'leafy', 20, int(q.integers(1e6)), .9, .095 if j else .135, .6, .3)
             elif j == 2 and u < 9: clump(a, c, .035, .07, 'berry', 16, int(q.integers(1e6)), .9, .095, .55, .3)
-            elif u < 10: rosette(a, c, size * 1.15, int(q.integers(1e6)), n=12, tone=.75 if j % 2 else .5)
+            elif u < 10: rosette(a, c, size * 1.15, int(q.integers(1e6)), 'lollo' if (k + j) % 3 == 1 else 'lettuce', n=12, tone=.75 if j % 2 else .5)
     go.tube(curve([(L + .02, ys[0], z), (L + .16, ys[0], z), (L + .20, ys[0] - .05, z), (L + .20, 1.2, z), (L + .20, .26, z), (L + .20, .20, z - .05), (L + .21, .20, z - .24), (L + .27, .20, z - .30), (L + .46, .20, z - .30)], .08), .017, 9, 'metal', COPPER, gloss=.6); go.tube(curve([(-L - .02, ys[-1], z), (-L - .085, ys[-1], z), (-L - .115, ys[-1] - .05, z), (-L - .115, .16, z), (-L - .07, .10, z), (0, .09, z), (L + .08, .08, z), (L + .15, .08, z - .08), (L + .16, .08, z - .32), (L + .24, .08, z - .40), (L + .46, .08, z - .40)], .10), .030, 11, 'plast', W_, gloss=.5)
     go.tube([(L + .20, .96, z - .03), (L + .20, .96, z)], .012, 8, 'metal', COPPER, gloss=.6); t = pr(21); go.tube(np.stack([L + .20 + .036 * np.cos(t), .96 + .036 * np.sin(t), 0 * t + z - .035], 1), .006, 6, 'paint', RED, gloss=.5, caps=False); go.beam((L + .166, .96, z - .035), (L + .234, .96, z - .035), .008, .005, 'paint', RED, gloss=.5)
     bar(a, 0, hh + .28, -.42, w - .5, 70.)
@@ -490,7 +490,7 @@ def things(a):
         if o['k'] not in MAKE: continue
         i, d_, x_ = o['on']; b = i * T30; c = (math.sin(b) * d_ + math.cos(b) * x_, Y, math.cos(b) * d_ - math.sin(b) * x_)
         with a.at(c, ay=b + math.radians(o.get('turn', 0))): MAKE[o['k']](a, *o['size'])
-    with a.side(0, Y): [clay(a, (x, 0, z), r, r * 1.6) or clump(a, (x, r * 1.35, z), r * .9, r * 2.4, k, n, int(r * 1000), .5, s, t) for x, z, r, k, n, s, t in ((1.72, 11.75, .20, 'leafy', 60, .34, .3), (-1.78, 11.8, .17, 'fern', 60, .2, .6))]; can(a, (2.25, 0, 6.95), 1.1, 2.4)
+    with a.side(0, Y): [clay(a, (x, 0, z), r, r * 1.6) for x, z, r in ((1.72, 11.75, .20), (-1.78, 11.8, .17))]; can(a, (2.25, 0, 6.95), 1.1, 2.4)
     with a.side(-2, Y): bucket(a, (-1.25, 0, 11.35), .15, .27, (.10, .19, .10), 'soil'); bucket(a, (-1.05, 0, 11.75), .14, .25, (.36, .06, .03))
     with a.side(2, Y): bucket(a, (.45, 0, 11.85), .15, .27, (.10, .19, .10)); bucket(a, (2.35, 0, 11.6), .16, .28, (.30, .30, .28), 'soil')
 

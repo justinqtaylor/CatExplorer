@@ -73,7 +73,7 @@ export class Logbook extends Toy {
     p.yaw = dampAngle(p.yaw, go && d > 0.25 ? Math.atan2(dx, dz) : Math.atan2(this.at.x - p.pos.x, this.at.z - p.pos.z), 7, dt); (p.gaze ||= new V()).copy(this.at); T.update(dt, input); if (T.on && this.t > 0.3 && input.hit('act')) T.click(); if (mv.mag < 0.2) this.free = true; return !(this.done || (this.t > 0.5 && (input.hit('jump') || (this.free && mv.mag > 0.4))));
   }
   released(p) { this.tell.stop(); p.gaze = null; p.hostSpeed = 0; p.vel.set(0, 0, 0); this.rest = 0.6; this.ease = 1.6; this.#turn(-1); }
-  #read() { const G = this.game, first = !G.noted('logbook'); for (const e of this.now) if (!G.noted(e.note)) G.note(e.note); this.#turn(-1); if (first && G.noted('logbook')) { if (!G.noted('cr_captain')) G.note('bridge'); this.earn(5, 'So that\u2019s what they know', this.at); } }
+  #read() { const G = this.game, first = !G.noted('logbook'); for (const e of this.now) if (!G.noted(e.note)) G.note(e.note); this.#turn(-1); if (first && G.noted('logbook')) { if (!G.noted('cr_captain')) G.note('bridge'); this.earn(5, 'The whole log', this.at); } }
   update(dt) {
     this.rest -= dt; const R = this.game.rig; if ((this.ease -= dt) > 0 && !this.cat.host && R.idle > 0.8) R.pitch = damp(R.pitch, 0.36, 3, dt);
     const p = this.cat.pos, near = Math.abs(p.y - this.at.y) < 3 && p.distanceTo(this.at) < 9; this.lies.visible = Math.abs(this.game.camera.position.y - this.at.y) < 5; this.glow.at(this.at, !this.game.noted('logbook') && !this.tell.on && near && !this.level.parting && p.distanceTo(this.at) > 2, dt); if (!near) return;

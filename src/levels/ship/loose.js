@@ -11,13 +11,16 @@ const V3 = THREE.Vector3, v = new V3(), w = new V3(), q = new THREE.Quaternion()
 export class Loose {
   constructor(level) { this.level = level; this.list = []; }
   /** `mesh` stands with its middle at its position. `h`: half its measures. `round`: rolls instead of lying down on a side. `foot`: the sound of it, as [Hz, how loud] */
-  add(mesh, { h, round = false, foot = [900, 0.05], ways = [0, 1, 2], kind }) { const o = { mesh, pos: mesh.position, h, r: Math.min(0.2, (h[0] + h[1] + h[2]) / 3), v: new V3(), w: new V3(), still: true, round, foot, ways, kind, home: mesh.position.clone(), calm: 0, near: true }; mesh.matrixAutoUpdate = true; this.list.push(o); return o; }
+  add(mesh, { h, round = false, foot = [900, 0.05], ways = [0, 1, 2], kind }) { const o = { mesh, pos: mesh.position, h, r: Math.min(0.2, (h[0] + h[1] + h[2]) / 3), v: new V3(), w: new V3(), still: true, round, foot, ways, kind, home: mesh.position.clone(), lay: mesh.quaternion.clone(), calm: 0, near: true }; mesh.matrixAutoUpdate = true; this.list.push(o); return o; }
   /** The engines have stopped: off they go, each in its own time */
   lift() { for (const o of this.list) { if (o.held) continue; o.still = false; o.calm = 0; o.v.set((Math.random() - 0.5) * 0.12, 0.06 + Math.random() * 0.22, (Math.random() - 0.5) * 0.12); o.w.set((Math.random() - 0.5) * 0.7, (Math.random() - 0.5) * 0.7, (Math.random() - 0.5) * 0.7); } }
   wake(o) { o.still = false; o.calm = 0; }
+  /** While she is on another deck, somebody puts everything back where it belongs. A chess piece or a tomato belongs to a story and stays where it is */
+  #tidy() { const cat = this.level.cat, y = deckAt(cat.pos.y), cam = deckAt(this.level.game.camera.position.y); for (const o of this.list) { if (o.held || !o.kind || o.kind === 'tomato' || !o.still) continue; const k = deckAt(o.home.y); if (k === y || k === cam || deckAt(o.pos.y) === y || deckAt(o.pos.y) === cam || o.pos.distanceToSquared(o.home) < 0.01) continue; o.pos.copy(o.home); o.mesh.quaternion.copy(o.lay); o.v.set(0, 0, 0); o.w.set(0, 0, 0); if (o.kind === 'mug') o.held = o.mat = true; } }
   /** The three nearest to her throw a soft shadow */
   shade(bodies, p) { const near = [null, null, null], far = [9, 9, 9]; for (const o of this.list) { if (o.held) continue; const d = o.pos.distanceToSquared(p); for (let i = 0; i < 3; i++) if (d < far[i]) { near.splice(i, 0, o); far.splice(i, 0, d); near.length = far.length = 3; break; } } for (const o of near) if (o) bodies.add(o.pos.x, o.pos.y, o.pos.z, o.r * 0.9); }
   update(dt, g) {
+    if (g > 0.95 && (this.neat = (this.neat || 0) + dt) > 4) { this.neat = 0; this.#tidy(); }
     if (g < 0.1 !== !!this.up) { this.up = g < 0.1; if (this.up) this.lift(); }
     const { list, level } = this, p = level.cat, float = level.drift.paddler, fly = p.host === float, c = v.copy(p.pos).setY(p.pos.y + (fly ? 0.3 : 0.24)), cx = c.x, cy = c.y, cz = c.z, s = fly ? float.v : p.vel, R = fly ? 0.27 : 0.2;
     for (const o of list) {

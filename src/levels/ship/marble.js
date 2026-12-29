@@ -21,7 +21,7 @@ const lies = (up, on, out = new Q()) => out.setFromRotationMatrix(m4.makeBasis(X
 const LID = [-0.36, 0.30], RIM = 0.038;
 
 function lid() {
-  const g = new THREE.Group(), m = new THREE.MeshStandardMaterial({ color: 0x9b8346, roughness: 0.42, metalness: 0.6, envMapIntensity: 0.6, side: THREE.DoubleSide }), o = new THREE.Mesh(new THREE.LatheGeometry([[0, 0.0012], [RIM - 0.002, 0.0012], [RIM, 0.003], [RIM, 0.0125], [RIM + 0.0008, 0.0138], [RIM + 0.0018, 0.0128], [RIM + 0.0018, 0.002], [RIM, 0], [0, 0]].map((p) => new THREE.Vector2(...p)), 44), m), s = shade(RIM * 0.75, RIM * 0.75, 0.035, 0.6); o.userData.noWall = true; s.rotation.x = -PI / 2; s.position.y = 0.002; g.add(o, s); return g;
+  const g = new THREE.Group(), m = new THREE.MeshStandardMaterial({ color: 0x9b8346, roughness: 0.42, metalness: 0.6, envMapIntensity: 0.6, side: THREE.DoubleSide }), o = new THREE.Mesh(new THREE.LatheGeometry([[0, 0.0012], [RIM - 0.002, 0.0012], [RIM, 0.003], [RIM, 0.0125], [RIM + 0.0008, 0.0138], [RIM + 0.0018, 0.0128], [RIM + 0.0018, 0.002], [RIM, 0], [0, 0]].map((p) => new THREE.Vector2(...p)), 44), m), s = shade(RIM * 0.75, RIM * 0.75, 0.035, 0.6); o.userData.noWall = true; s.rotation.x = -PI / 2; s.position.y = 0.002; g.add(o, s); g.shade = s; return g;
 }
 /** Dark green glass with a white and a blue thread in it */
 function marble() {
@@ -117,8 +117,10 @@ export class Marble {
   give() { const o = this.o; o.updateWorldMatrix(true, false); this.level.scene.attach(o); o.scale.setScalar(1); this.from = o.position.clone(); this.a = Math.atan2(o.position.x - this.lid.position.x, o.position.z - this.lid.position.z); this.at = 'lid'; this.t = 0; this.#jaw(0); this.game.audio.tone({ f: 2600, f1: 2570, t: 0.2, g: 0.04, a: 0.002, wet: 1, delay: 0.12 }); this.game.audio.tone({ f: 3900, f1: 3870, t: 0.12, g: 0.018, a: 0.002, delay: 0.12 }); }
   /** With something in it his mouth stays open that far */
   #jaw(k) { const B = this.game.anole?.body; if (!B) return; if (!B.bite) { if (!k) return; const pose = B.pose, bite = (B.bite = { k: 0 }); B.pose = (dt, h) => { const was = h.gape; h.gape = Math.max(was || 0, bite.k); pose.call(B, dt, h); h.gape = was; }; } B.bite.k = k; }
+  /** Nobody has tied the lid down either */
+  #floats(dt) { const g = 1 - (this.level.drift?.weight ?? 1), T = this.level.time || 0, l = this.lid, u = (this.u = Math.min(g, damp(this.u || 0, g, 0.6, dt))); l.position.y = FLOOR + u * (0.24 + 0.03 * Math.sin(T * 0.5)); l.rotation.set(u * (0.35 + 0.2 * Math.sin(T * 0.31)), 0, u * 0.3 * Math.sin(T * 0.23 + 1)); l.shade.visible = u < 0.03; }
   update(dt) {
-    const o = this.o, A = this.game.anole, S = this.game.audio, c = this.lid.position; if (this.at === 'mouth') {
+    this.#floats(dt); const o = this.o, A = this.game.anole, S = this.game.audio, c = this.lid.position; if (this.at === 'mouth') {
       if (!A?.body) { o.removeFromParent(); return; } const b = A.body.b.head, k = 1 / A.group.scale.x; if (o.parent !== b) { b.add(o); o.scale.setScalar(k); } this.#jaw(0.9); this.k = Math.min(1, this.k + dt / 0.18); o.position.set(0, -0.0135, 0.047); if (this.k < 1 && this.from) { b.updateWorldMatrix(true, false); o.position.lerp(b.worldToLocal(v.copy(this.from)), 1 - smooth(0, 1, this.k)); }
     } else if (this.at === 'falls') {
       const p = v.copy(o.position); this.y -= 9.8 * dt; p.addScaledVector(OUT, this.vo * dt).addScaledVector(ALONG, this.va * dt * smooth(0.02, 0.2, this.out || 0)); p.y += this.y * dt; if (p.y < FLOOR + R) { p.y = FLOOR + R; const k = -this.y; if (k > 0.35) { S.tone({ f: 2500 + 300 * Math.random(), t: 0.09, g: 0.05 * clamp(k / 2.4), a: 0.002 }); S.hiss({ f0: 1700, t: 0.03, g: 0.07 * clamp(k / 2.4), q: 1.5 }); this.y = k * 0.5; } else this.y = 0; this.vo = damp(this.vo, 0, 0.5, dt); this.va = damp(this.va, 0, 0.85, dt); }

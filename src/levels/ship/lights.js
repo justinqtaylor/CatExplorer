@@ -60,7 +60,7 @@ const lid = {
     // Dark. And then one of them after the other
     yield* s.wait(1.0, (t) => { kevin.turn(into, 6); kevin.is({ look: into, wag: 0.3 }); pup.turn(into, 6); pup.is({ look: into }); if (now(s, t, 0.35)) A.clang(); }); X.wake(); const back = crate(-0.2, -0.62); if (f.footing(back.x, back.z, back.y) !== null && flat(back, p.pos) > 0.35) yield* s.with(two.leap(pup, back, 0.26, 0.1, 'pounce', { back: true, look: into }), () => kevin.is({ look: into, wag: 0 }));
     yield* s.wait(1.9, (t) => { pup.turn(into, 6); pup.is({ pose: t < 1.1 ? 'crouch' : 'stand', look: into }); kevin.is({ look: into, wag: smooth(0.6, 1.5, t), cock: t > 0.5 && t < 1.5 ? -0.42 : 0 }); if ((tock -= s.dt) < 0) { tock = 0.27; A.tone({ f: [587, 740, 880, 988, 1175][Math.floor(Math.random() * 5)], t: 0.7, g: 0.018, wet: 1, a: 0.005 }); } });
-    C.won(2, 'Lights for Christmas', into); C.level.log.began('ship:lights'); G.hud.hint('Lights for a Christmas eleven years ago. They still work', 5); yield* s.all(s.hop(kevin, 0.1, 0.3, into), two.hop(pup, 0.16, 0.32, into));
+    C.won(2, 'Lights for Christmas', into); C.level.log.began('ship:lights'); G.hud.hint('Christmas lights, and they still work', 5); yield* s.all(s.hop(kevin, 0.1, 0.3, into), two.hop(pup, 0.16, 0.32, into));
     // It can be seen from down there
     const both = () => { pup.turn(into, 4); pup.is({ pose: 'sit', look: into }); kevin.turn(into, 4); kevin.is({ pose: 'sit', look: into, wag: 0.7 }); }; for (let t = 0; t < 5 && C.crew.list.some((k) => k.word > 0); t += s.dt) { both(); yield; } const t = S.say(C.words.lights[S.who]); X.by = S.who; C.crew.quiet = t + 6; C.crew.next = null; Object.assign(S, { gaze: t + 2 }); yield* s.wait(t + 1.5, both);
   },

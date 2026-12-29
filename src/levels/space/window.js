@@ -8,7 +8,7 @@ import { Figure, fetchFigure } from '../ship/figure.js';
 // All of it is a small scene of its own. It is drawn before the big one, only the part of the screen that the pane covers, into a picture that lies on the pane.
 
 const FILES = import.meta.glob('./data/commons.webp', { eager: true, query: '?url', import: 'default' }), V = THREE.Vector3, M4 = THREE.Matrix4;
-const FLOOR = 18.4, MID = FLOOR + 1.56, R = 1.09, GLASS = 13.04, BENCH = FLOOR + 0.47, HER = new V(-0.06, BENCH, 12.58), v = new V(), v4 = new THREE.Vector4(), crop = new M4(), all = new M4();
+const FLOOR = 18.4, MID = FLOOR + 1.56, R = 1.09, GLASS = 13.04, BENCH = FLOOR + 0.47, HER = new V(-0.06, BENCH, 12.58), v = new V(), v4 = new THREE.Vector4(), crop = new M4(), all = new M4(), TIP = new THREE.Euler();
 const ROOM = /* glsl */`
 uniform sampler2D tRoom; uniform float uLit; varying vec3 vP;
 void main() {
@@ -42,10 +42,10 @@ export class Lounge {
     const p = (this.pane = new THREE.Mesh(new THREE.CircleGeometry(R, 72), new THREE.ShaderMaterial({ vertexShader: PASS, fragmentShader: PANE, uniforms: { tIn: { value: this.rt.texture }, uSeen: this.seen } }))); p.position.set(0, MID, GLASS); p.userData.noWall = true; L.scene.add(p);
     this.rim = Array.from({ length: 16 }, (_, i) => new V(Math.cos(i * Math.PI / 8) * R * 1.03, MID + Math.sin(i * Math.PI / 8) * R * 1.03, GLASS)); const old = r.getRenderTarget(); r.setRenderTarget(this.rt); await r.compileAsync(S, this.eye); r.setRenderTarget(old);
   }
-  /** One hand lies on the glass. The other one hangs down, or waves */
+  /** The engines are off while the shuttle is out, so she floats a little above the bench. One hand lies on the glass and holds her there. The other one hangs in the air, or waves */
   pose(dt) {
     const f = this.f, e = f.S.eyes.y; this.h = damp(this.h, this.waves ? 1 : 0, this.waves ? 4 : 2, dt); const h = this.h, x = Math.sin(this.t * 6.4) * h; f.look = this.look; f.glad = this.waves ? 1 : 0.35;
-    const A = (this.A ||= { L: { at: new V(), z: new V(0.16, 0.98, 0.10), y: new V(0.05, 0.12, -1) }, R: { at: new V(), z: new V(), y: new V() } }); A.L.at.set(0.185, e * 0.80 + Math.sin(this.t * 0.5) * 0.008, GLASS - HER.z - 0.035); f.arms.L = A.L; f.curl.L = [0.05, 0.1, 0.8];
+    const A = (this.A ||= { L: { at: new V(), z: new V(0.16, 0.98, 0.10), y: new V(0.05, 0.12, -1) }, R: { at: new V(), z: new V(), y: new V() } }); const up = 0.10 + Math.sin(this.t * 0.55) * 0.022; f.pos.y = HER.y + up; f.free = 1; f.tip.setFromEuler(TIP.set(0.05 + Math.sin(this.t * 0.42) * 0.03, 0, Math.sin(this.t * 0.37 + 1) * 0.045)); A.L.at.set(0.185, e * 0.80 + 0.10 - up, GLASS - HER.z - 0.035); f.arms.L = A.L; f.curl.L = [0.05, 0.1, 0.8];
     if (h > 0.03) { A.R.at.set(-0.25 + 0.07 * x, e * 0.62 + e * 0.46 * h, 0.16 + 0.05 * (1 - h)); A.R.z.set(0.32 * x, 0.25 + 0.75 * h, 0.12 + 0.5 * (1 - h)); A.R.y.set(0, 0.1 + 0.6 * (1 - h), -1 + 1.2 * (1 - h)); f.arms.R = A.R; f.curl.R = [0.1 + 0.15 * (1 - h), 0.15, 0.5 * h]; } else { f.arms.R = null; f.curl.R = [0.3, 0.25, 0.1]; } f.update(dt);
   }
   update(dt) {

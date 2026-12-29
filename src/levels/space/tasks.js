@@ -16,7 +16,7 @@ export const LIST = [
   { id: 'dish', name: 'The large dish', hint: 'On its long arm at the side of the ship, on the other side from the hatch. Something bent is stuck in the joint', cap: 30 },
   { id: 'lost', name: 'What Matti had with him', hint: 'A flask, a pencil and a white king. They glow a little', cap: 20 },
   { id: 'lamp', name: 'Somebody at the window', hint: 'The large round window, above the rows of small ones, on the side that faces the planet with the ring', cap: 8 },
-  { id: 'light', name: 'The small light', hint: 'Far away, on the side of the planet with the ring. It isn\u2019t a scratch in the glass', cap: 12 },
+  { id: 'light', name: 'The small light', hint: 'Far away, on the side of the planet with the ring', cap: 12 },
   { id: 'paws', name: 'Things for paws', hint: 'Lumps of ice in front of the hatch, three tins, and a blue crate above the white tanks', cap: 24 },
 ];
 
@@ -35,7 +35,7 @@ export class Dish extends Toy {
     k.pull = (o, m, dt) => { const F = L.flight; o.long0 ||= m; o.long0 = Math.min(o.long0, m); const over = m - o.long0 - 0.25; if (over > 0) { v.copy(o.pos).sub(F.pos).normalize(); F.vel.addScaledVector(v, Math.min(over, 2.5) * 5.5 * dt); F.vel.multiplyScalar(Math.exp(-1.2 * dt)); o.tug += clamp(over, 0, 1.2) * dt; o.creak = (o.creak || 0) - dt * (1 + over); if (o.creak <= 0) { o.creak = 0.42; this.game.audio.tone({ f: 88 + o.tug * 26, f1: 70, t: 0.32, g: 0.10, type: 'sawtooth', wet: 0.5 }); this.game.rig.shake = 0.10; } } else o.tug = Math.max(0, o.tug - 0.4 * dt); o.idle = over > 0 ? 0 : (o.idle || 0) + dt; if (o.idle > 1.3) { o.idle = -7; this.game.hud.hint('It\u2019s stuck. Fly backwards while the beam holds it', 5); } q.setFromAxisAngle(u.set(0.3, 0.2, 0.93), Math.sin(L.time * 31) * 0.012 * Math.min(1, over > 0 ? 1 : 0) + o.tug * 0.16); o.mesh.quaternion.copy(o.rest).premultiply(q); if (o.tug > 1.5) this.#out(o); return 0; };
     k.dropped = () => { k.long0 = 0; };
   }
-  #out(k) { const G = this.game; k.stuck = false; k.pull = null; k.ghost = 4; k.verb = null; k.vel.copy(this.level.flight.pos).sub(k.pos).normalize().multiplyScalar(5); k.spin.set(1.1, 0.4, 0.7); this.free = true; G.note('dish_free'); G.audio.whump(0.8); G.audio.thud(); G.rig.shake = 0.3; this.earn(10, 'Now it can turn again', k.pos); this.level.radio.say(1.4, ['Tomek', 'I felt that down here. The joint is free.'], ['Tomek', 'The motor won\u2019t turn it, but you\u2019ve got two arms out there. Turn it by hand.']); this.level.log.moved('space:dish'); }
+  #out(k) { const G = this.game; k.stuck = false; k.pull = null; k.ghost = 4; k.verb = null; k.vel.copy(this.level.flight.pos).sub(k.pos).normalize().multiplyScalar(5); k.spin.set(1.1, 0.4, 0.7); this.free = true; G.note('dish_free'); G.audio.whump(0.8); G.audio.thud(); G.rig.shake = 0.3; this.earn(10, 'Now it can turn again', k.pos); this.level.radio.say(1.4, ['Tomek', 'I felt that down here. The joint is free.'], ['Tomek', 'It looks like the motor won\u2019t turn it. But you\u2019ve got two arms out there, so turn it by hand.']); this.level.log.moved('space:dish'); }
   /** Both arms on the rim, from above. From now on boat and dish turn together */
   #take() {
     const L = this.level, F = L.flight; this.holds = true; this.t = 0; this.from = { pos: F.pos.clone(), yaw: F.yaw, pitch: F.pitch }; this.rate = new THREE.Vector2(); F.stand = [0, 2.3, -9.4]; this.game.audio.thud(); this.game.audio.tick(1); F.held = (dt, input) => this.#turn(dt, input);
@@ -58,7 +58,7 @@ export class Dish extends Toy {
   /** For a moment nothing. And then four years of letters */
   #found() {
     const L = this.level, G = this.game, A = G.audio; this.lock = 1; this.done = true; const y = this.yaw, p = this.pitch; let t = 0; L.each((dt) => { t += dt; const k = smooth(0, 0.9, t); this.#set(y + wrapAngle(this.home.yaw - y) * k, p + (this.home.pitch - p) * k); return t < 0.9; }); G.hud.timer(null); A.thud(); A.whump(0.5); G.note('dish'); L.log.ended('space:dish');
-    this.mail.start(3.4, () => { this.earn(20, 'Four years of letters', DISH); L.radio.say(['Noor', 'There\u2019s mail.'], ['Noor', 'There\u2019s so much mail. It won\u2019t stop coming.'], 0.8, ['Captain Okoro', 'This is the bridge. Whatever you\u2019re all doing, drop it and come to the commons.'], 1.6, ['Captain Okoro', 'Tern 2, they kept sending us every single letter, over and over, until somebody answered. Now somebody has.'], ['Captain Okoro', 'Thank you.']); });
+    this.mail.start(3.4, () => { this.earn(20, 'Four years of letters', DISH); L.radio.say(['Noor', 'There\u2019s mail.'], ['Noor', 'There\u2019s so much mail. It won\u2019t stop coming.'], 0.8, ['Captain Okoro', 'This is the bridge. Whatever you\u2019re all doing, drop it and come to the commons.'], 1.6, ['Captain Okoro', 'Tern 2, they\u2019ve been sending us every single letter over and over, for years. And now they can get in.'], ['Captain Okoro', 'Thank you.']); });
     L.later(15, () => { if (this.holds) this.#leave(); });
   }
   /** The pencil circle from the round window. She remembers where it was */
@@ -96,7 +96,7 @@ export class Lost extends Toy {
   }
   get n() { return this.list.filter((o) => o.in).length; }
   get over() { return this.n > 2; }
-  #in(o, i) { const L = this.level; L.beam.give(); L.net.put(o.k, i, () => { o.in = true; this.game.note('o_' + o.id); this.earn(5, o.label, L.flight.pos); L.log.moved('space:lost'); if (o.id === 'king') L.radio.say(0.6, ['Ines', 'I can see it from here. Don\u2019t let go of it.'], ['Ines', 'It\u2019s still Matti\u2019s move. But now somebody can make it for him.']); if (this.over) { this.earn(5, 'That was the last of Matti\u2019s things out here', L.flight.pos); L.log.ended('space:lost'); } }); }
+  #in(o, i) { const L = this.level; L.beam.give(); L.net.put(o.k, i, () => { o.in = true; this.game.note('o_' + o.id); this.earn(5, o.label, L.flight.pos); L.log.moved('space:lost'); if (o.id === 'king') L.radio.say(0.6, ['Ines', 'I can see it from here. Don\u2019t let go of it.'], ['Ines', 'It\u2019s still Matti\u2019s move. I guess I\u2019ll make it for him.']); if (this.over) { this.earn(5, 'That was the last of Matti\u2019s things out here', L.flight.pos); L.log.ended('space:lost'); } }); }
   update(dt) { for (const o of this.list) if (!o.in) o.glow.at(o.k.pos, !o.k.held, dt); else if (o.glow?.m.visible) o.glow.at(o.k.pos, false, dt); }
   markers() { return this.list.filter((o) => !o.in).map((o) => ({ pos: o.k.pos, label: o.where })); }
 }
@@ -127,7 +127,7 @@ export class Paws extends Toy {
   hit(k) { if (!k.ice) return; this.hits++; if (this.hits < 11) this.earn(1, ['Bat', 'Away with it', 'And that one', 'It just keeps going', 'Nobody else gets to do this'][this.hits % 5], k.pos); if (this.hits === 1) this.game.hud.hint('Out here nothing stops by itself', 4); }
   /** Forty table tennis balls */
   #open(k) {
-    const L = this.level, G = this.game; L.beam.let(true); this.balls = new Balls(L, k.pos, 40); k.vel.addScaledVector(w.copy(k.pos).sub(L.flight.pos).normalize(), 0.7); k.how = 'bat'; k.end = k.stow = null; k.name = 'the empty crate'; G.audio.thud(); G.audio.whump(0.5); G.note('o_crate'); this.earn(8, 'Forty table tennis balls', k.pos); L.radio.say(1.6, ['Noor', 'The blue crate. That\u2019s been on my list for six years.'], ['Noor', 'I\u2019d like to have them back. Take your time.']);
+    const L = this.level, G = this.game; L.beam.let(true); this.balls = new Balls(L, k.pos, 40); k.vel.addScaledVector(w.copy(k.pos).sub(L.flight.pos).normalize(), 0.7); k.how = 'bat'; k.end = k.stow = null; k.name = 'the empty crate'; G.audio.thud(); G.audio.whump(0.5); G.note('o_crate'); this.earn(8, 'Forty table tennis balls', k.pos); L.radio.say(1.6, ['Noor', 'The blue crate. That\u2019s been on my list since the spring.'], ['Noor', 'I\u2019d like to have them back. Take your time.']);
   }
   update(dt) { this.balls?.update(dt); }
   markers() { const L = this.level, out = [{ pos: on(P.dock.side, P.hull.r + 24, P.dock.y + 2), label: 'Lumps of ice in front of the hatch' }]; for (const k of L.adrift.list) if (k.name === 'the tin') out.push({ pos: k.pos, label: 'A tin' }); if (this.crate && this.crate.stow) out.push({ pos: this.crate.pos, label: 'A blue crate above the white tanks' }); return out; }

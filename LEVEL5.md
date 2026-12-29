@@ -2,13 +2,15 @@
 
 **Status: being built.** It opens on your own computer only (`Play Level 5 (testing).bat`) and is not part of the website. Everything below is a plan and can still change.
 
-The *Kittiwake* is a deep space exploration ship, named after a small seagull that spends its life far out over open water. She left Earth eleven years ago with 62 people on board, and she is still on her way out. Nobody on board has seen an animal since. Then a portal opens in the cargo hold, and a cat walks out of it.
+The *Kittiwake* is a deep space exploration ship, named after a small seagull that spends its life far out over open water. She left Earth eleven years ago with 62 people on board. Since March she has been at the planet she was sent to, and in thirteen days everybody goes down there. Nobody on board has seen an animal since they left. Then a portal opens in the cargo hold, and a cat walks out of it.
 
 The other levels are places where cats belong. Here **she is the only one of her kind for light years**, and everybody she meets has been missing something without knowing what it was. For the same reason the cat who was not chosen is not on board. Buddies that she brings along are.
 
 ## The twist: when the engines stop
 
 The ship has no gravity of its own. What holds everybody to the floor is the push of the engines, so the decks lie across the ship like the floors of a tower, and "down" is where the engines are.
+
+**Why the engines still run although the ship has arrived:** without them there would be no floor. She flies a small circle beside the planet, 850 km across and 10,300 km away from it, once around in 22 minutes, and the push points to the middle of that circle. (The game never says how long one round takes, because the sky outside the windows stands still.) They wait up there because of the storms on the planet, which end on day 4031, in thirteen days. The circle faces the planet like a wheel, so the planet always stands in the same windows. The engines rest because they have to cool down, 75 seconds each time. While the cat is outside in the shuttle, Tomek leaves them off, or the ship would fly away from her. A shuttle needs forty minutes once past the planet and back. Every new line, screen and picture has to fit this.
 
 Every few minutes the engines rest. A soft two-note chime sounds everywhere, the lamps along the handrails turn from white to amber, people take hold of something, and ten seconds later **everything that is not tied down floats**. So does the cat. Six seconds before the weight comes back the same two notes sound the other way round.
 
@@ -21,7 +23,7 @@ Every few minutes the engines rest. A soft two-note chime sounds everywhere, the
 
 - **It is announced, and it is gentle.** Weight comes back slowly over two seconds, and a cat lands on her feet.
 - **Nobody has to wait for it.** Near each open hatch there is an intercom to the engine room. Whoever presses it gets a pause at once, but not sooner than 40 seconds after the last one. Later in the level the engineer shows her the lever itself.
-- **Everything that is loose stays where it lands.** After the first drift the galley looks as if a cat had been there.
+- **Everything that is loose stays where it lands.** After the first drift the galley looks as if a cat had been there. While she is on another deck somebody puts it all back (`#tidy` in `loose.js`).
 - **What floats keeps out of her way.** Things drift aside before they come between her and the camera.
 - **She reaches what she reaches for.** A click on a drop is enough: she finds the way to it herself, also into the corner under the cupboard.
 
@@ -72,7 +74,7 @@ Loose are two mugs, a pair of binoculars, a book, an apple, two pencils, a pair 
 
 **Room for people.** Sixty-two live here, so two alone would look abandoned. Ten are in the commons at once, two work in the hold, and two are on the bridge (see "The people"). Only one of the three rooms is ever drawn, which leaves enough for them.
 
-**Outside the window** stand the real stars, from a catalog of all that can be seen without a telescope, moved to where they stand after four light years on the way to Barnard's Star. The sun is one of them, beside Orion. Somebody has drawn a circle around it on the glass, written *home* under it, and made a stroke for every year. It fits when one looks from the bench. The one thing worth looking at is a pale planet with a thin ring.
+**Outside the window** stand the real stars, from a catalog of all that can be seen without a telescope, moved to where they stand four light years away from the sun, in the direction of Barnard's Star. (The ship is at a small star that cannot be seen from Earth. It has no name in the game either.) The sun is one of them, beside Orion. Somebody has drawn a circle around it on the glass, written *home* under it, and made a stroke for every year. It fits when one looks from the bench. The one thing worth looking at is a pale planet with a thin ring.
 
 Where things are lives in `src/levels/ship/plan.json` (the ship) and `src/levels/ship/rooms.json` (the furniture). The game and the tools in `tools/ship`, which model it and work out its light, read the same two files.
 
@@ -102,12 +104,12 @@ Sixty-two on board. So far she talks to four of them: Renzo, Juno, Matti and the
 
 | Who | Where | Under way | While the ship drifts |
 |---|---|---|---|
-| **Renzo** | behind the counter with the four stools | cuts onions, turns round now and then and stirs the pot | puts the knife away and holds on to the counter with both hands |
+| **Renzo** | behind the counter with the four stools | cuts onions, turns round now and then, takes the lid off the pot and stirs (`pot.js`) | goes to the stove at the chime and holds the lid down until the engines are back on |
 | **Matti**, 54, draws the maps | on the floor, at the stern of the model ship | sands a plank, holds a new one against the ribs and looks along it | both hands on the edge of the table. Before that he puts down what he holds, and if his map lies on the floor he rolls it up and pushes it under its two bands |
 | **Juno** | on the floor, her back against the pink wall | reads her book | the only one who lets go: she rises a little and goes on reading in the air |
 | The man at the long table, and the woman with the dark hair across from him | the table next to the plants | he eats, she drinks | toes under the blue loops in the floor, a hand on the edge of the table |
 | The man with the mug | alone at the other long table | holds his mug with both hands | a hand over the mug |
-| The woman on the sofa | next to the round window | reads and turns a page | goes on reading, a little above the sofa |
+| The woman on the sofa | next to the round window | reads and turns a page | goes on reading, with one hand on the edge of the seat |
 | The woman at the chessboard | the stool that faces the shaft | thinks, a hand on her chin | holds on to the table |
 | The man with the ponytail, the woman with the gray hair | between the bookshelves, the galley and the cabinet | walk from one to the other, only one of them at a time, and stop when she stands in the way | hold on to a shelf, or pull themselves along the rail under the ceiling hand over hand |
 | **Hold:** the man at the workbench, the woman at the rack | | he repairs a fan, she counts bags. For a part of the case he sits on the floor in front of the empty airlock | a hand on the bench, a hand on the rack |
@@ -286,7 +288,7 @@ The end of the case. `table.js` is the story, `badge.js` the card that she wears
 
 ### The garden, built on 2026-12-28
 
-Deck 6, a ring of 150° and 7 m high, right under the bridge. `garden.js` is the room, `hana.js` the gardener, `fish.js` the tank, `tree.js` the apple tree, `soil.js` the empty bed, `birds.js` the speaker, `tomato.js` the tomato, `leaves.js` everything green, `haze.js` the morning, the water and the light of the planet, `air.js` what hangs in the air (beams, pollen, petals, and drops while the engines rest). What stands where is in `garden.json`, and the shapes come from `tools/ship/garden.py`, `edible.py` (the vegetables along the path and on the arches) and `greens.py`. The garden feeds the ship, so what one sees first is food. Nothing grows in the hatch: `greens.py` takes away every leaf that has a corner in its opening, its frame or the shaft.
+Deck 6, a ring of 150° and 7 m high, right under the bridge. `garden.js` is the room, `hana.js` the gardener, `fish.js` the tank, `tree.js` the apple tree, `soil.js` the empty bed, `birds.js` the speaker, `tomato.js` the tomato, `leaves.js` everything green, `haze.js` the morning, the water and the light of the planet, `air.js` what hangs in the air (beams, pollen, petals, and drops while the engines rest). What stands where is in `garden.json`, and the shapes come from `tools/ship/garden.py`, `edible.py` (the vegetables along the path and on the arches), `racks.py` (the crops on the walls, the troughs, the pots, the orange tree) and `greens.py` (where they stand, and all other green). The garden feeds the ship, so what one sees first is food. Nothing grows in the hatch: `greens.py` takes away every leaf that has a corner in its opening, its frame or the shaft.
 
 Three lights are baked: the lamps, the small lamps along the handrails, and the planet through the tall window (`day`). Warm behind her and cool in front of her is what makes the picture. Nothing lies in front of the window but a few leaves: space stays black.
 

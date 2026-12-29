@@ -17,7 +17,7 @@ const now = (s, t, at) => t >= at && t - s.dt < at;
 const Y = DECK.bridge.y, up = (p) => Math.abs(p.pos.y - Y) < 0.3 && p.grounded && p.speed < 4.5;
 const SAY = { stars: 'The stars in the shaft are back! They hung them up when I was little, because I was scared of the lift.', wrist: 'My watch! It\u2019s been gone for three years. And it\u2019s still going.' };
 /** The same on the evening after the light */
-const LATE = { stars: 'The stars are on again in the shaft. I\u2019m glad. It\u2019s so dark tonight.', wrist: 'That\u2019s my watch. It\u2019s still going. Thank you.' };
+const LATE = { stars: 'The stars are on again in the shaft. That\u2019s good.', wrist: 'That\u2019s my watch. It\u2019s still going. Thank you.' };
 /** Nobody is talking or about to call, no story is being told, and she is not against the clock. While a scene runs, only what would end it */
 const cases = (L) => L.case || [L.inquiry, L.when], quiet = (L, runs) => { const W = L.when, c = L.captain; return !(L.asking || W?.run || W?.air?.length || [...cases(L), L.lint].some((q) => q?.on || q?.has || q?.tell?.on) || c?.phase || c?.line?.length || L.farewell?.on || L.parting) && (runs || (!W?.tries && L.crew.free)); };
 /** Does she stand in front of it, as the camera sees it? */
@@ -221,7 +221,7 @@ export class Nooks extends Toy {
   /** Round her left cuff, with the dial on the inner side, as people wear it who have to read it while they hold something */
   #cuff(f, p, q) { const A = this.a1, y = this.a2, c = f.S.arm.L; f.joint('L_Hand', p); A.copy(p).sub(f.joint('L_Forearm', y)).normalize(); q.fromArray(f.G, c.c * 4).multiply(c.palm).premultiply(q2.setFromAxisAngle(UP, f.yaw)); y.set(0, -1, 0).applyQuaternion(q); y.addScaledVector(A, -y.dot(A)).normalize(); p.addScaledVector(A, -0.012).addScaledVector(y, this.watch.r * WIDER - 0.0045); q.setFromRotationMatrix(m4.makeBasis(A, y, X.crossVectors(A, y))); }
   #watch(dt) {
-    const o = this.watch, G = this.game, T = this.at; if (!T) return; const L = this.level, H = ((L.picture.panels?.late ? 1175 : 126) * 60 + L.time) | 0; o.hands[0].rotation.y = (-H / 43200) * 2 * PI; o.hands[1].rotation.y = (-H / 3600) * 2 * PI; o.hands[2].rotation.y = (-H / 60) * 2 * PI; if (T === 'free') return; const p = this.p, q = this.q; let on = true; this.k = Math.min(1, this.k + dt / this.secs);
+    const o = this.watch, G = this.game, T = this.at; if (!T) return; const L = this.level, H = (L.picture.panels?.now ?? 126 * 60 + L.time) | 0; o.hands[0].rotation.y = (-H / 43200) * 2 * PI; o.hands[1].rotation.y = (-H / 3600) * 2 * PI; o.hands[2].rotation.y = (-H / 60) * 2 * PI; if (T === 'free') return; const p = this.p, q = this.q; let on = true; this.k = Math.min(1, this.k + dt / this.secs);
     if (T === 'neck') { const R = G.robot; on = !!R?.on && R.group.visible; if (on) { const b = R.body.b.neck1; b.updateWorldMatrix(true, false); b.getWorldQuaternion(q); q.multiply(q2.setFromAxisAngle(w.set(1, 0, 0), PI / 2 - 0.42)); p.set(0, 0.012, o.r + 0.001); b.localToWorld(p); } }
     else { const f = this.C.crew.captain?.f; on = !!f && f.group.visible && !f.faint; if (on) { if (T === 'hand') this.#arm(f, 'R', 0.01, -0.035, 0.085, p, q); else this.#cuff(f, p, q); } }
     o.visible = on; if (!on) return; const u = smooth(0, 1, this.k); if (u < 1 && this.from) { o.position.lerpVectors(this.from.p, p, u); o.quaternion.slerpQuaternions(this.from.q, q, u); } else { o.position.copy(p); o.quaternion.copy(q); } if (o.parent !== L.scene) L.scene.add(o);

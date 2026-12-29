@@ -24,5 +24,5 @@ export function shipNaps(level) {
     spot({ id: 'bow', name: 'The bench under the big window', hint: 'On the bridge, in the middle under the big window', ask: 'Curl up under the stars' }, on('bridge', 'l0', 0, 0.585, 0.27 - 1.36 / 2, -PI / 2), 0.35, 0.22),
     { id: 'mat', name: 'The captain\u2019s cushion', hint: 'On the bridge, next to the captain\u2019s chair. It\u2019s there once the captain knows her', own: true, at: () => toy('hold')?.lie ?? new V(0, -99, 0), inside: (p) => p.host && p.host === toy('hold') && p.host.lying },
   ];
-  return new Naps(level, spots, { points: 0, calm: () => level.drift.phase === 'way' && !level.asking && !level.parting, about: 'It\u2019s a big ship, and most of it is metal. These eight places aren\u2019t. Lie down in each of them until you purr.' });
+  return new Naps(level, spots, { points: 0, calm: () => level.drift.phase === 'way' && !level.asking && !level.parting, about: 'There are eight good places on board to lie down. Try each of them until you purr.' });
 }
