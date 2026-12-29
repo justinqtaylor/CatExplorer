@@ -13,8 +13,8 @@ export const KEEPSAKES = {
   pin: { name: 'Summit pin', about: 'The Tooth, 2,158 metres' },
   sock: { name: 'A grey sock', about: 'Still smells of squirrel. Somebody must have the other one' },
   wood: { name: 'A wooden cat', about: 'Carved by Urs. The ears took eleven years' },
-  fox: { name: 'A wooden fox', about: 'Also by Urs. One paw is already on the train' },
-  letter: { name: 'A letter from Urs', about: 'It came through the ring of ice, and got to Salt Cay' },
+  fox: { name: 'A wooden fox', about: 'Also by Urs. It looks as if it is stepping onto a train' },
+  letter: { name: 'A letter from Urs', about: 'It came through the ring of ice to Salt Cay' },
   glass: { name: 'Blue sea glass', about: 'The sea took a long time over it' },
   straw: { name: 'A straw hat', about: 'Plaited in the South District, out of strips you caught' },
   pearl: { name: 'A pink pearl', about: 'Rolled out of an old conch' },
@@ -23,6 +23,7 @@ export const KEEPSAKES = {
   ...(import.meta.env.DEV && { robot: { name: 'Lint', about: 'It keeps the air ducts clean. Press M and it answers' } }), // from the ship, which is not on the website yet. Its picture is in levels/ship/robot.js
   ...(import.meta.env.DEV && { tuft: { name: 'A tuft of fur', about: 'Cream and gray. You haven’t met anybody with fur like that', plain: true } }), // from the small world outside, levels/planet/yarn.js
   ...(import.meta.env.DEV && { bubble: { name: 'A bubble maker', about: 'Found adrift near the Kittiwake. The light on it is still green' } }), // from outside that ship; with it, src/levels/beach/dive opens
+  ...(import.meta.env.DEV && { cog: { name: 'A small cogwheel', about: 'On a piece of blue tape. One part left over', plain: true } }), // from the ship as well, its picture is in levels/ship/song.js
   tag: { name: 'A luggage tag', about: 'From Grand Turk to Salt Cay, once round the island' },
   dollar: { name: 'A sand dollar', about: 'All in one piece. Dug out of the sand', plain: true },
   conch: { name: 'A queen conch shell', about: 'You can hear the sea in it', plain: true },

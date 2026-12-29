@@ -43,7 +43,7 @@ import { Cheese, Crockery, Cuckoo } from './huttoys.js';
 export class AlpsLevel {
   constructor(game) {
     this.game = game; this.name = 'The Mountain Hut'; this.tagline = 'Play while the sun is out'; this.scene = new THREE.Scene(); this.time = 0; this.bound = BOUND; this.shared = shared; this.height = height; this.goal = 150; this.nooks = []; this.found = { hut: false, cave: false, get card() { return game.pockets.has('card'); } }; this.beacon = null; this.spawn = PLACES.spawn; this.score = AlpineMusic; this.frame = 'papercut'; this.dust = [0.95, 0.98, 1.04]; this.timers = []; this.deeds = new Set(); // what the cat has done that the man in the hut may mention
-    this.text = { lead: 'You are a cat on a mountain in the Swiss Alps. Play while the sun is out, and when the storm comes, find somebody warm.', portal: 'Look for the ring of ice on the ridge above the hut', time: 'Time on the mountain', stay: 'Stay on the mountain', far: 'Too steep, too deep, too far. The hut is behind you.' };
+    this.text = { lead: 'You are a cat on a mountain in the Swiss Alps. Play while the sun is out, and when the storm comes, find somebody warm.', portal: 'Look for the ring of ice on the ridge above the hut', time: 'Time on the mountain', stay: 'Stay on the mountain', far: 'You cannot go any farther this way. The hut is behind you.' };
     this.activities = [
       { id: 'urs', name: 'The man in the hut', get hint() { return game.level.urs.hint; }, cap: 18, behind: 'hut' },
       { id: 'lap', name: 'A warm lap', hint: 'He needs a little time first. Visit him more than once', cap: 20, again: true, behind: 'hut' }, { id: 'milk', name: 'A saucer of milk', hint: 'He was going to put it there anyway', cap: 6, behind: 'hut' },

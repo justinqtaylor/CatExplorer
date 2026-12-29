@@ -398,11 +398,11 @@ As in every level (`src/levels/naps.js`), there are places to lie down until she
 - **On the ship, eight** (`ship/beds.js`): the open box and the flat one up high in the hold, the nest in the apple tree, the captain's cushion, the bench under the round window, the blue sofa, the folded blanket on the warm cabinet on the bridge, and the bench under the big window. **No points for them**, because on board there must never be more than 390 (the goal is 500, and the portal is on the planet). Nobody asks her to lie down while the captain has a question, and not from the alarm until the engines run again.
 - **On the small world, six** (`planet/beds.js`): a fallen leaf near the shuttle, the flat grass where a large animal slept, a hollow in the moss beside the arch, a dry one of the warm stones, petals under the tall trees, and half a round stone. Two points each and four for the last one. They are things like the rocks, so she stands on what is drawn. The place where somebody else has lain (see the thread) is on no list: it is a surprise.
 
-### Thirteen days, chapters 1 to 6 built on 2026-12-29
+### Thirteen days, all seven chapters built on 2026-12-29
 
-The story of the two in the cargo hold. The whole script is in LOVESTORY.md, the code is in `love.js` (chapter 1 and everything that goes on between the chapters), `strap.js` (chapter 2), `again.js` (chapter 3), `soup.js` (chapter 4), `twenty.js` (chapters 5 and 6) and `pair.js` (where the two of them stand, walk, reach and look, for all chapters). Addresses for testing: `?level=ship&story=love1` to `love6`, and `love5b`, where he is in the airlock already and she has the key.
+The story of the two in the cargo hold. The whole script is in LOVESTORY.md, the code is in `love.js` (chapter 1 and everything that goes on between the chapters), `strap.js` (chapter 2), `again.js` (chapter 3), `soup.js` (chapter 4), `twenty.js` (chapters 5 and 6), `song.js` (chapter 7), `stays.js` (what stays afterwards) and `pair.js` (where the two of them stand, walk, reach and look, for all chapters). Addresses for testing: `?level=ship&story=love1` to `love7`, `love5b`, where he is in the airlock already and she has the key, and `love8`, where all of it is over.
 
-- Quest "Thirteen days", without points. It stays open between the chapters and says what comes next, or that there is nothing to do right now. For now it is never finished (`done: () => false` in love.js), that comes with chapter 7.
+- Quest "Thirteen days", without points. It stays open between the chapters and says what comes next, or that there is nothing to do right now. It is finished with the cogwheel in chapter 7.
 - If another quest begins while this one has nothing to do, that one gets the marker and keeps it, also during its own scenes, where it has no place. `love.js` clears `log.back` for that.
 - It is offered once the cat has been on the bridge and has heard both of them talk, before the accident or after the case. In between it isn't. If the accident begins while she has the tape or the pencil in her mouth, it goes back to where it came from, and she gets the tape again after the case.
 - Notes: `lv_call`, `lv_yes`, `lv_tape`, `lv_pencil`, `lv1`. Every scene can be left with the space bar. If she leaves while his hand is at Noor's ear, the two of them finish the scene without her.
@@ -448,6 +448,24 @@ Chapters 5 and 6, `twenty.js`, with the suit and the room behind the vent in `su
 - He always has air: under one minute it goes back to four (`MORE`).
 - During the kiss he comes as near as their mouths are (`#touches`), at most 6 cm to the side. Both look past each other at a fixed point, because he drifts away sideways if his eyes follow hers at that distance.
 - The rest of the engines waits while she is near and something goes on.
+
+Chapter 7, `song.js`:
+
+- Once the two of them are back at work after chapter 6, the quest steps back and another one gets the marker (`#backs`). They get everything ready after 75 seconds, 40 of them away from the hold, or after four minutes in any case, and only while nobody looks. Then Dario calls the cat over the intercom and the quest is back. After a reload they are ready at once.
+- `set` says where it is (stage, song, gift, after), `stage` what goes on right now. Notes: `lv_song` they have danced to the end, `lv7` she has the cogwheel. After a reload it begins at the crank, or at the cogwheel.
+- One click turns the crank for 2.4 seconds, so single clicks on a trackpad are enough, and holding the button or E down works as well. The song runs as fast as the crank, and the steps belong to the song.
+- The song is 53 seconds long. The engines rest after its first third. If she turns slowly, the rest waits for the end of the song (`hold`), and Noor and Dario say why: Tomek is listening.
+- In the rest the lamp and the music box are held by tape. A mug, a screwdriver, a roll of tape, the strings of her hood and her hair float, and so do the Christmas lights if they have been found.
+- If she leaves, the two of them come down when the engines are back on, and wait for her where they stand. If she leaves during the kiss they finish it alone, and he has the cogwheel for her afterwards.
+- The light in the hold is lower meanwhile (`level.mood.hold` 3 in picture.js). `level.wings` are the places where her buddies float, out of the picture.
+- The two real strings of the hood are added to Noor's sweatshirt in `strings` (strap.js), and the painted ones are covered in the shader.
+
+What stays, `stays.js`:
+
+- A stool, bolted down in front of his workbench. Noor sits there with her list for two or three minutes, and then she is at her rack again for a while. She changes over only while nobody looks, and not while somebody needs one of them.
+- The pencil goes back and forth. The first time that the cat is near, Noor counts to sixty (note `lv_all`).
+- The music box stands on the workbench next to the vise. On the bench the cat can turn it, one bar with every click.
+- Two lines over the radio on the small world, once (`#chairs` in planet/story.js, note `map_two`). The radio there has no voice for Dario yet, so story.js makes the sound of it.
 
 ## Not decided yet
 

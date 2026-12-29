@@ -26,7 +26,7 @@ const MADE = [
   { id: 'cottageC', x: 131, z: 64, yaw: 0, hw: 5.4, hd: 5, y: 2 },
   // The Coral Reef Bar & Grill at the foot of the north jetty, see town/reef.js: the house with the lower porch, then the high porch, where the sand lies a little lower, the shelter beside it and the kayaks on the beach
   { id: 'reefhouse', x: 91.3, z: -3.75, yaw: 0, hw: 5.6, hd: 4.9, y: 2.2 }, { id: 'reefside', x: 87.3, z: -13.4, yaw: 0, hw: 4.6, hd: 5.2, y: 2.2 }, { id: 'reefunder', x: 94.9, z: -15.2, yaw: 0, hw: 2.9, hd: 6.4, y: 1.75 }, { id: 'reefnook', x: 101.4, z: -17.4, yaw: 0, hw: 2, hd: 2.2, y: 2.2 }, { id: 'reefboats', x: 94.2, z: -25.7, yaw: 0, hw: 2.1, hd: 1.9, flat: false }, { id: 'reefsand', x: 101.6, z: -9.9, yaw: 0, hw: 2, hd: 1.6, flat: false },
-  { id: 'divers', x: 87.2, z: 6.9, yaw: 0, hw: 3.7, hd: 3.4, y: 2.2 }, { id: 'diverstables', x: 82.6, z: 1.4, yaw: 0, hw: 2, hd: 3, flat: false }, // Salt Cay Divers behind the bar, see town/divers.js, and the picnic tables on the sand
+  { id: 'divers', x: 75.4, z: -0.1, yaw: Math.PI, hw: 3.7, hd: 3.4, y: 2.2 }, { id: 'diverstables', x: 75, z: -8.4, yaw: 0, hw: 4, hd: 4.9, y: 2.2 }, // Salt Cay Divers to the right of the bar as one comes from the beach, open to the sea, see town/divers.js, and the sand in front of it with the picnic tables, down to the beach
   { id: 'willy', x: -8, z: -8.8, yaw: 0.06, hw: 3.5, hd: 3.1, y: 2.15 }, { id: 'willychairs', x: -2.3, z: -12, yaw: 0.06, hw: 2.7, hd: 2.4, flat: false }, // Willy's Place, see town/willy.js, and its chairs toward the sea
   { id: 'mill', x: -805.8, z: 116, yaw: 0, hw: 1.2, hd: 1.6, y: 1.72 }, // the restored windmill, on the bank beside the causeway
   { id: 'cannon', x: 572, z: -94, yaw: 0, hw: 1.7, hd: 1.9, y: 7.45 }, // top of Little Bluff

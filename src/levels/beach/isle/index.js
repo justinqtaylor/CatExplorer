@@ -28,12 +28,12 @@ export const isleToys = (level) => [...HORNS.map((_, i) => new Horn(level, i)), 
 
 /** What Mr. Lightbourne says about the things she has brought from there, once each: [note, when, line]. */
 const REMARKS = [
-  ['r_horns', (G) => G.awards.has('horns'), 'Somebody has turned the conch horns into the wind. Before there was a radio, a boat blew one when it came in. This morning I stood up before I remembered how old I am.'],
-  ['r_pearl', (G) => G.pockets.has('pearl'), 'A pink one! I have opened conch all my life and never saw that. One in ten thousand, they say. Do not show it to the gull.'],
-  ['r_straw', (G) => G.pockets.has('straw'), 'That hat has a good brim. I know whose hands those are. She made this one of mine as well.'],
-  ['r_anole', (G) => G.pockets.has('anole'), 'There have been anoles on my porch for ninety years, and not one of them ever let me near. And here comes one, sitting on a cat.'],
-  ['r_tag', (G) => G.pockets.has('tag'), 'So that was you, with the bag. A man came by on the cart with all his shopping, and he told everybody on the road about it.'],
-  ['r_crystal', (G) => G.pockets.has('crystal'), 'So it still grows, and nobody has to rake it. Show that to a donkey some time.'],
+  ['r_horns', (G) => G.awards.has('horns'), 'Somebody has turned the conch horns into the wind. Before there was a radio, a boat blew one when it came in. I heard it this morning and got up to see which boat it was.'],
+  ['r_pearl', (G) => G.pockets.has('pearl'), 'A pink one! I\u2019ve opened conch all my life and never found one of those. One in ten thousand, they say. Don\u2019t show it to the gull.'],
+  ['r_straw', (G) => G.pockets.has('straw'), 'That hat has a good brim. I know who made it. She made this one of mine as well.'],
+  ['r_anole', (G) => G.pockets.has('anole'), 'There have always been anoles on my porch, and not one of them ever let me get near it. And now one comes along sitting on a cat.'],
+  ['r_tag', (G) => G.pockets.has('tag'), 'So that was you with the bag. A man came by on the cart with all his shopping, and he told everybody on the road about it.'],
+  ['r_crystal', (G) => G.pockets.has('crystal'), 'So the salt still grows, even with nobody raking it. Show that to a donkey some time.'],
 ];
 /** The next of those lines, or nothing. */
 export function remark(G) { const r = REMARKS.find(([k, when]) => !G.noted(k) && when(G)); if (!r) return null; G.note(r[0]); return r[2]; }

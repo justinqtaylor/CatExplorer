@@ -138,7 +138,7 @@ export class Urs extends LapSeat {
   #deed() { const k = Object.keys(LINES.deeds).find((k) => this.level.deeds.has(k) && !this.said.count(k)); if (!k || this.foul) return null; this.said.add(k); return LINES.deeds[k]; }
   /** The cat has sat still for long enough. The ears are on. */
   posed() { this.#carved(2); this.game.particles.sparkle(this.g.carving.getWorldPosition(new V()), 26); this.game.audio.gain(4); this.tell([LINES.pose.done, (this.foul && LINES.hookStorm[4]) || LINES.hook[4]], () => this.#finish()); }
-  #give(id = 'wood', title = 'He has carved you!', text = 'A small wooden cat, sitting up very straight. The ears took eleven years. Urs says it is yours now, and that it probably always was.') {
+  #give(id = 'wood', title = 'He has carved you!', text = 'A small wooden cat, sitting up very straight. The ears took eleven years. Urs says it is yours now.') {
     const G = this.game; let had = false; G.audio.fanfare(); G.particles.sparkle(this.g.carving.getWorldPosition(new V()), 40);
     G.found({ icon: id, title, text, then: () => { G.keep(id); this.giving = false; this.#carved(0); had = true; } }); return () => had;
   }
@@ -151,7 +151,7 @@ export class Urs extends LapSeat {
   get foul() { return this.level.weather.phase === 'storm'; }
   #call() {
     if (this.level.cave.k > 0.5) return; const known = this.trust > 0; if (this.home) { this.game.hud.hint('The wind is getting up outside. This is a good place to be', 5); return; } const d = this.cat.pos.distanceTo(this.level.hut.doorAt); [0, 0.34, 0.68, 1.2, 1.54].forEach((t, i) => this.level.later(t, () => { this.level.door.ring(i % 2 ? -1 : 1); this.game.audio.cowbell(0.62, 1.1 * smooth(110, 5, d)); })); this.rang = known;
-    if (known && !this.cat.host) this.level.later(1.9, () => this.say('storm')); else this.game.hud.hint('The light has gone flat and the wind is getting up. Something is coming. Rocks and spruces keep the worst of it off', 6);
+    if (known && !this.cat.host) this.level.later(1.9, () => this.say('storm')); else this.game.hud.hint('The light has gone flat and the wind is getting up. A storm is coming. Rocks and spruces keep the worst of it off', 6);
   }
   /** He finds the cat in the snow, and it wakes up beside his stove. */
   rescue() { this.rang = false; if (this.play?.line) this.#shut(); this.queue = []; this.say('rescued'); }

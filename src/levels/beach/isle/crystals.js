@@ -45,7 +45,7 @@ export class Crystals extends Spot {
   released(p) { this.rest = 0.6; p.gaze = null; p.hostSpeed = 0; }
   #off(p) {
     const A = this.game.audio, G = this.game; this.end = this.t + 1.5; this.lump.getWorldPosition(this.loose = new V()); const from = this.loose.clone(), to = this.k.world(0.03, 0.27, 1.62); this.g.remove(this.lump); this.level.scene.add(this.lump); this.fly = { from, to, t: 0 }; A.tone({ f: 1500, f1: 900, t: 0.06, g: 0.15, type: 'triangle' }); A.ice?.(0.3); this.earn(6, 'It has come off', from); for (let i = 0; i < 8; i++) this.game.particles.sparkle(from, 2, [1.8, 1.9, 2], 0.4);
-    this.level.later(1.4, () => G.found({ icon: 'crystal', title: 'A salt crystal', text: 'Sea water, sun and a lot of time. That is all there is in it.', then: () => { G.keep('crystal'); this.lump.visible = false; this.level.later(1.2, () => G.hud.hint('Donkeys can smell salt. Press M when one is near', 6)); } }));
+    this.level.later(1.4, () => G.found({ icon: 'crystal', title: 'A salt crystal', text: 'The sun dried the sea water on the rope, and the salt stayed behind.', then: () => { G.keep('crystal'); this.lump.visible = false; this.level.later(1.2, () => G.hud.hint('Donkeys can smell salt. Press M when one is near', 6)); } }));
   }
   update(dt) {
     this.rest -= dt; this.#call(dt); const d = this.far; if (d > 60) return; this.greet(9, 'Somebody has hung a rope in the brine'); if (this.fly) { const F = this.fly; F.t += dt; const v = clamp(F.t / 0.45); this.lump.position.lerpVectors(F.from, F.to, v); this.lump.position.y += Math.sin(v * Math.PI) * 0.12; this.lump.rotation.set(F.t < 0.45 ? F.t * 5 : 2.2, 0.4, 0); if (v === 1 && !F.hit) { F.hit = true; this.game.audio.tone({ f: 700, f1: 500, t: 0.06, g: 0.12, type: 'triangle' }); } }

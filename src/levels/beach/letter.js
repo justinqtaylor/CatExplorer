@@ -10,7 +10,7 @@ const LETTER = [
   'Dear Büsi,',
   'The train left at seven minutes past nine. It was four minutes late. I said nothing.',
   'All the way down I practised what to say. Then Vreni opened the door and said: “You are late. The soup is hot.” That was all.',
-  'The plate was there. It is blue. For eleven years I never asked.',
+  'The plate was there. It is blue. In eleven years I never asked her about it.',
   'She still has real candles on the tree. I stood next to it with a bucket, as when we were small.',
   'I told her about you. She asked how tall you are, and began to knit.',
   'In January I go back up, and in summer she comes to visit. So I am making a second chair.',

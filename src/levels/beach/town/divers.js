@@ -10,17 +10,17 @@ import { lattice } from './reef.js';
 import { gaps, iron, planks } from './store.js';
 import { RoomKit, cbox, cyl, door, drape, metric, plate, spot, sweep, turn, windowGlass } from './whiterooms.js';
 
-// Salt Cay Divers, the little shop on the land side of the Coral Reef Bar & Grill: one room of pale yellow boards under a roof that rises away from the sea, blue frames, a red door that stands open, and a deck of gray boards. The things to do are in ../diverstoys.js.
-// Local +x is north, +z looks inland to the path. Everything is counted from the middle of the house, y from the sand.
+// Salt Cay Divers, the little shop to the right of the Coral Reef Bar & Grill, seen from the beach: one room of pale yellow boards under a roof that is low toward the sea, blue frames, a red door that stands open, and a deck of gray boards. The things to do are in ../diverstoys.js.
+// Local +x is south, toward the town, and +z looks out to sea. Everything is counted from the middle of the house, y from the sand.
 
-const HALF = Math.PI / 2, T = 0.1, SLOPE = 0.19, OVER = 0.85, BACK = 0.35, SIDE = 0.28;
+const HALF = Math.PI / 2, T = 0.1, SLOPE = 0.19, OVER = 0.6, BACK = 0.35, SIDE = 0.28;
 /** Half as wide and deep as the house is, its floor, and the deck in front of it. */
 export const W = 3, D = 1.8, F = 0.34, DECK = 0.17, EDGE = 4.1;
 /** The way in: from, to, how far up, how high. */
 export const DOOR = [-2.35, -1.4, F, 2.05];
 const WIN = [[0.08, 0.86, 1.14, 1.05], [0.96, 1.74, 1.14, 1.05]], CLOSET = { x: -1.95, z: -0.9 };
 /** The underside of the roof over a place at z. */
-export const under = (z) => 2.8 + SLOPE * z;
+export const under = (z) => 2.9 - SLOPE * z;
 export const BENCH = { x0: -0.35, x1: 2.2, z: D + 0.3, w: 0.42, seat: DECK + 0.45 };
 /** Where the man sits, and where the towel lies. */
 export const MAN = 0.12, TOWEL = 1.62;
@@ -29,8 +29,8 @@ export const TABLE = { x: 2.72, z: 3.3, r: 0.46, h: DECK + 0.66 };
 export const TANKS = [[-2.76, 0.5, 0.4], [-2.55, 0.42, 2.1], [-2.77, 0.72, 5.2], [-2.54, 0.65, 0.9], [-2.75, 0.95, 3.5], [-2.52, 0.89, 4.4], ...Array.from({ length: 9 }, (_, i) => [-1.72 + i * 0.212 + (i % 2) * 0.01, -1.56 + (i % 3 === 1 ? 0.02 : 0), i * 2.3]), ...Array.from({ length: 6 }, (_, i) => [-1.6 + i * 0.214, -1.345 - (i % 2) * 0.012, 1 + i * 1.7])];
 /** The crate with the mouthpiece on it, and the tank it belongs to. */
 export const CRATE = { x: 0.92, z: -1.3, w: 0.44, d: 0.36, h: 0.36, tank: [0.5, -1.4, 0.6] };
-/** The picnic tables on the sand between here and the bar, in the world: x, z, turn. The mask lies on the first one. */
-export const PICNIC = [[82.1, 3.3, 0.22], [83.3, -0.5, -0.12]];
+/** The picnic tables on the sand in front, toward the sea, in the world: x, z, turn. The mask lies on the first one. */
+export const PICNIC = [[73.1, -6.9, 0.22], [76.3, -8.6, -0.12]];
 
 // ---------------------------------------------------------------- everything that is printed
 
@@ -82,7 +82,7 @@ function shell(k, c) {
   for (const [a, b] of gaps(-W, W, [DOOR, ...WIN])) k.solid(b - a, T, (a + b) / 2, D - T / 2, under(D), 0); { const [a, b, y, h] = DOOR; k.solid(b - a, T, (a + b) / 2, D - T / 2, under(D), y + h); } for (const [a, b, y, h] of WIN) { const m = (a + b) / 2, w = b - a; k.solid(w, T, m, D - T / 2, y, 0); k.solid(w, T, m, D - T / 2, under(D), y + h); k.solid(w, 0.05, m, D - 0.06, y + h, y); }
   k.solid(2 * W, T, 0, -D + T / 2, under(-D), 0); for (const s of [-1, 1]) k.solid(T, 2 * D, s * (W - T / 2), 0, [under(-D), under(D)], 0);
   for (const x of [-W, W]) for (const z of [-D, D]) board(k, c.wall[0], 0.07, under(z) - 0.12, 0.07, x * 0.994, under(z) / 2, z * 0.99); // the corners
-  // The roof: iron on white boards. High toward the path, low toward the bar
+  // The roof: iron on white boards. Low toward the sea, high at the back
   const a = -W - SIDE, b = W + SIDE, z0 = -D - BACK, z1 = D + OVER, t = 0.05, deckUnder = (z) => under(z) + 0.012; iron(k, c.iron, a - 0.03, b + 0.03, [z1 + 0.05, under(z1 + 0.05) + t + 0.02], [z0 - 0.05, under(z0 - 0.05) + t + 0.02], 1, 5); k.beam(c.board, [0, deckUnder(z0), z0], [0, deckUnder(z1), z1], b - a, 0.02);
   for (let i = 0; i < 6; i++) { const p = lerp(z0, z1, i / 6), q = lerp(z0, z1, (i + 1) / 6); k.solid(b - a, q - p, 0, (p + q) / 2, [under(p) + t + 0.03, under(q) + t + 0.03], under(p)); }
   for (const x of [a, b]) { k.beam(c.trim, [x, under(z0) - 0.045, z0], [x, under(z1) - 0.045, z1], 0.03, 0.17); for (let i = 0; i < 13; i++) { const z = lerp(z0 + 0.1, z1 - 0.1, i / 12); k.add(c.screw, cyl(0.011, 0.012, 7), x, under(z) + 0.043, z); } k.beam(c.trim, [x * 0.992, under(z0) + 0.05, z0 - 0.03], [x * 0.992, under(z1) + 0.05, z1 + 0.03], 0.09, 0.016); }
@@ -117,8 +117,8 @@ function deck(k, c, gy) {
 }
 /** A white picnic table on the sand, benches and all. */
 function picnic(k, c, [wx, wz, ry], heightAt) {
-  const o = k.o, x = wx - o.x, z = wz - o.z, y = heightAt(wx, wz) - o.y, cs = Math.cos(ry), sn = Math.sin(ry), at = (u, v) => [x + u * cs + v * sn, z - u * sn + v * cs], put = (w, h, d, u, v, q, rx = 0) => { const [a, b] = at(u, q); k.add(c.bench, metric(cbox(w, h, d, 0.005), h > w).rotateX(rx), a, y + v, b, 0, ry); };
-  for (let i = 0; i < 5; i++) put(1.75, 0.036, 0.142, 0, 0.73, -0.3 + i * 0.15); for (const s of [-1, 1]) { for (let i = 0; i < 2; i++) put(1.75, 0.036, 0.13, 0, 0.43, s * (0.62 + i * 0.138)); for (const e of [-1, 1]) { const u = e * 0.6; put(0.04, 0.88, 0.09, u, 0.34, s * 0.42, -s * 0.62); } put(0.04, 0.085, 0.66, s * 0.6, 0.675, 0); put(0.04, 0.085, 1.54, s * 0.6, 0.37, 0); const [a, b] = at(0, s * 0.69); k.solid(1.75, 0.28, a, b, y + 0.448, y + 0.36, ry, 'nocam'); const [p, q] = at(s * 0.6, 0); k.solid(0.06, 0.8, p, q, y + 0.7, y - 0.2, ry, 'nocam'); } { const [a, b] = at(0, 0); k.solid(1.75, 0.76, a, b, y + 0.748, y + 0.68, ry, 'nocam'); } return { x: wx, y: o.y + y + 0.748, z: wz, ry };
+  const o = k.o, C = Math.cos(k.yaw), N = Math.sin(k.yaw), x = (wx - o.x) * C - (wz - o.z) * N, z = (wx - o.x) * N + (wz - o.z) * C, y = heightAt(wx, wz) - o.y, turned = ry; ry -= k.yaw; const cs = Math.cos(ry), sn = Math.sin(ry), at = (u, v) => [x + u * cs + v * sn, z - u * sn + v * cs], put = (w, h, d, u, v, q, rx = 0) => { const [a, b] = at(u, q); k.add(c.bench, metric(cbox(w, h, d, 0.005), h > w).rotateX(rx), a, y + v, b, 0, ry); };
+  for (let i = 0; i < 5; i++) put(1.75, 0.036, 0.142, 0, 0.73, -0.3 + i * 0.15); for (const s of [-1, 1]) { for (let i = 0; i < 2; i++) put(1.75, 0.036, 0.13, 0, 0.43, s * (0.62 + i * 0.138)); for (const e of [-1, 1]) { const u = e * 0.6; put(0.04, 0.88, 0.09, u, 0.34, s * 0.42, -s * 0.62); } put(0.04, 0.085, 0.66, s * 0.6, 0.675, 0); put(0.04, 0.085, 1.54, s * 0.6, 0.37, 0); const [a, b] = at(0, s * 0.69); k.solid(1.75, 0.28, a, b, y + 0.448, y + 0.36, ry, 'nocam'); const [p, q] = at(s * 0.6, 0); k.solid(0.06, 0.8, p, q, y + 0.7, y - 0.2, ry, 'nocam'); } { const [a, b] = at(0, 0); k.solid(1.75, 0.76, a, b, y + 0.748, y + 0.68, ry, 'nocam'); } return { x: wx, y: o.y + y + 0.748, z: wz, ry: turned, u: x, v: z };
 }
 
 // ---------------------------------------------------------------- inside
@@ -143,9 +143,9 @@ const fins = (s, c, m, x, y, z, ry) => { for (const e of [-1, 1]) { const u = x 
 /** Everything in the room, a little at a time. */
 function* rooms(S, o) {
   const { q, c } = S, top = (z) => under(z) - 0.02, hole = ([a, b, y, h]) => [a, b, y, h];
-  ground(q, c.floor, -X, X, -Z, Z, F + 0.004); { const l = 2 * Z, p = Math.atan(SLOPE); q.add(c.ceil, metric(new THREE.PlaneGeometry(2 * X, l / Math.cos(p), 14, 8).rotateX(HALF), true), 0, top(0) - 0.004, 0, -p); } yield;
+  ground(q, c.floor, -X, X, -Z, Z, F + 0.004); { const l = 2 * Z, p = Math.atan(SLOPE); q.add(c.ceil, metric(new THREE.PlaneGeometry(2 * X, l / Math.cos(p), 14, 8).rotateX(HALF), true), 0, top(0) - 0.004, 0, p); } yield;
   plaster(q, c.wall, 'back', Z - E, -X, X, F, top(Z), [hole(DOOR), ...WIN.map(hole)]); yield; plaster(q, c.wall, 'front', -Z + E, -X, X, F, top(-Z)); yield; for (const [l, x] of [['right', -X + E], ['left', X - E]]) plaster(q, c.wall, l, x, -Z, Z, F, top); yield;
-  const strip = (x, z, ry, y0, y1) => q.add(c.batten, metric(cbox(0.05, y1 - y0, 0.014, 0.003), true), x, (y0 + y1) / 2, z, 0, ry); for (const x of [-0.7, 0.3, 1.2, 2.09]) strip(x, -Z + 0.01, 0, F, top(-Z)); for (const z of [-0.5, 0.7]) for (const s of [-1, 1]) strip(s * (X - 0.01), z, HALF, F, top(z)); for (let i = 0; i < 8; i++) { const x = -X + 0.12 + (i * (2 * X - 0.24)) / 7; q.beam(c.rafter, [x, top(-Z) - 0.05, -Z], [x, top(Z) - 0.05, Z], 0.045, 0.1); } q.beam(c.rafter, [-X, top(Z) - 0.15, Z - 0.03], [X, top(Z) - 0.15, Z - 0.03], 0.04, 0.09); yield;
+  const strip = (x, z, ry, y0, y1) => q.add(c.batten, metric(cbox(0.05, y1 - y0, 0.014, 0.003), true), x, (y0 + y1) / 2, z, 0, ry); for (const x of [-0.7, 0.3, 1.2, 2.09]) strip(x, -Z + 0.01, 0, F, top(-Z)); for (const z of [-0.5, 0.7]) for (const s of [-1, 1]) strip(s * (X - 0.01), z, HALF, F, top(z)); for (let i = 0; i < 8; i++) { const x = -X + 0.12 + (i * (2 * X - 0.24)) / 7; q.beam(c.rafter, [x, top(-Z) - 0.05, -Z], [x, top(Z) - 0.05, Z], 0.045, 0.1); } q.beam(c.rafter, [-X, top(Z) - 0.09, Z - 0.03], [X, top(Z) - 0.09, Z - 0.03], 0.04, 0.09); yield;
   // White wood round the windows from inside, and a sill
   { const s = spot(S, 0, 0, 0, 0); for (const [a, b, y, h] of WIN) { for (const x of [a - 0.03, b + 0.03]) s.wood(c.trim, cbox(0.06, h + 0.12, 0.02, 0.004), x, y + h / 2, Z - 0.012); for (const v of [y - 0.03, y + h + 0.03]) s.wood(c.trim, cbox(b - a, 0.06, 0.02, 0.004), (a + b) / 2, v, Z - 0.012); } }
   // The closet in the corner, with a white door
@@ -155,7 +155,7 @@ function* rooms(S, o) {
   { const y = 2.3, z = 1.32, s = spot(S, 0, 0, 0, 0); s.raw(c.white, cyl(0.016, 1.9, 12), -X + 0.95, y, z, 0, 0, HALF); s.bar(c.iron, [-1.02, y, z], [-1.02, top(z), z], 0.01); for (const x of [-1.3, -1.24, -1.12]) hanger(s, c, x, y - 0.02, z); } yield;
   // On hooks beside the closet: a shirt with dark sleeves and a towel
   { const s = spot(S, CLOSET.x + 0.005, -1.3, HALF, F); s.wood(c.batten, cbox(0.62, 0.07, 0.022, 0.004), 0.02, 1.62, 0.012); for (const u of [-0.2, 0.02, 0.24]) s.raw(c.steel, cyl(0.006, 0.06, 8), u, 1.62, 0.045, HALF - 0.3); s.soft(c.shirt, drape(0.36, 0.62), -0.17, 1.62, 0.055); s.soft(c.navy, drape(0.17, 0.5), -0.02, 1.6, 0.07); }
-  // Gear on the wall at the north end: mouthpieces with their hoses, vests, masks on nails
+  // Gear on the wall at the south end: mouthpieces with their hoses, vests, masks on nails
   { const s = spot(S, X - E, 0, -HALF, F), R = rng(17); s.wood(c.raw, cbox(2.3, 0.09, 0.03, 0.005), 0.35, 1.66, 0.016); for (let i = 0; i < 7; i++) s.raw(c.steel, cyl(0.007, 0.09, 8), -0.68 + i * 0.34, 1.665, 0.06, HALF - 0.2); vest(s, c, c.rubber, -0.34, 1.66, 0.07, 0.05); vest(s, c, c.navy, 0.0, 1.66, 0.07, -0.06); vest(s, c, c.rubber, 1.36, 1.66, 0.07, 0);
     for (const u of [0.36, 0.7, 1.03]) { for (const e of [-1, 1, 1.7]) s.raw(c.hose, sweep([[u, 1.63, 0.075], [u + e * 0.055, 1.52, 0.09], [u + e * 0.075, 1.12 + R() * 0.12, 0.085], [u + e * 0.03, 0.96 + R() * 0.1, 0.09]], () => [0.0065, 0.0065], { n: 18, m: 6 })); s.raw(c.steel, cyl(0.021, 0.07, 12), u, 1.63, 0.085); s.raw(c.black, cyl(0.034, 0.045, 16), u + 0.03, 0.98, 0.09, HALF); s.raw(u > 0.5 && u < 0.9 ? c.yellow : c.black, cyl(0.034, 0.045, 16), u - 0.045, 1.05, 0.09, HALF); }
     s.wood(c.raw, cbox(2.3, 0.03, 0.34, 0.004), 0.35, 0.62, 0.18); s.wood(c.raw, cbox(2.3, 0.03, 0.34, 0.004), 0.35, 0.2, 0.18); for (const u of [-0.78, 0.35, 1.48]) s.wood(c.raw, cbox(0.035, 0.62, 0.32, 0.004), u, 0.31, 0.17); s.solid(2.3, 0.34, 0.35, 0.18, 0.635); s.dot(0.35, 0.18, 2.7, 0.75); [[-0.5, c.blue], [-0.08, c.yellow]].forEach(([u, m], i) => { mask(s, c, m, u, 0.675, 0.2, -0.5, 0.2 - i * 0.3); }); mask(s, c, c.black, 0.3, 0.675, 0.18, -0.5, 0.1); fins(s, c, c.blue, 0.75, 0.635, 0.12, 0.05); fins(s, c, c.yellow, 1.15, 0.635, 0.12, -0.06);
@@ -176,14 +176,14 @@ function* rooms(S, o) {
 }
 
 export function buildDivers(level, mats) {
-  const s = site('divers'), at = { x: s.x, y: SEA + s.y, z: s.z - 1.1, yaw: 0 }, k = new RoomKit(level.physics, at), c = colors(mats), tex = sheet(); tex.anisotropy = 8; const S = { prints: [] }, env = level.env;
+  const s = site('divers'), at = { x: s.x - 1.1 * Math.sin(s.yaw), y: SEA + s.y, z: s.z - 1.1 * Math.cos(s.yaw), yaw: s.yaw }, k = new RoomKit(level.physics, at), c = colors(mats), tex = sheet(); tex.anisotropy = 8; const S = { prints: [] }, env = level.env;
   shell(k, c); openings(k, c, S); deck(k, c); lifebuoy(k, c, -2.72, 1.72, D + 0.07); coil(k, c.rope, -2.74, 1.12, D + 0.02);
   // The banner on the wall toward the dock, held by black knobs, and the flap under it, shut
-  { const w = 2.42, h = (w * 470) / 1024, y = 1.95, z = -0.02, p = 0.02; S.prints.push(cut('banner', w).rotateZ(-p).rotateY(-HALF).translate(-W - 0.02, y, z)); for (const e of [-1, 1]) for (const f of [-1, 1]) k.add(c.black, new THREE.SphereGeometry(0.03, 12, 8).scale(0.6, 1, 1), -W - 0.028, y + (f * h) / 2 - f * 0.025 + e * p * w * 0.5, z + e * (w / 2 - 0.028)); const fy = 1.18, fw = 1.1; for (let i = 0; i < 7; i++) board(k, c.wall[i % 4], 0.022, 0.24, fw / 7 - 0.006, -W - 0.012, fy, z - 0.1 - fw / 2 + (fw / 7) * (i + 0.5)); for (const e of [-1, 1]) board(k, c.pale, 0.03, 0.3, 0.07, -W - 0.016, fy, z - 0.1 + e * (fw / 2 + 0.035)); board(k, c.pale, 0.09, 0.045, fw + 0.2, -W - 0.045, fy - 0.15, z - 0.1); k.add(c.screw, boxGeo(0.012, 0.03, 0.07), -W - 0.03, fy + 0.06, z + 0.36); }
+  { const w = 2.42, h = (w * 470) / 1024, y = 1.95, z = -0.02, p = 0.02; S.prints.push(cut('banner', w).rotateZ(p).rotateY(HALF).translate(W + 0.02, y, z)); for (const e of [-1, 1]) for (const f of [-1, 1]) k.add(c.black, new THREE.SphereGeometry(0.03, 12, 8).scale(0.6, 1, 1), W + 0.028, y + (f * h) / 2 - f * 0.025 - e * p * w * 0.5, z + e * (w / 2 - 0.028)); const fy = 1.18, fw = 1.1; for (let i = 0; i < 7; i++) board(k, c.wall[i % 4], 0.022, 0.24, fw / 7 - 0.006, W + 0.012, fy, z - 0.1 - fw / 2 + (fw / 7) * (i + 0.5)); for (const e of [-1, 1]) board(k, c.pale, 0.03, 0.3, 0.07, W + 0.016, fy, z - 0.1 + e * (fw / 2 + 0.035)); board(k, c.pale, 0.09, 0.045, fw + 0.2, W + 0.045, fy - 0.15, z - 0.1); k.add(c.screw, boxGeo(0.012, 0.03, 0.07), W + 0.03, fy + 0.06, z + 0.36); }
   const tables = PICNIC.map((q) => picnic(k, c, q, level.heightAt)); k.finish(level.scene);
   const std = (more) => new THREE.MeshStandardMaterial({ map: tex, roughness: 0.78, envMap: env, envMapIntensity: 0.4, ...more }), flat = (list) => { const g = new THREE.BufferGeometry(), P = [], N = [], U = []; for (const e of list.map((q) => q.toNonIndexed())) { P.push(...e.attributes.position.array); N.push(...e.attributes.normal.array); U.push(...e.attributes.uv.array); } g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); return g; }, signs = new THREE.Mesh(flat(S.prints), std()); signs.receiveShadow = true; signs.userData.noWall = true; k.group.add(signs);
   // From further off it is just dark behind the door
-  const far = new THREE.Mesh(new THREE.PlaneGeometry(DOOR[1] - DOOR[0], DOOR[3]), new THREE.MeshBasicMaterial({ color: 0x15110e })); far.position.copy(k.world((DOOR[0] + DOOR[1]) / 2, F + DOOR[3] / 2, D - T - 0.02)); far.userData.noWall = true; far.visible = false; level.scene.add(far); level.fades.push({ m: k.group, x: at.x, z: at.z, r: 0, from: 0, to: 420 }, { m: far, x: at.x, z: at.z, r: 0, from: 47, to: 420 });
+  const far = new THREE.Mesh(new THREE.PlaneGeometry(DOOR[1] - DOOR[0], DOOR[3]), new THREE.MeshBasicMaterial({ color: 0x15110e })); far.position.copy(k.world((DOOR[0] + DOOR[1]) / 2, F + DOOR[3] / 2, D - T - 0.02)); far.rotation.y = at.yaw; far.userData.noWall = true; far.visible = false; level.scene.add(far); level.fades.push({ m: k.group, x: at.x, z: at.z, r: 0, from: 0, to: 420 }, { m: far, x: at.x, z: at.z, r: 0, from: 47, to: 420 });
   const o = { k, at, tables, tanks: null }, prints = std({ vertexColors: true }), shells = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide }); o.inside = new Inside(level, k, { near: 5, reach: 7, mid: [0, 0], paint: paints(mats), light: daylight(ROOMS, F, (x, z) => under(z)), prints: () => prints, shells, looks: () => [prints], make: (I) => rooms(I, o) });
-  const A = k.world(-X, F, -Z), B = k.world(X, under(D), Z); o.rooms = [{ x0: A.x, x1: B.x, y0: A.y, y1: B.y, z0: A.z, z1: B.z }]; return o;
+  const A = k.world(-X, F, -Z), B = k.world(X, under(-D), Z); o.rooms = [{ x0: Math.min(A.x, B.x), x1: Math.max(A.x, B.x), y0: A.y, y1: B.y, z0: Math.min(A.z, B.z), z1: Math.max(A.z, B.z) }]; return o;
 }

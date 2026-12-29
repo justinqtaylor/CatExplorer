@@ -12,6 +12,7 @@ export class Compass {
   constructor(level) { this.level = level; this.ways = new Map(); }
   /** `b`: the place on the ball, at the height that is meant. `id`: whoever asks again and again for the same thing keeps its direction while the place is right on the other side, where every way is equally long. */
   at(b, id = b, out = new V()) {
+    /* inside the mountain every way to somewhere else begins at the opening */ if (this.level.cavern?.in && id !== 'caverns') return this.at(this.level.cavern.out, 'caverns', out);
     const L = this.level, f = L.frame, p = L.cat.pos, cam = L.game.camera.position; f.here(b, t); const X = t.x - p.x, Z = t.z - p.z, h = Math.hypot(X, Z), a = Math.atan2(Math.hypot(t.x - f.x, t.z - f.z), t.y + R), s = a * R; let dx = X / (h || 1), dz = Z / (h || 1); if (a > Math.PI - 0.08) { const w = this.ways.get(id); if (w) [dx, dz] = w; } else if (a > 2.6) this.ways.set(id, [dx, dz]);
     const k = smooth(24, 70, s); if (!k) return out.copy(t); const to = Math.hypot(t.x - cam.x, t.z - cam.z), slope = a < 1.45 ? (t.y - cam.y) / Math.max(to, 1) : -9; e.set(p.x + dx * s, cam.y + clamp(slope, -0.05, 0.6) * s, p.z + dz * s); return out.lerpVectors(t, e, k);
   }

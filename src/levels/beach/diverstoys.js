@@ -18,9 +18,9 @@ const LOOK = { who: 'diver', tone: 'brown', old: 0.35, stout: 0.95, hair: { tint
 const PIC = portrait('dva', { sky: '<stop offset="0" stop-color="#e9e2ba"/><stop offset=".55" stop-color="#efe8c2"/><stop offset=".56" stop-color="#2a62a8"/><stop offset=".62" stop-color="#2a62a8"/><stop offset=".63" stop-color="#e2dab0"/><stop offset="1" stop-color="#d8d0a6"/>', skin: ['#9a6a4a', '#84573b', '#5f3b27'], hair: '#1c1512', shirt: '#2ba0a4', print: '#2ba0a4', hat: 'cap', band: '#c9982e', beard: '#241a15' });
 const SAY = {
   hail: 'Hello there, cat. Come and sit down.',
-  first: ['A visitor. How nice. Most people only come for the tanks.', ['I have a boat, and I would love to take you out for a dive. The reef is beautiful.', 'Meow'], 'But I have nothing here that lets a cat breathe under water. I would need that first.', 'So for now all I can offer you is this bench. Hold still, I will scratch your ears.'],
+  first: ['A visitor. How nice. Most people only come for the tanks.', ['I have a boat, and I’d love to take you out for a dive. The reef is beautiful.', 'Meow'], 'But I’ve got nothing here that lets a cat breathe under water. I’d need that first.', 'So for now all I can offer you is this bench. Hold still, I’ll scratch your ears.'],
   bye: 'You know where I am. The door is always open.',
-  again: ['The sea is flat today. You can see the bottom from the boat.', 'I saw an eagle ray this morning. It was wider than this bench is long.', 'A turtle slept under a ledge the whole time I was down there.', 'There was a nurse shark on the sand today, fast asleep.', 'A whole cloud of blue tangs went by this morning. I just waited until they were through.', 'A barracuda followed me all the way back to the boat. They are only curious.', 'An octopus took one of my gloves today. It would not give it back.', 'A little wind from the east today. It keeps the flies away.', 'I watched two angelfish for half an hour. They always swim in pairs.', 'There is sand in everything again. It is always the sand.'],
+  again: ['The sea is flat today. You can see the bottom from the boat.', 'I saw an eagle ray this morning. It was wider than this bench is long.', 'A turtle slept under a ledge the whole time I was down there.', 'There was a nurse shark on the sand today, fast asleep.', 'A whole cloud of blue tangs went by this morning. I just waited until they were through.', 'A barracuda followed me all the way back to the boat. They’re just curious.', 'An octopus took one of my gloves today. It wouldn’t give it back.', 'A little wind from the east today. It keeps the flies away.', 'I watched two angelfish for half an hour. They always swim in pairs.', 'There’s sand in everything again.'],
 };
 
 /** The man on the bench. She sits beside him, he says what he has to say, a click at a time, and scratches her. */
@@ -28,7 +28,7 @@ class Diver extends Stay {
   exit = 'Hop down';
   constructor(level, S) {
     super(level, 'divers', S, MAN + 0.62, BENCH.z, BENCH.seat); this.spot = this.w(MAN + 0.62, BENCH.seat + 0.002, BENCH.z + 0.03); this.man = person(level, S, LOOK, MAN, BENCH.z - 0.05, 0.12, BENCH.seat); S.k.cylinder(MAN, BENCH.z, 0.19, BENCH.seat + 0.75, DECK, 'nocam'); this.chat = new Chat(this.game, 'The man from the dive shop', 112, PIC, this.man); this.pat = [new V(), new V()]; this.pet = 0; this.last = -1; this.left = [];
-    this.cam = { yaw: -0.3, pitch: 0.12, dist: 2.25, look: this.w(MAN + 0.34, BENCH.seat + 0.3, BENCH.z + 0.1) }; this.marks = [{ pos: this.man.head, label: 'The man from the dive shop' }];
+    this.cam = { yaw: S.at.yaw - 0.3, pitch: 0.12, dist: 2.25, look: this.w(MAN + 0.34, BENCH.seat + 0.3, BENCH.z + 0.1) }; this.marks = [{ pos: this.man.head, label: 'The man from the dive shop' }];
   }
   markers() { return this.marks; }
   target(p) { return this.rest > 0 || !p.grounded || p.model.held || flat(p.pos, this.spot) > 1.55 || Math.abs(p.pos.y - this.spot.y) > 1 ? null : { pos: this.man.head, label: this.game.noted('divers') ? 'Sit down beside him' : 'Sit down and say hello', range: 2.6, act: () => { const f = this.level.divers.ready; if (typeof f !== 'function' || f() === false) this.#own(); } }; }
@@ -70,7 +70,7 @@ class Tanks extends Toy {
 class Mouthpiece extends Toy {
   constructor(level, S) {
     super(level, 'divers'); this.S = S; const g = (this.g = new THREE.Group()), black = plain(0x1b1c1f, 0.5), gray = plain(0x5f6468, 0.35, { metalness: 0.4 }), blue = plain(0x2a62a8, 0.45); piece(cyl(0.038, 0.034, 22, 0.034), black, g, 0, 0.017, 0); piece(cyl(0.029, 0.007, 22, 0.026), gray, g, 0, 0.037, 0); piece(cyl(0.013, 0.006, 16), blue, g, 0, 0.0425, 0); piece(new THREE.CapsuleGeometry(0.013, 0.05, 4, 10).rotateZ(HALF).scale(1, 0.8, 1), black, g, 0, 0.014, 0.036); piece(new THREE.CapsuleGeometry(0.012, 0.026, 4, 10).rotateX(HALF), black, g, -0.028, 0.017, -0.02);
-    this.at = S.k.world(CRATE.x + 0.02, F + CRATE.h + 0.002, CRATE.z + 0.075); g.position.copy(this.at); g.rotation.y = 0.4; level.scene.add(g); this.top = this.at.clone().setY(this.at.y + 0.05); this.t = 9; this.mark = [{ pos: this.top, label: 'A mouthpiece' }]; level.fades.push({ m: g, x: this.at.x, z: this.at.z, r: 0, from: 0, to: 48 });
+    this.at = S.k.world(CRATE.x + 0.02, F + CRATE.h + 0.002, CRATE.z + 0.075); g.position.copy(this.at); g.rotation.y = S.at.yaw + 0.4; level.scene.add(g); this.top = this.at.clone().setY(this.at.y + 0.05); this.t = 9; this.mark = [{ pos: this.top, label: 'A mouthpiece' }]; level.fades.push({ m: g, x: this.at.x, z: this.at.z, r: 0, from: 0, to: 48 });
   }
   markers() { return this.mark; }
   target(p) { return p.host || !p.grounded || this.t < 1.3 || flat(p.pos, this.at) > 0.95 || Math.abs(p.pos.y - this.at.y) > 0.6 ? null : { pos: this.top, label: 'Press the button', range: 1.5, act: () => this.#press(p) }; }
@@ -90,7 +90,7 @@ function rim() {
 class Mask extends Stay {
   exit = 'Take it off';
   constructor(level, S) {
-    const T = S.tables[0], c = Math.cos(T.ry), s = Math.sin(T.ry), at = (u, v, y = 0) => new V(T.x + u * c + v * s, T.y + y, T.z - u * s + v * c); super(level, 'divers', S, T.x - S.at.x, T.z - S.at.z, T.y - S.at.y); this.spot = at(-0.25, 0.06, 0.002); this.lie = at(-0.56, -0.02, 0.045); this.dir = Math.atan2(-0.62, -0.78);
+    const T = S.tables[0], c = Math.cos(T.ry), s = Math.sin(T.ry), at = (u, v, y = 0) => new V(T.x + u * c + v * s, T.y + y, T.z - u * s + v * c); super(level, 'divers', S, T.u, T.v, T.y - S.at.y); this.spot = at(-0.25, 0.06, 0.002); this.lie = at(-0.56, -0.02, 0.045); this.dir = Math.atan2(-0.62, -0.78);
     const g = (this.g = new THREE.Group()), G = maskGeo(); piece(G.frame, plain(0x2a62a8, 0.42), g); for (const e of G.glass) piece(e, new THREE.MeshStandardMaterial({ color: 0xa9d3dc, roughness: 0.05, transparent: true, opacity: 0.35, envMap: level.env }), g); piece(G.skirt, plain(0x202327, 0.6, { side: THREE.DoubleSide }), g); const strap = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0.084, 0, -0.01], [0.09, -0.015, -0.08], [0.03, -0.03, -0.15], [-0.05, -0.03, -0.14], [-0.09, -0.012, -0.07], [-0.084, 0, -0.01]].map((q) => new V(...q))), 30, 0.005, 6); piece(strap, plain(0x202327, 0.7), g); g.position.copy(this.lie); g.rotation.set(-1.15, this.dir + 2.4, 0, 'YXZ'); level.scene.add(g); level.fades.push({ m: g, x: T.x, z: T.z, r: 0, from: 0, to: 60 });
     this.marks = [{ pos: this.lie, label: 'A diving mask' }];
   }
@@ -107,7 +107,7 @@ class Mask extends Stay {
 /** The towel at the other end of the bench. */
 export class Nap extends Stay {
   exit = 'Get up';
-  constructor(level, S) { super(level, 'divers', S, TOWEL, BENCH.z, BENCH.seat); this.spot = this.w(TOWEL + 0.06, BENCH.seat + 0.018, BENCH.z + 0.02); this.view = { yaw: 0.5, pitch: 0.2, dist: 2.2, look: this.w(TOWEL - 0.35, BENCH.seat + 0.25, BENCH.z + 0.05) }; this.marks = [{ pos: this.spot.clone().setY(this.spot.y + 0.1), label: 'A towel' }]; }
+  constructor(level, S) { super(level, 'divers', S, TOWEL, BENCH.z, BENCH.seat); this.spot = this.w(TOWEL + 0.06, BENCH.seat + 0.018, BENCH.z + 0.02); this.view = { yaw: S.at.yaw + 0.5, pitch: 0.2, dist: 2.2, look: this.w(TOWEL - 0.35, BENCH.seat + 0.25, BENCH.z + 0.05) }; this.marks = [{ pos: this.spot.clone().setY(this.spot.y + 0.1), label: 'A towel' }]; }
   markers() { return this.marks; }
   target(p) { return this.rest > 0 || !p.grounded || p.model.held || flat(p.pos, this.spot) > 1.1 || Math.abs(p.pos.y - this.spot.y) > 0.9 ? null : { pos: this.marks[0].pos, label: 'Lie down on the towel', range: 1.9, act: () => { this.go(p, this.spot, this.R.at.yaw - HALF - 0.08, 'loaf'); this.paid = false; } }; }
   control(dt, p, input, mv) { const there = this.settle(p, dt); if (!there) return true; const t = this.t; p.pose = t < 4 ? 'loaf' : 'sleep'; p.happy = Math.max(p.happy, 1); p.model.purr = damp(p.model.purr || 0, t > 1.4 ? 1 : 0, 2, dt); if (t > 2.8 && !this.paid) { this.paid = true; pay(this, 'div5', 3, 'Warm from the sun', tmp.copy(p.pos).setY(p.pos.y + 0.4)); } return !(this.leaving(input, mv) || (t > 1.2 && input.hit('act'))); }

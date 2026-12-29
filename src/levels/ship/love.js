@@ -10,13 +10,15 @@ import { Strap } from './strap.js';
 import { Again } from './again.js';
 import { Soup } from './soup.js';
 import { Twenty } from './twenty.js';
+import { Song } from './song.js';
+import { Stays } from './stays.js';
 
-// Thirteen days: the woman at the rack and the man at the workbench. They have worked in the same room since the ship left. The whole story is in LOVESTORY.md; what is here is its first chapter, and what all of them need. The second one is in strap.js, the third one in again.js, the fourth one in soup.js, the fifth and the sixth one in twenty.js, and the helpers of all of them are in pair.js.
-// It goes on from the last of these notes: lv_call she has called the cat, lv_yes the cat fetches the tape, lv_tape the tape is in her mouth, lv_pencil the pencil is, lv1 the first chapter is over, lv2 the second one, lv_told she has told her story, lv_box he has told his, and the cat fetches the cogwheel, lv_cog it is in her mouth, lv3 the third chapter is over, lv_soup she goes over to him with Noor and the soup, lv4 the fourth one is over, lv_key she has the key to his drawer in her mouth, lv5 the fifth one is over, and he is locked in, lv6 the sixth one is over.
+// Thirteen days: the woman at the rack and the man at the workbench. They have worked in the same room since the ship left. The whole story is in LOVESTORY.md; what is here is its first chapter, and what all of them need. The second one is in strap.js, the third one in again.js, the fourth one in soup.js, the fifth and the sixth one in twenty.js, the seventh one in song.js, and the helpers of all of them are in pair.js.
+// It goes on from the last of these notes: lv_call she has called the cat, lv_yes the cat fetches the tape, lv_tape the tape is in her mouth, lv_pencil the pencil is, lv1 the first chapter is over, lv2 the second one, lv_told she has told her story, lv_box he has told his, and the cat fetches the cogwheel, lv_cog it is in her mouth, lv3 the third chapter is over, lv_soup she goes over to him with Noor and the soup, lv4 the fourth one is over, lv_key she has the key to his drawer in her mouth, lv5 the fifth one is over, and he is locked in, lv6 the sixth one is over, lv_song they have danced to the end of the song, lv7 she has the cogwheel, and that was the last one.
 // It never comes before anything else. From the accident to the end of the case it is not offered (only the fourth chapter belongs in there), and if she has something of theirs in her mouth by then, it is back where it came from.
 // What counts is who looks where, and how long nobody moves. So both of them play a part (`acts`) for as long as a scene lasts, and afterwards they do what they did before.
 
-const V = THREE.Vector3, Q = THREE.Quaternion, PI = Math.PI, Y = DECK.hold.y, UP = new V(0, 1, 0), NOTES = ['lv_call', 'lv_yes', 'lv_tape', 'lv_pencil', 'lv1', 'lv2', 'lv_told', 'lv_box', 'lv_cog', 'lv3', 'lv_soup', 'lv4', 'lv_key', 'lv5', 'lv6'], ONE = 5, ALL = 15;
+const V = THREE.Vector3, Q = THREE.Quaternion, PI = Math.PI, Y = DECK.hold.y, UP = new V(0, 1, 0), NOTES = ['lv_call', 'lv_yes', 'lv_tape', 'lv_pencil', 'lv1', 'lv2', 'lv_told', 'lv_box', 'lv_cog', 'lv3', 'lv_soup', 'lv4', 'lv_key', 'lv5', 'lv6', 'lv_song', 'lv7'], ONE = 5, ALL = 17;
 const v = new V(), a = new V(), b = new V(), c = new V(), T1 = new V();
 /** The roll of tape lies next to his left hand, and the cat sits on the bench on his other side */
 const ROLL = atB(0.40, TOP + 0.012, 0.52), LIES = atB(0.33, TOP + 0.008, 0.45), UPON = atB(-0.55, TOP, 0.60), FOOT = atB(-1.05, 0, -0.05), DOWN = atB(-0.95, 0, -0.75), LAID = atB(-0.24, TOP + 0.014, 0.52);
@@ -55,19 +57,19 @@ diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.020, .020, .022), clamp(s, 0., 1.
 export class Love extends Scene {
   constructor(level) {
     super(level, 'love'); const G = this.game, C = (this.crew = level.crew), S = C.rack; this.jar = true; this.n = NOTES.reduce((m, k, i) => (G.noted(k) ? i + 1 : m), 0); this.cast = [C.bench, C.rack]; this.oil = { value: this.n === ONE ? 1 : 0 }; this.pause = 6; this.lips = new V(); this.glow = new Glow(level.scene, GOLD, { r: 0.26, k: 0.7 }); oiled(S.f.S, this.oil);
-    this.tape = new Prop(level, roll()); this.pencil = new Prop(level, S.thing('pencil')); this.tomek = { who: 'tomek', name: 'Tomek, over the intercom', P: { voice: 134 }, floor: Y, eyes: place([1, 3.88, 0], 'hold', 1.4), gaze: 0, word: 0, f: { pos: new V() } }; this.tomek.eyes = new V(this.tomek.eyes.x, this.tomek.eyes.y, this.tomek.eyes.z); this.tomek.f.pos.copy(this.tomek.eyes); this.two = new Strap(this); this.three = new Again(this); this.four = new Soup(this); this.five = new Twenty(this);
-    level.log.add({ id: 'ship:love', quiet: true, title: 'Thirteen days', get from() { return S.name; }, about: 'The two people in the cargo hold keep sending the cat back and forth. In thirteen days everybody goes down to the planet.', begun: () => this.n > 0, done: () => false /* there is more to come */, next: () => this.#next(), marks: () => this.#marks() });
+    this.tape = new Prop(level, roll()); this.pencil = new Prop(level, S.thing('pencil')); this.tomek = { who: 'tomek', name: 'Tomek, over the intercom', P: { voice: 134 }, floor: Y, eyes: place([1, 3.88, 0], 'hold', 1.4), gaze: 0, word: 0, f: { pos: new V() } }; this.tomek.eyes = new V(this.tomek.eyes.x, this.tomek.eyes.y, this.tomek.eyes.z); this.tomek.f.pos.copy(this.tomek.eyes); this.two = new Strap(this); this.three = new Again(this); this.four = new Soup(this); this.five = new Twenty(this); this.six = new Song(this); this.stays = new Stays(this);
+    level.log.add({ id: 'ship:love', quiet: true, title: 'Thirteen days', get from() { return S.name; }, about: 'The two people in the cargo hold keep sending the cat back and forth. In thirteen days everybody goes down to the planet.', begun: () => this.n > 0, done: () => this.n >= ALL, next: () => this.#next(), marks: () => this.#marks() });
   }
   /** Has she something of theirs in her mouth? */
-  get has() { return this.tape.mouth || this.pencil.mouth || this.two.has || this.three.has || this.five.has; }
+  get has() { return this.tape.mouth || this.pencil.mouth || this.two.has || this.three.has || this.five.has || this.six.has; }
   /** The chapters that have a file of their own */
-  get other() { return this.n === ONE ? this.two : this.n > ONE && this.n < 10 ? this.three : this.n > 9 && this.four.open ? this.four : this.five.open ? this.five : null; }
+  get other() { return this.n === ONE ? this.two : this.n > ONE && this.n < 10 ? this.three : this.n > 9 && this.four.open ? this.four : this.five.open ? this.five : this.six.open ? this.six : null; }
   get noor() { return this.game.noted('met_rack') ? 'Noor' : 'the woman at the rack'; }
   get dario() { return this.game.noted('met_bench') ? 'Dario' : 'the man at the workbench'; }
   /** Both of them are at their work in the hold, and nothing on board is more important: before the accident, or after the case */
   get open_() { const G = this.game, L = this.level, F = L.farewell, [him, her] = this.cast; return G.noted('been_up') && G.noted('cr_bench') && G.noted('cr_rack') && (G.noted('card') ? !L.table.busy : !F.n && !F.on) && [[him, BENCH], [her, RACK]].every(([s, P]) => !s.away && s.deck === 'hold' && Math.hypot(s.home.pos.x - P.x, s.home.pos.z - P.z) < 0.1); }
   /** The level has just begun: everything in its place */
-  start() { const n = this.n; this.wears(); if (n < 3) this.tape.to(lies(ROLL, ROLL_TURN), 0); else if (n === 3) this.tape.bite(...BITE.tape, 0); if (n === 4) this.pencil.bite(...BITE.pencil, 0); if (n > 2 && n < ONE && !this.open_) this.#returns(); this.two.start(); this.three.start(); this.four.start(); this.five.start(); }
+  start() { const n = this.n; this.wears(); if (n < 3) this.tape.to(lies(ROLL, ROLL_TURN), 0); else if (n === 3) this.tape.bite(...BITE.tape, 0); if (n === 4) this.pencil.bite(...BITE.pencil, 0); if (n > 2 && n < ONE && !this.open_) this.#returns(); this.two.start(); this.three.start(); this.four.start(); this.five.start(); this.six.start(); this.stays.start(); }
   /** The pencil is behind her ear. After the first chapter it sits a little further back, out of the way when they put their heads together */
   wears(back = this.n < ONE ? 0 : 0.062) { const S = this.cast[1].f.S, h = S.b.Head * 3; this.pencil.wear(this.cast[1].f, new V(EAR[0] - S.H[h], S.eyes.y + EAR[1] - S.H[h + 1], EAR[2] - S.H[h + 2]).addScaledVector(v.set(0, 0, 1).applyQuaternion(EAR_TURN), -back), EAR_TURN); }
   #mark(k) { if (this.n >= k) return; this.n = k; this.game.note(NOTES[k - 1]); this.#calm(); if (k > 1) this.level.log.moved('ship:love'); }
@@ -80,7 +82,7 @@ export class Love extends Scene {
   // ---- the page of the log
   get place_() { return [, 'The rack with the bags, in the cargo hold', 'The blue tape, on the workbench in the cargo hold', 'The rack with the bags, in the cargo hold', 'The workbench in the cargo hold'][this.n]; }
   #next() {
-    const W = this.on ? null : this.four.next(); if (W) return W; if (this.n < ALL && !this.on && !this.two.on && !this.three.run && !this.four.run && !this.five.run && !this.open_) return 'Noor and Dario are busy with something else right now. Come back to them later'; const O = this.on ? null : this.other?.next(); if (O) return O; if (this.n > ONE && !this.on) return this.five.set ? 'Leave Noor and Dario alone for a while. There\u2019s nothing to do for them right now' : 'Noor and Dario are back at work. There\u2019s nothing to do for them right now'; if (this.on) return `Listen to ${this.soul === this.tomek ? 'Tomek' : this.soul === this.five.radio ? 'Dario' : this.soul === this.cast[1] ? this.noor : this.dario}`; if (this.level.drift.floating) return 'Wait until the engines are back on'; const N = this.noor, D = this.dario;
+    const W = this.on ? null : this.four.next(); if (W) return W; if (this.n < ALL && !this.on && !this.two.on && !this.three.run && !this.four.run && !this.five.run && !this.six.run && !this.open_) return 'Noor and Dario are busy with something else right now. Come back to them later'; const O = this.on ? null : this.other?.next(); if (O) return O; if (this.n > ONE && !this.on) return this.five.set && !this.five.calm ? 'Leave Noor and Dario alone for a while. There\u2019s nothing to do for them right now' : 'Noor and Dario are back at work. There\u2019s nothing to do for them right now'; if (this.on && this.six.turns) return 'Keep turning the crank of the music box'; if (this.on && this.six.live && this.six.over && this.six.set === 'song') return `Stay with ${this.noor} and ${this.dario}`; if (this.on) return `Listen to ${this.soul === this.tomek ? 'Tomek' : this.soul === this.five.radio ? 'Dario' : this.soul === this.cast[1] ? this.noor : this.dario}`; if (this.level.drift.floating) return 'Wait until the engines are back on'; const N = this.noor, D = this.dario;
     return ['', `Talk to ${N}. She\u2019s in front of the bags, in the cargo hold`, `Get the blue tape. It\u2019s on the workbench in the cargo hold, next to ${D === 'Dario' ? 'Dario' : 'the man who works there'}`, this.taped ? `Go back to ${N}, at the rack with the bags. She\u2019s got the tape, but she isn\u2019t finished` : `Take the tape to ${N}. She\u2019s at the rack with the bags, in the cargo hold`, this.penned ? `Go back to ${D === 'Dario' ? 'Dario, at the workbench' : 'the man at the workbench'} in the cargo hold. He\u2019s still got the pencil` : `Take the pencil to ${D === 'Dario' ? 'Dario. He\u2019s at the workbench' : 'the man at the workbench'}, in the cargo hold`][this.n] || '';
   }
   #spot() { const [him, her] = this.cast; if (!this.n || this.n >= ONE || !this.open_) return null; return this.n === 2 ? ROLL.clone().setY(ROLL.y + 0.25) : v.copy((this.n === 4 ? him : her).f.pos).setY(Y + 1.95).clone(); }
@@ -89,7 +91,7 @@ export class Love extends Scene {
 
   // ---- what she can do
   target(p) {
-    const L = this.level, n = this.n, [him, her] = this.cast; if (this.other) return this.other.target(p); if (!n || n > ONE || p.host || this.rest > 0 || L.drift.phase !== 'way' || L.dinner.has || L.lint?.has || L.case.some((q) => q.has || q.on) || him.role === acts || her.role === acts || !this.open_) return null;
+    const L = this.level, n = this.n, [him, her] = this.cast; if (this.other) return this.other.target(p); if (n >= ALL) return this.stays.target(p); if (!n || n > ONE || p.host || this.rest > 0 || L.drift.phase !== 'way' || L.dinner.has || L.lint?.has || L.case.some((q) => q.has || q.on) || him.role === acts || her.role === acts || !this.open_) return null;
     const low = p.pos.y - Y, s = n === 1 || n === 3 ? her : him, d = Math.hypot(s.f.pos.x - p.pos.x, s.f.pos.z - p.pos.z), at = (y, label, range, act) => (d < range ? { pos: v.copy(s.f.pos).setY(Y + y).clone(), label, range: range + 0.2, weight: -2.7, act } : null);
     if (s === her) return Math.abs(low) > 0.6 ? null : at(0.7, n === 1 || this.taped ? `Sit down with ${this.noor}` : `Give ${this.noor} the tape`, 2.6, () => this.#rack(p, n === 1 ? this.#asks(p) : this.#reads(p)));
     if (low < -0.3 || low > 1.3) return null; return at(low > 0.5 ? 1.2 : 0.8, n === 2 ? 'Get the blue tape' : this.penned ? `${low > 0.5 ? 'Sit down with' : 'Jump up to'} ${this.dario}` : `Give ${this.dario} the pencil`, 2.3, () => this.#bench(p, n === 2 ? this.#fetches(p) : this.#over(p)));
@@ -113,7 +115,7 @@ export class Love extends Scene {
   casts(s, how) { return this.#part(s, how); }
   works(s, then) { this.#home(s, then); }
   /** Whoever leaves while nothing has any weight floats away */
-  control(dt, p, input, mv) { const on = super.control(dt, p, input, mv), D = this.level.drift; if (on && this.five.flat) p.pose = this.five.flat; if (!on && this.five.climbs(p)) return true; if (on || D.phase !== 'drift') return on; D.paddler.begin(p); return true; }
+  control(dt, p, input, mv) { const on = super.control(dt, p, input, mv), D = this.level.drift; if (on && this.five.flat) p.pose = this.five.flat; if (on) this.six.paws(dt, p); if (!on && this.five.climbs(p)) return true; if (on || D.phase !== 'drift') return on; D.paddler.begin(p); return true; }
 
   // ---- 1. One thing short
   /** She is one roll of tape short */
@@ -178,8 +180,9 @@ export class Love extends Scene {
   #apart() { const [him, her] = this.cast, A = this.#part(him), B = this.#part(her); this.level.sound.speaker(); Object.assign(A, { L: (s, f, dt) => goes(s, 'L', dt, b.set(0.20, 1.10, 0.16), [-0.1, 0.35, 0.93], [0.75, 0.55, 0.1], [0.5, 0.4, 0.2], 9), to: BACK.clone(), back: true, pace: 0.8, yaw: RACK.yaw + PI / 2 - 0.35, eye: this.tomek.eyes, bow: 0, glad: 0 }); Object.assign(B, { yaw: RACK.yaw - 0.55, quick: 2.4, eye: LIST, glad: 0 }); this.stage = 'apart'; this.level.later(0.5, () => { B.side = false; }); /* the list comes up when his hand is out of the way */ }
 
   /** She gets up in the middle of it. Whatever they have in their hands, they keep. Once his hand is at her cheek they do not notice, and it goes on without her */
-  hops(p) { if (!this.five.live) this.three.hops(p); }
+  hops(p) { if (!this.five.live && !this.six.live) this.three.hops(p); }
   left(p) {
+    if (this.six.live) return this.six.left(p);
     if (this.five.live) return this.five.left(p);
     if (this.four.live) return this.four.left(p);
     if (this.three.live) return this.three.left(p); if (this.two.on || this.n > ONE) return this.two.left();
@@ -193,7 +196,7 @@ export class Love extends Scene {
   // ---- and from then on
   /** Whoever works looks over now and then, and looks away as soon as the other one notices */
   #glances(dt) {
-    const L = this.level, [him, her] = this.cast, g = this.glance, ok = this.n > 4 && !this.on && !this.alone && !this.two.on && !this.three.run && !this.four.run && !this.five.set && L.drift.phase === 'way' && this.cast.every((s) => s.role !== acts && !(s.turns > 0) && s.deck === 'hold' && !s.away && s.word <= 0 && s.gaze <= 0 && s.f.sit == null) && this.open_;
+    const L = this.level, [him, her] = this.cast, g = this.glance, ok = this.n > 4 && !this.on && !this.alone && !this.two.on && !this.three.run && !this.four.run && !this.five.set && !this.six.set && L.drift.phase === 'way' && this.cast.every((s) => s.role !== acts && !(s.turns > 0) && s.deck === 'hold' && !s.away && s.word <= 0 && s.gaze <= 0 && s.f.sit == null) && this.open_;
     if (!g) { if (ok && (this.pause -= dt) < 0) { const s = Math.random() < 0.65 ? him : her; this.glance = { s, o: s === him ? her : him, t: 0, secs: 2.2 + Math.random() * 2.6, seen: Math.random() < 0.6, k: 0 }; } return; }
     const see = (s, on) => { if (on) { s.sees = s === him ? HER : HIM; s.f.twist = s === him ? 0.6 : -0.35; if (s.u != null) s.u -= s === him ? dt : dt / 13; /* the hands stop as well */ } else if (s.sees === HER || s.sees === HIM) { s.sees = null; s.f.twist = 0; } }; g.t += dt; const { s, o, t, secs } = g;
     if (!ok) { see(s, false); see(o, false); this.glance = null; this.pause = 5; return; } see(s, t < secs + (g.seen ? 0.45 : 0)); if (g.seen) see(o, t > secs && t < secs + 2.1); if (t > secs + (g.seen ? 2.1 : 0)) { see(s, false); see(o, false); this.glance = null; this.pause = this.n > ONE ? 4 + Math.random() * 5 : 6 + Math.random() * 8; }
@@ -207,10 +210,10 @@ export class Love extends Scene {
     if (this.tool && him.role !== acts) { if (L.farewell.on) L.farewell.driver ||= this.tool; else if (!him.f.held.R) him.f.hold('R', this.tool.mesh, this.tool.at, this.tool.turn); this.tool = null; }
     if (n > 2 && n < ONE && !this.on && !this.open_ && (this.has || this.taped || this.penned)) this.#returns();
     if (!n && play && !p.host && C.free && this.open_ && !L.asking && !L.dinner.has && !L.lint?.has && !(L.lint?.n > 0 && L.lint.n < 7) && L.drift.phase === 'way' && L.arrival.over && her.near < 4.6 && her.said) { this.age = (this.age || 0) + dt; if (this.age > 1.2) this.#calls(); }
-    this.two.update(dt); this.three.update(dt); this.four.update(dt); this.five.update(dt); this.#glances(dt); this.glow.at(ROLL, n === 2 && !this.on && this.open_ && !p.host, dt);
+    this.two.update(dt); this.three.update(dt); this.four.update(dt); this.five.update(dt); this.six.update(dt); this.stays.update(dt); this.#glances(dt); this.glow.at(ROLL, n === 2 && !this.on && this.open_ && !p.host, dt);
   }
   /** After the two of them have moved: what they hold moves with them, without lagging behind */
-  after(dt) { this.tape.update(dt); this.pencil.update(dt); this.two.after(dt); this.three.after(dt); this.four.after(dt); this.five.after(dt); }
+  after(dt) { this.tape.update(dt); this.pencil.update(dt); this.two.after(dt); this.three.after(dt); this.four.after(dt); this.five.after(dt); this.six.after(dt); }
 }
 const ROLL_TURN = turn(0, BENCH.yaw + 0.6, 0), LIES_TURN = turn(0, BENCH.yaw + 1.2, 0), BITE = { tape: [new V(0.002, -0.052, 0.112), turn(PI / 2, 0, 0)], pencil: [new V(0.01, -0.010, 0.116), turn(0, PI / 2, 0)] };
 /** From where one looks at it. The other one is always in the picture, a long way behind */

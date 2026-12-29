@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 import { clamp, smooth } from '../../core/util.js';
 import { DECK } from './plan.js';
+import { chamber } from './chamber.js';
+import { PROBES } from './picture.js';
 
-// An airlock in the cargo hold that opens. The hatch and its light are part of the finished picture of the hold, where it is always shut. So the triangles of the leaf are taken out of it and drawn with a turn of their own as long as the hatch is open, and behind it there is a small room with a second hatch at its end. As soon as it is shut everything is as it was.
+// An airlock in the cargo hold that opens. The hatch and its light are part of the finished picture of the hold, where it is always shut. So the triangles of the leaf are taken out of it and drawn with a turn of their own as long as the hatch is open, and behind it there is a small room (chamber.js) with a second hatch at its end. As soon as it is shut everything is as it was.
 // new Lock(level, 105): the one of Tern 1. 255 is the one next to Tern 2. `want` 0 or 1 is where it goes to, `open` how far it is.
 // With `eye` one can look through the round window in the hatch (twenty.js). Then `stays` keeps it drawn while it is shut, and `give` is how many meters the leaf has come loose. holes: other openings in the same wall, [x0, x1, y0, y1], with something behind them.
 
@@ -16,10 +18,10 @@ export class Lock {
   constructor(level, deg, { eye = false, holes = [] } = {}) {
     this.level = level; this.eye = eye; this.open = this.want = this.give = 0; this.stays = false; const a = (deg * Math.PI) / 180, side = deg < 180 ? 1 : -1, y = DECK.hold.y, along = new V(Math.sin(a), 0, Math.cos(a)), into = new V(-Math.cos(a) * side, 0, Math.sin(a) * side); // along the wall, and into the room
     this.at = along.clone().multiplyScalar(IN).setY(y); this.along = along; this.into = into; this.frame = new THREE.Matrix4().makeBasis(new V().crossVectors(new V(0, 1, 0), into), new V(0, 1, 0), into).setPosition(this.at); // x along the wall, z into the room
-    this.group = new THREE.Group(); this.group.visible = false; this.leaves = []; this.pane = new THREE.Group(); this.#take(); const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.55, ...o }), add = (g, m) => { const o = new THREE.Mesh(g, m); o.applyMatrix4(this.frame); o.userData.noWall = true; this.group.add(o); return o; };
+    this.group = new THREE.Group(); this.group.visible = false; this.leaves = []; this.pane = new THREE.Group(); this.#take(); const add = (g, m) => { const o = new THREE.Mesh(g, m); o.applyMatrix4(this.frame); o.userData.noWall = true; this.group.add(o); return o; };
     const plate = new THREE.Shape([[-4.3, 0], [4.6, 0], [4.6, 7], [-4.3, 7]].map((p) => new THREE.Vector2(...p))); plate.holes.push(new THREE.Path([[-WIDE, LOW], [-WIDE, HIGH], [WIDE, HIGH], [WIDE, LOW]].map((p) => new THREE.Vector2(...p)))); for (const [l, r, b, t] of holes) plate.holes.push(new THREE.Path([[l, b], [l, t], [r, t], [r, b]].map((p) => new THREE.Vector2(...p)))); add(new THREE.ShapeGeometry(plate).translate(0, 0, -0.09), new THREE.MeshBasicMaterial({ color: 0 }));
-    const room = new THREE.BoxGeometry(1.9, 2.2, DEEP); room.translate(0, 1.18, -DEEP / 2 - 0.10); add(room, std(0x8d928c, { side: THREE.BackSide })); for (const x of [-0.78, 0.78]) { add(new THREE.BoxGeometry(0.05, 0.05, DEEP - 0.3).translate(x, 1.0, -DEEP / 2 - 0.1), std(0x1b4f8f, { roughness: 0.35 })); add(new THREE.BoxGeometry(0.06, 2.2, 0.10).translate(x * 1.18, 1.1, -DEEP * 0.55), std(0x6f7d68)); }
-    const lamp = add(new THREE.BoxGeometry(0.62, 0.04, 0.12).translate(0, 2.17, -DEEP / 2 - 0.1), new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 4.7, 4.2) })); this.lamp = lamp; this.light = new V(0, 2.0, -DEEP / 2 + 0.1).applyMatrix4(this.frame); level.scene.add(this.group); if (eye) this.#glass();
+    for (const o of chamber(PROBES.hold[1])) { o.applyMatrix4(this.frame); this.group.add(o); }
+    const lamp = add(new THREE.BoxGeometry(0.62, 0.04, 0.12).translate(0, 2.21, -DEEP / 2 - 0.1), new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 4.7, 4.2) })); this.lamp = lamp; this.light = new V(0, 2.0, -DEEP / 2 + 0.1).applyMatrix4(this.frame); level.scene.add(this.group); if (eye) this.#glass();
   }
   /** What is in the round hole: its inner side and two panes. They move with the leaf */
   #glass() {
@@ -45,6 +47,6 @@ export class Lock {
   update(dt) {
     if (this.open === this.want && !this.open && !this.stays) return this.#out(false); this.open = clamp(this.open + Math.sign(this.want - this.open) * Math.min(dt / 1.7, Math.abs(this.want - this.open))); this.#out(this.open > 0 || this.stays); const F = this.frame, inv = this.inv ||= F.clone().invert(), k = smooth(0, 1, this.open), x = -WIDE + 0.01, z = -0.05, M = THREE.Matrix4;
     // First it comes loose, a hand's breadth inward, and then it swings
-    this.leaves[0].value.copy(F).multiply(new M().makeTranslation(x, 0, z - this.give - 0.10 * smooth(0, 0.25, this.open))).multiply(new M().makeRotationY(1.72 * smooth(0.12, 1, k))).multiply(new M().makeTranslation(-x, 0, -z)).multiply(inv); this.leaves[1].value.copy(F).multiply(new M().makeTranslation(0, 0, -DEEP)).multiply(inv); if (this.eye) this.pane.matrix.multiplyMatrices(this.leaves[0].value, F);
+    this.leaves[0].value.copy(F).multiply(new M().makeTranslation(x, 0, z - this.give - 0.10 * smooth(0, 0.25, this.open))).multiply(new M().makeRotationY(1.56 * smooth(0.12, 1, k))).multiply(new M().makeTranslation(-x, 0, -z)).multiply(inv); this.leaves[1].value.copy(F).multiply(new M().makeTranslation(0, 0, -DEEP)).multiply(inv); if (this.eye) this.pane.matrix.multiplyMatrices(this.leaves[0].value, F);
   }
 }

@@ -11,7 +11,7 @@ import { Spot, V, piece, plain, rnd } from './base.js';
 
 const HALF = Math.PI / 2, tmp = new V(), tmp2 = new V(), NEED = 5, N = 11, WHO = 'The hat maker';
 const LOOK = { who: 'weaver', woman: true, tone: 'deep', old: 0.75, stout: 0.95, hair: { tint: [0.2, 0.19, 0.18], cut: 0.09, bun: 0.036 }, hat: 'straw', hatColor: 0xe6cc95, band: 0xa8402e, trim: '#f4ead2', top: { color: '#9c4a3a', print: 'flowers' }, rings: true, size: 1.07 };
-const SAY = { call: ['Good day. You may look, but the straw is not for you.', 'You again. The hat fits, I see.'], miss: ['Too soon. It has to hang still first.', 'Nearly. Watch it, and wait.'], got: ['There. Now give it back, that is a hat.', 'Quick! Now let me have it.', 'I need that strip, cat.', 'One more, and the brim is done.'], done: ['Too small for anybody else on this island. Hold still.'], more: ['This one is a proper size.', 'You are good for the straw. It gets softer.', 'My grandmother had a cat like you.'] };
+const SAY = { call: ['Good day. You can look, but the straw isn’t for you.', 'You again. The hat fits, I see.'], miss: ['Too soon. It has to hang still first.', 'Nearly. Watch it, and wait.'], got: ['Now give it back, please. That’s going to be a hat.', 'Quick! Now let me have it.', 'I need that strip, cat.', 'One more, and the brim is done.'], done: ['This one’s too small for anybody else on the island. Hold still.'], more: ['This one is a proper size.', 'The straw gets softer when you play with it.', 'My grandmother had a cat like you.'] };
 
 export class Weaver extends Spot {
   constructor(level) {

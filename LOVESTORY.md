@@ -507,6 +507,18 @@ The song is over. *They kiss, and do not notice that the weight comes back.* Slo
 - Both have new lines, and the music box stands on the bench. The cat can turn it whenever she likes
 - On the small world, over the radio: **Dario:** "Noor wants to know if there's room for two chairs down there." **Noor:** "That was him. He wants to know."
 
+**Built on 2026-12-29.** Different in the staging:
+
+- The music box stands on a small parcel on the floor, held with blue tape, because the cat can't reach the top of a crate while she sits. The lamp is taped down as well.
+- The three in the hatch come in the middle of the song, while the two of them float, and they go away before it is over: Renzo says that there's soup. So Juno doesn't see the kiss.
+- After the kiss the two of them notice where they are. He kneels down in front of the cat, gives her the cogwheel, and Noor thanks her.
+- New lines before the dance. Dario, over the intercom: "If anybody sees the cat, can you send her down to the hold? It's nothing bad." When she is there already: "There you are! Come over here for a second." His line about the crank begins with "Good, you're here." Noor: "He asked Renzo first." Dario: "Renzo turns it much too fast. Will you turn it for us?" No: "That's all right. We're not going anywhere." Yes: "Just keep turning. If you stop, we stop, too." The next time: "There you are again. Do you want to go on?"
+- New lines while they dance. Noor: "Have you been practicing?" Dario: "Only with a mop." At the two notes Dario: "Did you do that?" Noor: "Tomek owed me one." In the air Dario: "How long have we got?" Noor: "Until the song's over. He's listening." After the bet Renzo: "All right, let's go. There's soup." Juno: "But it isn't over yet!" Ines: "That's why we're going."
+- If she stops turning for a while, Dario: "No hurry. I'm fine right here." Noor: "Me, too."
+- New lines afterwards. Noor: "When did that happen?" Dario: "No idea." After the cogwheel Noor: "And thank you for turning. My arm would've fallen off."
+- She doesn't take the pencil from behind his ear. She holds out her hand, and he gives it to her: her arm would have gone through his shoulder.
+- The new lines of the two of them afterwards are in `stays.js`.
+
 ## Rules
 
 - **No points.** Everything on board together has to stay below 390 (see `LEVEL5.md`). The rewards are what one sees, and the cogwheel

@@ -75,7 +75,7 @@ export function marketNaps(level) {
     wall(W, h, 0, D / 2, 0, 2.55); wall(W, h, 0, -D / 2, PI, 2.35); wall(D, h, W / 2, 0, PI / 2, 2.1); wall(D, h, -W / 2, 0, -PI / 2, 1.7); g.add(mesh(new THREE.BoxGeometry(W, 0.008, D), paper, 0, 0.012, 0));
     sides(a, yaw, W, D, h, 0.03); spots.push({ id: 'box', name: 'The empty box', hint: 'Beside a closed hut, next to the other boxes', at: spot({ x: a.x, y: a.y, z: a.z, yaw }, -0.03, 0.02, -0.125), yaw: yaw + PI / 2, ask: 'Get into the box', view: from(a, y0 - 0.35, 0.45) }); }
 
-  return new Naps(level, spots, { about: 'It is cold, it is late, and everybody is on their feet. There are fourteen places at the market where a cat can do better than that. Lie down in each of them until you purr.' });
+  return new Naps(level, spots, { about: 'It is cold and late, but there are fourteen good places at the market for a cat to lie down. Lie down in each of them until you purr.' });
 }
 
 /** A lambskin, a good two feet long, that hangs over both edges of the bench: the skin, and many thin layers of wool above it, each with fewer curls than the one below */

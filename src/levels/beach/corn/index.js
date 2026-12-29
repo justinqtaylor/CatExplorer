@@ -14,7 +14,7 @@ import { Trail } from './trail.js';
 import { HIGH, ROOM, White } from './white.js';
 
 // The ring in the brush, what is behind it, and who lives there. Nothing in the game says a word about it before she has been there: no label, no mark, no quest. All there is is a low thrum that is heard from 300 m away and gets louder on the way there.
-// The donkeycorn is shy at first. Once it trusts her it goes with her, also through the ring, and on the island it stays where she leaves it.
+// The donkeycorn is shy at first. Once it trusts her it goes with her, also through the ring. On the island it stays where she leaves it, and whenever she comes back to the island it waits beside her.
 
 const V = THREE.Vector3, tmp = new V(), D = new V(), flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), toward = (a, b) => Math.atan2(b.x - a.x, b.z - a.z);
 /** What is kept: `in` if it trusts her and is still in there, else where it stands: x_z_yaw_height. */
@@ -26,7 +26,7 @@ export class Corn extends Toy {
     super(level, 'corn'); level.corn = this; const G = this.game, s = level.scene, low = G.settings.quality === 'low'; this.free = true; this.rest = 0; this.feet = new V(); this.t = 0; this.saveT = 0; this.group = new THREE.Group(); s.add(this.group);
     this.runner = new Runner(level); this.sounds = new Sounds(G); this.gate = new Gate(s, SPOT, level.heightAt, { lum: photo.on ? 1.0 : 1.1, over: true }); this.shine = new Shine(level, this.gate, photo.on ? 1.6 : 1.1); this.trail = new Trail(this.group, photo.on ? 1.0 : 1.2);
     const a = (this.a = makeCorn(low)); Object.assign(a, { pos: new V(SPOT.x, HIGH, SPOT.z), back: new V(), yaw: 0, v: 0, vy: 0, up: false, bend: 0, lean: 0, roll: 0, h: HIGH, held: 0, tried: 0, hops: 0, block: 0, deep: -9, spin: 0, look: 0, ears: 0, sniff: 0, state: 'wild', t: 3, wait: 0, skip: 0, inside: true, bulk: [0.44, [0.44, -0.07, -0.56]], vel: new V(), chased: 0, calm: 0 }); this.group.add(a.group);
-    this.white = new White(this); this.#recall(); level.town?.folk?.foals?.others.push(a); addEventListener('pagehide', () => { if (!G.leaving) this.#save(); });
+    this.white = new White(this); this.#recall(); this.meet = this.has; /* hers since an earlier visit: it waits where she arrives */ level.town?.folk?.foals?.others.push(a); addEventListener('pagehide', () => { if (!G.leaving) this.#save(); });
   }
   /** Is it hers, out on the island? */
   get has() { return !!this.out; }
@@ -103,7 +103,7 @@ export class Corn extends Toy {
     const ph = this.level.physics; let best = 1, bs = 1e9; for (const s of [1, -1]) { const x = a.pos.x + Math.cos(a.yaw) * 1.0 * s, z = a.pos.z - Math.sin(a.yaw) * 1.0 * s, g = ph.ground(x, z, a.pos.y + 0.9).y, bad = (ph.resolve(tmp.set(x, g, z), 0.2, 0.5, 0.3) ? 4 : 0) + Math.abs(g - a.pos.y) + (a.inside ? 0 : Math.max(0, this.runner.water(x, z) - g) * 5); if (bad < bs) { bs = bad; best = s; } }
     const v = Math.min(a.v, 6) * 0.6; p.vel.set(Math.sin(a.yaw) * v + Math.cos(a.yaw) * 2.8 * best, 3.1, Math.cos(a.yaw) * v - Math.sin(a.yaw) * 2.8 * best); this.game.audio.jump();
   }
-  /** Fast travel takes it along, from wherever it stands, and if she was riding she still is. `s`: where the cat has arrived. */
+  /** It stands beside her when the level begins. Fast travel takes it along, from wherever it stands, and if she was riding she still is. `s`: where the cat has arrived. */
   along(s, riding) {
     const a = this.a, p = this.cat; if (!this.out || this.white.on || this.going) return; const y = s.yaw || 0, f = Math.sin(y), c = Math.cos(y), F = this.level.town?.folk, herd = [F?.donkeys, F?.cattle, F?.foals].flatMap((k) => k?.list || []), room = (k) => Math.hypot(k.x - p.pos.x, k.z - p.pos.z) > 1.1 && herd.every((o) => Math.hypot(k.x - o.pos.x, k.z - o.pos.z) > 2); let q = null; for (const [u, w] of [[-1.6, 0.6], [1.6, 0.6], [-1.6, -0.8], [1.6, -0.8], [0, 2.6], [3.2, 0], [-3.2, 0], [0, -3.4], [3, 3.4], [-3, 3.4]]) { const x = p.pos.x + c * u + f * w, z = p.pos.z - f * u + c * w, k = this.runner.spot(x, z, { far: 7, yaw: y, stay: true }); if (k && room(k) && (!q || Math.hypot(k.x - x, k.z - z) < q.d)) q = { x: k.x, z: k.z, d: Math.hypot(k.x - x, k.z - z) }; if (q?.d < 0.3) break; } if (!q) return;
     a.inside = false; a.yaw = y; a.bend = a.look = 0; a.dry = a.here = a.out = a.to = null; this.after = null; this.#stand(q.x, q.z, this.level.heightAt(q.x, q.z)); a.state = 'stay'; a.t = 20; this.trail.clear(); this.saveT = 0.1; if (riding === this) { this.ride(); this.t = UP; this.from.copy(p.pos); }
@@ -146,6 +146,7 @@ export class Corn extends Toy {
   }
 
   update(dt) {
+    if (this.meet) { this.meet = false; this.along({ yaw: this.cat.yaw }); }
     const p = this.cat, G = this.game, a = this.a, W = this.white, live = AWAKE.has(G.state); this.rest = Math.max(0, this.rest - dt); if (this.rider && p.host !== this) this.released(p); // taken off by something else
     if (live || this.going) this.#pass(dt); this.#emerge(dt); const inside = W.on, ride = !!this.rider;
     if (inside) { this.room = ride ? Math.max(this.room, 46) : Math.max(ROOM, Math.min(this.room || ROOM, W.gate.far(p.pos))); if (ride) { if (W.hold(a.pos, D, 46).lengthSq() > 0) p.pos.add(D); } else W.hold(p.pos, D, this.room); if (D.lengthSq() > 0) { p.model.group.position.add(D); G.rig.focus.add(D); G.camera.position.add(D); this.trail.shift(D); this.feet.add(D); for (const o of G.particles.list) if (o) { o.x += D.x; o.z += D.z; } } if (!this.seen && !G.awards.has('corn') && W.t > 0.8 && a.inside && flat(a.pos, p.pos) < 10.5) { this.seen = true; G.award('corn'); } }

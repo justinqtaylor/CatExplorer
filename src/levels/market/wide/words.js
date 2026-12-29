@@ -35,13 +35,13 @@ export const ANA = {
 
 /** What there is to find where nobody sells tonight: ask, the prompt; sign, what Sense says, never what it is; tell, once she is there; gain, over the points */
 export const CORNERS = {
-  window: { ask: 'Look in at the window', sign: 'A light in a closed hut', tell: 'A lamp, a cup, and half a slice of cake. Whoever it was is coming back.', gain: 'Somebody forgot the lamp' },
+  window: { ask: 'Look in at the window', sign: 'A light in a closed hut', tell: 'A lamp, a cup, and half a slice of cake. Somebody must be coming back soon.', gain: 'Somebody forgot the lamp' },
   bowl: { ask: 'See what is in the bowl', sign: 'Something has been put down behind the last hut', tell: 'Warm milk and an old blanket. Somebody does this every night for the cats of the square.', gain: 'A place for strays' },
-  birds: { ask: 'Look up, very quietly', sign: 'Something is asleep up there', tell: 'Five sparrows, as round as they can make themselves. Not one of them has noticed you.', gain: 'Five sleeping sparrows' },
+  birds: { ask: 'Look up, very quietly', sign: 'Something is asleep up there', tell: 'Five sparrows, all fluffed up against the cold. They have not noticed you.', gain: 'Five sleeping sparrows' },
   horse: { ask: 'Climb into the saddle', sign: 'It has stopped turning for tonight', tell: 'It does not turn at night. From up here you can see why children ask for one more round.', gain: 'In the saddle' },
   ice: { ask: 'Tap an icicle', sign: 'It drips, and it glitters', tell: 'Each of them has a note of its own. The longest one is the deepest.', gain: 'A row of icicles' },
   vent: { ask: 'Lie down where it is warm', sign: 'There is no snow on the stones here', tell: 'Warm air comes up from the cellar of the old house. It smells of bread.', gain: 'The baker is up already' },
-  view: { ask: 'Sit up here for a while', sign: 'High up, and nobody ever comes here', tell: 'From up here the whole market looks like one warm room with the roof taken off.', gain: 'The best seat on the square' },
-  heap: { ask: 'Dig', sign: 'Something sticks out of the snow', tell: 'A wooden sheep. Somebody small must have cried all the way home. You put it where it can be seen.', gain: 'Found in the snow' },
+  view: { ask: 'Sit up here for a while', sign: 'High up, and nobody ever comes here', tell: 'From up here you can see the whole market at once.', gain: 'The best seat on the square' },
+  heap: { ask: 'Dig', sign: 'Something sticks out of the snow', tell: 'A wooden sheep. A child must have lost it, so you put it where it can be seen.', gain: 'Found in the snow' },
 };
 export const BALL = { title: 'A ball on the roof', who: 'Ana and Mihai, on the snow', about: 'Mihai has kicked their ball up onto one of the closed huts, and the two are not allowed to climb.', look: 'Look for the red ball on the roofs of the closed huts, where the crates are', near: 'The red ball lies on the roof of the middle hut. The barrel beside it is a good step up', back: 'Tell Ana and Mihai that their ball is down' };

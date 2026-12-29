@@ -38,7 +38,7 @@ export function buildDocks(level, mats, SEA) {
   // Timbers: what is left of the frame that held the lighters, and some that lie where they fell
   const T = (a, b, w = 0.3) => k.beam(c.dark, a, b, w); T([-47.7, 0.5, -20.4], [-51.6, 0.45, -20.8]); T([-51.6, 0.45, -20.4], [-52.2, 0.25, -26.4]); T([-47.9, 0.55, -21.6], [-52.0, 0.3, -24.6], 0.24); for (const [x, z] of [[-51.6, -20.6], [-52.1, -25.8], [-49.9, -23.1]]) { k.add(c.dark, new THREE.CylinderGeometry(0.17, 0.2, 3.6, 9), x, -0.95, z); k.cylinder(x, z, 0.18, 0.85, GND); } k.solid(3.9, 0.3, -49.65, -20.6, 0.62, 0.3, 0.1); k.solid(0.3, 5.9, -51.9, -23.4, [0.4, 0.6], 0.1, 0.1); T([-57.2, 1.45, -5], [-60, 1.5, -2.2], 0.22); T([-56.6, 1.25, -10], [-59.4, 1.05, -13.4], 0.2);
   // Boats: one drawn up on the sand of the slip, one waiting under the loft
-  boat(k, { hull: c.boatTeal, inside: c.boatWhite, trim: c.boatRed, wood: c.brown }, new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(0.18, 2.85, 0.13, 'YXZ')).setPosition(-51.2, 1.31, -4.6));
+  boat(k, { hull: c.boatWhite, inside: c.boatWhite, trim: c.green, wood: c.brown }, new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(0.18, 2.85, 0.13, 'YXZ')).setPosition(-51.2, 1.31, -4.6));
   k.finish(level.scene); return { kit: k, loft: k.world(-42, TOP + 2.72, -5) };
 }
 

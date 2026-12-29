@@ -158,12 +158,12 @@ class Mouse extends Toy {
 
 const WHO = 'The woman at the counter', LOOK = { who: 'keeper', woman: true, tone: 'deep', old: 0.45, stout: 1.06, hair: { tint: [0.03, 0.026, 0.024], cut: 0.2, bun: 0.04, fringe: 0.03 }, rings: true, trim: '#efe6cc', top: { color: '#2c6b4f', print: 'flowers' }, size: 1.05 };
 const FEED = 'feed', THANK = 'thank', SAY = {
-  call: ['Good day, cat. Come in, it is cooler in here.', 'You again. Good.'], missing: 'Did you hear that? In the back room. That is my mouse.',
-  can: ['I heard that. They all have a dent on one side, and now I know why.', 'Leave it there. It is not going anywhere.', 'That was a can. It is always a can.'], bell: ['Is somebody at my bicycle?', 'I can hear you out there.'], fled: 'There it goes! Out, out, out!',
-  tell: ['That is my paper you are sitting on.', 'No, stay. It is from last week, and I have read it twice.', 'I opened some sardines for my lunch. One of them can be yours.', FEED], ask: ['Now I will ask you for something. There is a mouse in the back room, behind the flour.', 'I hear it all day long. But by the time I am off this stool, it is gone.', 'You do not have to hurt it. Just show it the door.'],
-  none: ['It is still back there. I heard it a minute ago.', 'Behind the beads, where the flour is. Go slowly, and it will look out.'],
-  out: ['So that is what it looks like. It ran right past my feet and out of the door.', 'A whole month I have been listening to that mouse. Thank you, cat.', THANK, 'I put a dish outside for you, next to the step. It will not be empty when you come by.'],
-  later: ['Nothing in the flour this week but flour.', 'Your dish is outside, next to the step.', 'Sit as long as you like. Nobody else is in a hurry either.'],
+  call: ['Good day, cat. Come in, it’s cooler in here.', 'You again. Good.'], missing: 'Did you hear that in the back room? That’s the mouse.',
+  can: ['I heard that. They all have a dent on one side, and now I know why.', 'Just leave it there. I’ll pick it up later.', 'That was another can, wasn’t it?'], bell: ['Is somebody at my bicycle?', 'I can hear you out there.'], fled: 'There it goes! Out, out, out!',
+  tell: ['That’s my paper you’re sitting on.', 'No, stay. It’s from last week, and I’ve read it twice.', 'I opened some sardines for my lunch. You can have one.', FEED], ask: ['Now I’ve got a favor to ask. There’s a mouse in the back room, behind the flour.', 'I hear it all day long. But by the time I’m off this stool, it’s gone.', 'You don’t have to hurt it. Just show it the door.'],
+  none: ['It’s still back there. I heard it a minute ago.', 'Behind the beads, where the flour is. Go slowly, and it’ll look out.'],
+  out: ['So that’s what it looks like. It ran right past my feet and out the door.', 'I’ve been listening to that mouse for a whole month. Thank you, cat.', THANK, 'I put a dish outside for you, next to the step. It won’t be empty when you come by.'],
+  later: ['No mice in the flour this week.', 'Your dish is outside, next to the step.', 'Sit as long as you like. There’s no hurry in here.'],
 };
 class Keeper extends Toy {
   exit = 'Hop down';

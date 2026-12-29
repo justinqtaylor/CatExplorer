@@ -46,7 +46,7 @@ export function alpsNaps(level) {
     strew(down, 0.5, 520, plume, dry, [0xffffff, 0xe3e6ec, 0xbfc6d2, 0xfffdf5], 45, { from: 0.1, lie: [1.0, 2.1], size: [0.7, 1.4], up: 0.004 }); const R = rng(46), stones = []; for (let i = 0; i < 46; i++) { const a = (i / 46) * TAU + R.range(-0.05, 0.05), r = 0.52 + R.range(-0.035, 0.05); stones.push({ x: x + Math.cos(a) * r, y: y + 0.012, z: z + Math.sin(a) * r, s: R.range(0.7, 1.35), ry: R() * TAU, rx: R.range(-0.3, 0.3), color: R.pick([0x5d6672, 0x7b8490, 0x474e59, 0x98a0a8]) }); } scene.add(scatter(new THREE.SphereGeometry(0.042, 12, 9).scale(1.15, 0.62, 0.9), new THREE.MeshStandardMaterial({ roughness: 0.55 }), stones));
     spots.push({ id: 'nest', name: 'The nest of down', hint: 'With the penguins, near the corner where the little ones are', behind: 'cave', secret: 'Somewhere that only shows from one side', at: new V(x, y + 0.032, z), yaw: 2.4, soft: 'none', ask: 'Curl up in the down' }); }
 
-  for (const s of spots) s.yaw ??= 0; return new Naps(level, spots, { about: 'It is cold up here, and that is what makes a warm place warm. There are ten good ones on this mountain. Lie down in each of them until you purr.' });
+  for (const s of spots) s.yaw ??= 0; return new Naps(level, spots, { about: 'It is cold up here, but there are ten warm places to sleep on this mountain. Lie down in each of them until you purr.' });
 }
 /** How deep the snow is on the wood pile. */
 const SNOW = 0.115;

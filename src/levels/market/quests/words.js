@@ -10,5 +10,5 @@ export const FETCH = {
 export const GIVERS = {
   candles: { name: 'Viorica', unknown: 'The woman with the candles', whom: 'the woman with the candles', says: 'I am Viorica', voice: 184, glad: 0.4, x: 0.5, come: 'Sit with the woman at the candles', sit: 'Sit with Viorica',
     call: ['Bună seara. Mind your whiskers, it all burns here.', { 'Bună seara': 'good evening' }],
-    first: ['I am Viorica. These are beeswax, all of them. You can smell the summer in them.'], how: [], done: ['So it was a dog! And look at him now, he has forgotten all about it.', 'Thank you for going to look. I have lit a candle for the two of you, the big one at the front.'], back: ['There you are. It is always warm here, that is the good thing about candles.', 'One goes out, I light another. That is my whole evening.'] },
+    first: ['I am Viorica. These are beeswax, all of them. They still smell of honey.'], how: [], done: ['So it was a dog! And look at him now, he has forgotten all about it.', 'Thank you for going to look. I have lit a candle for the two of you, the big one at the front.'], back: ['There you are. It is always warm here, that is the good thing about candles.', 'When one goes out, I light another. That is how I spend my evening.'] },
 };

@@ -43,6 +43,7 @@ const SAID = {
   back: [['Juno', 'You can come back, you know. The door doesn\u2019t close.']],
   ask: [['Juno', 'Do you think somebody\u2019s waiting for you on the other side?']],
   ride: [['Ines', 'Matti said he could walk around it before breakfast. He was right!']],
+  two: [['Dario', 'Noor wants to know if there\u2019s room for two chairs down there.'], ['Noor', 'That was him. He wants to know.']],
 };
 const VOICE = { 'Captain Okoro': 172, Juno: 262 }, HORN = medal('#4a5560', '<path d="M34 50h10l14-12v36L44 62H34z" fill="#efe6d0"/><path d="M65 46c4 5 4 15 0 20M72 40c7 9 7 23 0 32" stroke="#efe6d0" stroke-width="4" fill="none" stroke-linecap="round"/>');
 /** On the stone, from its middle: +z is the side from which one comes up. Where the pencil lies, and how near she has to be to have a part in the talk */
@@ -158,11 +159,14 @@ export class Story extends Toy {
     if (!this.told && this.still > 1 && !this.level.cavern.k && apart(this.level.top, this.peak) < 11) { this.told = true; if (!G.noted('map_back')) { G.note('map_back'); this.radio.say(...SAID.back); } } else if (this.since > 40 && this.still > 14 && !this.cat.host && !G.noted('map_ask')) { G.note('map_ask'); this.radio.say(...SAID.ask); }
   }
 
+  /** After the love story of the two in the cargo hold (ship/love.js), once, and away from the stone. The radio does not know his voice yet */
+  #chairs() { const G = this.game, A = G.audio; if (this.still < 9 || this.cat.host || this.near || this.level.cavern?.k || this.grave || !G.noted('lv7') || !G.noted('map_on') || G.noted('map_two') || this.level.landing.mode !== 'still') return; G.note('map_two'); this.still = 0; this.radio.say(() => { A.hiss({ f0: 2400, f1: 1500, t: 0.12, g: 0.03, q: 1.4 }); A.murmur(SAID.two[0][1], 110, true); }, ...SAID.two); }
+
   update(dt) {
     const L = this.level, G = this.game, p = this.cat, T = this.tell; if (G.state === 'complete') this.went = true; else if (this.went) { this.went = false; this.#stays(); } if (G.state === 'play' && L.landing.mode === 'still' && !G.noted('map_on')) { G.note('map_on'); L.log.began(ID); this.radio.say(1.5, ...SAID.on); }
     if (T.on && (!this.near || p.host)) T.stop(); T.update(dt); if (!T.on && !G.hud.open) this.radio.update(dt); this.rest = Math.max(0, this.rest - dt); if (this.starts && this.rest <= 0.2 && !p.host) { this.starts = false; if (this.near) this.#talk(); }
     if (this.down && this.heard && !this.end && !G.noted('map_name') && this.near && this.rest <= 0 && !p.host && G.input.hit('meow')) this.answer(true); // it does not matter how she says it
-    this.#ends(dt); this.hush.update(dt, G.state === 'play' && this.grave); if (G.pending > 0 && (this.radio.busy || T.on || this.end || L.landing.mode !== 'still')) G.pending = Math.max(G.pending, 1); this.#quiet(dt); this.through = this.#gate(dt);
+    this.#ends(dt); this.hush.update(dt, G.state === 'play' && this.grave); if (G.pending > 0 && (this.radio.busy || T.on || this.end || L.landing.mode !== 'still')) G.pending = Math.max(G.pending, 1); this.#quiet(dt); this.#chairs(); this.through = this.#gate(dt);
     const lap = L.herd.last; if (lap && lap !== this.lap) { this.lap = lap; if (!G.noted('map_lap')) { G.note('map_lap'); this.radio.say(1.2, ...SAID.ride); } }
     if ((this.t -= dt) > 0) return; this.t = 0.3; if (L.landing.mode === 'still' && !p.host?.isLanding && !L.cavern.k) for (const q of this.places) if (!this.been(q) && apart(q.d, L.top) < 13) this.#cross(q);
     if (this.near && this.n >= ENOUGH && !this.has && !this.missed) { this.missed = true; G.hud.hint('Matti\u2019s pencil belongs here. It\u2019s still drifting beside the ship, over the roof of the bridge', 7); } else if (!this.near) this.missed = false;

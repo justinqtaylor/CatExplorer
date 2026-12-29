@@ -9,7 +9,8 @@ import { Quest } from './quest.js';
 const V = THREE.Vector3, tmp = new V(), rnd = (a, b) => a + (b - a) * Math.random();
 /** Where the pieces are, how they lie. The first four of the five pieces. */
 const LIE = [[-925.6, 1483.2, 0.5, 0.4], [-946.6, 1479.4, -0.4, 2.1], [-918.4, 1471.0, 0.35, 3.6], [-940.2, 1494.6, -0.5, 5.2]];
-const R0 = 0.155, THICK = 0.0105, CUTS = [[0.35, 0.62], [1.62, 0.55], [2.95, 0.66], [4.15, 0.5], [5.35, 0.78]];
+/** A bowl for a whole family: the pieces have to be seen from where a cat stands */
+const BIG = 1.32, R0 = 0.155, THICK = 0.0105, CUTS = [[0.35, 0.62], [1.62, 0.55], [2.95, 0.66], [4.15, 0.5], [5.35, 0.78]];
 
 /** Half a ball, a little squashed, with a rim that is thicker and has notches pressed into it. u goes round, v from the bottom to the rim. */
 const at = (u, v, out) => { const a = u * TAU, b = v * 1.36, w = 1 + 0.02 * Math.sin(a * 2 + 1) + 0.012 * (noise2(Math.cos(a) * 3 + 5, Math.sin(a) * 3 + v * 4) - 0.5), r = (R0 - (out ? 0 : THICK * (1 - 0.35 * smooth(0.86, 1, v)))) * w, notch = out ? 0.0022 * smooth(0.88, 0.94, v) * (0.5 + 0.5 * Math.sin(a * 58)) : 0; return [Math.sin(b) * (r - notch) * Math.cos(a), R0 * 0.86 - Math.cos(b) * (r - notch) * 0.86, Math.sin(b) * (r - notch) * Math.sin(a)]; };
@@ -21,7 +22,7 @@ function pieces() {
   return CUTS.map((_, q) => {
     const P = [], C = [], quad = (a, b, c, d, kind) => { for (const e of [a, b, c, a, c, d]) { P.push(...e); const s = noise2(e[0] * 300 + 9, e[2] * 300 + e[1] * 200 + 9), l = noise2(e[0] * 40 + 3, e[2] * 40 + e[1] * 30 + 3), shell = s > 0.76 ? 1 : 0, base = kind ? [0.36, 0.125, 0.062] : [0.42, 0.155, 0.078], k = (0.72 + l * 0.5) * (0.85 + s * 0.25); C.push(...base.map((v, i) => v * k * (1 - shell * 0.6) + [0.66, 0.58, 0.46][i] * shell * 0.6)); } };
     for (let j = 0; j < M; j++) for (let i = 0; i < N; i++) { if (who(i, j) !== q) continue; const u0 = i / N, u1 = (i + 1) / N, v0 = j / M, v1 = (j + 1) / M, o = [at(u0, v0, 1), at(u1, v0, 1), at(u1, v1, 1), at(u0, v1, 1)], n = [at(u0, v0), at(u1, v0), at(u1, v1), at(u0, v1)]; quad(o[0], o[3], o[2], o[1], 0); quad(n[0], n[1], n[2], n[3], 0); if (who(i, j + 1) !== q) quad(o[3], n[3], n[2], o[2], 1); if (j && who(i, j - 1) !== q) quad(o[0], o[1], n[1], n[0], 1); if (who(i - 1, j) !== q) quad(o[0], n[0], n[3], o[3], 1); if (who(i + 1, j) !== q) quad(o[1], o[2], n[2], n[1], 1); }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.computeVertexNormals(); g.computeBoundingBox(); const mid = g.boundingBox.getCenter(new V()); g.translate(-mid.x, -mid.y, -mid.z); return { g, mid };
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.computeVertexNormals(); g.computeBoundingBox(); const mid = g.boundingBox.getCenter(new V()); g.translate(-mid.x, -mid.y, -mid.z); g.scale(BIG, BIG, BIG); return { g, mid: mid.multiplyScalar(BIG) };
   });
 }
 
@@ -36,9 +37,9 @@ function slab() {
 export class Bowl extends Quest {
   constructor(level) {
     super(level, 'bowl'); const { x, z } = this.at, y = level.heightAt(x, z), k = new TownKit(level.physics, { x, y, z, yaw: 0.5 }), c = level.town.mats.c; k.add(c.ruinPale, slab(), 0, 0.06, 0); k.solid(0.92, 0.78, 0, 0, 0.155, -0.2, 0, 'nocam'); k.finish(level.scene); level.fade(k.group, 0, 160);
-    this.stone = new V(x, y + 0.155, z); const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, side: THREE.DoubleSide }); this.k = 0; this.list = pieces().slice(0, 4).map(({ g, mid }, i) => { const m = new THREE.Mesh(g, mat), [X, Z, tilt, yaw] = LIE[i], Y = level.heightAt(X, Z); m.castShadow = m.receiveShadow = true; level.scene.add(m); const o = { m, mid, i, state: 'sand', pos: new V(X, Y + 0.02, Z) }; m.position.copy(o.pos); m.rotation.set(1.15 + tilt * 0.4, yaw, tilt, 'YXZ'); return o; });
+    this.stone = new V(x, y + 0.155, z); const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, side: THREE.DoubleSide }); this.k = 0; this.list = pieces().slice(0, 4).map(({ g, mid }, i) => { const m = new THREE.Mesh(g, mat), [X, Z, tilt, yaw] = LIE[i], Y = level.heightAt(X, Z); m.castShadow = m.receiveShadow = true; level.scene.add(m); const o = { m, mid, i, state: 'sand', pos: new V(X, Y + 0.03, Z) }; m.position.copy(o.pos); m.rotation.set(1.15 + tilt * 0.4, yaw, tilt, 'YXZ'); return o; });
     // Side by side on the stone until all four are there
-    this.list.forEach((o, i) => { const a = (i / 4) * TAU + 0.6; o.lay = new V(x + Math.cos(a) * 0.21, y + 0.155 + 0.035, z + Math.sin(a) * 0.17); o.layTurn = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2 - 0.35, a, 0.2, 'YXZ')); o.whole = new V(x, y + 0.155, z).add(o.mid); }); if (this.done) { this.k = 1; for (const o of this.list) { o.state = 'whole'; o.m.position.copy(o.whole); o.m.rotation.set(0, 0, 0); } }
+    this.list.forEach((o, i) => { const a = (i / 4) * TAU + 0.6; o.lay = new V(x + Math.cos(a) * 0.25, y + 0.155 + 0.046, z + Math.sin(a) * 0.21); o.layTurn = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2 - 0.35, a, 0.2, 'YXZ')); o.whole = new V(x, y + 0.155, z).add(o.mid); }); if (this.done) { this.k = 1; for (const o of this.list) { o.state = 'whole'; o.m.position.copy(o.whole); o.m.rotation.set(0, 0, 0); } }
   }
   get mine() { return this.list.find((o) => o.state === 'mouth'); }
   markers() { return this.done ? [] : [...this.list.filter((o) => o.state === 'sand').map((o) => ({ pos: o.pos, label: 'Red clay' })), ...(this.mine ? [{ pos: this.stone, label: 'A flat stone' }] : [])]; }

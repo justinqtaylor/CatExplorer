@@ -105,7 +105,7 @@ export class Colony extends Toy {
     this.script(STORY.honour, 14, () => this.#give(), { 1: () => { for (const [i, t] of [0.7, 1.3, 2.0].entries()) this.level.later(t, () => { O.pose = 'bow'; O.poseT = 0.32; this.game.audio.stamp(i === 2); }); this.level.later(2.6, () => { this.card.visible = true; this.fetch = true; }); return null; }, 3: () => { const t0 = this.t; return () => flat(O, this.cat.pos) < 1.5 || this.t - t0 > 14; } });
   }
   #give() {
-    const O = this.who.odile, G = this.game; O.pose = 'bow'; O.poseT = 1.5; this.level.later(1.1, () => G.found({ icon: 'card', art: CARD, title: 'You are an honorary penguin!', text: 'Odile has made you out a card. It lets you slide like one, too: anywhere on the mountain, run on the snow and press C.', then: () => {
+    const O = this.who.odile, G = this.game; O.pose = 'bow'; O.poseT = 1.5; this.level.later(1.1, () => G.found({ icon: 'card', art: CARD, title: 'You are an honorary penguin!', text: 'Odile has made you a card. You can also slide like a penguin now: run on the snow anywhere on the mountain, and press C.', then: () => {
       this.stage = 5; this.card.visible = false; this.fetch = false; this.member = true; this.party = 6.5; G.keep('card'); G.audio.anthem(); for (const a of this.all) { a.pose = 'trumpet'; a.poseT = 3 + this.R() * 2; } const at = this.cat.pos; [[0.35, 0.6, 2.6], [2.2, 2.2, 2.2], [2.6, 0.35, 0.4]].forEach((c, i) => { for (let k = 0; k < 3; k++) this.level.later(k * 0.7 + i * 0.12, () => G.particles.sparkle(tmp.set(at.x + (i - 1) * 0.9, at.y + 1.1, at.z), 22, c, 1.6)); });
       this.earn(6, 'Honorary penguin', at); this.fish.visible = true; this.level.later(6.2, () => this.script(STORY.after, 16)); } }));
   }

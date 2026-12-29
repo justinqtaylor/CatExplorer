@@ -15,7 +15,7 @@ const V = THREE.Vector3, HALF = Math.PI / 2, F = 0.25, FAR = 34, tmp = new V(), 
 // ---------------------------------------------------------------- the telephone
 
 /** One call. Whoever it is does not know that only a cat is there. */
-const CALL = ['Hello? It is me.', 'I am coming on the plane this afternoon. Can you meet me at the airport?', 'Hello? Is anybody there?', 'I will call again tonight. Bye.'];
+const CALL = ['Hello? It’s me.', 'I’m coming on the plane this afternoon. Can you meet me at the airport?', 'Hello? Is anybody there?', 'I’ll call again tonight. Bye.'];
 const RING = 3.4, RINGS = 7, PAUSE = 15, REST = [0, 0.126, -0.028], OFF = [-0.23, 0.026, 0.02], CORD = 150, TURNS = 19;
 class Telephone extends Toy {
   constructor(level, H) { super(level, 'ajar'); this.H = H; const { x, y, z } = kitchen.PHONE; this.at = [x - 0.19, y, z]; this.pos = H.world(this.at[0], y + 0.1, z); this.state = 'wait'; this.t = 0; this.k = 0; H.inside.then(() => this.#make()); }

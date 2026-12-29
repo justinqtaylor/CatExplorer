@@ -46,9 +46,9 @@ const SAY = {
 };
 
 /** The song, for the music box: how high, and how many beats. Three beats are one bar, and under each bar there is one low note */
-const HIGH = { G4: 392, A4: 440, B4: 493.88, D5: 587.33, A5: 880, B5: 987.77, C6: 1108.73, D6: 1174.66, E6: 1318.5, F6: 1480, G6: 1567.98, A6: 1760 }, BEAT = 0.55;
+export const HIGH = { G4: 392, A4: 440, B4: 493.88, D5: 587.33, A5: 880, B5: 987.77, C6: 1108.73, D6: 1174.66, E6: 1318.5, F6: 1480, G6: 1567.98, A6: 1760 }, BEAT = 0.55;
 const TUNE = 'A5 1 F6 2 E6 1 C6 1 E6 1 D6 1 B5 2 A5 3 A5 1 F6 2 E6 1 F6 1 G6 1 A6 2 F6 1 E6 3 G6 1 B5 2 E6 1 D6 1 C6 1 F6 1 A5 2 B5 1 C6 1 D6 1 A5 1 F6 2 E6 1 C6 1 A5 1 B5 1 C6 2 D6 3', LOWS = 'D5 A4 B4 D5 D5 A4 D5 A4 G4 A4 D5 G4 D5 A4 A4 D5';
-const NOTES = (() => { const l = TUNE.split(' '), o = []; let t = 0.35; for (let i = 0; i < l.length; i += 2) { o.push([t, HIGH[l[i]], 1]); t += l[i + 1] * BEAT; } LOWS.split(' ').forEach((k, i) => o.push([0.35 + i * 3 * BEAT, HIGH[k], 0.30])); return o.sort((p, q) => p[0] - q[0]); })(), WHOLE = 0.35 + 48 * BEAT;
+export const NOTES = (() => { const l = TUNE.split(' '), o = []; let t = 0.35; for (let i = 0; i < l.length; i += 2) { o.push([t, HIGH[l[i]], 1]); t += l[i + 1] * BEAT; } LOWS.split(' ').forEach((k, i) => o.push([0.35 + i * 3 * BEAT, HIGH[k], 0.30])); return o.sort((p, q) => p[0] - q[0]); })(), WHOLE = 0.35 + 48 * BEAT;
 /** What was left on the spring: the last notes, and each of them comes a little later */
 const REST = [['E6', 0], ['C6', 0.62], ['A5', 1.32], ['B5', 2.12], ['C6', 3.05], ['D6', 4.6]];
 
@@ -70,9 +70,9 @@ const palm = (e, P, r = 4) => { const x = e === 'R' ? -1 : 1; return (s, f, dt) 
 /** His hands on the seal of the far hatch */
 const SEALS = { L: (s, f, dt) => goes(s, 'L', dt, b.set(0.22, 1.44 + 0.03 * Math.sin(s.t * 0.9), 0.40), [-0.12, 0.40, 0.90], [0.25, 0.88, -0.40], [0.25, 0.3, 0.25], 4), R: (s, f, dt) => goes(s, 'R', dt, b.set(-0.24 + 0.05 * Math.sin(s.t * 0.7), 1.30 + 0.12 * Math.sin(s.t * 0.7), 0.40), [0.12, 0.25, 0.95], [-0.25, 0.92, -0.25], [0.35, 0.4, 0.15], 4) };
 /** Her two hands on his chest, his right one at her cheek, and round her back */
-const chest = (e, him, low = 0) => { const i = e === 'R' ? 1 : -1; return (s, f, dt) => puts(s, e, dt, partAt(him.f, 'Spine2', 0.110 * i, 1.215 - low, 0.172, b), partTo(him.f, 'Spine2', -0.32 * i, 0.92, 0.06, new V()), partTo(him.f, 'Spine2', 0.12 * i, 0.05, 1, new V()), [0.18, 0.2, 0.3], 5); };
-const cheek = (her) => (s, f, dt) => { headAt(her.f, [0.100, -0.158, -0.008], a); f.local(a, b); const z = headTo(her.f, c.set(-0.12, 0.76, -0.62)).applyAxisAngle(UP, -f.yaw), y = headTo(her.f, v.set(0.98, 0.10, 0.02)).applyAxisAngle(UP, -f.yaw); goes(s, 'R', dt, b, z.toArray(), y.toArray(), [0.18, 0.12, 0.35], 4); };
-const round = (her) => (s, f, dt) => puts(s, 'R', dt, partAt(her.f, 'Spine1', 0.165, 1.16, -0.128, b), partTo(her.f, 'Spine1', -0.97, 0.12, -0.12, new V()), partTo(her.f, 'Spine1', 0.12, 0.05, -0.99, new V()), [0.14, 0.18, 0.3], 4);
+export const chest = (e, him, low = 0) => { const i = e === 'R' ? 1 : -1; return (s, f, dt) => puts(s, e, dt, partAt(him.f, 'Spine2', 0.110 * i, 1.215 - low, 0.172, b), partTo(him.f, 'Spine2', -0.32 * i, 0.92, 0.06, new V()), partTo(him.f, 'Spine2', 0.12 * i, 0.05, 1, new V()), [0.18, 0.2, 0.3], 5); };
+export const cheek = (her) => (s, f, dt) => { headAt(her.f, [0.100, -0.158, -0.008], a); f.local(a, b); const z = headTo(her.f, c.set(-0.12, 0.76, -0.62)).applyAxisAngle(UP, -f.yaw), y = headTo(her.f, v.set(0.98, 0.10, 0.02)).applyAxisAngle(UP, -f.yaw); goes(s, 'R', dt, b, z.toArray(), y.toArray(), [0.18, 0.12, 0.35], 4); };
+export const round = (her) => (s, f, dt) => puts(s, 'R', dt, partAt(her.f, 'Spine1', 0.165, 1.16, -0.128, b), partTo(her.f, 'Spine1', -0.97, 0.12, -0.12, new V()), partTo(her.f, 'Spine1', 0.12, 0.05, -0.99, new V()), [0.14, 0.18, 0.3], 4);
 /** A hand flat on the bench: the middle of the palm */
 const rests = (e, P, r = 4) => { const x = e === 'R' ? -1 : 1; return (s, f, dt) => { f.local(P, a); goes(s, e, dt, b.set(a.x + 0.012 * x, a.y + 0.028, a.z - 0.085), [-0.12 * x, -0.06, 0.99], [0, 1, 0.06], [0.12, 0.18, 0.24], r); }; };
 const rim = (s) => s.edge('L', 0.215, TOP, 0.35), rimR = (s) => s.edge('R', -0.20, TOP, 0.35);

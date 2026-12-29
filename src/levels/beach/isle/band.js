@@ -17,8 +17,8 @@ const TUNES = ['kerb', 'ponds', 'lateShade'];
 /** Beats before the tune begins, beats in one part of it, how many in time bring the second part. */
 const COUNT = 4, PART = 32, ENOUGH = 8;
 const SAY = {
-  call: 'Come up here, little one. Nobody is playing the drum.', start: ['You keep the time. We will follow.', 'This one is slower. No hurry.', 'An old one now. My mother used to sing it.'], more: ['That is it. Once more around!', 'Good. And again!', 'Listen to that. Go on!'],
-  good: ['Thank you. That was good time, from the first beat to the last.', 'We could sit here and play until dark.', 'You have done this before.'], poor: ['Listen to the saw. It falls right on the beat. We can try that again.', 'Almost. The next time you will have it.'], six: 'So that is what was rattling in there all year.', bye: 'Any time, little one.',
+  call: 'Come up here, little one. Nobody is playing the drum.', start: ['You keep the time, and we’ll follow.', 'This one’s slower, so take your time.', 'This is an old one. My mother used to sing it.'], more: ['That’s it. Once more around!', 'Good. And again!', 'That sounds good. Keep going!'],
+  good: ['Thank you. You kept good time all the way through.', 'We could sit here and play until dark.', 'You’ve done this before, haven’t you?'], poor: ['Listen to the saw, it’s right on the beat. We can try that again.', 'Almost. You’ll have it next time.'], six: 'So that’s what was rattling in there all year.', bye: 'Any time, little one.',
 };
 /** The saw, in the space of whoever plays it: the lower end of the teeth, along the blade, and across it from the teeth to the back. */
 const HEEL = new V(-0.07, 0.715, 0.2), ALONG = new V(0.683, 0.6, 0.4).normalize(), ACROSS = new V(0.62, -0.78, 0), BLADE = 0.62; ACROSS.addScaledVector(ALONG, -ACROSS.dot(ALONG)).normalize(); const FACE = ALONG.clone().cross(ACROSS);

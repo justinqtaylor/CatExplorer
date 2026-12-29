@@ -19,6 +19,10 @@ export const WAYS = {
   nook: [[-25, -4, 4.1, 2.4, 3.6], [-29, -7.6, 5.4, 1.35, 2.3], [-33.5, -9.4, 6.6, 1.6, 2.4]],
   deep: [[-22, 15, 3.6, 2.5, 3.8], [-26, 19, 3.1, 1.7, 2.7], [-30.5, 24, 2.9, 2.6, 3.4]],
 };
+/** The crystals in the blue chamber that ring (chimes.js): where they stand, how thick and how tall they are, how far and which way they lean, and their note. The thicker, the lower. */
+export const CHIMES = [[-5.7, 28.7, 0.27, 1.62, 0.10, 0.4, 440], [-4.75, 30.75, 0.235, 1.3, 0.07, 2.6, 523.3], [-2.2, 31.5, 0.21, 1.06, 0.12, 4.4, 587.3], [-0.45, 30.1, 0.17, 0.86, 0.09, 1.3, 659.3], [0.6, 28.4, 0.145, 0.66, 0.13, 5.5, 784]];
+/** Where one walks through the chambers. Nothing grows or lies in the way there: points of [x, z]. */
+export const PATHS = [...CHIMES.map(([x, z]) => [[x, z], [x + 0.01, z]]), [[-4, 10], [-7, 14.5], [-9, 4], [-11, -3.6], [-17, -8], [-24.5, -5.2]], [[-7, 14.5], [-13, 16.3], [-22, 15]], [[-9, 4], [-8.4, 9], [-7, 14.5]], [[2, -20], [-2, -20.5]], [[-33.5, -9.4], [-37, -11]], [[-30.5, 24], [-28.5, 32]], [[-4, 26], [-3, 33]]];
 /** Rock left standing in a chamber with a path on it: points of [x, z, height, half the width]. The first one is the ledge from which one looks down into the hall, and the way from there to its floor. */
 const RAMPS = [[[-10, -14.5, 7.4, 3.2], [-13.5, -10.5, 7.35, 2.9], [-8.5, -7.5, 6.9, 1.7], [-4.2, -2.5, 5.9, 1.6], [-2.6, 4, 4.7, 1.7], [-4, 10, 3.75, 1.9]]];
 /** Hollows in the floor that hold water: the middle, half the widths, how deep, and how high the water stands. */
@@ -27,15 +31,18 @@ export const POOLS = { lake: { x: -19.5, z: 3, a: 6.6, b: 8.8, w: 0.35, deep: 1.
 const PILLARS = [[-23.5, -8.5, 1.1], [-10.5, 14.5, 0.9], [-28.6, 33.5, 0.8]];
 
 /** The large crystals: from one end to the other, how thick, and how much light comes out of them. Those in the hall reach up to the slope outside, where the sun always shines, and carry the daylight down. */
+const SUNNY = [1, 0.9, 0.72];
 export const BEAMS = [
-  { a: [-9.3, 17, -2.5], b: [-17.4, 1.9, 6.6], r: 0.95, light: 1.25, room: 'hall' }, { a: [-15.6, 17, 9.4], b: [-24.6, 1.9, 0.6], r: 0.7, light: 1, room: 'hall' }, { a: [-20.4, 15.8, 3.4], b: [-11.6, 2.9, 13.2], r: 0.55, light: 0.8, room: 'hall' }, { a: [-29, 7.4, 9.4], b: [-17.6, 2.3, -4.4], r: 0.62, light: 0.4, room: 'hall' }, { a: [-10.4, 4.1, 1.2], b: [-6.4, 4.2, 9.6], r: 0.46, light: 0.12, room: 'hall' }, { a: [-21.2, 13.6, -7.6], b: [-27.4, 3.4, -1.8], r: 0.4, light: 0.45, room: 'hall' }, { a: [-13.6, 15.4, -8.4], b: [-7.7, 6.5, -11.6], r: 0.34, light: 0.4, room: 'hall' },
+  { a: [-9.3, 17, -2.5], b: [-17.4, 1.9, 6.6], r: 0.95, light: 1.25, room: 'hall', tone: SUNNY }, { a: [-15.6, 17, 9.4], b: [-24.6, 1.9, 0.6], r: 0.7, light: 1, room: 'hall', tone: SUNNY }, { a: [-20.4, 15.8, 3.4], b: [-11.6, 2.9, 13.2], r: 0.55, light: 0.8, room: 'hall', tone: SUNNY }, { a: [-29, 7.4, 9.4], b: [-17.6, 2.3, -4.4], r: 0.62, light: 0.4, room: 'hall' }, { a: [-10.4, 4.1, 1.2], b: [-6.4, 4.2, 9.6], r: 0.46, light: 0.12, room: 'hall' }, { a: [-21.2, 13.6, -7.6], b: [-27.4, 3.4, -1.8], r: 0.4, light: 0.45, room: 'hall' }, { a: [-13.6, 15.4, -8.4], b: [-7.7, 6.5, -11.6], r: 0.34, light: 0.4, room: 'hall', tone: SUNNY },
   { a: [-5.4, 8.1, -25.6], b: [4.6, 10.8, -27.6], r: 0.5, light: 0.3, room: 'first' }, { a: [5.6, 7.4, -26.6], b: [2.8, 12.4, -24.4], r: 0.3, light: 0.2, room: 'first' },
 ];
 /** The color of the light in every chamber, and how far one sees in it. */
-export const TONE = { first: [1, 0.72, 0.42], hall: [0.86, 1, 0.9], bells: [0.5, 0.74, 1], nook: [0.86, 0.56, 1], deep: [0.36, 0.86, 0.8] };
+export const TONE = { first: [1, 0.62, 0.46], hall: [0.5, 0.88, 1], bells: [0.46, 0.66, 1], nook: [0.74, 0.5, 1], deep: [0.36, 0.95, 0.78] };
+/** Something that grows on the walls in small dots and shines a little: the middle of a patch, how far it goes, how bright it is. It grows along the ways, so nobody walks into the dark. */
+export const MOSS = [[12.4, 10.2, -7.6, 2.2, 1.7], [6.4, 9.4, -13.6, 2.3, 1.7], [-1.8, 9.7, -14.4, 2.6, 2], [-6.2, 9, -21, 2, 1.5], [-10.9, 8.7, -18.4, 2, 1.6], [-27.6, 5.4, 6.4, 3, 3.4], [-20.5, 4.8, 13.8, 2.6, 2.6], [-26.2, 5, -3.2, 2.4, 2], [-5.8, 5.5, 20.4, 2.1, 1.6], [-28.6, 6.8, -7.6, 1.8, 1.2], [-22.8, 5.1, 16.4, 2.1, 1.6], [-27, 4.4, 20, 2, 1.5], [-40.6, 4.2, 26, 2.8, 2.4], [-28.2, 5, 36.4, 2.4, 2.2], [-3.6, 6.6, 36, 2.4, 1.8]].map(([x, y, z, r, i]) => ({ p: [x, y, z], r, i, c: [0.42, 1, 0.72] }));
 /** Everything that gives light without ever changing: where, how strong, its color, and how large it is. */
-export const LAMPS = [{ p: [31.6, 12.7, 1.3], i: 24, c: [1, 0.96, 0.88], r: 1.5 }, { p: [31.2, 16.4, 1.2], i: 44, c: [1, 0.97, 0.92], r: 2.4 }, { p: [30.4, 11.2, 1.1], i: 5, c: [1, 0.74, 0.5], r: 1.2 }, ...BEAMS.flatMap(({ a, b, r, light, room }) => [0.16, 0.38, 0.6, 0.82].map((k) => ({ p: a.map((v, i) => lerp(v, b[i], k)), i: light * (room === 'hall' ? 12 : 9) * (1.3 - k * 0.9), c: TONE[room], r: 0.8 + r, own: r }))),
-  { p: [12.2, 10.3, -8.6], i: 0.9, c: TONE.first, r: 0.5 }, { p: [-10.6, 8.6, -18.2], i: 1.1, c: [0.95, 0.88, 0.7], r: 0.5 }, { p: [-3, 7.4, 29.5], i: 9, c: TONE.bells, r: 1.4 }, { p: [-5.6, 5.4, 20.6], i: 0.8, c: TONE.bells, r: 0.5 }, { p: [-36, 8.1, -10.4], i: 3.2, c: TONE.nook, r: 1 }, { p: [-28.8, 6.7, -7.8], i: 0.5, c: TONE.nook, r: 0.4 }, { p: [-35.5, 3.6, 30], i: 4, c: TONE.deep, r: 1.6 }, { p: [-26.4, 4.3, 19.2], i: 0.7, c: TONE.deep, r: 0.4 }];
+export const LAMPS = [{ p: [31.6, 12.7, 1.3], i: 24, c: [1, 0.96, 0.88], r: 1.5 }, { p: [31.2, 16.4, 1.2], i: 44, c: [1, 0.97, 0.92], r: 2.4 }, { p: [30.4, 11.2, 1.1], i: 5, c: [1, 0.74, 0.5], r: 1.2 }, ...BEAMS.flatMap(({ a, b, r, light, room, tone = TONE[room] }) => [0.16, 0.38, 0.6, 0.82].map((k) => ({ p: a.map((v, i) => lerp(v, b[i], k)), i: light * (room === 'hall' ? 17 : 12) * (1.3 - k * 0.9), c: tone.map((v) => v ** 2), r: 0.8 + r, own: r }))),
+  ...MOSS.map(({ p, i, c }) => ({ p, i, c, r: 0.7 })), { p: [2.4, 9.8, -21], i: 5, c: TONE.first, r: 1.2 }, { p: [-3, 7.4, 29.5], i: 9, c: TONE.bells, r: 1.4 }, { p: [-36, 8.1, -10.4], i: 4.6, c: TONE.nook, r: 1 }, { p: [-35.5, 3.6, 30], i: 4.5, c: TONE.deep, r: 1.6 }, { p: [-20.5, 4.1, 4], i: 9, c: [0.24, 0.8, 1], r: 2 }];
 
 const rooms = Object.values(ROOMS).map((r) => ({ ...r, c: Math.cos(r.w), s: Math.sin(r.w), big: Math.min(1, Math.min(r.a, r.b) / 7) })), pools = Object.values(POOLS).map((p) => ({ ...p, c: Math.cos(p.w), s: Math.sin(p.w) }));
 const ways = Object.values(WAYS).flatMap((L) => L.slice(1).map((b, i) => [L[i], b])), ramps = RAMPS.flatMap((L) => L.slice(1).map((b, i) => [L[i], b]));

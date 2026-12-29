@@ -27,8 +27,8 @@ export const LINES = {
   },
   // The last thing he says on a visit. Then he wants to be left alone for a while
   hook: {
-    1: L('So. Now I must carve. Go and look at the mountain. The door knows you now.'),
-    2: L('Come back when you like. And if you find something out there, show me. Things remind me of things.'),
+    1: L('So. Now I must carve. Go and look at the mountain. The door is open for you now.'),
+    2: L('Come back when you like. And if you find something out there, show me. Perhaps it reminds me of something.'),
     4: L('Now go out and play. It is a surprise, and you have a very honest face.'),
   },
   // The same, when there is a storm outside and nobody can go anywhere
@@ -44,9 +44,9 @@ export const LINES = {
     L('There you are. I was not waiting. And you have sat on my bench, gäll?', 'gäll'),
     L('I built it to look at the railway, far down. The trains are still on time without me. I have checked.'),
     L('For twenty years I made the timetables. Every train in Switzerland was on time because of me and a pencil.'),
-    L('One evening I saw that I knew where everybody was going. Everybody but me.'),
-    L('So I took a train to the last stop, and walked up until it was quiet. For one summer. That was eleven summers ago.'),
-    L('My sister Vreni still puts a plate on the table for me, every Christmas. I have never sat down at it.'),
+    L('One evening I noticed that I knew where every train was going, but I did not know where I wanted to go.'),
+    L('So I took a train to the last stop, and walked up until it was quiet. I wanted to stay for one summer. That was eleven summers ago.'),
+    L('My sister Vreni still puts a plate on the table for me every Christmas, and I have never gone.'),
     L('Enough. I must carve. The ears are difficult. I said nothing. There are no ears.'),
   ],
   // Why he has never gone home. One step after each find that he has talked about, whichever find it was, so it always comes in this order.
@@ -56,7 +56,7 @@ export const LINES = {
     [L('At the railway I was never late. Not one minute, in twenty years. You should know this about me.')],
     [L('Every Christmas Vreni writes: come down. And I write: next year. It has worked eleven times.')],
     [
-      L('Now I tell you something. I am not up here for the quiet any more. I am up here because I am late.'),
+      L('Now I tell you something. I came up here for the quiet. But now I only stay because I am so late.'),
       L('Eleven years late. What does one say at the door? There is no timetable for this.'),
     ],
   ],
@@ -68,14 +68,14 @@ export const LINES = {
   },
   // Last chapter. He holds out the carving at the third line, and gives it away after it
   gift: [
-    L('Ah, it is you. This time I say it. I have waited.'),
-    L('Eleven years I have carved this one piece of wood. If somebody asked, it was nothing. Nobody asked.'),
-    L('It was always going to be a cat. I only did not know which one.'),
+    L('Ah, it is you. This time I say it: I have waited for you.'),
+    L('Eleven years I have carved this one piece of wood. If somebody asked, I wanted to say that it is nothing. But nobody asked.'),
+    L('I knew that it would be a cat, but I did not know which one.'),
   ],
   // And what he has decided
   decided: [
-    L('You never knock, and you are never on time. You just come in, and I am glad. Perhaps my sister is like me.'),
-    L('So this year I go down. This Christmas, somebody will sit at that plate.'),
+    L('You never knock, and you are never on time. You just come in, and I am glad. Perhaps my sister will be glad, too.'),
+    L('So this year I go down for Christmas, and I will sit at that plate.'),
     L('I will write to you how it was. The letter goes through the ring of ice on the ridge. Look on the ground, on the other side.'),
     L('Then I come back. Somebody must open the door for you.'),
   ],
@@ -83,7 +83,7 @@ export const LINES = {
   things: {
     collar: [
       L('Gold, round your neck. When I left the railway, they gave me a gold watch.'),
-      L('I sold it, and bought this stove. A watch tells you that you are late. A stove never does.'),
+      L('I sold it, and bought this stove. Up here I need a stove more than a watch.'),
     ],
     key: [
       L('A gold key. I had one too, for a flat in Zürich, with a view of a wall.'),
@@ -113,7 +113,7 @@ export const LINES = {
     ],
     pin: [
       L('You were on the Tooth? Without a rope? I signed that book once, too.'),
-      L('I came down from there, and saw this hut. Nobody in it, and one chair. Exactly enough, I thought.'),
+      L('I came down from there, and saw this hut. It was empty, with one chair in it. That is enough for me, I thought.'),
     ],
   },
   // The squirrel has done it again
@@ -126,7 +126,7 @@ export const LINES = {
     ],
     washing: [
       L('You have brought my long johns back to life. On Monday they could stand by themselves.'),
-      L('I did not dare to bend them. You did not ask. This is the difference between us.'),
+      L('I did not dare to bend them. You did not even ask.'),
     ],
     sledge: [
       L('Somebody has taken the sledge down to the lake. I see the tracks from the window.'),
@@ -144,7 +144,7 @@ export const LINES = {
     L('Come again, Büsi. You do not need to knock.', 'Büsi'),
   ],
   // The portal has opened, and his story is not told yet
-  stay: L('There is a light on the ridge. Your train, I think. It can wait. We two are not finished.'),
+  stay: L('There is a light on the ridge. Your train, I think. But it can wait. I still have something to tell you.'),
 
   // ---- Everyday talk ----
 
@@ -174,11 +174,11 @@ export const LINES = {
   // And the visit on which it is finished. He holds it out at the third line
   fox: [
     L('Good that you come. It is finished. I have been sitting next to it since this morning.'),
-    L('The cat has taken me eleven years. The fox was quicker. I had somebody to show it to.'),
+    L('The cat has taken me eleven years. The fox was quicker, because I had somebody to show it to.'),
     L('There was a fox at my station. Every night the last train, and never a ticket.'),
   ],
   foxed: [
-    L('Put him next to the cat, please. He should not stand on a shelf alone. I know how that is.'),
+    L('Put him next to the cat, please. He should not stand on a shelf alone.'),
   ],
   // After he has decided to go, and before his letter has been read
   next: [
@@ -216,7 +216,7 @@ export const LINES = {
   // Coaxing it over to the stove and his knees. Never again once it has sat on them
   offer: [
     L('Chum, Büsi. Come here. It is warm by the stove.', 'Chum', 'Büsi'),
-    L('These knees are free. They have been free for a long time.'),
+    L('These knees are free, if you want them.'),
     L('Piano, piano. Slowly. We have all winter.', 'Piano, piano'),
     L('I will sit very still. I have had years of practice.'),
     L('My trousers are thick. Bring the claws, if you must.'),
@@ -226,7 +226,7 @@ export const LINES = {
     L('Oh. Good Büsi.', 'Büsi'),
     L('I will not move now. I have nowhere to be until spring.'),
     L('Such a small animal, and such a big motor.'),
-    L('It is a long time since somebody trusted these hands.'),
+    L('You are heavier than you look. It is all right, stay.'),
     L('Gmüetlich, this. Cosy. I had forgotten the word in both languages.', 'Gmüetlich'),
     L('Now my leg is asleep too. We will not wake it.'),
     L('The Romansh word for cat is giat. You look more like a Büsi.', 'giat', 'Büsi'),
@@ -246,15 +246,15 @@ export const LINES = {
     L('Hopp, hopp! Quick, inside! The mountain is in a bad mood.', 'Hopp'),
     L('The birds have gone down the valley. Now you come inside.'),
     L('Inside, please! I do not ring this bell for fun.'),
-    L('When the peak disappears, we also disappear. Inside!'),
+    L('I cannot see the peak any more. Come inside!'),
     L('Snow is coming, and you are very low to the ground!'),
     L('Lueg! Look at that sky! Come in to the stove!', 'Lueg'),
   ],
   // The storm is outside, the two of them are not
   stormInside: [
     L('So. The storm is outside, and we are not.'),
-    L('The roof has heavy stones on it. It knows this wind.'),
-    L('It sounds angry, but it is only the wind with nobody to talk to.'),
+    L('The roof has heavy stones on it. It stays where it is.'),
+    L('It sounds angry, but it is only the wind.'),
     L('In a storm I usually talk to the stove. You listen better.'),
     L('Ça joue. All is well. Door shut, fire fed, cat inside.', 'Ça joue'),
   ],
@@ -267,7 +267,7 @@ export const LINES = {
   woke: [
     L('Keep the scarf. It looks better on you.'),
     L('That was brave, and not very clever. Stay by the stove.'),
-    L('I have carried bigger things through snow. Never so carefully.'),
+    L('I have carried bigger things through the snow, but I was never so careful.'),
   ],
   // The sun is back
   clear: [
@@ -320,6 +320,6 @@ export const LINES = {
     L('The telephone rang once. Wrong number. We talked for an hour.'),
     L('The Mungg, the marmot, sleeps until April. I understand him.', 'Mungg'),
     L('I have read every book here twice. The cheese book, three times.'),
-    L('Too much quiet is also a noise. Nobody tells you this.'),
+    L('Sometimes it is too quiet up here, even for me.'),
   ],
 };
