@@ -3,6 +3,8 @@ import { clamp, damp, smooth } from '../../core/util.js';
 import { shared } from '../../world/materials.js';
 import { R, SIDES, shape } from '../planet/ball.js';
 import { OUTSIDE } from '../planet/air.js';
+import { DAWN, GLSL_HOURS, SUN as NOON } from '../planet/hours.js';
+import { GLSL_BLOOM, GLSL_TINT } from '../planet/ground.js';
 import { Toy } from '../toy.js';
 import { SUN } from './sky.js';
 
@@ -15,7 +17,7 @@ const back = OUTSIDE.clone().invert();
 
 /** High hills are drawn lower and rounder than they are, or the highest would be a point on the edge of the ball */
 const low = (h) => (h > 12 ? 12 + 9 * (1 - Math.exp((12 - h) / 9)) : h);
-/** The ball, its color by height and by chance: lichen, moss in the low places, dust, slate on the mountain */
+/** The ball. Its colors come from the same place as those of the ground she lands on: five regions, each with its hour, and in each of them what grows there, bare ground, flowers, rock on the mountain and on steep slopes, and the shores (levels/planet/ground.js) */
 function ball(fine) {
   const N = fine ? 160 : 88, W = N + 1, g = new THREE.BufferGeometry(), pos = new Float32Array(6 * W * W * 3), h = new Float32Array(6 * W * W), ix = []; let k = 0;
   for (const [o, a, b] of SIDES) { const s = k; for (let j = 0; j < W; j++) for (let i = 0; i < W; i++, k++) { const x = Math.tan(((i / N) * 2 - 1) * Math.PI / 4), y = Math.tan(((j / N) * 2 - 1) * Math.PI / 4); v.set(o[0] + a[0] * x + b[0] * y, o[1] + a[1] * x + b[1] * y, o[2] + a[2] * x + b[2] * y).normalize(); h[k] = shape(v.x, v.y, v.z); v.multiplyScalar(R + low(Math.max(0, h[k]))).toArray(pos, k * 3); if (i < N && j < N) { const q = s + j * W + i; ix.push(q, q + 1, q + W, q + 1, q + W + 1, q + W); } } }
@@ -27,12 +29,14 @@ float n31(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3. - 2.*f); vec2 e 
 float fb(vec3 p){ return n31(p)*.5 + n31(p*2.1 + 3.)*.26 + n31(p*4.3 + 7.)*.14 + n31(p*9.1 + 1.)*.10; }`;
 function skin() {
   const m = new THREE.MeshStandardMaterial({ roughness: 1 }); m.onBeforeCompile = (s) => {
-    s.uniforms.uSunW = { value: SUN }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float high; varying float vH; varying vec3 vO, vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvH = high; vO = position; vW = normalize(mat3(modelMatrix)*position);');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vH; varying vec3 vO, vW; uniform vec3 uSunW;' + NOISE).replace('#include <map_fragment>', /* glsl */`
-      float a = fb(vO*.021), b = fb(vO*.075 + 9.), c = fb(vO*.33 + 4.), sun = dot(normalize(vW), uSunW); vec3 col = mix(vec3(.33,.285,.165), vec3(.27,.265,.18), b); col = mix(col, mix(vec3(.060,.105,.070), vec3(.13,.165,.075), c), smoothstep(.36, .60, smoothstep(6., 1.2, vH + (a - .5)*9.)*.55 + (b - .3)*.7)); col = mix(col, vec3(.45,.395,.315), smoothstep(.56, .68, a*.6 + c*.42)*.75); col = mix(col, vec3(.27,.15,.11), smoothstep(.58, .68, b*.62 + c*.4)*.5); col = mix(col, mix(vec3(.08,.082,.09), vec3(.22,.21,.20), c), smoothstep(14., 22., vH + (b - .5)*9.)); col *= .72 + .56*c;
-      float wet = smoothstep(.12, -.02, vH), shore = smoothstep(1.3, .3, vH)*(1. - wet); col = mix(col, vec3(.40,.355,.29), shore*.8); col = mix(col, vec3(.030,.070,.080), wet); diffuseColor.rgb = col; float haze = 1. - exp(-.55/max(abs(dot(normal0, normalize(vViewPosition))), .16));`.replace('normal0', 'normalize(vNormal)'))
+    Object.assign(s.uniforms, { uSunW: { value: SUN }, uSunB: { value: NOON }, uDawnB: { value: DAWN } }); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float high; varying float vH; varying vec3 vO, vU, vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvH = high; vO = position; vU = normal; vW = normalize(mat3(modelMatrix)*position);');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vH; varying vec3 vO, vU, vW; uniform vec3 uSunW, uSunB;' + NOISE + GLSL_HOURS + GLSL_TINT + GLSL_BLOOM).replace('#include <map_fragment>', /* glsl */`
+      vec3 u0 = normalize(vO); float a = fb(vO*.021), b = fb(vO*.075 + 9.), c = fb(vO*.33 + 4.), sun = dot(normalize(vW), uSunW), t = clamp((c - .5)*2.2 + .5, 0., 1.); vec4 r = regionAt(hourAt(u0) + (a - .5)*30. + (b - .5)*9.); float night = 1. - r.x - r.y - r.z - r.w;
+      float grows = dot(r, vec4(.60, .88, .80, .62)) + night*.84, soft = smoothstep(.16, -.16, (a*.34 + b*.46 + c*.20 - .33)/.34 - grows), rocky = max(smoothstep(.92, .80, dot(normalize(vU), u0) + (c - .5)*.1), smoothstep(16., 23., vH + (b - .5)*8.)*.85), wet = smoothstep(.12, -.02, vH);
+      vec3 col = mix(looseT(r, t), mix(lowT(r, t), mossT(r, t), smoothstep(.42, .58, a*.45 + b*.55)), soft); float d = fb(vO*.12 + 21.); col = mix(col, petal(r, fb(vO*.05 + 33.)*1.5 - .25)*.68, smoothstep(.52, .62, d*.8 + c*.2)*soft*.75*(1. - night*.5)); col = mix(col, rockT(r, t), rocky);
+      float shore = smoothstep(1.35, .35, vH + (c - .5)*.75), flats = r.w*smoothstep(2.6, 1., vH + (b - .5)*2.); col = mix(col, looseT(r, .75)*.95, shore*(1. - rocky)); col = mix(col, mix(vec3(.58,.50,.47), vec3(.70,.63,.60), t), flats*(1. - soft*.75)*(1. - rocky)*.8); col *= .72 + .56*c; col = mix(vec3(dot(col, vec3(.3,.5,.2))), col, 1.25); /* the air takes some of it away again */ col = mix(max(col, 0.), vec3(.030,.070,.080), wet); diffuseColor.rgb = col; float haze = 1. - exp(-.55/max(abs(dot(normal0, normalize(vViewPosition))), .16));`.replace('normal0', 'normalize(vNormal)'))
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(1., .13, wet);').replace('#include <opaque_fragment>', /* glsl */`
-      { float day = smoothstep(-.16, .22, sun); vec3 air = mix(vec3(.006,.010,.018), mix(vec3(.62,.27,.13), vec3(.42,.52,.54), smoothstep(-.02, .36, sun)), day); outgoingLight = mix(outgoingLight, air, haze*.62); outgoingLight += diffuseColor.rgb*vec3(.10,.13,.17)*smoothstep(.1, -.2, sun)*.35; }
+      { float day = smoothstep(-.16, .22, sun); vec3 air = mix(vec3(.006,.010,.018), mix(vec3(.62,.27,.13), vec3(.42,.52,.54), smoothstep(-.02, .36, sun)), day); outgoingLight = mix(outgoingLight, air, haze*mix(.62, .40, day)); outgoingLight += diffuseColor.rgb*vec3(.10,.13,.17)*smoothstep(.1, -.2, sun)*.7; }
       #include <opaque_fragment>`);
   }; return m;
 }

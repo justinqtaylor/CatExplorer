@@ -14,7 +14,7 @@ export function makeMaterials(S, env) {
   const M = {
     stone: std({ ...S.stone }), plaster: std({ ...S.plaster, color: 0xfffdf6 }), thatch: std({ ...S.thatch, roughness: 1 }),
     tin: std({ ...S.tin, roughness: 0.6, metalness: 0.25, side: THREE.DoubleSide }), wood: std({ ...S.wood }), bark: std({ ...S.bark, roughness: 1 }), hay: std({ ...S.hay, roughness: 1 }),
-    red: std({ ...S.wood, color: 0xff3a2a, roughness: 0.55 }), blue: detail(std({ color: 0x2f6f9a, roughness: 0.5 }), { scale: 2.4, amount: 0.3, relief: 0.8 }), slate: detail(std({ color: 0x565c64, roughness: 0.8 }), { scale: 1.3, amount: 0.5, relief: 3 }),
+    red: std({ ...S.wood, color: 0xff3a2a, roughness: 0.55 }), blue: detail(std({ color: 0x2f6f9a, roughness: 0.5 }), { scale: 2.4, amount: 0.3, relief: 0.8 }), slate: detail(std({ color: 0x716c63, roughness: 0.8 }), { scale: 1.3, amount: 0.5, relief: 3 }),
     metal: detail(std({ color: 0xa4aaae, roughness: 0.4, metalness: 0.85 }), { scale: 2.6, amount: 0.3, relief: 0.4, rough: 0.5 }),
     rock: rockMaterial(), wetRock: rockMaterial({ moss: 0.12, color: 0xd8d4ca, roughness: 0.6 }), clay: detail(std({ color: 0xb8623a, roughness: 0.85 }), { scale: 5, amount: 0.45, relief: 1 }), black: detail(std({ color: 0x1b1c1e, roughness: 0.6 }), { scale: 4, amount: 0.5, relief: 0.8 }), card: detail(std({ color: 0xb98a58, roughness: 0.95, side: THREE.DoubleSide }), { scale: 3, amount: 0.3, relief: 0.8 }),
     cushion: detail(std({ color: 0xd0445a, roughness: 1 }), { tex: S.weave.map, scale: 1.2, amount: 0.15, relief: 1.5 }),

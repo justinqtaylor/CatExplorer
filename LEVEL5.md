@@ -147,7 +147,7 @@ No action comes twice, neither from this level nor from the other four. A star m
 | **The fish** | Garden | They swim differently while the ship drifts |
 | **Eleven years** | Cabins | Behind each door that is ajar lies one thing from Earth. If she carries something from an earlier level, somebody recognizes it |
 
-Together with *Dinner for sixty-two* (24 points) and *An unfinished map* (12 points) these are worth 255 points, and 275 as soon as Juno has asked her question (*What happened to Tern 1*, 20 points), and 295 with the robot (*What rattles*, 20 points), and 314 with Juno's three questions (*When?* 10 points, *How?* 4, *Why?* 5). Three small ones are on no list: 4 points for lying down next to Dario after the accident, 4 for lying down with Juno, and 2 for the lights in the commons. With the garden (26 points: getting in 2, Hana's leaves 12, the tree 6, the fish 6) that makes 350. Everything on board together stays below 390, so that Tabby with her quarter more does not fill the meter there either. The goal is 500, and the portal is not on board, see "The end".
+Together with *Dinner for sixty-two* (24 points) and *An unfinished map* (12 points) these are worth 255 points, and 275 as soon as Juno has asked her question (*What happened to Tern 1*, 20 points), and 295 with the robot (*What rattles*, 20 points), and 314 with Juno's three questions (*When?* 10 points, *How?* 4, *Why?* 5). Three small ones are on no list: 4 points for lying down next to Dario after the accident, 4 for lying down with Juno, and 2 for the lights in the commons. The mitten (4) and what only Lint gets to (4) are not counted here either. With the garden (26 points: getting in 2, Hana's leaves 12, the tree 6, the fish 6) that makes 350. Everything on board together stays below 390, so that Tabby with her quarter more does not fill the meter there either. The goal is 500, and the portal is not on board, see "The end".
 
 **Rules for every talk and quest.** She can leave at any time, a way out is always on the screen, and walking away closes the talk. A quest is offered, can be turned down, ends with a thank-you or a reward, and is then over for good. Nobody has a name before they have said it. Whoever has said it once keeps it. **Nothing may wait for something that nobody ends:** whatever holds up the engines or the lift has to end by itself when she leaves the room, reloads the page, is caught by a drift, opens the menu or changes the cat or a buddy there.
 
@@ -290,6 +290,20 @@ The garden, the laboratory, the cabins and the engine room wait until this is do
 The old woman's thread (T) does something of its own on the planet (`planet/yarn.js`, loaded the first time it is used). The ball rolls straight ahead, all the way around, and comes back from behind after about a minute. Then a thread of light lies around the world for eight minutes. Touched, it sounds, and the light runs around it both ways. The first time, some seconds later, a second and lower note comes that she did not play. On the other side somebody has lain in the moss, just as long as a cat, with a little cream and gray fur in it. Lying down there gives 8 points and the tuft of fur, once, and then the low note comes again from where she began. The hollow is only there while the thread is.
 
 Nobody ever says who it was: it is one of the hints that others go through the portals too. No mark, no entry, no achievement. T again winds the thread up.
+
+### The small world seen from the shuttle, built on 2026-12-28
+
+From `space` the ball shows the same regions as the ground does (`planet/hours.js`, `planet/ground.js`): gold at noon, green in the morning, a red first light, a pink evening, a deep blue night. The land below keeps the color one saw while flying toward it.
+
+### What the thread finds on board, built on 2026-12-28
+
+`ship/mitten.js`. While the engines run, T does on board what it does anywhere: the ball rolls to the nearest thing she has not played with, and if that is on another deck, to the hatch. While they rest, the ball floats. It leads round the ring, through the hatch and up or down the shaft into the net with the blankets under the ceiling of the commons, and a very small mitten comes out. It belongs to Juno, who lost it as a baby. Shown to her, it goes over one finger, and from then on it hangs on a nail beside the lowest line of the marks on the pink wall. 2 points for catching it and 2 for bringing it back, and the log has it only once she has it in her mouth (`quiet`). No mark before that, no hint, no achievement.
+
+If she misses it, it falls when the weight comes back and lies there. In her mouth it stays, and she can do everything else meanwhile; if something of the story has to be carried first, it waits. If the thread is cast while somebody needs her, or when the mitten has been found already, the ball only goes round her a few times.
+
+### What only Lint gets to, built on 2026-12-28
+
+`ship/nooks.js`: the small door at the top of the shaft (2 points, Lint alone), and what ticks behind the console on the bridge (1 point, Lint and the lizard, and 1 when the captain has it back). Scenes like those in `company.js`, on the same list. Both can still be seen after a reload.
 
 ## Not decided yet
 

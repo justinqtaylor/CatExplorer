@@ -63,7 +63,7 @@ function distant() {
   const walls = new THREE.BoxGeometry(2, 1, 2).translate(0, 0.5, 0).toNonIndexed(), P = [], tri = (...p) => P.push(...p.flat()), e = 1.06, a = [-e, 1, e], b = [e, 1, e], c = [e, 1, -e], d = [-e, 1, -e], l = [-0.42, 1.52, 0], r = [0.42, 1.52, 0]; tri(a, b, r); tri(a, r, l); tri(c, d, l); tri(c, l, r); tri(b, c, r); tri(d, a, l); const roof = new THREE.BufferGeometry(); roof.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); roof.computeVertexNormals(); walls.deleteAttribute('uv');
   const win = [], quad = (x, y, z, w, h, s) => { const q = [[x - w, y, z], [x + w, y, z], [x + w, y + h, z], [x - w, y + h, z]]; if (s < 0) q.reverse(); for (const i of [0, 1, 2, 0, 2, 3]) win.push(...q[i]); }; for (const s of [-1, 1]) for (const x of [-0.62, 0, 0.62]) quad(x, x ? 0.38 : 0.08, s * 1.004, 0.10, x ? 0.4 : 0.7, s); const glass = new THREE.BufferGeometry(); glass.setAttribute('position', new THREE.Float32BufferAttribute(win, 3)); glass.computeVertexNormals(); return { walls, roof, glass };
 }
-const TONE = { kerb: 0xf4f3ee, white: 0xf6f4ec, lilacWall: 0xd9cfe0, roof: 0xe9e8e3, tinWhite: 0xe6e6e2, tinOld: 0xb0705c, tinRust: 0x8a4a30 }, NEAR = 190;
+const TONE = { kerb: 0xf4f3ee, white: 0xf6f4ec, lilacWall: 0xd9cfe0, roof: 0xe9e8e3, tinWhite: 0xe6e6e2, tinOld: 0xb0705c, tinRust: 0x8a4a30, tinFaded: 0xb23c32 }, NEAR = 190;
 
 /** All of them. Those near the camera and in view are drawn with every slat, the rest as plain boxes. */
 class Village {

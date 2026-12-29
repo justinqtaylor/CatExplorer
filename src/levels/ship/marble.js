@@ -31,7 +31,7 @@ function marble() {
 }
 
 /** What he does on board by himself. C is the Company */
-class Lizard {
+export class Lizard {
   constructor(s, C) {
     this.s = s; this.A = C.game.anole; this.p = C.cat; this.L = C.level; this.rides = true; this.off = this.gone = false; this.f = { p: new V(), q: new Q() }; this.eye = new V(); s.ends.push(() => this.over());
   }

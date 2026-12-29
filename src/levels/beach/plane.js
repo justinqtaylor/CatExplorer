@@ -362,7 +362,7 @@ export class Flight extends Toy {
     this.#life(dt); this.done = true; const air = this.pos.y > 1, W = this.way, home = this.st === 'parked' && this.whole;
     if (this.phase === 'seat') { this.on(SEATS.cat[0], SEAT, SEATS.cat[1], p.pos); p.yaw = FIELD.yaw + this.yaw; p.pose = 'sit'; p.happy = 1; const g = p.model.group; g.rotation.order = 'YXZ'; g.rotation.x = -this.pitch; g.rotation.z = this.roll; this.#sights(p); this.#skipping(dt, input);
       if (air) this.whole = true; if (!this.whole && (this.st === 'parked' || (this.s < 0.01 && this.t < 2.4)) && T > 1.1 && (input.hit('jump') || input.hit('act'))) { this.st = 'parked'; this.t = 20; this.onF = this.onR = false; this.phase = 'out'; this.free = -0.5; }
-      if (home && this.model.state.door > 0.75) { if (this.told < 2) { this.told = 2; this.game.hud.hint('Space or Click to hop out', 6); } if (input.hit('jump') || input.hit('act') || Math.hypot(input.move.x, input.move.y) > 0.5) { this.phase = 'out'; this.free = 0; this.game.audio.jump(); } } }
+      if (home && this.model.state.door > 0.75) { if (input.hit('jump') || input.hit('act') || Math.hypot(input.move.x, input.move.y) > 0.5) { this.phase = 'out'; this.free = 0; this.game.audio.jump(); } } }
     else if (this.phase === 'out') p.model.group.rotation.x = p.model.group.rotation.z = 0;
     if (this.free < 0) { this.free = Math.min(0, this.free + dt); if (this.model.state.door < 0.7) this.free = -0.01; this.on(SEATS.cat[0], SEAT, SEATS.cat[1], p.pos); p.pose = 'sit'; } p.hostSpeed = 0; p.speed = air ? 9 : 0; this.#camera(dt, p, input); return !out;
   }

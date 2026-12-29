@@ -19,7 +19,7 @@ export function makeGlow(lum = 1) {
 }
 
 /** The thread itself, a ribbon that always shows its broad side. Light runs along it toward the ball */
-class Strand {
+export class Strand {
   constructor(parent, lum) {
     const g = (this.geo = new THREE.BufferGeometry()), ix = [], put = (n, k) => { const a = new THREE.BufferAttribute(new Float32Array(N * 2 * k), k).setUsage(THREE.DynamicDrawUsage); g.setAttribute(n, a); return a.array; }; this.p = put('position', 3); this.d = put('along', 3); this.k = put('at', 3); for (let i = 1; i < N; i++) { const q = i * 2; ix.push(q - 2, q - 1, q, q - 1, q + 1, q); } g.setIndex(ix);
     this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, premultipliedAlpha: true, uniforms: { uT: { value: 0 }, uA: { value: 1 }, uLum: { value: lum } },
@@ -39,7 +39,7 @@ export class Thread {
 
   /** The nearest thing she has not touched yet, and if there is none, one that still has something to give */
   #find() {
-    const { level: L, game: G } = this, p = G.player.pos, all = []; for (const g of L.log.goals) { if (g.hidden || g.done()) continue; const m = g.marks()[0]; if (!m) continue; const d = Math.hypot(m.x - p.x, m.z - p.z); if (d < 7 || m.y < L.heightAt(m.x, m.z) - 1.5) continue; all.push({ g, m, d: d + (g.id === this.last ? 400 : 0) }); }
+    const { level: L, game: G } = this, p = G.player.pos, all = [], by = L.lead ? 2.5 : 7; /* on board everything is close together, and what is on another deck begins at the hatch */ for (const g of L.log.goals) { if (g.hidden || g.done()) continue; const m = g.marks()[0]; if (!m) continue; const d = Math.hypot(m.x - p.x, m.z - p.z); if (d < by || m.y < L.heightAt(m.x, m.z) - 1.5) continue; all.push({ g, m, d: d + (g.id === this.last ? 400 : 0) }); }
     all.sort((a, b) => a.d - b.d); return all.find((k) => !k.g.play.got) || all[0];
   }
   /** T. Once more, and it winds itself up again */

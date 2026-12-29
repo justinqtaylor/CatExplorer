@@ -18,7 +18,7 @@ export class BellRope extends Toy {
     if (this.cat.host === this) { const first = !this.rung++; this.earn(first ? 4 : 2, ['Ding', 'Dong'][this.n++ % 2], this.end); }
   }
   control(dt, p, input) {
-    this.t += dt; const u = smooth(0, 0.3, this.t); this.on = u >= 1; tmp.set(this.end.x - Math.sin(p.yaw) * 0.12, this.end.y - 0.92, this.end.z - Math.cos(p.yaw) * 0.12); p.pos.lerpVectors(this.from, tmp, u); if (this.t < 0.3) p.yaw = dampAngle(p.yaw, Math.atan2(this.end.x - this.from.x, this.end.z - this.from.z), 12, dt); p.pose = u < 1 ? 'rise' : 'hang'; p.happy = 1; if (this.on) this.game.hud.hint('Press Space to let go', 0.4);
+    this.t += dt; const u = smooth(0, 0.3, this.t); this.on = u >= 1; tmp.set(this.end.x - Math.sin(p.yaw) * 0.12, this.end.y - 0.92, this.end.z - Math.cos(p.yaw) * 0.12); p.pos.lerpVectors(this.from, tmp, u); if (this.t < 0.3) p.yaw = dampAngle(p.yaw, Math.atan2(this.end.x - this.from.x, this.end.z - this.from.z), 12, dt); p.pose = u < 1 ? 'rise' : 'hang'; p.happy = 1;
     // Three good pulls, each one as the rope comes up again
     if (this.on && this.w > -0.2 && this.a < 0.12 && this.t < 5.4) this.w += dt * 9; if (this.t > 6.4 || (this.t > 0.6 && input.hit('jump'))) { p.vel.set(-Math.sin(p.yaw) * 1.2, 1.2, -Math.cos(p.yaw) * 1.2); return false; } return true;
   }

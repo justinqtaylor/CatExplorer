@@ -68,7 +68,7 @@ export class Elder extends Toy {
   }
   #tell(dt) {
     const S = this.play; if (!S) return; if (S.line) { S.age += dt; return; } if ((S.wait -= dt) > 0) return;
-    if (S.i >= S.list.length) { this.play = null; if (S.tale) this.#heard(S.tale); if (!S.last) this.#offer(); else if (this.marked) { this.marked = false; this.tip = 7; this.game.hud.hint('It is marked on the map. Press B to see where. Press Space to hop down', 7); } return; } S.full = this.speak(S.list[S.i++], S.i < S.list.length ? 'Continue' : 'Done'); S.line = true; S.age = 0;
+    if (S.i >= S.list.length) { this.play = null; if (S.tale) this.#heard(S.tale); if (!S.last) this.#offer(); else if (this.marked) { this.marked = false; this.tip = 7; this.game.hud.hint('It is marked on the map. Press B to see where', 7); } return; } S.full = this.speak(S.list[S.i++], S.i < S.list.length ? 'Continue' : 'Done'); S.line = true; S.age = 0;
   }
   #shut(more) { const S = this.play; if (S) { S.line = false; S.wait = more ? 0 : 0.3; } this.talk = 0; this.game.audio.hushSpeech(); if (more) this.game.hud.linger(); else this.game.hud.hush(); }
   /** He asks where she is going, and she may choose. */
@@ -85,7 +85,7 @@ export class Elder extends Toy {
   #heard(k) {
     const G = this.game; this.out = 0; this.far = false; if (k !== 'again') { G.past.add(k); if (!this.capped) this.earn(this.heard === 1 ? 5 : 3, this.heard === 1 ? 'An old man with a good memory' : 'Something new about the island', this.pos); G.audio.gain(3); }
     if (this.heard === ORDER.length) G.award('tales');
-    if (!this.told && !this.level.quests.offer().length) { this.told = true; G.hud.hint('He tells one thing a visit. Stay as long as you like, or press W or Space to hop down', 6); }
+    if (!this.told && !this.level.quests.offer().length) { this.told = true; G.hud.hint('He tells one thing a visit. Stay as long as you like', 6); }
   }
   get capped() { const a = this.activity; return a.got >= a.cap; }
 

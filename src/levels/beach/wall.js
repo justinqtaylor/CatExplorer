@@ -107,7 +107,7 @@ export class SeaWall extends Toy {
   }
   markers() { return [{ pos: this.pos, label: 'Sea wall' }]; }
   target(p) { return this.rest > 0 || p.pos.y < SEA + 2 || p.pos.distanceTo(this.pos) > 2.7 ? null : { pos: this.pos, label: 'Sit with them', range: 2.7, weight: -0.2, act: () => this.sit(p) }; }
-  sit(p) { this.from = p.pos.clone(); this.t = 0; this.seen = 0; this.pair[0].stroke = 0; this.paid = 0; p.attach(this); this.game.audio.jump(); if (!this.told) { this.told = true; this.game.hud.hint('Stay and watch the water. W or Space to hop down', 5); } }
+  sit(p) { this.from = p.pos.clone(); this.t = 0; this.seen = 0; this.pair[0].stroke = 0; this.paid = 0; p.attach(this); this.game.audio.jump(); if (!this.told) { this.told = true; this.game.hud.hint('Stay and watch the water', 5); } }
   control(dt, p, input, mv) {
     const before = this.t, t = (this.t += dt), u = smooth(0, 0.5, t), flinch = this.splash > 0.55 ? smooth(1, 0.8, this.splash) : 0; p.pos.lerpVectors(this.from, this.pos, u); p.pos.y += Math.sin(u * Math.PI) * 0.32; p.yaw = dampAngle(p.yaw, Math.PI + 0.10, u < 1 ? 7 : 4, dt); p.pose = t < 0.5 ? 'rise' : t < 0.95 ? 'stand' : 'sit'; p.happy = 1; p.hostSpeed = 0; p.grounded = true; this.on = t > 1.4 ? 1 : 0;
     // Hands off while it rains salt water, then back to the cat

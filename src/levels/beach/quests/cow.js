@@ -23,7 +23,7 @@ export class Cow extends Quest {
   target(p) { return this.rest > 0 || p.pos.distanceTo(this.#back(this.seat)) > 2.4 ? null : { pos: this.seat, label: 'Hop on her back', range: 2.4, weight: 0.3, act: () => this.#mount(p) }; }
   #mount(p) { this.from = p.pos.clone(); this.t = 0; p.attach(this); this.game.audio.jump(); }
   control(dt, p, input, mv) {
-    const a = this.cow, t = (this.t += dt), u = smooth(0, 0.6, t); this.#back(this.seat); p.pos.lerpVectors(this.from, this.seat, u); if (u < 1) p.pos.y += Math.sin(u * Math.PI) * 0.4; p.yaw = dampAngle(p.yaw, a.yaw, u < 1 ? 7 : 6, dt); p.pose = t < 0.6 ? 'rise' : t < 1.3 ? 'stand' : this.leg < WAY.length && t < 9 ? 'sit' : 'loaf'; p.hostSpeed = 0; p.speed = a.v; if (t > 2 && !this.told) { this.told = true; this.game.hud.hint(this.leg < WAY.length ? 'She knows where she wants to go. Space to hop down' : 'Space to hop down', 5); }
+    const a = this.cow, t = (this.t += dt), u = smooth(0, 0.6, t); this.#back(this.seat); p.pos.lerpVectors(this.from, this.seat, u); if (u < 1) p.pos.y += Math.sin(u * Math.PI) * 0.4; p.yaw = dampAngle(p.yaw, a.yaw, u < 1 ? 7 : 6, dt); p.pose = t < 0.6 ? 'rise' : t < 1.3 ? 'stand' : this.leg < WAY.length && t < 9 ? 'sit' : 'loaf'; p.hostSpeed = 0; p.speed = a.v; if (t > 2 && !this.told) { this.told = true; if (this.leg < WAY.length) this.game.hud.hint('She knows where she wants to go', 5); }
     if (t > 0.9 && (mv.mag > 0.6 || input.hit('jump') || input.hit('act'))) { const y = mv.mag > 0.3 ? Math.atan2(mv.x, mv.z) : a.yaw + 1.5; p.yaw = y; p.vel.set(Math.sin(y) * 3, 3.2, Math.cos(y) * 3); return false; } return true;
   }
   released(p) { this.rest = 0.6; p.model.purr = 0; }
