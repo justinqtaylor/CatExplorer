@@ -21,7 +21,7 @@ class Thing {
 }
 
 export class Things {
-  constructor(level) { this.level = level; this.group = new THREE.Group(); this.kinds = {}; this.list = []; this.bins = new Map(); this.back = false; this.from = new V(0, 0, 9e9); this.places = []; }
+  constructor(level) { this.level = level; this.group = new THREE.Group(); this.kinds = {}; this.list = []; this.bins = new Map(); this.back = false; this.from = new V(0, 0, 9e9); this.places = []; this.shut = []; }
   /** `parts`: what it is made of, each { near, far, mat, solid }, and `least` if there is even less of it to be drawn far away on a weak computer. `reach`: up to how many times its own size away it is drawn with all its triangles. */
   kind(name, parts, { fine = 1, reach = 14, ...o } = {}) {
     let r = 0; const g = new THREE.Group(), stone = new THREE.MeshStandardMaterial(); for (const p of parts) { p.near.computeBoundingSphere(); const s = p.near.boundingSphere; r = Math.max(r, s.radius + s.center.length()); if (p.solid !== false) { const m = new THREE.Mesh(p.wall || p.near, stone); m.scale.setScalar(fine); g.add(m); } }
@@ -29,17 +29,24 @@ export class Things {
   }
   /** Stands one of a kind at a place: turned by `yaw`, `up` meters over the ground, `s` times as large. */
   put(name, d, { yaw = 0, s = 1, up = 0, tip } = {}) { const k = this.kinds[name], q = new THREE.Quaternion().setFromUnitVectors(Y, d).multiply(new THREE.Quaternion().setFromAxisAngle(Y, yaw)); if (tip) q.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(tip[0], 0, tip[1]))); const t = new Thing(k, d.clone().multiplyScalar(R + heightTo(d.x, d.y, d.z) + up), q, s); k.all.push(t); this.list.push(t); return t; }
+  /** Takes away everything that reaches closer than `m` meters to a place. */
+  clear(d, m) { const near = (t) => t.dir.distanceTo(d) * R < m + t.r * 0.6; for (const k of Object.values(this.kinds)) k.all = k.all.filter((t) => !near(t)); this.list = this.list.filter((t) => !near(t)); }
   /** After everything has been put down. */
   settle() {
     for (const k of Object.values(this.kinds)) { const n = k.all.length; k.sets = (k.parts.some((p) => p.least) ? [0, 1, 2] : [0, 1]).map((far) => ({ n: 0, meshes: k.parts.map((p) => { const g = far > 1 ? twin(p.far, p.least || p.far.index) : (far && p.far) || p.near.clone(), m = new THREE.InstancedMesh(g, p.mat, n); g.setAttribute('shade', new THREE.InstancedBufferAttribute(new Float32Array(n * 2), 2)); m.castShadow = p.cast !== false; m.receiveShadow = true; m.frustumCulled = false; m.matrixAutoUpdate = false; m.count = 0; /* the first ones in the list throw shadows (see `update`), the others are only drawn */ m.onBeforeShadow = () => { m.count = m.cast; }; m.onAfterShadow = () => { m.count = m.drawn; }; this.group.add(m); return m; }) })); }
-    for (const t of this.list) { if (!t.w) continue; const w = t.r + AROUND, f = (v) => Math.floor(v / CELL); for (let i = f(t.p.x - w); i <= f(t.p.x + w); i++) for (let j = f(t.p.y - w); j <= f(t.p.y + w); j++) for (let l = f(t.p.z - w); l <= f(t.p.z + w); l++) { const n = key(i * CELL, j * CELL, l * CELL), L = this.bins.get(n); if (L) L.push(t); else this.bins.set(n, [t]); } }
+    for (const t of this.list) this.#bin(t);
   }
+  #bin(t) {
+    if (!t.w) return; const w = t.r + AROUND, f = (v) => Math.floor(v / CELL); for (let i = f(t.p.x - w); i <= f(t.p.x + w); i++) for (let j = f(t.p.y - w); j <= f(t.p.y + w); j++) for (let l = f(t.p.z - w); l <= f(t.p.z + w); l++) { const n = key(i * CELL, j * CELL, l * CELL), L = this.bins.get(n); if (L) L.push(t); else this.bins.set(n, [t]); }
+  }
+  /** One more thing after all the others, drawn by somebody else: `g` is its shape inside of `group`, or the shape of all in `list`. */
+  later(name, g, group, list = [{ p: group.position.clone(), q: group.quaternion.clone(), s: 1 }]) { const r = (g.boundingSphere || (g.computeBoundingSphere(), g.boundingSphere)).radius, k = this.kind(name, [{ near: g, mat: null }], { hidden: true, fine: r < 3 ? 4 : 1 }); k.sets = []; for (const { p, q, s } of list) this.#bin(new Thing(k, p, q, s)); }
   /** Everything within reach of a place on the ball, or nothing. Reach is as long as the camera looks. */
   near(p) { return this.bins.get(key(p.x, p.y, p.z)); }
 
   /** For the camera and for her nose, in place of core/walls.js: how far it is from here in this direction to something drawn. */
   ray(ax, ay, az, dx, dy, dz, max) { // a miss must give back `max` itself, not that divided and multiplied again: the camera compares the two
-    const f = this.level.frame, L = this.near(f.ball(ax, ay, az, a)); this.back = false; if (!L) return max; let best = max; const px = a.x, py = a.y, pz = a.z; f.ballWay(dx, dy, dz, a); const ux = a.x, uy = a.y, uz = a.z;
+    const f = this.level.frame, L = this.near(f.ball(ax, ay, az, a)); this.back = false; const px = a.x, py = a.y, pz = a.z, cave = this.level.physics?.cave; if (cave?.near) { f.ballWay(dx, dy, dz, a); max = cave.ray(px, py, pz, a.x, a.y, a.z, max); } if (!L) return max; let best = max; f.ballWay(dx, dy, dz, a); const ux = a.x, uy = a.y, uz = a.z;
     for (const t of L) { const x = t.p.x - px, y = t.p.y - py, z = t.p.z - pz, k = Math.max(0, Math.min(best, x * ux + y * uy + z * uz)), ex = x - ux * k, ey = y - uy * k, ez = z - uz * k; if (ex * ex + ey * ey + ez * ez > t.r * t.r) continue; a.set(px, py, pz); t.in(a, a); const m = t.m, far = best / t.s, d = t.w.ray(a.x, a.y, a.z, m[0] * ux + m[1] * uy + m[2] * uz, m[3] * ux + m[4] * uy + m[5] * uz, m[6] * ux + m[7] * uy + m[8] * uz, far); if (d < far) { best = d * t.s; this.back = t.w.back; } } return best;
   }
   inside(x, y, z) { return Walls.prototype.inside.call(this, x, y, z); }

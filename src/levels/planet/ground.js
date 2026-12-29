@@ -18,10 +18,11 @@ export const GLSL_TINT = Object.entries(TINT).map(([name, L]) => `vec3 ${name}T(
 export const GLSL_BLOOM = /* glsl */`
 vec3 petal(vec4 r, float t){ return mix(vec3(.82,.30,.22), mix(vec3(.70,.20,.42), vec3(.84,.62,.14), step(.62,t)), step(.45,t))*r.x + mix(vec3(.84,.66,.13), mix(vec3(.76,.30,.47), mix(vec3(.36,.30,.72), vec3(.82,.78,.72), step(.64,t)), step(.54,t)), step(.42,t))*r.y + mix(vec3(.84,.27,.13), mix(vec3(.80,.62,.48), vec3(.66,.13,.24), step(.60,t)), step(.48,t))*r.z + mix(vec3(.74,.27,.38), mix(vec3(.80,.47,.13), vec3(.56,.33,.56), step(.60,t)), step(.46,t))*r.w + mix(vec3(.66,.74,.82), vec3(.52,.50,.80), step(.56,t))*${REST}; }`;
 
-export const groundMaterial = () => lit(new THREE.MeshStandardMaterial({ roughness: 1 }), 'ground', {
-  uniforms: skin, vertHead: 'attribute vec4 cov; varying vec4 vCov;', vert: 'vCov = cov; vLit = cov.zw;',
-  head: `varying vec4 vCov; ${GLSL_SKIN}\n${GLSL_TINT}\n${GLSL_BLOOM}\nvec3 slopeB; float wetN, furN;`,
-  color: `
+/** `holes`: the same with openings in it, only for the few squares that have one (see cavern.js). */
+export const groundMaterial = (holes) => lit(new THREE.MeshStandardMaterial({ roughness: 1 }), holes ? 'groundHole' : 'ground', {
+  uniforms: { ...skin, ...holes }, vertHead: 'attribute vec4 cov; varying vec4 vCov;', vert: 'vCov = cov; vLit = cov.zw;',
+  head: `varying vec4 vCov; ${GLSL_SKIN}\n${GLSL_TINT}\n${GLSL_BLOOM}\nvec3 slopeB; float wetN, furN;${holes ? ' uniform sampler2D uHole; uniform vec3 uHoleX, uHoleZ; uniform vec4 uHoleAt;' : ''}`,
+  color: `${holes ? '{ vec3 q = normalize(vB); vec2 s = vec2(dot(q, uHoleX), dot(q, uHoleZ)); s = (s*RAD*(1. + dot(s, s)/6.) - uHoleAt.xy)*uHoleAt.z + .5; if (dot(q, uHoleX) > 0. && all(greaterThan(s, vec2(0.))) && all(lessThan(s, vec2(1.))) && dot(q, cross(uHoleZ, uHoleX)) > 0. && texture2D(uHole, s).r < .490) discard; }' : ''}
     vec3 u0 = normalize(vB), n0 = normalize(vNB); float eyeD = distance(vB, uEye), gH = length(vB) - RAD, level = dot(n0, u0); vec3 an = abs(u0); float mx = max(an.x, max(an.y, an.z)); vec3 aw = max(pow(an/mx, vec3(44.)) - .03, 0.); aw /= aw.x + aw.y + aw.z;
     vec2 uv[3]; uv[0] = atan(u0.yz/u0.x)*RAD; uv[1] = atan(u0.zx/u0.y)*RAD; uv[2] = atan(u0.xy/u0.z)*RAD; vec3 px = dFdx(vB), py = dFdy(vB); vec2 dx[3], dy[3]; dx[0] = px.yz*sign(u0.x); dy[0] = py.yz*sign(u0.x); dx[1] = px.zx*sign(u0.y); dy[1] = py.zx*sign(u0.y); dx[2] = px.xy*sign(u0.z); dy[2] = py.xy*sign(u0.z);
     vec4 a1 = vec4(0.), a2 = a1, a3 = a1, a4 = a1; for (int i = 0; i < 3; i++) if (aw[i] > 0.) { a1 += textureGrad(uNoise, uv[i]*.0052, dx[i]*.0052, dy[i]*.0052)*aw[i]; a2 += textureGrad(uNoise, uv[i]*.031, dx[i]*.031, dy[i]*.031)*aw[i]; a3 += textureGrad(uNoise, uv[i]*.17, dx[i]*.17, dy[i]*.17)*aw[i]; a4 += textureGrad(uNoise, uv[i]*.93, dx[i]*.93, dy[i]*.93)*aw[i]; }

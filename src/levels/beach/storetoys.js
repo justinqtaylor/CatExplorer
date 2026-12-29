@@ -31,7 +31,7 @@ const fish = (l) => { const b = new THREE.SphereGeometry(1, 12, 8), p = b.attrib
 // ---------------------------------------------------------------- places to lie
 
 /** One of her places. o: { at, face, label, mark, near(c, p), pose(t), out, rim, points, line, hop, secs, view, click, each, exit } */
-class Place extends Toy {
+export class Place extends Toy {
   constructor(level, k, o) { super(level, 'store'); this.k = k; this.o = o; this.exit = o.exit; this.seat = k.world(o.at[0], F + o.at[1], o.at[2]); this.spot = this.seat.clone(); this.spot.y += 0.15; this.last = -99; this.view = o.view; }
   earn(n, label, pos) { return give(this, n, label, pos); }
   markers() { return [{ pos: this.spot, label: this.o.mark }]; }

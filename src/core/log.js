@@ -14,6 +14,7 @@
 //     act: 'groceries',               the activity that is the same thing. It is not listed twice then
 //     watch: true,                    the log sees by itself when it begins and ends, and nothing has to be called
 //     quiet: true,                    she does not follow it before she says so
+//     main: true,                     the thread of the whole level: whoever comes in and follows nothing follows this
 //     first: true,                    it only shows her where to begin: whatever she comes across herself is followed instead
 //     buddy: true,                    at the end of it somebody goes along with her: it glows in the list
 //     list: () => [{ text, done }],   several things that belong to it, each with a check mark once she has it
@@ -67,7 +68,7 @@ export class QuestLog {
 
   /** Marks the place of the quest she follows, unless something more important is marked. A place she has chosen on the map herself (`level.aim`, see beach/aim.js) goes before the quest. The mark goes away where the thing itself can be seen, and inside a circle that has to be searched. */
   update(dt) {
-    if (this.game.state === 'play' && (this.t = (this.t || 0) - dt) < 0) { this.t = 0.7; const first = !this.was; this.was ||= new Map(); for (const q of this.list) if (q.watch) { const now = q.done() ? 2 : q.begun() ? 1 : 0, was = this.was.get(q.id) ?? now; this.was.set(q.id, now); if (first || now === was) continue; if (was === 0) this.began(q.id); if (now === 2) this.ended(q.id); } }
+    if (this.game.state === 'play' && (this.t = (this.t || 0) - dt) < 0) { this.t = 0.7; const first = !this.was; this.was ||= new Map(); if (first && !this.followed) { const m = this.list.find((q) => q.main && this.open(q)); if (m) this.follow(m.id); } for (const q of this.list) if (q.watch) { const now = q.done() ? 2 : q.begun() ? 1 : 0, was = this.was.get(q.id) ?? now; this.was.set(q.id, now); if (first || now === was) continue; if (was === 0) this.began(q.id); if (now === 2) this.ended(q.id); } }
     const B = this.back, off = B && this.followed?.id === B.q ? this.#off(this.followed) : 0; if (off > B?.far && off < 1e9) { /* 1e9: it has no place just now, in the middle of a scene for example, and that is not far away */ const was = this.get(B.id); this.back = null; if (this.open(was)) this.follow(was.id); }
     const L = this.level, aim = L.aim?.quest, q = aim || this.followed; this.game.hud.task(q && { title: q.title, next: q.next(), count: q.count?.() }); const mine = !!L.beacon?.quest, p = this.game.player.pos, m = q && this.marks(q)[0]; if (!m) { if (mine) L.beacon = null; return; }
     const d = Math.hypot(p.x - m.x, p.z - m.z), near = m.r || m.near || 6; if (d <= near * (mine ? 1 : 1.25)) { if (mine) L.beacon = null; return; } if (L.beacon && !mine && !(aim && L.beacon.low)) return;

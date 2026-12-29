@@ -105,7 +105,7 @@ class Mask extends Stay {
 }
 
 /** The towel at the other end of the bench. */
-class Nap extends Stay {
+export class Nap extends Stay {
   exit = 'Get up';
   constructor(level, S) { super(level, 'divers', S, TOWEL, BENCH.z, BENCH.seat); this.spot = this.w(TOWEL + 0.06, BENCH.seat + 0.018, BENCH.z + 0.02); this.view = { yaw: 0.5, pitch: 0.2, dist: 2.2, look: this.w(TOWEL - 0.35, BENCH.seat + 0.25, BENCH.z + 0.05) }; this.marks = [{ pos: this.spot.clone().setY(this.spot.y + 0.1), label: 'A towel' }]; }
   markers() { return this.marks; }

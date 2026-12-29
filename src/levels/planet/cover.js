@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { N, R, SIDES, TAN, W, at as place, heightTo, heights, noise3 } from './ball.js';
+import { MOUTH, N, R, SIDES, TAN, W, at as place, heightTo, heights, noise3, onDen } from './ball.js';
 import { SUN, hour, regions } from './hours.js';
 
 // What grows where, and what the hills do to the light. Worked out once for every meter of the ball, when the level is loaded: the star never moves, so a shadow of a hill is there for good.
@@ -23,8 +23,9 @@ export function survey2(s) {
   for (let j = 0, k = base; j < W; j++) for (let i = 0; i < W; i++, k++) {
     at(i, j); const { x, y, z } = d, h = heights[k], wide = noise3(x * 5.3 + 2, y * 5.3, z * 5.3), mid = noise3(x * 19, y * 19 + 5, z * 19), fine = noise3(x * 61, y * 61, z * 61 + 9), r = regions(hour(d) + wide * 14, o); let l = 0, f = 0; for (const q in LUSH) { l += LUSH[q] * r[q]; f += BLOOM[q] * r[q]; }
     const low = step(9, 1.5, h) * 0.22 - step(12, 20, h) * 0.35, soft = clamp(step(-0.42, 0.42, (l - 0.5) * 1.5 + low + wide * 0.75 + mid * 0.7 + fine * 0.35)) * step(0.16, 0.75, h + fine * 0.35), bloom = step(0.02, 0.34, noise3(x * 11 + 7, y * 11, z * 11) * 0.8 + noise3(x * 37, y * 37 + 3, z * 37) * 0.55 + (f - 0.5) * 0.7 + bed(d, mid) * 0.9) * step(0.30, 0.65, soft) * step(0.5, 1.4, h);
+    /* bare rock and gravel right in front of the way into the mountain */ const g = onDen(x, y, z), bare = g ? 1 - step(3.4, 1.6, Math.abs(g.z - MOUTH.z)) * step(MOUTH.x - 3.4, MOUTH.x - 2, g.x) * step(MOUTH.x + 6, MOUTH.x + 1.5, g.x) - step(13, 9, Math.abs(g.z - MOUTH.z)) * step(1.9, 0.9, Math.abs(g.x - MOUTH.x + 0.8)) * 0.8 : 1;
     const p = i / 2, q = j / 2, i0 = Math.min(half - 2, p | 0), j0 = Math.min(half - 2, q | 0), fx = p - i0, fy = q - j0, c = (j0 * half + i0) * 2, mix = (m) => (lit[c + m] * (1 - fx) + lit[c + 2 + m] * fx) * (1 - fy) + (lit[c + half * 2 + m] * (1 - fx) + lit[c + half * 2 + 2 + m] * fx) * fy;
-    cover[k * 4] = soft * 255; cover[k * 4 + 1] = bloom * 255; cover[k * 4 + 2] = mix(0) * 255; cover[k * 4 + 3] = mix(1) * 255;
+    cover[k * 4] = soft * Math.max(0, bare) * 255; cover[k * 4 + 1] = bloom * Math.max(0, bare) * 255; cover[k * 4 + 2] = mix(0) * 255; cover[k * 4 + 3] = mix(1) * 255;
   }
 }
 /** One of the four numbers at a place, 0 to 1: `k` 0 grown over, 1 flowers, 2 star, 3 sky. */

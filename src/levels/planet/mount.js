@@ -171,7 +171,7 @@ export class Herd extends Toy {
     // The herd goes on a little every minute or so
     if ((this.graze -= dt) < 0) { this.graze = rnd(45, 90); const m = [CENTER[0] + rnd(-13, 13), CENTER[1] + rnd(-11, 11)], d = at(...m); if (heightTo(d.x, d.y, d.z) > 1.2) this.middle = m; }
     { const c = this.list.find((a) => a.mother), m = c.mother; if (m !== this.rider && m.far > 90 && c.far > 90 && apart(this.spot(m, 0).normalize(), this.spot(c, 0).normalize()) > 40) this.#home(m, c); }
-    F.ball(p.pos.x, p.pos.y, p.pos.z, mine); let n = 0; for (const a of this.list) { a.near = this.spot(a, 1); a.far = a.near.distanceTo(mine); a.seen = a.near.distanceTo(eye); if (a.kin) a.home.copy(at(this.middle[0] + a.kin[0], this.middle[1] + a.kin[1])); } const by = [...this.list].sort((a, b) => a.seen - b.seen);
+    F.ball(p.pos.x, p.pos.y, p.pos.z, mine); /* they don't fit into the mountain, and wait in front of it */ if (this.level.cavern.k) mine.copy(this.level.cavern.door); let n = 0; for (const a of this.list) { a.near = this.spot(a, 1); a.far = a.near.distanceTo(mine); a.seen = a.near.distanceTo(eye); if (a.kin) a.home.copy(at(this.middle[0] + a.kin[0], this.middle[1] + a.kin[1])); } const by = [...this.list].sort((a, b) => a.seen - b.seen);
     for (const a of by) {
       a.w.group.visible = a.seen < 170 && !(a.seen < 2 && this.#within(a, eye)); if (a.far > 130 && a !== this.rider) continue; a.w.detail(a.seen, n++ < 2, L.things.low); a.f.here(mine, a.she); a.others.length = 0; for (const o of this.list) if (o !== a && o.near.distanceTo(a.near) < 14) { a.f.here(o.near, tmp); a.others.push({ x: tmp.x, z: tmp.z, r: 0.95 * (a.size + o.size) }); }
       if (a !== this.rider) { this.#alone(a, dt); this.#walk(a, dt); this.#block(a); }

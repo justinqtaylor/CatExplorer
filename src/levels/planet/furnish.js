@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { rng } from '../../core/util.js';
-import { LANDING, R, apart, at, heightTo, lean, noise3, summit } from './ball.js';
+import { DEN, LANDING, R, apart, at, heightTo, lean, noise3, summit } from './ball.js';
 import { SUN, hour, regions } from './hours.js';
 import { cushionMaterial, leafMaterial } from './leaves.js';
 import { fetchShapes } from './shapes.js';
@@ -66,5 +66,7 @@ export function furnish(T, { rocks, shapes, plants }) {
     const z = r() * 2 - 1, w = r() * Math.PI * 2, l = Math.sqrt(1 - z * z), d = new V(l * Math.sin(w), z, l * Math.cos(w)), h = heightTo(d.x, d.y, d.z), s = 0.35 + r() ** 3.2 * 2.5; if (!free(d, 7 + s) || h < 0.15 || noise3(d.x * 9, d.y * 9, d.z * 9) < -0.08 + r() * 0.2) continue; const a = pick(d); if (!a) continue; rest(a, d, s, 0.17 + r() * 0.25); n++;
     for (let k = Math.floor(r() * 3.6 - 0.6), j = 0; j < k; j++) { const e = round(d, r() * 6.283, s * 1.15 + 0.3 + r() * 1.6), b = pick(e), t = Math.max(0.16, s * (0.18 + r() * 0.4)); if (b && free(e, 6.5 + t)) rest(b, e, t, 0.1 + r() * 0.2); }
   }
+  // The low wall of rock on the far side of the mountain: nothing grows in front of the opening, and a few blocks have come down beside it
+  { const d = (x, z) => DEN.from(x, 0, z, new V()).normalize(); for (const [x, m] of [[27, 4.6], [31, 4.6], [35, 4.2], [39, 3.4]]) T.clear(d(x, 1), m); for (const [n, x, z, s, sink] of [['hulk', 29.3, -5.2, 1.5, 0.3], ['crag', 29.6, 6.6, 1.25, 0.28], ['block', 31.6, -3.7, 0.55, 0.25], ['slab', 32.4, 5.2, 0.6, 0.2], ['wedge', 27.2, 10.5, 1.7, 0.35], ['back', 27.6, -11, 1.9, 0.35], ['dark', 33.4, -5.6, 0.32, 0.2], ['crumble', 30.4, 4.2, 0.36, 0.2]]) if (K[n]) rest(n, d(x, z), s, sink); }
   layStones(T, S); layBeds(T, { moss, leaves, mud });
 }

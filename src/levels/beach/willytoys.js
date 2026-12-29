@@ -67,7 +67,7 @@ class TurnStool extends Stay {
 }
 
 /** The man in the straw hat, in the middle of the row. There is always room on his knees. */
-class SeaLap extends Stay {
+export class SeaLap extends Stay {
   exit = 'Hop down';
   constructor(level, S) {
     const C = S.chairs[TAKEN]; super(level, 'willy', S, C.x, C.z, C.y + LOW); this.yaw = S.at.yaw + C.ry; const s = Math.sin(C.ry), c = Math.cos(C.ry); this.man = person(level, S, HAT, C.x, C.z, C.ry, C.y + LOW); S.k.cylinder(C.x - s * 0.04, C.z - c * 0.04, 0.17, C.y + LOW + 0.8, C.y + LOW, 'nocam'); this.spot = this.w(C.x + s * 0.27, C.y + LOW + 0.15, C.z + c * 0.27);

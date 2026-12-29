@@ -22,7 +22,7 @@ const board = () => picture(256, 256, (g, w) => { const R = rng(6); g.fillStyle 
 const shade = () => { const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = 128; const s = g.createRadialGradient(64, 64, 20, 64, 64, 64); s.addColorStop(0, 'rgba(0,0,0,.85)'); s.addColorStop(0.55, 'rgba(0,0,0,.55)'); s.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = s; g.fillRect(0, 0, 128, 128); return new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }); };
 
 export function marketNaps(level) {
-  const { scene, physics: ph, world } = level, H = (n) => hut(level, n), toy = (name, more = () => true) => level.toys.find((t) => t.constructor.name === name && more(t));
+  const { scene, physics: ph, world } = level, H = (n) => hut(level, n);
   const mesh = (geo, mat, x = 0, y = 0, z = 0, ry = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.y = ry; return m; }, group = (at, yaw) => { const g = new THREE.Group(); g.position.copy(at); g.rotation.y = yaw; scene.add(g); return g; };
   const dark = shade(), under = (g, w, d) => { const m = mesh(new THREE.PlaneGeometry(w, d).rotateX(-PI / 2), dark, 0, 0.012); m.renderOrder = 1; g.add(m); };
   /** Four sides and a bottom that carry a cat, in the frame of a thing at `at` */

@@ -2,7 +2,14 @@ import * as THREE from 'three';
 import { detail } from '../../world/materials.js';
 import { rng, smooth, TAU } from '../../core/util.js';
 import { blanket, drape, fringe, hollow, Naps, strew, thatch } from '../naps.js';
+import { Suitcase } from './airport.js';
+import { Nap as Towel } from './diverstoys.js';
+import { Chest, Sill } from './indoors.js';
+import { WarmLid } from './power.js';
 import { site } from './sites.js';
+import { Place } from './storetoys.js';
+import { Hammock } from './toys.js';
+import { SeaLap } from './willytoys.js';
 import { TownKit } from './town/parts.js';
 import { POOL } from './town/pool.js';
 
@@ -23,7 +30,7 @@ function netting() {
 }
 
 export function beachNaps(level) {
-  const { M, scene, physics, town } = level, H = level.heightAt, T = town.mats, tmp = new V(), toy = (name, more = () => true) => level.toys.find((t) => t.constructor.name === name && more(t));
+  const { M, scene, physics, town } = level, H = level.heightAt, T = town.mats, tmp = new V(), toy = (kind, more = () => true) => level.toys.find((t) => t instanceof kind && more(t)); // not by the name of the class: the finished website has other names
   const put = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; scene.add(m); return m; }, far = (g, to) => { g.updateWorldMatrix(true, true); level.fade(g, 0, to); return g; };
   const plain = (color, o = {}) => detail(new THREE.MeshStandardMaterial({ color, roughness: 1 }), { scale: 4, amount: 0.6, relief: 4, ...o }), dry = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.92 });
   /** A blade, l long, that bends over toward its end. */
@@ -31,14 +38,14 @@ export function beachNaps(level) {
   const at = (t, f) => ({ own: true, at: () => f(t) });
 
   const spots = [
-    { id: 'sill', name: 'The sunny window', hint: 'Upstairs in the White House, on the board under the bedroom window', ...at(toy('Sill'), (t) => t.pos) },
-    { id: 'hammock', name: 'The hammock', hint: 'Between the two trees beside Willy\u2019s Place', ...at(toy('Hammock'), (t) => t.seat) },
-    { id: 'towel', name: 'The towel on the bench', hint: 'At Salt Cay Divers, at the end of the bench in front of the shop', ...at(toy('Nap'), (t) => t.spot) },
-    { id: 'lap', name: 'A lap with a view of the sea', hint: 'At Willy\u2019s Place, in the chairs toward the water', ...at(toy('SeaLap'), (t) => t.at) },
-    { id: 'chest', name: 'The sea chest', hint: 'Upstairs in the White House. The lid is heavy, but it opens', ...at(toy('Chest'), (t) => t.bed) },
-    { id: 'bag', name: 'An open suitcase', hint: 'At the airport, on the bench', ...at(toy('Suitcase'), (t) => t.place(0, 0.1, 0, tmp)) },
-    { id: 'shelf', name: 'The top shelf', hint: 'In the little store south of Pirate\u2019s Hideaway, above the cans', ...at(toy('Place', (t) => t.o?.mark === 'The top shelf'), (t) => t.seat) },
-    { id: 'warm', name: 'The warm lid', hint: 'At the power station, inside the fence', ...at(toy('WarmLid'), (t) => t.at) },
+    { id: 'sill', name: 'The sunny window', hint: 'Upstairs in the White House, on the board under the bedroom window', ...at(toy(Sill), (t) => t.pos) },
+    { id: 'hammock', name: 'The hammock', hint: 'Between the two trees beside Willy\u2019s Place', ...at(toy(Hammock), (t) => t.seat) },
+    { id: 'towel', name: 'The towel on the bench', hint: 'At Salt Cay Divers, at the end of the bench in front of the shop', ...at(toy(Towel), (t) => t.spot) },
+    { id: 'lap', name: 'A lap with a view of the sea', hint: 'At Willy\u2019s Place, in the chairs toward the water', ...at(toy(SeaLap), (t) => t.at) },
+    { id: 'chest', name: 'The sea chest', hint: 'Upstairs in the White House. The lid is heavy, but it opens', ...at(toy(Chest), (t) => t.bed) },
+    { id: 'bag', name: 'An open suitcase', hint: 'At the airport, on the bench', ...at(toy(Suitcase), (t) => t.place(0, 0.1, 0, tmp)) },
+    { id: 'shelf', name: 'The top shelf', hint: 'In the little store south of Pirate\u2019s Hideaway, above the cans', ...at(toy(Place, (t) => t.o?.mark === 'The top shelf'), (t) => t.seat) },
+    { id: 'warm', name: 'The warm lid', hint: 'At the power station, inside the fence', ...at(toy(WarmLid), (t) => t.at) },
   ];
 
   // The boat on the sand beside the Brown House. Its sail lies between the two benches, thrown in and slid to the lower side

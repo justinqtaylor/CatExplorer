@@ -11,7 +11,8 @@ const place = (o) => ({ x: o.offsetLeft, y: o.offsetTop, w: o.offsetWidth / 2, h
 /** The key of a page that a level adds to the menu, see menu.js. */
 const pages = (level) => (level.pages || []).filter((p) => p.code).map((p) => [p.code.replace('Key', ''), p.name]);
 const spell = (level) => (level.game?.pockets?.has('thread') ? [['T', 'Cast the thread']] : []);
-export const controls = (level) => [['W A S D', 'Move'], ['Mouse', 'Look around (scroll to zoom)'], ['P', 'Take a picture'], ['Shift', 'Sprint'], ['Space', 'Jump'], ['Click or E', 'Paw, pounce, play'], ['C or right click', 'Stalk quietly'], ['F', 'Sense nearby fun'], ['M', 'Meow'], ...spell(level), ...pages(level), ['Tab', 'List of things to play with'], ['Esc', 'Pause, or change cats']];
+/** Some keys do something else in some places: `level.does`, as { sprint: 'Faster' } and so on */
+export const controls = (level, d = level.does || {}) => [['W A S D', d.move || 'Move'], ['Mouse', d.mouse || 'Look around (scroll to zoom)'], ['P', 'Take a picture'], ['Shift', d.sprint || 'Sprint'], ['Space', d.jump || 'Jump'], ['Click or E', d.act || 'Paw, pounce, play'], ['C or right click', d.stalk || 'Stalk quietly'], ['F', 'Sense nearby fun'], ['M', 'Meow'], ...spell(level), ...pages(level), ['Tab', 'List of things to play with'], ['Esc', 'Pause, or change cats']];
 
 /** The face on the meter gets happier in four steps. */
 const MOUTH = ['M27 47q5-3 10 0', 'M26 45q3 2 6-1q3 3 6 1', 'M25 44q3.5 4 7 0q3.5 4 7 0', 'M24 43q4 6 8 1q4 5 8-1'];
@@ -28,7 +29,7 @@ const edelweiss = () => '<svg viewBox="-34 -34 68 68" aria-hidden="true"><g fill
 export class Hud {
   constructor(game) { this.game = game; this.root = $('hud'); this.hintT = 0; this.hintAge = 0; this.hints = []; this.senseT = 0; this.pool = []; this.medal = { list: [], t: 0 }; this.faces = {}; this.shown = 0; this.redrawT = 0; this.calm = matchMedia('(prefers-reduced-motion: reduce)').matches; this.set(0); this.frame('knot'); }
   /** The keys, for the first few seconds. */
-  keys(level) { $('keys').innerHTML = [['W A S D', 'Move'], ['Shift', 'Sprint'], ['Space', 'Jump'], ['Click', 'Pounce and play'], ['C', 'Stalk'], ['F', 'Sense nearby fun'], ...spell(level), ...pages(level), ['Tab', 'What is there to do?']].map(([k, t]) => `<div><kbd>${k}</kbd>${t}</div>`).join(''); this.task(null); }
+  keys(level, d = level.does || {}) { $('keys').innerHTML = [['W A S D', d.move || 'Move'], ['Shift', d.sprint || 'Sprint'], ['Space', d.jump || 'Jump'], ['Click', d.act || 'Pounce and play'], ['C', d.stalk || 'Stalk'], ['F', 'Sense nearby fun'], ...spell(level), ...pages(level), ['Tab', 'What is there to do?']].map(([k, t]) => `<div><kbd>${k}</kbd>${t}</div>`).join(''); this.task(null); }
   show(on) { this.root.classList.toggle('hidden', !on); if (!on) $('journal').classList.add('hidden'); }
   /** Dresses the speech box to suit the level: Celtic knotwork, or a Swiss papercut. */
   frame(style) {

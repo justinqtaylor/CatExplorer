@@ -43,7 +43,7 @@ export class Tracks extends Toy {
   dent(x, z, wide, long, yaw = 0, deep = 1) { this.#press(x, z, yaw, long * 3.1, 0, deep); }
   /** One print, x and z as everybody calls them now. Gives back where on the ball it is, if the ground takes one: no rock, no water, no salt. */
   #press(x, z, yaw, size, hoof, k) {
-    const L = this.level, F = L.frame, y = L.heightAt(x, z); if (y < 0.08) return null; L.physics.normalAt(x, z, n); if (n.y < 0.86) return null; f.set(Math.sin(yaw), 0, Math.cos(yaw)); f.addScaledVector(n, -f.dot(n)).normalize(); r.crossVectors(n, f); const way = F.ballWay(f.x, f.y, f.z, new V()), up = F.ballWay(n.x, n.y, n.z, new V()), d = F.ball(x, y, z, new V()); d.addScaledVector(up, lift(v.copy(d).normalize())); F.ballWay(r.x, r.y, r.z, r);
+    const L = this.level, F = L.frame, y = L.heightAt(x, z); if (y < 0.08 || L.cavern.k) return null; L.physics.normalAt(x, z, n); if (n.y < 0.86) return null; f.set(Math.sin(yaw), 0, Math.cos(yaw)); f.addScaledVector(n, -f.dot(n)).normalize(); r.crossVectors(n, f); const way = F.ballWay(f.x, f.y, f.z, new V()), up = F.ballWay(n.x, n.y, n.z, new V()), d = F.ball(x, y, z, new V()); d.addScaledVector(up, lift(v.copy(d).normalize())); F.ballWay(r.x, r.y, r.z, r);
     this.#put(d, r, up, way, size, hoof, k); return { d: d.clone().normalize(), way, hoof };
   }
   #put(d, side, up, way, size, hoof, k) { const m = this.prints, i = this.count++ % KEPT; M.makeBasis(v.copy(side).multiplyScalar(size), up, w.copy(way).multiplyScalar(size)).setPosition(d); m.setMatrixAt(i, M); m.count = Math.min(KEPT, this.count); const a = m.instanceMatrix, b = m.geometry.attributes.foot; b.setXY(i, hoof, k); a.addUpdateRange(i * 16, 16); b.addUpdateRange(i * 2, 2); a.needsUpdate = b.needsUpdate = true; }

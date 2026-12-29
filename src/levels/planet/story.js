@@ -59,7 +59,7 @@ export class Story extends Toy {
     const up = this.peak, z = at(345, 0).addScaledVector(up, -at(345, 0).dot(up)).normalize(), x = new V().crossVectors(up, z); this.ahead = z; L.frame.put(up); const high = (a, b) => L.physics.ground(L.frame.here(v.copy(up).multiplyScalar(R).addScaledVector(x, a).addScaledVector(z, b), v).x, v.z, 1e4).y; const g = (this.group = new THREE.Group()), y0 = high(0, 0); this.mid = up.clone().multiplyScalar(R + y0); g.matrix.makeBasis(x, up, z).setPosition(this.mid); g.matrixAutoUpdate = false; g.name = 'stone'; this.top = (a, b) => high(a, b) - y0; g.add(this.#worn(up, x, z));
     this.pencil = make('pencil'); this.pencil.traverse((o) => { o.castShadow = o.isMesh; }); this.#shape(); this.#lay(); this.pencil.visible = this.down; g.add(this.pencil); this.top = null;
     const P = (this.portal = new Portal(G, g, { pos: new V(0, 0.02, 0), yaw: 0, w: 2.3, h: 2.8, ice: true })); P.beam.position.y -= 0.55; P.beam.scale.set(0.7, 1, 0.7); /* the stone is a little round, and it stays on it */ P.light.removeFromParent(); /* one lamp more, and every shader would have to be translated again */ this.gate = P.pos.clone(); Object.defineProperty(P, 'elsewhere', { get: () => (this.open ? '' : this.n < ENOUGH ? 'The portal waits until his map is finished' : 'The portal waits at the highest point, until his map is finished') }); L.portal = P; L.globe.add(g);
-    L.log.add({ id: ID, get title() { return G.noted('map_name') ? 'The finished map' : 'An unfinished map'; }, from: 'Matti', act: 'places', first: true, about: 'Matti drew nine places from far away, through the glass, and put a question mark next to each of them. Juno has the map in front of her. She crosses them out, one after the other.', begun: () => G.noted('map_on'), done: () => this.open && L.portal.isOpen, count: () => (this.open ? [Math.floor(G.fulfillment), G.goal] : this.n >= ENOUGH ? null : [this.n, ENOUGH]), next: () => this.#next(), marks: () => this.#marks() });
+    L.log.add({ id: ID, get title() { return G.noted('map_name') ? 'The finished map' : 'An unfinished map'; }, from: 'Matti', act: 'places', main: true, first: true, about: 'Matti drew nine places from far away, through the glass, and put a question mark next to each of them. Juno has the map in front of her. She crosses them out, one after the other.', begun: () => G.noted('map_on'), done: () => this.open && L.portal.isOpen, count: () => (this.open ? [Math.floor(G.fulfillment), G.goal] : this.n >= ENOUGH ? null : [this.n, ENOUGH]), next: () => this.#next(), marks: () => this.#marks() });
   }
   get n() { return this.places.reduce((n, p) => n + (this.been(p) ? 1 : 0), 0); }
   been(p) { return this.game.noted('map_' + p.id); }
@@ -69,7 +69,8 @@ export class Story extends Toy {
   get open() { return this.game.noted('map_name') && !this.end; }
   /** From the moment she bends down until the last sentence has been said, nothing else is shown or heard. If she walks away in between, it is over at once */
   get grave() { const p = this.cat; return p.host === this || !!this.end || (this.down && !p.host && this.near && !this.game.noted('map_name')); }
-  get near() { return apart(this.level.top, this.peak) < NEAR; }
+  /** Under the mountain she isn't at the top of it. */
+  get near() { return !this.level.cavern.k && apart(this.level.top, this.peak) < NEAR; }
 /** How the stone is shaped where the pencil lies: how high, how steep and how round */
   #shape() { const [a, b] = REST, q = 0.09, t = this.top, h = t(a, b), l = t(a - q, b), r = t(a + q, b), f = t(a, b + q), n = t(a, b - q); this.laid = new V(a, h, b); this.bed = { x: (r - l) / (2 * q), z: (f - n) / (2 * q), xx: (l + r - 2 * h) / (2 * q * q), zz: (f + n - 2 * h) / (2 * q * q), xz: (t(a + q, b + q) + t(a - q, b - q) - t(a + q, b - q) - t(a - q, b + q)) / (4 * q * q) }; }
   /** It lies along (x, z), as steep as the stone there, and touches it: neither in the air nor in the stone */
@@ -147,14 +148,14 @@ export class Story extends Toy {
   opens() { const L = this.level; this.portal.open(); this.since = 0; L.log.ended(ID); }
   /** Is she through? The portal thinks in her own world, so it gets told where it is there. `center` is only for the mark and for the view: around the curve, if it is far away */
   #gate(dt) {
-    const P = this.portal, F = this.level.frame, G = this.game; if (!P.isOpen) return false; F.here(v.copy(this.gate).applyMatrix4(this.group.matrix), P.pos); F.hereWay(this.ahead, w); const l = Math.hypot(w.x, w.z) || 1; P.nx = w.x / l; P.nz = w.z / l; const far = apart(this.level.top, this.peak); if (G.state === 'cutscene' || far < 24) P.center.copy(P.pos).setY(P.pos.y + 1.4); else this.level.compass.at(w.copy(this.peak).multiplyScalar(this.mid.length() + 1.4), 'portal', P.center); return P.update(dt, this.cat) && far < 6;
+    const P = this.portal, F = this.level.frame, G = this.game; if (!P.isOpen) return false; F.here(v.copy(this.gate).applyMatrix4(this.group.matrix), P.pos); F.hereWay(this.ahead, w); const l = Math.hypot(w.x, w.z) || 1; P.nx = w.x / l; P.nz = w.z / l; const far = apart(this.level.top, this.peak); if (G.state === 'cutscene' || far < 24) P.center.copy(P.pos).setY(P.pos.y + 1.4); else this.level.compass.at(w.copy(this.peak).multiplyScalar(this.mid.length() + 1.4), 'portal', P.center); return !this.level.cavern.k && P.update(dt, this.cat) && far < 6;
   }
   /** She has gone through, and the card was closed with "Stay here": she is back in front of the stone. The portal stands beside her, so the view is free, and straight ahead is not into it again */
   #stays() { const L = this.level, p = this.cat, M = this.group.matrix; if (p.host) p.release(); L.frame.here(v.set(...STAY).applyMatrix4(M), v); p.pos.set(v.x, L.physics.ground(v.x, v.z, 1e4).y, v.z); p.vel.set(0, 0, 0); L.frame.hereWay(w.setFromMatrixColumn(M, 0), w); p.yaw = Math.atan2(w.x, w.z); p.sync(0); this.game.rig.snap(p); }
   /** Two things that are only said when nothing else is going on */
   #quiet(dt) {
     const G = this.game, busy = this.radio.busy || this.tell.on || G.hud.open || this.end || G.state !== 'play'; this.still = busy ? 0 : this.still + dt; if (!this.portal.isOpen || busy) return; this.since += dt;
-    if (!this.told && this.still > 1 && apart(this.level.top, this.peak) < 11) { this.told = true; if (!G.noted('map_back')) { G.note('map_back'); this.radio.say(...SAID.back); } } else if (this.since > 40 && this.still > 14 && !this.cat.host && !G.noted('map_ask')) { G.note('map_ask'); this.radio.say(...SAID.ask); }
+    if (!this.told && this.still > 1 && !this.level.cavern.k && apart(this.level.top, this.peak) < 11) { this.told = true; if (!G.noted('map_back')) { G.note('map_back'); this.radio.say(...SAID.back); } } else if (this.since > 40 && this.still > 14 && !this.cat.host && !G.noted('map_ask')) { G.note('map_ask'); this.radio.say(...SAID.ask); }
   }
 
   update(dt) {
@@ -163,7 +164,7 @@ export class Story extends Toy {
     if (this.down && this.heard && !this.end && !G.noted('map_name') && this.near && this.rest <= 0 && !p.host && G.input.hit('meow')) this.answer(true); // it does not matter how she says it
     this.#ends(dt); this.hush.update(dt, G.state === 'play' && this.grave); if (G.pending > 0 && (this.radio.busy || T.on || this.end || L.landing.mode !== 'still')) G.pending = Math.max(G.pending, 1); this.#quiet(dt); this.through = this.#gate(dt);
     const lap = L.herd.last; if (lap && lap !== this.lap) { this.lap = lap; if (!G.noted('map_lap')) { G.note('map_lap'); this.radio.say(1.2, ...SAID.ride); } }
-    if ((this.t -= dt) > 0) return; this.t = 0.3; if (L.landing.mode === 'still' && !p.host?.isLanding) for (const q of this.places) if (!this.been(q) && apart(q.d, L.top) < 13) this.#cross(q);
+    if ((this.t -= dt) > 0) return; this.t = 0.3; if (L.landing.mode === 'still' && !p.host?.isLanding && !L.cavern.k) for (const q of this.places) if (!this.been(q) && apart(q.d, L.top) < 13) this.#cross(q);
     if (this.near && this.n >= ENOUGH && !this.has && !this.missed) { this.missed = true; G.hud.hint('Matti\u2019s pencil belongs here. It\u2019s still drifting beside the ship, over the roof of the bridge', 7); } else if (!this.near) this.missed = false;
   }
 

@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 import { shared } from '../../world/materials.js';
-import { N, R, SIDES, TAN, W, heightTo, heights } from './ball.js';
+import { DEN, N, R, SIDES, TAN, W, heightTo, heights } from './ball.js';
 import { world } from './air.js';
 import { cover } from './cover.js';
 import { groundMaterial, waterMaterial } from './ground.js';
+import { HOLE, MOUTHS } from './cave.js';
 
 // The ground and the water, in squares of 32 by 32 meters. A square is drawn when it can be seen over the curve of the ball, and further away with a sixteenth of its triangles.
 // Every square hangs down a little at its edges, so that no gap opens between a fine one and a plain one.
@@ -14,7 +15,7 @@ export class Land {
   constructor(level) { this.level = level; this.group = new THREE.Group(); this.seas = []; this.list = []; }
   /** All six sides, one after the other, from what survey.js has worked out. `rest` gives the browser a moment in between. */
   async build(rest, mirror) {
-    const mat = groundMaterial(), full = [], thin = [], id = (i, j) => j * Q + i; for (let j = 0; j < Q - 1; j++) for (let i = 0; i < Q - 1; i++) { const a = id(i, j); full.push(a, a + 1, a + Q, a + 1, a + Q + 1, a + Q); } const st = [0, ...Array.from({ length: C / 4 + 1 }, (_, i) => 1 + i * 4), Q - 1]; for (let j = 0; j < st.length - 1; j++) for (let i = 0; i < st.length - 1; i++) { const a = id(st[i], st[j]), b = id(st[i + 1], st[j]), c = id(st[i], st[j + 1]), d = id(st[i + 1], st[j + 1]); thin.push(a, b, c, b, d, c); }
+    const mat = (this.mat = groundMaterial()), full = [], thin = [], id = (i, j) => j * Q + i; for (let j = 0; j < Q - 1; j++) for (let i = 0; i < Q - 1; i++) { const a = id(i, j); full.push(a, a + 1, a + Q, a + 1, a + Q + 1, a + Q); } const st = [0, ...Array.from({ length: C / 4 + 1 }, (_, i) => 1 + i * 4), Q - 1]; for (let j = 0; j < st.length - 1; j++) for (let i = 0; i < st.length - 1; i++) { const a = id(st[i], st[j]), b = id(st[i + 1], st[j]), c = id(st[i], st[j + 1]), d = id(st[i + 1], st[j + 1]); thin.push(a, b, c, b, d, c); }
     this.full = new THREE.BufferAttribute(new Uint16Array(full), 1); this.thin = new THREE.BufferAttribute(new Uint16Array(thin), 1); this.wet = waterMaterial(mirror); this.ripples = 0;
     for (let s = 0; s < 6; s++) {
       const H = heights.subarray(s * W * W, (s + 1) * W * W), O = cover.subarray(s * W * W * 4, (s + 1) * W * W * 4), [n, u, v] = SIDES[s], P = new Float32Array(W * W * 3), G = new Float32Array(W * W * 3); for (let j = 0, k = 0; j < W; j++) for (let i = 0; i < W; i++, k++) { const a = TAN[i], b = TAN[j], l = (R + H[k]) / Math.sqrt(1 + a * a + b * b); for (let c = 0; c < 3; c++) P[k * 3 + c] = (n[c] + u[c] * a + v[c] * b) * l; }
@@ -29,6 +30,9 @@ export class Land {
     if (lo < 0.15) { const w = new THREE.BufferGeometry(); w.setAttribute('position', new THREE.BufferAttribute(sea, 3)); w.setAttribute('aD', new THREE.BufferAttribute(dep, 1)); w.setIndex(this.full); w.computeBoundingSphere(); o.sea = new THREE.Mesh(w, this.wet); o.sea.matrixAutoUpdate = false; o.sea.renderOrder = 2; this.group.add(o.sea); this.seas.push(o.sea); const L = (o.wet = []); for (let j = 1; j <= C + 1; j += 4) for (let i = 1; i <= C + 1; i += 4) { const k = j * Q + i; if (dep[k] > 0.04) L.push(sea[k * 3], sea[k * 3 + 1], sea[k * 3 + 2]); } }
     this.list.push(o);
   }
+  /** Where the way into the mountain is, the ground has a hole. `holes`: pictures of them, made by cavebake.js. Gives back what those squares are drawn with; `gate` puts it on. */
+  open(holes) { const S = HOLE.size, t = new THREE.DataTexture(holes[0], S, S, THREE.RedFormat), m = MOUTHS[0]; t.unpackAlignment = 1; t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; DEN.from(m.x, 5, m.z, tmp); this.torn = this.list.filter((o) => o.m.geometry.boundingSphere.distanceToPoint(tmp) < S * HOLE.step * 0.75); return (this.holed = groundMaterial({ uHole: { value: t }, uHoleX: { value: DEN.ex }, uHoleZ: { value: DEN.ez }, uHoleAt: { value: new THREE.Vector4(m.x, m.z, 1 / (S * HOLE.step), 0) } })); }
+  gate(on) { for (const o of this.torn) o.m.material = on ? this.holed : this.mat; }
   /** Rings on the water where something fell in. Called with her own x and z, as the game does everywhere. */
   ripple(x, z) { const r = this.wet.uniforms.uRipple.value[this.ripples++ % 6], b = this.level.frame.ball(x, 0, z, tmp); r.set(b.x, b.y, b.z, shared.uTime.value); }
 

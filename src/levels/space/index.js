@@ -43,6 +43,8 @@ export class SpaceLevel {
   }
   arrive(p, other, model) { model?.group.removeFromParent(); }
   setQuality() {}
+  /** What the keys do in the shuttle, for the lists of keys */
+  does = { move: 'Fly', mouse: 'Steer (scroll to see the shuttle from outside)', sprint: 'Faster', jump: 'Up', act: 'Beam and arms', stalk: 'Down' };
   footing() { return 'hard'; }
   hold() { return false; }
   openPortal() {}

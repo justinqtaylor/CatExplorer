@@ -3,6 +3,13 @@ import { dedicate } from './core/dedication.js';
 import { LEVELS } from './levels/index.js';
 
 const screen = document.getElementById('screen'); let game;
+// When a new version goes online while somebody plays, a part that is only loaded now does not fit the page any more. Then save and open the same level again, at most once a minute.
+// Not when only the connection is gone, because then nothing at all would open.
+addEventListener('vite:preloadError', async () => {
+  if (!window.ready || game.leaving) return;
+  try { if (Date.now() - (sessionStorage.getItem('catexplorer_renew') || 0) < 60000 || !(await fetch(location.href, { cache: 'no-store' })).ok || game.leaving) return; sessionStorage.setItem('catexplorer_renew', Date.now()); sessionStorage.setItem('catexplorer.through', '1'); sessionStorage.setItem('catexplorer.new', '1'); } catch { return; }
+  game.go(game.level.id);
+});
 try {
   // A phone or tablet cannot play, so do not load a whole level there: show the dedication and say where to go
   const touch = matchMedia('(pointer: coarse)').matches; if (touch) await new Promise((ok, no) => { LEVELS[0].dedication().then((d) => dedicate(screen, d, ok, true), no); });
@@ -11,6 +18,9 @@ try {
   if (import.meta.env.DEV) { window.game = game; const { Studio } = await import('./studio/index.js'); game.studio = new Studio(game); }
   await game.load(game.first()); if (touch) game.dedication = null;
   game.title(); game.start(); window.ready = true;
+  // She did not ask for the page to open again, so say why it did
+  let renewed; try { renewed = sessionStorage.getItem('catexplorer.new'); sessionStorage.removeItem('catexplorer.new'); } catch { /* then nothing is said */ }
+  if (renewed) { const wait = setInterval(() => { if (game.state !== 'play') return; clearInterval(wait); game.hud.hint('The game has just been updated. Everything is kept.', 6); }, 2000); }
 } catch (e) {
   console.error(e);
   if (/WebGL/i.test(e.message) || !window.again()) {
