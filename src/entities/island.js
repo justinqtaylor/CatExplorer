@@ -188,8 +188,8 @@ class RangeCow extends Cow {
   /** s: { down, ears, yaw, raise } */
   pose(dt, v, s) { this.animate(dt, v, s.down); const b = this.b, k = 1 - this.graze; this.turn = damp(this.turn, clamp(s.yaw || 0, -1, 1), 2, dt); this.ear = damp(this.ear, s.ears || 0, 6, dt); b.neck.rotation.y += this.turn * 0.4 * k; b.neck2.rotation.y += this.turn * 0.3 * k; b.head.rotation.x -= (s.raise || 0) * 0.3; b.el.rotation.y -= this.ear * 0.3; b.er.rotation.y += this.ear * 0.3; }
 }
-/** 0 black with some white, 1 plain brown. */
-export const makeRangeCow = (kind = 0) => photo.beasts ? photo.beasts.cow(kind) : new RangeCow([{ seed: 8.4, dark: 0.16, blaze: 0, ink: [0.022, 0.017, 0.015] }, { seed: 4.3, dark: 0.6, blaze: 0, ink: [0.20, 0.085, 0.036] }][kind % 2]);
+/** 0 black with some white, 1 plain brown, 2 black with a white star. */
+export const makeRangeCow = (kind = 0) => photo.beasts ? photo.beasts.cow(kind) : new RangeCow([{ seed: 8.4, dark: 0.16, blaze: 0, ink: [0.022, 0.017, 0.015] }, { seed: 4.3, dark: 0.6, blaze: 0, ink: [0.20, 0.085, 0.036] }, { seed: 2.7, dark: 0.7, blaze: 0.05, ink: [0.020, 0.016, 0.015] }][kind % 3]);
 /** White with a brown patch or two and a dark brown front, like the one that stands on South Wells Street. */
 export function makeRangeCalf() {
   if (photo.beasts) return photo.beasts.calf();

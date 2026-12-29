@@ -147,7 +147,7 @@ No action comes twice, neither from this level nor from the other four. A star m
 | **The fish** | Garden | They swim differently while the ship drifts |
 | **Eleven years** | Cabins | Behind each door that is ajar lies one thing from Earth. If she carries something from an earlier level, somebody recognizes it |
 
-Together with *Dinner for sixty-two* (24 points) and *An unfinished map* (12 points) these are worth 255 points, and 275 as soon as Juno has asked her question (*What happened to Tern 1*, 20 points), and 295 with the robot (*What rattles*, 20 points), and 314 with Juno's three questions (*When?* 10 points, *How?* 4, *Why?* 5). Three small ones are on no list: 4 points for lying down next to Dario after the accident, 4 for lying down with Juno, and 2 for the lights in the commons. The mitten (4) and what only Lint gets to (4) are not counted here either. With the garden (26 points: getting in 2, Hana's leaves 12, the tree 6, the fish 6) that makes 350. Everything on board together stays below 390, so that Tabby with her quarter more does not fill the meter there either. The goal is 500, and the portal is not on board, see "The end".
+Together with *Dinner for sixty-two* (24 points) and *An unfinished map* (12 points) these are worth 255 points, and 275 as soon as Juno has asked her question (*What happened to Tern 1*, 20 points), and 295 with the robot (*What rattles*, 20 points), and 314 with Juno's three questions (*When?* 10 points, *How?* 4, *Why?* 5). Three small ones are on no list: 4 points for lying down next to Dario after the accident, 4 for lying down with Juno, and 2 for the lights in the commons. With the garden (30 points: getting in 2, Hana's ladybugs 12, the tree 6, the fish 6, digging 2, the birds 2) that makes 354, and with the buddies (16), the mitten (4) and the table (6) it is about 380. Everything on board together stays below 390, so that Tabby with her quarter more does not fill the meter there either. The goal is 500, and the portal is not on board, see "The end".
 
 **Rules for every talk and quest.** She can leave at any time, a way out is always on the screen, and walking away closes the talk. A quest is offered, can be turned down, ends with a thank-you or a reward, and is then over for good. Nobody has a name before they have said it. Whoever has said it once keeps it. **Nothing may wait for something that nobody ends:** whatever holds up the engines or the lift has to end by itself when she leaves the room, reloads the page, is caught by a drift, opens the menu or changes the cat or a buddy there.
 
@@ -181,7 +181,7 @@ In the log, as in the other levels. Each is offered, can be turned down, can be 
 
 ## The end
 
-The goal is 500 points (`GOAL` in `goal.js`). It is one meter for the ship, for what is outside and for the small world, and it is more than everything on board together (350 so far).
+The goal is 500 points (`GOAL` in `goal.js`). It is one meter for the ship, for what is outside and for the small world, and it is more than everything on board together (about 380).
 
 **There is no portal on board.** It stands on the small world, at its highest place, so she needs the card and the shuttle first. If the meter is full before that, the game only says where the portal is not (`AWAY` in `goal.js`), and later where it is.
 
@@ -201,7 +201,7 @@ After the first hour on board the level becomes a **murder mystery**, a quiet on
 
 **A small robot comes along** *(wished on 2026-12-28, the way to it is built)*. A quest leads to it, and after that it is a buddy like the pup, the lizard and Kevin: it can be chosen in the menu in every level, two at most, and it has its own scenes with each of the other three.
 
-**Buddies can help** *(wished on 2026-12-28)*. On board, outside and on the small world there are things that one buddy, or two together, make easier or find by themselves: the pup has a nose, the lizard fits into gaps and climbs walls, Kevin is strong and loud, the robot can talk to doors and lamps. None of that is ever needed for the case, the card, the shuttle or the landing. A cat who comes alone gets everywhere, by a longer way. So whoever she has with her decides what she discovers, and a second round with other company finds other things. A few finds belong to one buddy or one pair alone; the log does not list them as missing.
+**Buddies can help** *(wished on 2026-12-28)*. On board, outside and on the small world there are things that one buddy, or two together, make easier or find by themselves: the pup has a nose, the lizard fits into gaps and climbs walls, Kevin is strong and loud, the robot knows the ship from the inside. None of that is ever needed for the case, the card, the shuttle or the landing. A cat who comes alone gets everywhere, by a longer way. So whoever she has with her decides what she discovers, and a second round with other company finds other things. A few finds belong to one buddy or one pair alone; the log does not list them as missing.
 
 ### The accident, built on 2026-12-28
 
@@ -210,7 +210,7 @@ After the first hour on board the level becomes a **murder mystery**, a quiet on
 - **What happens.** Matti flies *Tern 1* once past the planet and back, alone, out at 18:40 and back at 19:20: *forty minutes*, everybody says it, the captain too, over the loudspeaker. He says goodbye, gives Juno a small radio, puts on the orange flight jacket with his name, takes the lift down, goes into the airlock, and the hatch closes. She can go along all the way. Then *Tern 1* passes close in front of the round window with him behind the glass, he raises his hand and winks twice with the lamp. The small light crosses in front of the planet, goes behind it and comes out again. **Later** (the picture goes dark for a moment) everybody sits at the tables, his bowl stands there, and the bridge says that he is on his way home. The light grows, winks once, and before the second time there is the white light, without a sound.
 - **Everybody has something of their own** in the minute after it: a long silence first, and what they do instead of talking. Then short sentences, the telephone, and the captain, who comes down into the commons in person. She speaks in two parts, and each line stays until it is clicked away.
 - **What the cat can do:** sit on the ledge under the round window, from where the view goes by itself to what matters, and afterwards lie down next to Dario on the floor behind the sofa.
-- **When:** she has met Matti, Juno and the captain and has 60 points, and she is not in the middle of the map (with 100 points it no longer waits for that). The stage is set while the camera is in the shaft or on the bridge, or while the level loads, so that nobody is seen jumping to another place. It begins the next time she comes into the commons.
+- **When:** she has met Matti, Juno and the captain and has 60 points, and she is not in the middle of the map (with 100 points it no longer waits for that). The stage is set while the camera is in the shaft or on the bridge, or while the level loads, so that nobody is seen jumping to another place. It begins the next time she comes into the commons. If she is on another deck then and has nothing left to do, Matti speaks over the loudspeaker after a while and says that he is about to fly, and the quest *A shuttle flies out* shows her the way.
 - **She may do what she likes.** What is said and what happens next waits until she is in the commons and nobody else has her: a talk, the menu, a stool at the counter. If she leaves, it goes on when she comes back. Only Matti does not wait: once he has said goodbye he goes. If she is on another deck when the captain speaks, it comes over the loudspeaker. A click on *Leave* skips only the part that is being said.
 - **What is in the window** waits until she looks at it, or stands or sits near it. Juno calls her now and then, the view turns there by itself if she stands near it and does nothing, and after a while it happens anyway: he flies past after about two minutes, and the light comes after about four and a half.
 - **He is never in two places.** `M.leave()` takes his figure off the ship before *Tern 1* can be seen. The man with the mug, who looked like him, now has white hair and a green jacket.
@@ -259,6 +259,50 @@ The other two questions. Both are open at once, and either can come first. `how.
 - **After a reload** it goes on from the last of these notes. How: `two_call` Juno has called, `two_ask` she helps (counts for both), `how_pin` it is in her mouth, `how_valve` Dario has told her, `how_done`. Why: `why_ruth` the letter, `why_sum` the drawing, `why_sheet` the sheet is in her mouth, `why_same` Juno has seen it, `why_map` the map is down, `why_done`.
 - **To look at it:** `/?level=ship&story=` and then `two` (Juno asks), `rack`, `pin`, `valve`, `howdone`, `ruth`, `sum`, `keys`, `sheet`, `map`, `note`, `whydone`, `lasthow`, `lastwhy` (the last step of the last question) or `answers` (all three have their answer). Nothing is saved there.
 
+### Everybody at one table, built on 2026-12-28
+
+The end of the case. `table.js` is the story, `badge.js` the card that she wears from then on. Who says what is in `MYSTERY.md`. 6 points: 1 each for *who*, *when*, *how* and *why*, and 2 for the card.
+
+- **When:** half a minute after the last answer, in which nothing else happens. The captain calls everybody to the long table, over the loudspeaker or in person if the cat is on the bridge. As soon as she is in the commons and has nothing else to do, it goes dark for a moment (*Half an hour later*), and everybody sits there.
+- **What there is to do:** go along the table and sit down in front of somebody (W A S D and a click). Then take one of the six things that lie in front of the captain, three times, once for each question. And at the end turn around, so that the captain can hang the card round her neck.
+- **A wrong person or a wrong thing costs nothing.** Everybody has their own answer, and it says what does not fit. After the fourth wrong person, and again after the seventh, Juno says where to look. On her page with everybody on it, those who were there have a tick.
+- **She can leave at any moment**, also in the middle of a sentence. She stands on the table then and can go on right there, or jump down and come back later. Everybody waits. What has been said is not said again, except for the part she left in the middle.
+- **Nobody interrupts.** From the call until everybody is home again the engines do not rest (`parting`), nobody else calls (`asking`, `busy` in `table.js`), and only the lift, the hatches and the intercom can still be used.
+- **Afterwards** everybody goes home while nobody looks, or after 25 seconds in the dark (*Later that night*). Everybody has something new to say (`SOLVED` in `words.js`), the log has two new entries by the captain, on the tablet and on the bridge, and the marker goes over to *Tern 2* (`out.js`).
+- **The view** stays at the near end of the table, higher than she is, and only turns and zooms to whoever talks, so nothing ever stands in front of a face.
+- **After a reload** it goes on from the last of these notes: `tab_call` the captain has called, `tab_set` everybody has heard why, `tab_who`, `tab_when`, `tab_how`, `tab_why` (counts when the three have gone out), and `card`, with which she can use the ship's computer.
+- **To look at it:** `/?level=ship&story=` and then `gather` (the captain has called; go to the commons), `seat` (who?), `proof` (when?), `proof2` (how?), `truth` (why?), `card` (the captain has something for her) or `solved` (all of it is done). Nothing is saved there.
+
+### The ship's computer, built on 2026-12-28
+
+`computer.js`: the chair to the left of the captain, a card reader on a bent arm, the list on the screen, and the lamp over the hatch in the hold. `out.js`: the hatch itself. No points, but it is the way to the shuttle.
+
+- **When:** as soon as she has the card (note `card`). The marker of the quest *Tern 2* stands over the empty chair.
+- **What there is to do:** sit down, hold the card to the reader, and choose from the list with W, S and a click. *TERN 2* comes first: *GET HER READY* checks five things, Dario and the captain say something, and the lamp over the hatch turns from red to green (note `tern_ready`). Then the marker goes over to the hatch.
+- **The other lines:** the light in the commons and on the bridge (day, evening, night), rain or snow in the big window, a rest for the engines, the mail, and *GET UP*. What she sets the lights to is kept until the browser tab is closed.
+- **The hatch before that** gives a low tone and says where to go first. Once she is ready, or has been out before (note `out`), nothing asks again.
+- **She can leave at any moment** with the space bar, also in the middle of the checks. Then they begin again the next time. The card is held to the reader by hand only once (note `comp_card`).
+- **To look at it:** `/?level=ship&story=desk` (behind the captain, on the way to the chair) and `/?level=ship&story=ready` (in the hold, the lamp is green). Nothing is saved there, so a flight from there begins and ends with whatever was saved before.
+
+### The garden, built on 2026-12-28
+
+Deck 6, a ring of 150° and 7 m high, right under the bridge. `garden.js` is the room, `hana.js` the gardener, `fish.js` the tank, `tree.js` the apple tree, `soil.js` the empty bed, `birds.js` the speaker, `tomato.js` the tomato, `leaves.js` everything green, `haze.js` the morning, the water and the light of the planet, `air.js` what hangs in the air (beams, pollen, petals, and drops while the engines rest). What stands where is in `garden.json`, and the shapes come from `tools/ship/garden.py` and `greens.py`.
+
+Three lights are baked: the lamps, the small lamps along the handrails, and the planet through the tall window (`day`). Warm behind her and cool in front of her is what makes the picture. Nothing lies in front of the window but a few leaves: space stays black.
+
+- **Getting in** (2 points). The hatch is locked until *Something in the hold* is done and the captain has said what she is called. In the same breath she says that the garden is open. From then on it stays open, also in a saved game that is further along.
+- **Twenty-four ladybugs** (12). Hana counts them every evening, and one is always missing. It is on the bench under the tall window, because it goes to the light. It rides home between the cat's ears.
+- **Nine fish** (6). A slow paw on the glass, and they follow it one after the other. A hasty one, and they are behind the stones for a while. Nobody can reach them.
+- **The basket in the apple tree** (6). From the moss onto a low limb, along it, and up to the basket with the blanket.
+- **The empty bed** (2). Nothing is planted there yet, so she may dig: soil flies, the hole and the heap stay as long as the level is open, and so do the prints of everybody who walks across. Hana sees it on her nose afterwards.
+- **What a morning sounds like** (2). The small speaker on the bench under the window plays a recording of one morning on Earth, a little less than two minutes long. The lamps go down, mist comes, and it gets light from one end of the room to the other. She can get down at any time, and it goes on. She can also switch it off. It is over when she leaves the garden, or when the engines are about to rest. Hana's birds are the only thing she misses that is on board; the rain belongs to the captain.
+- **The tomato** (nothing, and on no list). A ripe one lies in the passage beside the tomatoes and can be batted like the mugs. It stays in the garden and goes back to its place when nobody is there. Hana takes it for the soup.
+- **When the engines rest** the soil lies under nets, only the empty bed has none: the crumbs from the last digging rise and are gone after a few seconds. The tomato floats. Nobody digs then, and the birds stop.
+- **At rest** the lamps go down to amber, the planet takes over, petals and drops float, and the tank keeps a small lamp of its own.
+- **How much is drawn.** Leaves get fewer and larger farther away (`leaves.js`), and the small things have two classes (`tiny` and `mid` in `garden.py`), which are only drawn near by. At most 1.5 million triangles on Photo with two buddies, and 350,000 on Low without them.
+- **Later in the story** Hana has other lines, quieter ones (`grave`). She knows nothing that belongs to the case.
+- **Notes:** `garden_told`, `garden_in`, `met_hana`, `hana_ask`, `hana_yes`, `hana_has`, `hana_done`, `dig_done`, `dig_worm`, `told_dig`, `told_worm`, `birds_done`, `birds_told`, `birds_late`.
+
 ### The robot behind the vent, the way to it is built
 
 *The chapter after the first part of the case, wished on 2026-12-28.*
@@ -281,9 +325,8 @@ A small service robot, as big as a shoe box, with two tracks, one round lamp for
 - **The pup** smells which of the gray crates in the hold has something in it, and sits down in front of it.
 - **Kevin** pushes a pallet with bags aside, and behind it there is a place on the wall where the crew wrote their names on the day they left.
 - **The pup and Kevin together:** one finds the crate, the other gets the lid open.
-- **The robot** can talk to doors and lamps: it opens a hatch that is ajar all the way, and it makes the lamps along the handrails blink on the way to something.
 
-The garden, the laboratory, the cabins and the engine room wait until this is done.
+The laboratory, the cabins and the engine room wait until this is done.
 
 ### The thread around the small world, built on 2026-12-28
 
@@ -304,6 +347,49 @@ If she misses it, it falls when the weight comes back and lies there. In her mou
 ### What only Lint gets to, built on 2026-12-28
 
 `ship/nooks.js`: the small door at the top of the shaft (2 points, Lint alone), and what ticks behind the console on the bridge (1 point, Lint and the lizard, and 1 when the captain has it back). Scenes like those in `company.js`, on the same list. Both can still be seen after a reload.
+
+### Out on the dive boat, built on 2026-12-28
+
+This part plays on Salt Cay, not on the ship. It is described here because it only opens with something that she brings back from out there, and so it goes on the website together with the ship and not before. The shop, the man, his boat at the dock and Willy's Place are in the public level already. There he says that he would love to take her out, and that he has nothing that lets a cat breathe under water. That is all anybody gets to read.
+
+`src/levels/beach/dive/trip.js` is the story, `ride.js` the way out and back, `wake.js` the white water, `crew.js` what her buddies do on board, `site.js` the place under the boat, `life.js` who lives there, and `spots.js` where she can go under by herself afterwards. The world below is in `dive.js` and the files it loads. The boat itself is `src/levels/beach/town/diveboat.js`. **That file is public.** Nothing in it, not even a name or a comment, may say what the boat is for later.
+
+- **When:** she has the bubble maker (`bubble` in her pockets) and sits down beside him at the shop. He sees it, she shows him, and he goes ahead to his boat at the end of Deane's Dock. From then on it is in the log as *Out on the dive boat*. Whether she has the bubble maker is asked once, while the level loads; without it none of these files is even fetched.
+- **What happens.** She hops on, and he casts off (about 35 seconds; a click skips the ride after the first three). On the way he tells her to look back at the town, and looks over his shoulder himself. At the reef he says that there is an old anchor at the end of his line and that he has lost a yellow glove down there. She leaps off the roof into the water in her bubble, looks around for as long as she likes, and Space brings her up to the boat from wherever she is. She can dive again as often as she wants. Then it goes back to the dock, and he thanks her.
+- **The glove** lies beside the anchor. She takes it, it floats along in the bubble, and he gets it back (6 points). It is not needed for anything. If she leaves it, it lies there the next time.
+- **Points:** 14 for the first trip on which she has been under water, 3 for every later one, 6 for the glove, 3 each for the squid and the moray the first time. If she goes back without having dived there is nothing, and he says that he'll be there another time.
+- **Afterwards** he takes her out again whenever she comes to the boat, without the talk at the shop. She can also go under by herself (*Go under*): at the end of the dock, at the steps on its side, and at the water's edge in front of the town. The anchor and what lives there are only there when she has come with the boat.
+- **What he answers to.** If she meows, he says something, at most every seven seconds and never while he is talking anyway. When she leaps, and when she is back, he waves. After a dive he strokes her back now and then, and she purrs. He asks about one thing that she has seen on this dive: the whales, the turtle, the plane, the squid, the moray, the eels or the cleaners.
+- **Her buddies** ride on the front of the roof, stand at the rail while she is under water, and wait beside her at the dock. Out there the ground moves, so `crew.js` puts them in their places and they do not walk by themselves.
+- **Who lives at the anchor:** Christmas tree worms on two coral heads (they snap shut when she comes close, and come out again), a green moray under the ballast stones, yellowhead jawfish over their holes in the sand, Caribbean reef squid that look at her and change color, grunts, squirrelfish, damselfish and bar jacks. On the iron grow corals, sponges, sea fans and algae. All of them belong to the reefs of these islands. Whoever is shy hides, swims off and comes back.
+- **She can leave at any moment**: with Space, over the map, or by closing the page. Then the boat lies at the dock again, he sits there, her buddies are with her, and the log and the other quests are as they were. If she leaves during his thanks, she has the points for the trip anyway. Only a reload in just that moment loses them, and then the trip counts as not yet made.
+- **After a reload** it goes on from the last of these notes: `divers` she has met him, `trip0` he has gone ahead to the boat, `trip` the first trip is done and she can go under by herself, `glove` he has his glove back, `s_squid` and `s_moray` she has seen them. In the middle of a trip she begins again at the dock.
+
+**What has to stay like this:**
+
+- No hint, anywhere, that one can dive here, or what one needs for it or where that comes from. He does not know either, and he does not ask. Everything about it in the log and in the list of things to do appears only when she can do it.
+- No wreck in which somebody died. HMS Endymion is out there in reality, and a man drowned on her, so she is neither shown nor named. The anchor is one that a salt ship had to leave behind. There is no stranded boat, above or under water.
+- The man has no name, and neither he nor the shop looks like anybody in the photographs. No name of a diving school, and nothing on the boat but *Salt Cay Divers*.
+- She catches nothing and hurts nothing down there.
+
+**For whoever changes something:**
+
+- *It is built while she walks.* The world below is made in small pieces of a few milliseconds per picture (`pace.js`), from the moment he has said that they will go, or when she comes near the boat later on. In long loops use `const r = rest(); if (r) await r;`. What is new under water has to be in the group of the site before `warm()` runs, or the picture stops for a moment when it is first seen.
+- *The white water along the hull* writes depth. If it does not, the pass for the soft shadows in Photo mode draws a dark dotted line where the hull meets the sea.
+- *Everything on the boat* is in its own measures: x to the left, y from the water, z to the bow. `boat.world()` and `boat.local()` change from one to the other.
+- *Quality low* has four squid, two jawfish and 240 drops at the bow, instead of five, four and 1100.
+- *When you touch `diveboat.js`*, test the leaps onto the roof and down from it again, sprinting, at low, middle and high tide: she must not end up in the water beside the dock.
+
+**To look at it:** open `/?level=beach`, start it, type `game.keep('bubble'); game.note('divers')` in the console, reload (the level only asks for the bubble maker while it loads), and go to the shop. With `game.note('trip0')` as well he is already on his boat, and with `game.note('trip')` it is a later trip, and she can go under by herself. Unlike the `story=` addresses of the ship **this is saved**, so do it in a browser profile of its own and not where somebody is playing.
+
+**When it goes on the website:** the lines about it are in the list at the end of this file. After that, look in the finished build whether the files from `dive/data` are there and load under `/cat/`, and make the whole trip once, in Safari as well. So far it has only been tested in Chrome on Windows.
+
+### Places to curl up, built on 2026-12-29
+
+As in every level (`src/levels/naps.js`), there are places to lie down until she purrs, and a quest that keeps track of them.
+
+- **On the ship, eight** (`ship/beds.js`): the open box and the flat one up high in the hold, the nest in the apple tree, the captain's cushion, the bench under the round window, the blue sofa, the folded blanket on the warm cabinet on the bridge, and the bench under the big window. **No points for them**, because on board there must never be more than 390 (the goal is 500, and the portal is on the planet). Nobody asks her to lie down while the captain has a question, and not from the alarm until the engines run again.
+- **On the small world, six** (`planet/beds.js`): a fallen leaf near the shuttle, the flat grass where a large animal slept, a hollow in the moss beside the arch, a dry one of the warm stones, petals under the tall trees, and half a round stone. Two points each and four for the last one. They are things like the rocks, so she stands on what is drawn. The place where somebody else has lain (see the thread) is on no list: it is a surprise.
 
 ## Not decided yet
 

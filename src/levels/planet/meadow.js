@@ -75,8 +75,9 @@ export class Meadow {
     }
     this.shapes = shapes; this.sizes(false);
   }
-  /** Nothing grows where these are: [place on the ball, how wide], or nothing at all. */
-  clear(list) { this.bare.value = Math.min(FLAT, list?.length || 0); list?.slice(0, FLAT).forEach(([p, r], i) => this.flat.value[i].set(p.x, p.y, p.z, r)); }
+  /** Nothing grows where these are: [place on the ball, how wide], or nothing at all. `beds` are the same, for ever: they are only looked at while she is not far from them. */
+  clear(list) { this.given = list || []; this.#flats(); }
+  beds = []; given = []; #flats() { const L = [...this.given, ...this.beds.filter(([p]) => p.distanceToSquared(this.cat.value) < 4900)]; this.bare.value = Math.min(FLAT, L.length); L.slice(0, FLAT).forEach(([p, r], i) => this.flat.value[i].set(p.x, p.y, p.z, r)); }
   /** Far fewer of them on a weak computer, and only close by. */
   sizes(low) {
     const thin = low ? 0.16 : this.fine ? 0.85 : 0.7; if (this.thin === thin) return; this.thin = thin; this.reach.value = low ? 0.6 : 1; for (const k of this.kinds) for (const m of k.meshes) { m.removeFromParent(); m.geometry.dispose(); m.material.dispose(); } this.kinds = Object.entries(KINDS).map(([name, k], i) => {
@@ -86,7 +87,7 @@ export class Meadow {
   }
   /** Which patches are near enough and in sight, and how many plants each of them deserves. Quick enough to be asked for every picture. */
   update(eye, camera) {
-    const F = this.level.frame, p = this.level.cat.pos, r = eye.length(), e = eyeN.copy(eye).divideScalar(r), L = (this.near ||= []), wide = this.most.length / (6 * M * M); F.ball(p.x, p.y, p.z, this.cat.value); { const y = this.level.cat.yaw; F.ballWay(Math.sin(y), 0, Math.cos(y), this.way.value); } L.length = 0; if (r - R < 40) { const lim = Math.cos((44 * this.reach.value + 6) / R), P = this.mids; dir.set(0, 0, -1).applyQuaternion(camera.quaternion); F.ballWay(dir.x, dir.y, dir.z, dir); const half = Math.min(1.5, Math.atan(Math.tan(camera.fov * 0.00873) * Math.hypot(1, camera.aspect)) + 0.03), cos = Math.cos(half), sin = Math.sin(half);
+    const F = this.level.frame, p = this.level.cat.pos, r = eye.length(), e = eyeN.copy(eye).divideScalar(r), L = (this.near ||= []), wide = this.most.length / (6 * M * M); F.ball(p.x, p.y, p.z, this.cat.value); if (this.beds.length) this.#flats(); { const y = this.level.cat.yaw; F.ballWay(Math.sin(y), 0, Math.cos(y), this.way.value); } L.length = 0; if (r - R < 40) { const lim = Math.cos((44 * this.reach.value + 6) / R), P = this.mids; dir.set(0, 0, -1).applyQuaternion(camera.quaternion); F.ballWay(dir.x, dir.y, dir.z, dir); const half = Math.min(1.5, Math.atan(Math.tan(camera.fov * 0.00873) * Math.hypot(1, camera.aspect)) + 0.03), cos = Math.cos(half), sin = Math.sin(half);
       for (let k = 0; k < P.length; k += 3) { const c = P[k] * e.x + P[k + 1] * e.y + P[k + 2] * e.z; if (c < lim) continue; const h = R + 4, x = P[k] * h - eye.x, y = P[k + 1] * h - eye.y, z = P[k + 2] * h - eye.z, d2 = x * x + y * y + z * z; /* a ball of 7 m around the patch against the cone the camera sees */ if (d2 > 49) { const t = x * dir.x + y * dir.y + z * dir.z; if (Math.sqrt(Math.max(0, d2 - t * t)) * cos - t * sin > 7) continue; } L.push([k / 3, Math.max(0, Math.acos(Math.min(1, c)) * R - 5.4)]); } }
     for (const k of this.kinds) {
       const reach = k.reach * this.reach.value; for (const m of k.meshes) m.n = 0; for (const [q, d] of L) { if (d > reach) continue; const most = this.most[q * wide + k.i]; if (most < 0.012) continue; const need = Math.min(1, most * (lerp(1, 0.1, smooth(reach * 0.12, reach * 0.75, d)) * smooth(reach, reach * 0.72, d) + 0.01) / 0.86); let c = CROWD.length - 1; while (c && CROWD[c] < need) c--; const m = k.meshes[d < k.near * this.reach.value ? c : c + CROWD.length]; if (m.n >= TOP) continue; const s = Math.floor(q / (M * M)), w = q % (M * M); m.geometry.attributes.spot.setXYZW(m.n++, s + most / 1.02, Math.floor(w / M), w % M, m.per); }

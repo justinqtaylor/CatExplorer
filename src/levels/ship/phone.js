@@ -8,9 +8,9 @@ import { PHONE } from './cameos.js';
 // The telephone on the pink wall, next to the list of dishes. Its cord has been pulled much longer than it was, and hangs down to where a cat can reach it. Three times she can bat it: the third time the receiver comes off, and somebody answers.
 
 const V = THREE.Vector3, v = new V(), w = new V(), COIL = 640, SIDES = 5;
-const SAY = ['Engine room.', 'Hello? Engine room. I can hear you breathing.'], THEN = ['That wasn\u2019t funny. Who\u2019s this?', 'Was that ... No. Say that again.', 'I\u2019m hanging up now, and then I\u2019m going to bed.'];
+const SAY = ['Engine room.', 'Hello? Engine room. I can hear you breathing.'], THEN = ['Very funny. Who is this?', 'Was that... No. Do that again.', 'I\u2019m hanging up now, and then I\u2019m going to bed.'];
 /** The same on the evening after the light */
-const LATE = [['Engine room.', 'Hello? Is there anything new?'], ['Is that the cat?', 'Say that again.', 'Thank you. It\u2019s been very quiet down here tonight.']];
+const LATE = [['Engine room.', 'Hello? Is there any news?'], ['Is that the cat?', 'Say that again.', 'Thank you. It\u2019s been very quiet down here tonight.']];
 
 export class Phone extends Page {
   constructor(level) {
@@ -29,7 +29,7 @@ export class Phone extends Page {
     this.off = 1; this.vel.copy(this.out).multiplyScalar(0.9).setY(0.3); L.sound.tap(); G.audio.tone({ f: 420, t: 0.5, g: 0.02, delay: 0.35 }); if (this.n < 3) { this.n = 3; G.note('ph3'); this.earn(3, 'It\u2019s off the hook', this.pos.clone()); } this.quiet = true; L.later(1.6, () => { if (!this.off) return; this.quiet = false; this.#says(this.asks?.[0] || (L.crew.grave ? LATE[0] : SAY)); });
   }
   #says(lines, end, left = end) { this.tell.begin(lines, { who: () => 'A voice from the receiver', face: () => PHONE, voice: 134, end, left }); }
-  #meow() { const G = this.game; this.quiet = true; G.audio.meow(); this.level.later(1.0, () => { if (!this.off) return; const asks = this.asks; if (asks) this.#says(asks[1], () => { this.#hang(); this.level.when.rang(); }, () => { this.quiet = false; /* she can meow once more */ }); else this.#says(this.level.crew.grave ? LATE[1] : THEN, () => this.#hang()); }); if (this.n < 4) { this.n = 4; G.note('ph4'); this.earn(3, 'She\u2019s said what she had to say', this.at.clone()); } }
+  #meow() { const G = this.game; this.quiet = true; G.audio.meow(); this.level.later(1.0, () => { if (!this.off) return; const asks = this.asks; if (asks) this.#says(asks[1], () => { this.#hang(); this.level.when.rang(); }, () => { this.quiet = false; /* she can meow once more */ }); else this.#says(this.level.crew.grave ? LATE[1] : THEN, () => this.#hang()); }); if (this.n < 4) { this.n = 4; G.note('ph4'); this.earn(3, 'She\u2019s said everything she wanted to say', this.at.clone()); } }
   /** The other side has hung up. The receiver hangs there until nobody looks, and then somebody has put it back */
   #hang() { this.quiet = true; this.game.audio.tone({ f: 420, t: 0.25, g: 0.03 }); this.game.audio.tone({ f: 420, t: 0.25, g: 0.03, delay: 0.5 }); this.gone = 14; }
   /** Somebody has it in her hand: where it is, and how it is turned. null: back on its hook */

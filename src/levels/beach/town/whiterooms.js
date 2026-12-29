@@ -201,6 +201,7 @@ export function spot({ q, dots, glass, prints, shells }, x, z, ry = 0, y = F) {
     /** What stops the cat, as seen from the spot. */
     solid(w, d2, lx, lz, top, bottom = 0, tag = 'nocam', r2 = 0) { return q.solid(w, d2, x + lx * cs + lz * sn, z - lx * sn + lz * cs, y + top, y + bottom, ry + r2, tag); }, round(r, lx, lz, top, bottom = 0) { return q.cylinder(x + lx * cs + lz * sn, z - lx * sn + lz * cs, r, y + top, y + bottom, 'nocam'); },
     dot(lx, lz, w, l) { dots.push([x + lx * cs + lz * sn, z - lx * sn + lz * cs, w, l, ry, y]); return t; }, at(a, b, e) { return new V(a, b, e).applyMatrix4(M); },
+    M,
   }; return t;
 }
 const book = (s, c, i, w, h, l, x, y, z, ry = 0) => { s.raw(c.books[i], cbox(l, h, w, 0.003), x, y + h / 2, z, 0, ry); s.raw(c.page, boxGeo(l - 0.006, h - 0.01, w + 0.001), x - 0.004 * Math.cos(ry), y + h / 2, z + 0.004 * Math.sin(ry), 0, ry); };

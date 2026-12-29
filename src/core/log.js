@@ -16,6 +16,7 @@
 //     quiet: true,                    she does not follow it before she says so
 //     first: true,                    it only shows her where to begin: whatever she comes across herself is followed instead
 //     buddy: true,                    at the end of it somebody goes along with her: it glows in the list
+//     list: () => [{ text, done }],   several things that belong to it, each with a check mark once she has it
 //     offer: () => true,              somebody has asked for it, but she has not taken it on yet. Then it is in the list as well, with a button that calls  take()
 //   });
 // and calls  level.log.began(id)  when it begins,  level.log.moved(id)  when there is something new about it, and  level.log.ended(id)  when it is done.
@@ -60,7 +61,7 @@ export class QuestLog {
   #off(q) { const p = this.game.player.pos, m = this.marks(q)[0]; return m ? Math.hypot(m.x - p.x, m.z - p.z) : 1e9; }
   /** Of the one she follows, the line under the small map changes by itself, see update(). */
   moved(id) { const q = this.get(id); if (this.open(q) && q !== this.followed) this.game.hud.quest('One step further', q.title); }
-  ended(id) { const G = this.game, q = this.get(id); if (!q) return; if (G.settings.quest === id) { const was = this.back && this.get(this.back.id), next = this.open(was) ? was : this.active.find((k) => k.id !== id); this.follow(next?.id); } G.hud.quest('Quest completed', q.title); }
+  ended(id) { const G = this.game, q = this.get(id); if (!q) return; if (G.settings.quest === id) { const was = this.back && this.get(this.back.id), next = this.open(was) ? was : this.active.find((k) => k.id !== id && !k.quiet); this.follow(next?.id); } G.hud.quest('Quest completed', q.title); }
   /** Something to play with has given everything it has. Called by the game, once. */
   full(a) { const g = this.goals.find((k) => k.play === a), G = this.game; if (!g || a.closed) return; a.closed = true; if (G.settings.quest === g.id && !this.list.some((q) => q.id === g.id)) this.follow(null); /* a quest of the same name hands the marker on by itself, see ended() */ if (this.#same(g)) return; const l = this.level.activities; G.hud.notice({ icon: 'done', small: `Completed, ${l.filter((k) => k.got >= k.cap).length} of ${l.length}`, big: a.name, gain: 5 }); }
 

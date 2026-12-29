@@ -10,7 +10,7 @@ import { Rain } from './rain.js';
 const V = THREE.Vector3, F = DECK.bridge.y, PI = Math.PI, SEAT = new V(0.02, F + 0.832, 8.90), FAR = new V(0, F + 2.1, 11.6), F0 = 7.75, LASTS = 32;
 /** From close by, while she makes herself comfortable, and then over the captain's shoulder, for the window */
 const NEAR = { yaw: PI + 0.62, pitch: 0.34, dist: 1.75, fov: 46, dip: 0, soft: true }, WIDE = { yaw: PI - 0.29, pitch: 0.20, dist: 2.42, fov: 62, dip: 0 };
-const SAY = { watch: 'Captain, the shutters are coming down. I haven\u2019t touched anything.', captain: ['That\u2019s the pond behind the shipyard, on our last day.', 'They filmed it for this window, so we\u2019d have some weather.', 'I\u2019d forgotten about it. Leave it on for a while.'] };
+const SAY = { watch: 'Captain, the shutters are coming down. I haven\u2019t touched anything.', captain: ['That\u2019s the pond behind the shipyard, on our last day on Earth.', 'They filmed it for this window, so we\u2019d have some weather.', 'I\u2019d forgotten about it. Leave it on for a while.'] };
 
 export class Keys extends Toy {
   constructor(level) { super(level, 'keys'); this.rain = level.film = new Rain(level); this.exit = 'Get up'; this.stands = true; this.rest = 0; this.line = []; this.known = this.game.noted('keys'); this.told = this.game.noted('keys_told'); this.view = { ...NEAR, look: new V(0, F + 1.0, 8.95) }; this.near = this.view.look.clone(); this.wide = new V(-0.1, F + 0.98, 8.52); }
@@ -34,7 +34,9 @@ export class Keys extends Toy {
     if (this.clicks && input.hit('act')) this.rain.want ? this.#end(true) : this.#start(); if (mv.mag < 0.2) this.open = true; return !(t > 0.9 && (input.hit('jump') || (this.open && mv.mag > 0.4)));
   }
   released(p) { p.gaze = null; p.model.purr = 0; p.yaw = PI; p.vel.set(0, 1.6, -2.3); this.rest = 1; if (this.t < 3.1) this.level.picture.panels.type(0); }
-  #start() { const L = this.level; this.rain.on(); this.left = 0; this.wide.x = L.crew.captain.f.pos.x * 0.7 - 0.1; L.still = this.mine = true; L.picture.panels.type(34, true); L.sound.card(0.6); this.line = [...(this.known ? [] : [[1.6, L.crew.watch, SAY.watch]]), ...(this.told ? [] : SAY.captain.map((t) => [9.5, L.crew.captain, t]))]; this.clock = 0; }
+  #start() { const L = this.level; this.away = false; this.rain.kind(false); this.rain.on(); this.left = 0; this.wide.x = L.crew.captain.f.pos.x * 0.7 - 0.1; L.still = this.mine = true; L.picture.panels.type(34, true); L.sound.card(0.6); this.line = [...(this.known || L.crew.watch.away ? [] : [[1.6, L.crew.watch, SAY.watch]]), ...(this.told ? [] : SAY.captain.map((t) => [9.5, L.crew.captain, t]))]; this.clock = 0; }
+  /** From the ship's computer (computer.js): 0 the stars, 1 rain, 2 snow. That stays for as long as she is on the bridge, but not forever, or the engines would never have their turn */
+  shows(k) { const L = this.level, R = this.rain; if (!k) { if (R.want) this.#end(true); return; } R.kind(k > 1); if (R.want) return; R.on(); this.away = true; /* that is not the keyboard, and it gives no points */ this.left = LASTS - 300; this.clock = -300; this.line = []; this.wide.x = L.crew.captain.f.pos.x * 0.7 - 0.1; L.still = this.mine = true; }
   #end(key) { if (key) { this.game.audio.tick(1); } this.rain.off(); this.line = []; }
 
   update(dt) {
@@ -42,7 +44,7 @@ export class Keys extends Toy {
     // Both of them look up at it
     C.quiet = Math.max(C.quiet, 1.5); const up = R.want && (R.shut > 0.25 || R.show > 0) && !this.hold?.phase; for (const s of [C.captain, C.watch]) { if (up && !s.talks) { s.ahead = FAR; s.gaze = Math.max(s.gaze, 0.3); s.film = true; } else if (s.film) { s.ahead = null; s.film = false; } }
     this.clock += dt; if (C.captain.talks) this.line = []; const k = this.line[0]; if (k && this.clock > k[0] && !G.hud.leave && C.captain.word <= 0 && C.watch.word <= 0 && !C.captain.talks && (k[1] !== C.captain || R.show > 0.7)) { this.line.shift(); k[1].met = true; k[1].said ||= 1; k[1].owes = 0; k[1].say(k[2]); if (!this.line.length) { this.told = true; G.note('keys_told'); } }
-    if (R.show > 0.6 && !this.known) { this.known = true; G.note('keys'); this.earn(10, 'Some weather for the bridge', p.pos); }
+    if (R.show > 0.6 && !this.known && !this.away) { this.known = true; G.note('keys'); this.earn(10, 'Some weather for the bridge', p.pos); }
     if (R.show > 0.98) this.left += dt; if (R.want && (this.left > LASTS || this.clock > LASTS + 25 /* the picture has not come, because there is no connection */ || this.hold?.phase || L.drift.phase !== 'way' || where(p.pos.x, p.pos.y + 0.3, p.pos.z, 0.2) !== 'bridge')) this.#end();
   }
   /** The window is a window again */

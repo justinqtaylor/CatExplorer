@@ -11,11 +11,11 @@ import PLAN from './garden.json';
 
 const V = THREE.Vector3, PI = Math.PI, a = new V(), b = new V(), c = new V(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), M = new THREE.Matrix4(), rnd = (l, h) => l + (h - l) * Math.random();
 const TANK = PLAN.things.find((o) => o.k === 'tank'), [W, , D] = TANK.size, AT = place(TANK.on, 'garden'), YAW = AT.yaw, FRONT = -D / 2; // told from the middle of the tank: x along the wall, y from the deck, z away from her
-const X = W / 2 - 0.18, LOW = 0.56, HIGH = 1.38, NEAR = -0.40, DEEP = 0.36, STAND = FRONT - 0.37, N = 9, SEES = 0.85, reach = (y) => STAND + (y - 0.60) * 0.27; // how close she stands, so that the paw is on the glass however high it is, and the other one on the wooden rail in front of it
+const X = W / 2 - 0.18, LOW = 0.56, HIGH = 1.38, NEAR = -0.40, DEEP = 0.29, STAND = FRONT - 0.37, N = 9, SEES = 0.85, reach = (y) => STAND + (y - 0.60) * 0.27; // how close she stands, so that the paw is on the glass however high it is, and the other one on the wooden rail in front of it
 const world = (x, y, z, out = new V()) => { const s = Math.sin(YAW), k = Math.cos(YAW); return out.set(AT.x + k * x + s * z, AT.y + y, AT.z - s * x + k * z); };
 const local = (p, out) => { const s = Math.sin(YAW), k = Math.cos(YAW), x = p.x - AT.x, z = p.z - AT.z; return out.set(k * x - s * z, p.y - AT.y, s * x + k * z); };
-const SAY = { all: 'All nine. They think you\u2019ve brought them something.', late: 'They know you now. That\u2019s good. They should have company tonight.' };
-export const CARD = () => ({ id: 'fish', name: 'Nine fish', hint: 'In the garden, at the big tank to the left of the tall window. A paw on the glass, and patience', cap: 6, got: 0 });
+const SAY = { all: 'All nine fish followed you. They think you\u2019ve brought them something to eat.', late: 'The fish know you now. That\u2019s good. They should have company tonight.' };
+export const CARD = () => ({ id: 'fish', name: 'Nine fish', hint: 'Get all nine fish to follow your paw. The big tank is in the garden, to the left of the tall window', cap: 6, got: 0 });
 
 /** One fish of length 1 that looks along z. few: with fewer corners, for the setting Low. aFin: 0 for its body, and for a fin how far out on it a corner is; aRay: which way the rays of the fin run */
 function shape(few) {
@@ -52,14 +52,14 @@ export class Fish extends Toy {
   constructor(level) { super(level, 'fish'); this.done = this.game.noted('fish_done'); this.exit = 'Get down'; this.stands = true; this.rest = 0; this.list = []; this.paw = null; this.count = 0; this.view = { yaw: YAW + PI + 0.62, pitch: 0.16, dist: 2.05, fov: 48, dip: 0, look: world(0, 0.82, FRONT - 0.1) }; this.watch = [world(-1.2, 0, STAND - 0.55), world(-1.75, 0, STAND - 0.15)]; this.by = world(-0.6, 0, STAND - 1.3); }
   /** They come with the garden, see garden.js */
   join(group) {
-    const g = shape(), few = shape(true), swim = (this.swim = new THREE.InstancedBufferAttribute(new Float32Array(N * 4), 4)); swim.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aSwim', swim); few.setAttribute('aSwim', swim); const m = (this.m = new THREE.InstancedMesh(g, paint(), N)); m.name = 'fish'; m.position.set(AT.x, AT.y, AT.z); m.rotation.y = YAW; m.userData.noWall = true; m.boundingSphere = new THREE.Sphere(new V(0, 1, 0), W / 2 + 0.4); this.low = (on) => { m.geometry = on ? few : g; }; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    const g = shape(), few = shape(true), swim = (this.swim = new THREE.InstancedBufferAttribute(new Float32Array(N * 4), 4)); swim.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aSwim', swim); few.setAttribute('aSwim', swim); const m = (this.m = new THREE.InstancedMesh(g, paint(), N)); m.name = 'fish'; m.position.set(AT.x, AT.y, AT.z); m.rotation.y = YAW; m.userData.noWall = true; m.boundingSphere = new THREE.Sphere(new V(0, 1, 0), W / 2 + 0.4); this.low = (on) => { this.less = on; }; this.shapes = [g, few]; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     for (let i = 0; i < N; i++) this.list.push({ i, p: new V(rnd(-X, X), rnd(LOW, HIGH), rnd(NEAR, DEEP)), v: new V(), goal: new V(), wait: 0, yaw: rnd(0, 6), pitch: 0, roll: 0, turn: 0, ph: rnd(0, 6), k: 0, flee: 0, size: [0.23, 0.19, 0.21, 0.17, 0.20, 0.24, 0.18, 0.22, 0.26][i], lazy: rnd(0.8, 1.25) }); group.add(m); this.group = group; this.#swim(0.016);
   }
   /** Where the glass is in front of her, if she is close to it */
   #by(p) { const q = local(p.pos, c); return q.y > -0.3 && q.y < 0.5 && q.z < FRONT && q.z > FRONT - 1.35 && Math.abs(q.x) < W / 2 + 0.35 ? q : null; }
 
   target(p) { if (p.host || !this.m || this.rest > 0 || this.level.drift.phase !== 'way') return null; const q = this.#by(p); if (!q || q.z < FRONT - 1.05) return null; return { pos: world(clamp(q.x, -X, X), 0.7, FRONT, (this.at ||= new V())), label: 'Put a paw on the glass', range: 1.4, weight: 0.1, act: () => this.sit(p) }; }
-  sit(p) { const q = local(p.pos, c); this.from = p.pos.clone(); this.x = clamp(q.x, -X + 0.1, X - 0.1); this.cur = new THREE.Vector2(this.x, 0.70); this.was = this.cur.clone(); this.fast = 0; this.t = 0; this.up = 0; this.full = 0; this.walks = false; p.attach(this); this.game.hud.hush(); this.paw = new V(this.x, 0.7, -0.33); for (const f of this.list) f.k = Math.min(f.k, 0.05); watchers(this.level, this.watch, this.by, () => p.host === this); if (!this.done) this.game.hud.hint('The paw moves with the mouse. Slowly, or they are off', 6); }
+  sit(p) { const q = local(p.pos, c); this.from = p.pos.clone(); this.x = clamp(q.x, -X + 0.1, X - 0.1); this.cur = new THREE.Vector2(this.x, 0.70); this.was = this.cur.clone(); this.fast = 0; this.t = 0; this.up = 0; this.full = 0; this.walks = false; p.attach(this); this.game.hud.hush(); this.paw = new V(this.x, 0.7, -0.33); for (const f of this.list) f.k = Math.min(f.k, 0.05); watchers(this.level, this.watch, this.by, () => p.host === this); if (!this.done) this.game.hud.hint('Move the paw with the mouse. Slowly, or they\u2019ll swim away', 6); }
   control(dt, p, input) {
     const G = this.game, m = p.model, t = (this.t += dt), C = this.cur, k = 0.0011 * G.settings.sens; if (t > 0.4) { C.x = clamp(C.x - input.lookX * k - input.move.x * dt * 0.55, -X, X); C.y = clamp(C.y - input.lookY * k * (G.settings.invert ? -1 : 1) + input.move.y * dt * 0.40, 0.60, 0.86); } input.lookX = input.lookY = 0; // the mouse is the paw here, and not the view
     this.fast = damp(this.fast, C.distanceTo(this.was) / Math.max(dt, 1e-3), 14, dt); this.was.copy(C); const far = C.x - this.x; if (Math.abs(far) > 0.24 || (this.walks && Math.abs(far) > 0.03)) { this.walks = true; this.x += Math.sign(far) * Math.min(Math.abs(far), 0.85 * dt * smooth(0.25, 0, this.up)); } else this.walks = false;
@@ -93,6 +93,7 @@ export class Fish extends Toy {
   }
   update(dt) {
     this.rest -= dt; const C = this.level.crew, H = C.hana; if (this.tell && H && H.near < 7 && C.free && !this.cat.host && this.game.noted('met_hana')) { this.tell = false; C.remark('hana', C.grave ? SAY.late : SAY.all); } /* as soon as the cat has got down again */
+    if (this.m && this.group.visible) this.m.geometry = this.shapes[+(this.less || this.game.camera.position.distanceTo(this.m.position) > 4.4)];
     if (this.m && this.group.visible) this.#swim(Math.min(dt, 0.05));
   }
   markers() { return this.done || !this.m ? [] : [this.level.lead(world(0, 1, FRONT), 'The tank with the fish, to the left of the tall window')]; }

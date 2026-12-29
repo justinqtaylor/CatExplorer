@@ -33,6 +33,7 @@ export class Wool extends Stall {
   markers() { const y = this.hot; return [{ pos: this.head, label: this.sign }, ...(y ? [{ pos: y.pos, label: 'A ball of yarn' }] : [])]; }
   more() { return this.hot ? [this.me.how[0]] : this.activity.got < 15 || this.idle ? [this.pick('gone')] : [this.pick('back')]; }
   start() { this.idle = true; if (!this.yarn) this.lay(); }
+  get snug() { return true; }
   doing(dt, p) { if (this.lesson.phase) { this.lesson.doing(dt, p); return; } p.pose = this.t > 3 ? 'loaf' : 'sit'; p.model.purr = damp(p.model.purr || 0, 0.7, 1.5, dt); }
   update(dt) {
     super.update(dt); this.lesson.update(dt); const p = this.cat; if (!this.ready) { this.ready = true; if (this.n < 3) this.lay(); } if (!this.strand && this.man && this.level.time > 1) this.#strand(); const y = this.yarn; if (!y) return; const near = p.pos.distanceTo(this.head) < 20 || p.pos.distanceTo(y.pos) < 14; y.line.visible = y.ball.visible = near || this.game.state !== 'play'; if (!near) return;

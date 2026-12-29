@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { LIGHT, GLSL_GRID, setGrids } from '../market/light.js';
 import { DECK, P } from './plan.js';
+import { DAWN, GLSL_DAWN } from './haze.js';
 
 // The light of the ship. All of it was worked out beforehand (tools/ship/bake.py), as in the market, whose grids of points are used here as well: whatever moves reads its light out of them.
 // New is a second light in the alpha of the same grids: the small lamps along the handrails, which are white under way and turn amber before the engines rest. uMain: how bright everything else is. uRail: the color of those lamps, uRailK: how much one step in the alpha of each grid is.
@@ -27,8 +28,8 @@ const VERT = '\nvarying vec3 vMkP;\n', VMAIN = `
   vMkP = (modelMatrix*q).xyz; }`;
 // The one directional light of the level takes the way and the color of the light that is here, in every pixel anew, so that fur, skin and glaze get their proper lit side
 const FRAG = /* glsl */`
-varying vec3 vMkP; ${GLSL_HERE} uniform float uMain; uniform vec3 uRail; vec3 mkA, mkDir, mkKey; mat3 mkD;
-void mkLight(){ float r; hereAt(vMkP, mkA, mkD, r); mkA = mkA*uMain + r*uRail; const vec3 L = vec3(.3, .6, .1); vec3 d = vec3(dot(mkD[0]*mkA, L), dot(mkD[1]*mkA, L), dot(mkD[2]*mkA, L)); float l = max(length(d), 1e-5); mkDir = d/l; mkKey = max((mkD[0]*mkDir.x + mkD[1]*mkDir.y + mkD[2]*mkDir.z)*mkA, 0.)*1.5; }`;
+varying vec3 vMkP; ${GLSL_HERE} ${GLSL_DAWN} uniform float uMain; uniform vec3 uRail; vec3 mkA, mkDir, mkKey; mat3 mkD;
+void mkLight(){ float r; hereAt(vMkP, mkA, mkD, r); mkA = mkA*uMain + r*uRail; skyAt(vMkP, mkA, mkD); const vec3 L = vec3(.3, .6, .1); vec3 d = vec3(dot(mkD[0]*mkA, L), dot(mkD[1]*mkA, L), dot(mkD[2]*mkA, L)); float l = max(length(d), 1e-5); mkDir = d/l; mkKey = max((mkD[0]*mkDir.x + mkD[1]*mkDir.y + mkD[2]*mkDir.z)*mkA, 0.)*1.5; }`;
 const FMAIN = /* glsl */`
 #if defined( RE_IndirectDiffuse )
   { vec3 q = inverseTransformDirection(normal, viewMatrix); vec3 e = mkA*(1. + (mkD[0]*q.x + mkD[1]*q.y + mkD[2]*q.z)*.55) - mkKey*.10; irradiance = max(e, mkA*.26)*PI*1.05; iblIrradiance = vec3(0.); radiance *= clamp(dot(mkA, vec3(.3,.6,.1))*3.2, .01, 1.4); }
@@ -41,9 +42,9 @@ const KNEE = /* glsl */`
 #endif
 `;
 function lit(s) {
-  if (s.uniforms.uRail || !/#include <lights_fragment_end>/.test(s.fragmentShader)) return; for (const k of ['uGA', 'uGB', 'uGo', 'uGs', 'uGn', 'uGk']) s.uniforms[k] = LIGHT[k]; Object.assign(s.uniforms, RAIL);
+  if (s.uniforms.uRail || !/#include <lights_fragment_end>/.test(s.fragmentShader)) return; for (const k of ['uGA', 'uGB', 'uGo', 'uGs', 'uGn', 'uGk']) s.uniforms[k] = LIGHT[k]; Object.assign(s.uniforms, RAIL, DAWN);
   s.vertexShader = VERT + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>' + VMAIN);
-  s.fragmentShader = FRAG + '\n' + s.fragmentShader.replace('#include <lights_fragment_begin>', 'mkLight();\n#define getDirectionalLightInfo(a, b) { b.color = mkKey*PI; b.direction = normalize((viewMatrix*vec4(mkDir, 0.)).xyz); b.visible = true; }\n#include <lights_fragment_begin>\n#undef getDirectionalLightInfo').replace('#include <lights_fragment_end>', FMAIN + '#include <lights_fragment_end>' + KNEE).replace('#include <opaque_fragment>', '#include <opaque_fragment>\ngl_FragColor.rgb = min(max(gl_FragColor.rgb, vec3(0.)), vec3(400.));');
+  s.fragmentShader = FRAG + '\n' + s.fragmentShader.replace('#include <lights_fragment_begin>', 'mkLight();\n#define getDirectionalLightInfo(a, b) { b.color = mkKey*PI; b.direction = normalize((viewMatrix*vec4(mkDir, 0.)).xyz); b.visible = true; }\n#include <lights_fragment_begin>\n#undef getDirectionalLightInfo').replace('#include <lights_fragment_end>', FMAIN + '#include <lights_fragment_end>' + KNEE).replace('#include <opaque_fragment>', '#include <opaque_fragment>\ngl_FragColor.rgb = dawnAt(min(max(gl_FragColor.rgb, vec3(0.)), vec3(400.)), vMkP, 1.);');
 }
 /** Every standard material made from now on is lit by the grids, whatever else it does to its shader. Going to another level loads the page again, so this ends with the ship. */
 export function lightEverything() {

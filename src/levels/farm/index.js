@@ -22,6 +22,8 @@ import * as House from './housetoys.js';
 import { Babies } from './babies.js';
 import { Visits } from '../visits.js';
 import { Puffins } from './puffins.js';
+import { FARM_NAPS, farmNaps } from './beds.js';
+import { napActivity } from '../naps.js';
 
 const FOG = 0.0021;
 
@@ -42,7 +44,7 @@ export class FarmLevel {
       { id: 'shelves', name: 'Things on shelves', hint: 'Nudge the crockery until gravity takes over', cap: 18, behind: 'house' },
       { id: 'high', name: 'High places', hint: 'Beams, rafters, ridges and dressers', cap: 16 }, { id: 'dog', name: 'The dog\u2019s tail', hint: 'Find the dog asleep, then pounce', cap: 16 },
       { id: 'tower', name: 'The round tower', hint: '', cap: 15 }, { id: 'rats', name: 'Rats', hint: 'In the tower. Worth more than mice', cap: 36, behind: 'tower' },
-      { id: 'puffins', name: 'Puffins', hint: 'On the cliff by the sea, between the round tower and the cows', cap: 20 }, { id: 'babies', name: 'Baby animals', hint: 'Stand still and let them come to you', cap: 20 }, { id: 'friend', name: 'A nap together', hint: 'In the round white bed, out in the sun', cap: 8 },
+      { id: 'puffins', name: 'Puffins', hint: 'On the cliff by the sea, between the round tower and the cows', cap: 20 }, { id: 'babies', name: 'Baby animals', hint: 'Stand still and let them come to you', cap: 20 }, { id: 'friend', name: 'A nap together', hint: 'In the round white bed, out in the sun', cap: 8 }, napActivity(FARM_NAPS),
     ];
   }
 
@@ -73,7 +75,7 @@ export class FarmLevel {
     this.rainbow = makeRainbow(); this.#placeRainbow(circle.pos); scene.add(this.rainbow);
     this.#livestock();
     this.toys = [Toys.Mice, Toys.Rope, Toys.Hay, Toys.Butterflies, Toys.Yarn, Toys.Sheep, Toys.Fish, Toys.Pots, Toys.Scratch, Toys.Box, Toys.Nap, Toys.Crows, House.Doors, House.Lap, House.Shelves, House.Heights, House.DogTail, House.Tower, Toys.Rats, Babies, Puffins].map((T) => new T(this)); this.journal();
-    { const c = this.cottage, at = c.world(3.3, 0, 4.3); at.y = this.physics.ground(at.x, at.z, 1e4).y; this.friend = new Friend(this, at, c.yaw + 0.5); this.toys.push(this.friend, (this.visits = new Visits(this, () => import('./visitors.js')))); }
+    { const c = this.cottage, at = c.world(3.3, 0, 4.3); at.y = this.physics.ground(at.x, at.z, 1e4).y; this.friend = new Friend(this, at, c.yaw + 0.5); this.toys.push(this.friend, (this.visits = new Visits(this, () => import('./visitors.js')))); this.toys.push((this.naps = farmNaps(this))); }
     this.#scarecrow(M); this.#ribbons();
     await step(0.9);
   }

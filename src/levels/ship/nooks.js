@@ -15,7 +15,7 @@ const V = THREE.Vector3, Q = THREE.Quaternion, PI = Math.PI, UP = new V(0, 1, 0)
 /** Has this moment of a scene just come? */
 const now = (s, t, at) => t >= at && t - s.dt < at;
 const Y = DECK.bridge.y, up = (p) => Math.abs(p.pos.y - Y) < 0.3 && p.grounded && p.speed < 4.5;
-const SAY = { stars: 'The stars are back in the shaft! They\u2019re from when I was little. I was scared of the lift.', wrist: 'My watch! It\u2019s been gone for three years. And it\u2019s still going.' };
+const SAY = { stars: 'The stars in the shaft are back! They hung them up when I was little, because I was scared of the lift.', wrist: 'My watch! It\u2019s been gone for three years. And it\u2019s still going.' };
 /** The same on the evening after the light */
 const LATE = { stars: 'The stars are on again in the shaft. I\u2019m glad. It\u2019s so dark tonight.', wrist: 'That\u2019s my watch. It\u2019s still going. Thank you.' };
 /** Nobody is talking or about to call, no story is being told, and she is not against the clock. While a scene runs, only what would end it */

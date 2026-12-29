@@ -2,16 +2,18 @@ import * as THREE from 'three';
 import { clamp, damp, dampAngle, lerp, rng, smooth, TAU, wrapAngle } from '../../core/util.js';
 import { canvasTexture } from '../../world/textures.js';
 import { Toy } from '../toy.js';
-import { BELL, BOARD, DESK, DESKS, F, GLOBE, MID, TABLE, TEACHER } from './town/school.js';
+import { BELL, BOARD, DESK, DESKS, F, GLOBE, MID, TABLE, TEACHER, WORK } from './town/school.js';
+import { shard } from './town/schoolroom.js';
+import { makeRangeCow } from '../../entities/island.js';
 
-// What there is to do in the school while everybody is on holiday: a picture on the blackboard that is only dots as yet, the globe, a paper airplane on the desk of the teacher, nine desks to cross without touching the floor, and the bell in the yard.
+// What there is to do in the school while everybody is on holiday: a picture on the blackboard that is only dots as yet, the globe, a paper airplane on the desk of the teacher, nine desks to cross without touching the floor, a frame that somebody is putting sea glass around, and the bell in the yard.
 // All places are in the frame of the school, see town/school.js: x to the right seen from the road, z toward the road, and here y counts from the floor.
 
 const V = THREE.Vector3, tmp = new V(), tmp2 = new V(), HALF = Math.PI / 2;
-export const SCHOOL_ACTIVITIES = [{ id: 'school', name: 'The school', hint: 'The long house with the red roof, on the sea side of the street just north of Dunscombe Point. The door is open', cap: 24, again: true }];
+export const SCHOOL_ACTIVITIES = [{ id: 'school', name: 'The school', hint: 'The long house with the red roof, on the sea side of the street just north of Dunscombe Point. The door is open', cap: 33, again: true }];
 
-/** What is remembered: the picture on the blackboard is finished. */
-const DRAWN = 'sch0';
+/** What is remembered: the picture on the blackboard is finished, and so is the frame. */
+const DRAWN = 'sch0', FRAMED = 'sch1', NOSED = 'sch2';
 const give = (toy, n, label, pos) => { const a = toy.activity, G = toy.game, k = Math.min(n, a.cap - a.got), at = pos || G.player.pos; if (k > 0) return G.fulfill('school', k, label, at); G.hud.pop(0, label, at); return 0; };
 /** The cat, or anything else, as seen from the school. */
 const inside = (k, p, out = tmp) => { const dx = p.x - k.o.x, dz = p.z - k.o.z, c = Math.cos(k.yaw), s = Math.sin(k.yaw); return out.set(dx * c - dz * s, p.y - k.o.y - F, dx * s + dz * c); };
@@ -132,6 +134,92 @@ class Desks extends Toy {
   }
 }
 
+// ---------------------------------------------------------------- the frame with the sea glass
+
+/** On the cardboard beside the heap: how large the frame is, where it lies there and how it is turned, where she lies, how many pieces go all the way around it, and how many of them are missing */
+const FRAME = { w: 0.17, h: 0.22, x: -0.33, z: -0.07, yaw: 0.62 }, SPOT = { x: -0.03, z: -0.5, y: 0.062 }, PIECES = 30, OPEN = 8, GLASS = [0x1f5a36, 0x2f7f4a, 0x4b9a5e, 0x16402c, 0xdfe9e2];
+/** What somebody has drawn for it: a cat on a wall, the sea, and the sun. She has the colors of the cat that is looking at it. */
+function drawing(who) {
+  return canvasTexture(192, 256, (g, w, h) => {
+    const R = rng(23), fur = who === 'tabby' ? ['#aaa59c', '#55504b', '#55504b'] : ['#f4efe4', '#d9822f', '#3a2c26'], scrawl = (color, n, at, wide = 5) => { g.strokeStyle = color; g.lineWidth = wide; g.lineCap = 'round'; for (let i = 0; i < n; i++) { const [x, y, a, b] = at(R(), i / n); g.globalAlpha = R.range(0.45, 0.85); g.beginPath(); g.moveTo(x, y); g.lineTo(a, b); g.stroke(); } g.globalAlpha = 1; };
+    g.fillStyle = '#fbf9f1'; g.fillRect(0, 0, w, h); scrawl('#8fcbe6', 60, (q, t) => [q * w, 8 + t * 92, q * w + 34, 4 + t * 92]); scrawl('#2f8fc0', 46, (q, t) => [q * w - 10, 104 + t * 44, q * w + 36, 106 + t * 44]); scrawl('#cfc4a8', 46, (q, t) => [q * w - 10, 196 + t * 58, q * w + 30, 194 + t * 58], 6);
+    g.fillStyle = '#f2c230'; g.beginPath(); g.arc(150, 40, 19, 0, TAU); g.fill(); scrawl('#f2c230', 12, (q, t) => { const a = t * TAU; return [150 + Math.cos(a) * 24, 40 + Math.sin(a) * 24, 150 + Math.cos(a) * 36, 40 + Math.sin(a) * 36]; }, 4);
+    const oval = (x, y, a, b, c) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, a, b, 0, 0, TAU); g.fill(); g.strokeStyle = '#2b2420'; g.lineWidth = 3; g.stroke(); }; g.strokeStyle = '#2b2420'; g.lineCap = 'round'; g.lineWidth = 13; g.beginPath(); g.moveTo(122, 184); g.quadraticCurveTo(172, 188, 158, 134); g.stroke(); g.strokeStyle = fur[1]; g.lineWidth = 8; g.stroke(); oval(92, 162, 32, 40, fur[0]);
+    if (who === 'tabby') scrawl(fur[1], 7, (q, t) => [68 + t * 4, 136 + t * 52, 116 - t * 4, 132 + t * 52], 4); else { g.fillStyle = fur[1]; g.beginPath(); g.ellipse(106, 150, 14, 19, 0.3, 0, TAU); g.fill(); g.fillStyle = fur[2]; g.beginPath(); g.ellipse(78, 178, 13, 15, 0, 0, TAU); g.fill(); }
+    for (const s of [-1, 1]) { g.fillStyle = fur[s < 0 ? 1 : 2]; g.strokeStyle = '#2b2420'; g.lineWidth = 3; g.beginPath(); g.moveTo(92 + s * 29, 92); g.lineTo(92 + s * 27, 62); g.lineTo(92 + s * 8, 80); g.closePath(); g.fill(); g.stroke(); oval(92 + s * 14, 199, 10, 7, fur[0]); } oval(92, 100, 31, 26, fur[0]); if (who !== 'tabby') { g.fillStyle = fur[1]; g.beginPath(); g.ellipse(78, 90, 13, 11, 0, 0, TAU); g.fill(); g.fillStyle = fur[2]; g.beginPath(); g.ellipse(108, 88, 11, 9, 0, 0, TAU); g.fill(); } else scrawl(fur[1], 3, (q, t) => [82 + t * 30, 76, 82 + t * 30, 86], 4);
+    g.fillStyle = '#4f9a3c'; for (const s of [-1, 1]) { g.beginPath(); g.arc(92 + s * 12, 98, 5.5, 0, TAU); g.fill(); } g.fillStyle = '#1b1512'; for (const s of [-1, 1]) { g.beginPath(); g.arc(92 + s * 12, 98, 2.6, 0, TAU); g.fill(); } g.fillStyle = '#d9788a'; g.beginPath(); g.moveTo(87, 107); g.lineTo(97, 107); g.lineTo(92, 112); g.fill(); g.strokeStyle = '#2b2420'; g.lineWidth = 2; for (const s of [-1, 1]) for (const v of [-3, 3]) { g.beginPath(); g.moveTo(92 + s * 16, 109 + v * 0.4); g.lineTo(92 + s * 44, 107 + v * 2); g.stroke(); }
+  });
+}
+class Framed extends Toy {
+  exit = 'Get up';
+  constructor(level, S) {
+    super(level, 'school'); this.S = S; this.k = S.k; const R = rng(31), G = this.game, k = this.k, all = (this.all = new THREE.Group()), std = (o) => new THREE.MeshStandardMaterial({ roughness: 0.85, envMap: level.env, envMapIntensity: 0.45, ...o }); all.position.copy(k.world(WORK.x, F + 0.008, WORK.z)); all.rotation.y = k.yaw + WORK.yaw; level.scene.add(all); level.fades.push({ m: all, x: S.mid.x, z: S.mid.z, r: 0, from: 0, to: 48 });
+    this.pos = this.#world(FRAME.x, 0.04, FRAME.z); this.n = G.noted(FRAMED) ? PIECES : PIECES - OPEN; this.t = 0; const lie = new THREE.Group(); lie.position.set(FRAME.x, 0, FRAME.z); lie.rotation.y = Math.PI + FRAME.yaw; all.add(lie); /* its lower edge is toward the mat, where whoever works on it lies */
+    const back = new THREE.Mesh(new THREE.BoxGeometry(FRAME.w, 0.006, FRAME.h).translate(0, 0.003, 0), std({ color: 0xe9ecea, roughness: 0.4 })), page = new THREE.Mesh(new THREE.PlaneGeometry(FRAME.w - 0.03, FRAME.h - 0.03).rotateX(-HALF).translate(0, 0.0068, 0), std({ map: drawing(G.who) })); lie.add(back, page); const glass = std({ roughness: 0.42, envMapIntensity: 0.8 }); this.g = new THREE.InstancedMesh(shard(R, 0.0125), glass, PIECES); all.add(this.g); this.looks = [back.material, page.material, glass].map((m) => [m, m.color.clone()]);
+    // The places for the glass: up one side, across, down the other side and back. The last ones of them are still empty, and their pieces lie at the edge of the heap
+    const { w, h } = FRAME, l = 2 * (w + h), c = new THREE.Color(), cs = Math.cos(lie.rotation.y), sn = Math.sin(lie.rotation.y); this.list = Array.from({ length: PIECES }, (_, i) => { let q = (i / PIECES) * l, u, v; if (q < h) { u = -w / 2; v = h / 2 - q; } else if ((q -= h) < w) { u = -w / 2 + q; v = -h / 2; } else if ((q -= w) < h) { u = w / 2; v = q - h / 2; } else { u = w / 2 - (q - h); v = h / 2; } u *= 0.94; v *= 0.95; const j = i - (PIECES - OPEN), a = 2.9 + (j / OPEN) * 1.9, r = 0.1 + 0.045 * R(), size = R.range(0.85, 1.2); this.g.setColorAt(i, c.setHex(GLASS[i % 3 === 1 ? (R() * 4) | 0 : 4])); return { to: new V(FRAME.x + u * cs + v * sn, 0.011, FRAME.z - u * sn + v * cs), yaw: R() * TAU, size: new V(size, size, size), from: new V(Math.cos(a) * r, 0.022, Math.sin(a) * r), turn: R() * TAU }; });
+    this.list.forEach((o, i) => this.#lay(i, i < this.n ? 1 : 0)); this.g.instanceColor.needsUpdate = true; for (const m of [back, page, this.g]) { m.receiveShadow = true; m.castShadow = m !== page; } this.g.frustumCulled = false;
+    S.inside.then(() => { const b = S.inside.bright(WORK.x - 0.3, F + 0.05, WORK.z, 0, 1, 0); for (const [m, o] of this.looks) m.color.copy(o).multiplyScalar(b); });
+    const yaw = k.yaw + WORK.yaw; const from = yaw + Math.PI + 0.8, high = 0.9, up = 0.18; this.view = { yaw: from, pitch: high, dist: 0.38, look: this.#world(FRAME.x + 0.07, 0.02, FRAME.z - 0.03).add(tmp.set(Math.sin(from) * Math.cos(high), Math.sin(high), Math.cos(from) * Math.cos(high)).multiplyScalar(up)) }; /* what it looks at has to be clear of the floor, or the floor counts as in the way */
+  }
+  /** Where a place on the cardboard is in the world */
+  #world(x, y, z, out = new V()) { const c = Math.cos(WORK.yaw), s = Math.sin(WORK.yaw); return out.copy(this.k.world(WORK.x + x * c + z * s, F + y, WORK.z - x * s + z * c)); }
+  /** Piece number i, on its way from the heap (0) to the frame (1): it slides, turns, and hops over the edge. */
+  #lay(i, t) { const o = this.list[i], e = t * (2 - t); tmp.lerpVectors(o.from, o.to, e); tmp.y += 0.03 * Math.sin(Math.PI * smooth(0.55, 1, t)); at.compose(tmp, turned.setFromEuler(angles.set(0, lerp(o.turn, o.yaw + 5, e), 0)), o.size); this.g.setMatrixAt(i, at); this.g.instanceMatrix.needsUpdate = true; }
+  get done() { return this.n >= PIECES; }
+  markers() { return this.S.inside.ready && !this.done ? [{ pos: this.pos, label: 'Sea glass on the floor' }] : []; }
+  target(p) { if (p.host || this.rest > 0 || !p.grounded || !this.S.inside.ready || this.done) return null; const d = Math.hypot(p.pos.x - this.pos.x, p.pos.z - this.pos.z); return d < 0.95 && Math.abs(p.pos.y - this.pos.y) < 0.3 ? { pos: this.pos, label: 'Finish the frame', range: 1.2, weight: -0.2, act: () => this.#on(p) } : null; }
+  #on(p) { this.from = p.pos.clone(); this.t = 0; this.fly = null; p.attach(this); this.game.hud.hint('Click to push a piece of glass over to the frame', 5); }
+  #tink(k) { const A = this.game.audio; for (const [m, g, t] of [[1, 1, 0.22], [2.7, 0.5, 0.12], [4.3, 0.25, 0.07]]) A.tone({ f: (2100 + 120 * k) * m, f1: 2080 * m, t, g: 0.03 * g, wet: 0.3, a: 0.001 }); }
+  control(dt, p, input, mv) {
+    const t = (this.t += dt), s = smooth(0, 0.4, t), A = this.game.audio, yaw = this.k.yaw + WORK.yaw; p.pos.lerpVectors(this.from, this.#world(SPOT.x, SPOT.y, SPOT.z, tmp2), s); p.pose = s < 1 ? 'walk' : 'stalk'; p.hostSpeed = s < 1 ? 0.8 : 0; p.grounded = true; p.happy = 1; const f = this.fly, o = f && this.list[f.i]; p.yaw = dampAngle(p.yaw, yaw + (o && f.t < 0.3 ? -0.05 : -0.28), 8, dt);
+    if (!f && !this.done && t > 0.5 && input.hit('act')) { this.fly = { i: this.n, t: -0.12 }; p.swat(); }
+    if (f) { const was = f.t; f.t += dt; if (was < 0 && f.t >= 0) A.hiss({ f0: 2600, f1: 1500, t: 0.28, g: 0.03, q: 2 }); if (f.t > 0) this.#lay(f.i, Math.min(1, f.t / 0.5)); if (f.t >= 0.5) { this.fly = null; this.n++; this.#fits(p); } }
+    if ((this.over && t > this.over + 3.2) || (t > 0.5 && (input.hit('jump') || mv.mag > 0.5))) { const a = mv.mag > 0.1 ? Math.atan2(mv.x, mv.z) : yaw + Math.PI; p.vel.set(Math.sin(a) * 1.6, 1.5, Math.cos(a) * 1.6); return false; } return true;
+  }
+  /** Two pieces are worth one point, and the last one three. */
+  #fits(p) {
+    const k = this.n - (PIECES - OPEN), G = this.game, up = tmp2.copy(this.pos).setY(this.pos.y + 0.12); this.#tink(k); if (!this.done) { if (k % 2 || k > 6) G.hud.pop(0, `${k} of ${OPEN}`, up); else give(this, 1, `${k} of ${OPEN}`, up); return; }
+    this.over = this.t; G.note(FRAMED); give(this, 3, 'The frame is finished', up); G.audio.gain(4); p.model.purr = 1; this.level.later(1.2, () => G.hud.hint('A cat on a wall by the sea. Whoever drew her will find it in January, all finished', 6));
+  }
+  released(p) { p.model.purr = 0; this.rest = 0.6; if (this.fly) { this.#lay(this.fly.i, 0); this.fly = null; } this.over = 0; }
+  update(dt) { if (this.rest > 0) this.rest -= dt; }
+}
+const at = new THREE.Matrix4(), turned = new THREE.Quaternion(), angles = new THREE.Euler();
+
+// ---------------------------------------------------------------- the cow
+
+/** Seen from the school: where she grazes in the yard, her way to the door, how she stands there, and the place in the doorway where a cat can reach her nose. */
+const YARD = [[-9, 13], [-4.5, 17], [-14, 15.5]], TO_DOOR = [[-5.2, 7.4], [-1.86, 5.62]], STANDS = 2.1, LOOKS_IN = [-0.62, 4.02];
+/** A black cow with a white star lives in the yard. When she hears that somebody is in the school, she comes to the door and looks in. */
+class Visitor extends Toy {
+  exit = 'Step back';
+  constructor(level, S) {
+    super(level, 'school'); const k = (this.k = S.k), a = (this.cow = makeRangeCow(2)), put = ([x, z]) => { const p = k.world(x, 0, z); return new V(p.x, level.heightAt(p.x, p.z), p.z); }; this.S = S; this.yard = YARD.map(put); this.door = TO_DOOR.map(put); Object.assign(a, { pos: this.yard[0].clone(), yaw: k.yaw + 2.2, v: 0, r: 0.7, up: 0 }); level.scene.add(a.group);
+    this.way = []; this.there = false; this.t = 25; this.stay = this.gone = this.dip = 0; this.wait = 0; this.noise = 9; this.muzzle = new V(); this.spot = k.world(LOOKS_IN[0], F, LOOKS_IN[1]).clone(); this.view = { yaw: k.yaw + 2.55, pitch: 0.12, dist: 1.9, look: k.world(-0.8, F + 0.72, 4.3).clone(), fov: 50 };
+  }
+  get nose() { return this.cat.host === this; }
+  target(p) { return this.there && !this.way.length && !p.host && p.grounded && !(this.rest > 0) && p.pos.distanceTo(this.spot) < 1.5 ? { pos: this.muzzle, label: 'Nose to nose', range: 2, act: () => { this.from = p.pos.clone(); this.t0 = 0; this.met = false; p.attach(this); } } : null; }
+  control(dt, p, input, mv) {
+    const t = (this.t0 += dt), s = smooth(0, 0.7, t), M = this.muzzle; p.pos.lerpVectors(this.from, this.spot, s); p.pos.y = lerp(this.from.y, this.spot.y, smooth(0, 0.35, t)); p.yaw = dampAngle(p.yaw, Math.atan2(M.x - p.pos.x, M.z - p.pos.z), 7, dt); p.pose = s < 1 ? 'walk' : 'stand'; p.hostSpeed = s < 1 ? 1.1 : 0; p.grounded = true; p.happy = 1; (p.gaze ||= new V()).copy(M);
+    if (!this.met && t > 1.9) { this.met = true; const G = this.game, first = !G.noted(NOSED); G.note(NOSED); G.particles.hearts(tmp.copy(M).setY(M.y + 0.15), 4); G.audio.trill(); this.level.later(0.7, () => G.audio.moo(0.92, 0.45)); if (first) { give(this, 3, 'Nose to nose', M); this.level.later(1.4, () => G.hud.hint('She only wanted to know who was in there', 5)); } }
+    if (t > 4.4 || (t > 0.8 && (input.hit('jump') || mv.mag > 0.5))) { const a = mv.mag > 0.1 ? Math.atan2(mv.x, mv.z) : this.k.yaw + Math.PI; p.vel.set(Math.sin(a) * 1.4, 1, Math.cos(a) * 1.4); return false; } return true;
+  }
+  released(p) { p.gaze = null; this.rest = 2; }
+  update(dt) {
+    const L = this.level, F0 = L.town.folk?.cattle?.folk, a = this.cow, p = this.cat, d = Math.hypot(p.pos.x - a.pos.x, p.pos.z - a.pos.z); if (this.rest > 0) this.rest -= dt; a.group.visible = d < 120; if (!F0) return; if (d > 120) { if (this.there || this.way.length) { this.there = false; this.way = []; a.pos.copy(this.yard[0]); a.v = 0; } return; }
+    const q = inside(this.k, p.pos), indoors = Math.abs(q.x) < 11.6 && Math.abs(q.z) < 4 && q.y > -0.4 && q.y < 3; if (indoors) { this.stay += dt; this.gone = 0; } else { this.gone += dt; if (this.gone > 5) this.stay = 0; } this.t -= dt; this.wait -= dt;
+    if (!this.there) { if (this.stay > 5 && this.wait < 0) { this.there = true; this.looked = 0; this.way = [...this.door]; } else if (!this.way.length && this.t < 0) { this.way = [this.yard[(Math.random() * 3) | 0]]; this.t = 30 + Math.random() * 40; } } else if (!this.way.length) { this.looked += dt; if (!this.nose && ((this.gone > 16 && d > 3) || this.looked > 75)) { this.there = false; this.wait = 40; this.way = [this.door[0], this.yard[(Math.random() * 3) | 0]]; this.t = 60; } }
+    // Walking: she turns slowly, and she waits for a cat who stands in front of her
+    let want = 0; const to = this.way[0]; if (to) { const l = Math.hypot(to.x - a.pos.x, to.z - a.pos.z), w = Math.atan2(to.x - a.pos.x, to.z - a.pos.z), off = wrapAngle(w - a.yaw), last = this.way.length === 1; if (l < (last ? 0.16 : 1.1)) { this.way.shift(); if (!this.way.length && this.there) { this.noise = 1.2; } } else { a.yaw += clamp(off, -0.9 * dt, 0.9 * dt); want = Math.abs(off) > 0.9 ? 0.25 : last ? clamp(l * 0.8, 0.25, 0.95) : 0.95; if (d < 1.9 && Math.abs(wrapAngle(Math.atan2(p.pos.x - a.pos.x, p.pos.z - a.pos.z) - a.yaw)) < 0.8) want = 0; } } else if (this.there) a.yaw = dampAngle(a.yaw, this.k.yaw + STANDS, 1.4, dt);
+    a.v = damp(a.v, want, want > a.v ? 1.4 : 3, dt); F0.step(a, dt, 0.6); { /* the concrete before the door is higher than the ground */ const s = Math.sin(a.yaw) * 0.5, c = Math.cos(a.yaw) * 0.5, H = (k) => L.physics.ground(a.pos.x + s * k, a.pos.z + c * k, a.pos.y + 0.45).y; a.up = damp(a.up, clamp((H(1) + H(-1)) / 2 - a.pos.y, 0, 0.4), 6, dt); a.pos.y += a.up; a.group.position.y = a.pos.y; } F0.block(a, p, 0.5, 1.1, [0.45, -0.1, -0.65]);
+    const at = this.there && !this.way.length, turn = wrapAngle(Math.atan2(p.pos.x - a.pos.x, p.pos.z - a.pos.z) - a.yaw); a.pose(dt, a.v, { down: !at && a.v < 0.1 && d > 3.5, ears: at || d < 7 ? 1 : 0, yaw: at ? clamp(indoors || d < 5 ? turn : 0.7, -0.4, 1) : d < 8 && a.v < 0.1 ? turn : 0 }); if (a.hairs) a.hairs.visible = d < 18; this.#meet(a, p, dt);
+    if ((this.noise -= dt) < 0) { this.noise = at ? 20 + Math.random() * 15 : 35 + Math.random() * 50; if (d < 45) this.game.audio.moo(0.92, 0.6 * smooth(48, 5, d)); }
+  }
+  /** Her neck, so that her nose comes down to the one of the cat. After the pose. */
+  #meet(a, p, dt) { const b = a.b, M = this.muzzle; if (!this.nose) this.dip = damp(this.dip, 0, 3, dt); b.neck.rotation.x += this.dip; b.head.rotation.x -= this.dip * 0.55; b.head.updateWorldMatrix(true, false); b.head.localToWorld(M.set(0, -0.17, 0.33)); if (this.nose && this.t0 > 0.5) { p.model.noseWorld(tmp2); this.dip = clamp(this.dip + clamp(M.y - tmp2.y - 0.02, -0.3, 0.3) * 2.6 * dt, -0.3, 0.9); } }
+}
+
 // ---------------------------------------------------------------- the bell
 
 class SchoolBell extends Toy {
@@ -145,4 +233,4 @@ class SchoolBell extends Toy {
   }
 }
 
-export const schoolToys = (level, S) => (S ? [new Chalk(level, S), new Globe(level, S), new Airplane(level, S), new Desks(level, S), new SchoolBell(level, S)] : []);
+export const schoolToys = (level, S) => (S ? [new Chalk(level, S), new Globe(level, S), new Airplane(level, S), new Desks(level, S), new Framed(level, S), new Visitor(level, S), new SchoolBell(level, S)] : []);

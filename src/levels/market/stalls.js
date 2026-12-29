@@ -64,7 +64,7 @@ export class Stall extends Toy {
     const was = this.t, t = (this.t += dt), u = smooth(0, 0.5, t); if (t < 0.6) { p.pos.lerpVectors(this.from, this.seat, u); p.pos.y += Math.sin(u * PI) * (0.12 + Math.abs(this.seat.y - this.from.y) * 0.35); p.pose = 'rise'; p.yaw = dampAngle(p.yaw, this.yaw, 9, dt); } else if (was < 0.6) { p.pos.copy(this.seat); this.game.audio.land(0.35); }
     p.happy = Math.max(p.happy, 0.5); if (t > 0.6) { p.yaw = dampAngle(p.yaw, this.yaw, 6, dt); p.pose = t < 0.8 ? 'stand' : 'sit'; } if (!this.open && t > 0.85) { this.open = true; this.greet(p); } this.#tell(dt);
     if (this.bye) { this.bye = false; return this.off(p); } if (this.wrap > 0 && (this.wrap -= dt) <= 0) this.farewell();
-    if (this.asks) { if (!this.#choose(dt, input)) return this.off(p); } else if (this.bite) this.#eat(dt, p); else if (this.play) { if (was > 0.6 && input.hit('act')) this.#next(); } else if (this.idle_) { p.pose = 'sit'; if (t > 1 && input.hit('act')) this.greet(p); } else if (t > 1 && this.doing(dt, p, input, mv) === false) return this.off(p);
+    if (this.asks) { if (!this.#choose(dt, input)) return this.off(p); } else if (this.bite) this.#eat(dt, p); else if (this.play) { if (was > 0.6 && input.hit('act')) this.#next(); } else if (this.idle_) { if (this.snug) this.doing(dt, p); else p.pose = 'sit'; if (t > 1 && input.hit('act')) this.greet(p); } else if (t > 1 && this.doing(dt, p, input, mv) === false) return this.off(p);
     return t > 0.8 && (input.hit('jump') || (!this.asks && mv.mag > 0.4 && this.away(mv, input))) ? this.off(p) : true;
   }
   doing() {} away() { return true; } start() {} more() { return [this.pick('back')]; }
@@ -103,6 +103,8 @@ export class Fireside extends Stall {
     const G = this.game, L = this.known ? [] : [...this.me.first], n = this.next; this.mood = 'warm'; const gift = this.gift; this.gift = false; if (gift) L.push(...this.me.bell); else if (n >= 0) L.push(...STORIES[n], ...(n === STORIES.length - 1 ? this.me.done : [])); else L.push(this.pick('again')); const Q = this.level.quests, o = ['chestnuts', 'favors'].filter((k) => Q.free(k)), q = !gift && o.length && Q.ask(o[(this.nth = (this.nth ?? -1) + 1) % o.length]); if (G.noted('eyes_2') && !G.noted('eyes_told')) { G.note('eyes_told'); L.push(...TRIES.eyes.costel); } if (q) L.push(q);
     this.begin(L, () => { if (n >= 0 && !gift) { G.note('story_' + n); this.earn(3, n ? 'Something new about the square' : 'A place by the fire', this.seat); } this.glad = 4; if (gift) G.hud.hint('The red string lies on the ground, on the other side of the fire', 5); else if (!this.told) { this.told = true; G.hud.hint('He tells one thing each time. Walk or press Space to get up', 5); } });
   }
+  /** Beside him she lies down and purrs, also while there is something he could ask her for */
+  get snug() { return true; }
   doing(dt, p) { p.pose = this.t > 2.5 ? 'loaf' : 'sit'; p.model.purr = damp(p.model.purr || 0, 1, 1.5, dt); }
   released(p) { super.released(p); this.mood = null; }
   ring(k = 1) { this.sway = k; this.level.clink(this.bell.position, k); }

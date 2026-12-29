@@ -37,15 +37,18 @@ import { Captain } from './captain.js';
 import { Keys } from './keys.js';
 import { Logbook } from './logbook.js';
 import { Arrival } from './arrival.js';
-import { Farewell, rehearse } from './farewell.js';
+import { Farewell, STARTS, rehearse } from './farewell.js';
 import { CARD, Inquiry } from './inquiry.js';
 import { CARD as RATTLES, Lint } from './lint.js';
 import { CARD as FIRST, When } from './when.js';
 import { CARD as SECOND, How } from './how.js';
 import { CARD as THIRD, Why } from './why.js';
+import { CARD as FOURTH, Table } from './table.js';
 import { Garden, beds, cards as greens } from './garden.js';
+import { Computer } from './computer.js';
 import { Out } from './out.js';
 import { Company } from './company.js';
+import { shipNaps } from './beds.js';
 import { Mitten } from './mitten.js';
 import { AWAY, GOAL } from './goal.js';
 
@@ -56,22 +59,22 @@ const V = new THREE.Vector3(), DARK = new THREE.Color(0, 0, 0), CALM = { hold: 0
 /** Level 5: a large ship a long way out, with 62 people on board who have not seen an animal for eleven years. See LEVEL5.md. */
 export class ShipLevel {
   constructor(game) {
-    this.game = game; this.name = 'The Kittiwake'; this.tagline = 'A ship a long way out, eleven years from Earth'; this.scene = new THREE.Scene(); this.scene.background = new THREE.Color(0x020203); this.time = 0; this.shared = shared; this.goal = GOAL; this.score = ShipMusic; this.found = {}; this.beacon = null; this.spawn = TEST === 'in' ? { x: 0, z: 4.7, yaw: 0 } : STORY ? { x: 0, z: 2.85, yaw: 0 } : { x: 4.9, z: 8, yaw: -2.05 }; this.dust = [0.6, 0.6, 0.58]; this.dim = 0.3; this.timers = []; this.toys = []; this.walled = { x0: -14, z0: -14, w: 28, d: 28 }; this.photo = ship.photo = !!game.photo; this.picture = new Picture(this); this.last = new THREE.Vector3();
-    if (STORY) rehearse(game, STORY); this.text = { lead: 'You are a cat on a ship between the stars. Nobody on board has seen an animal for eleven years.', time: 'Time on board', stay: 'Stay on board', far: 'There is nothing out there' };
+    this.game = game; this.name = 'The Kittiwake'; this.tagline = 'A spaceship, eleven years out from Earth'; this.scene = new THREE.Scene(); this.scene.background = new THREE.Color(0x020203); this.time = 0; this.shared = shared; this.goal = GOAL; this.score = ShipMusic; this.found = {}; this.beacon = null; this.spawn = TEST === 'in' ? { x: 0, z: 4.7, yaw: 0 } : STARTS[STORY] ? { x: STARTS[STORY][1], z: STARTS[STORY][2], yaw: STARTS[STORY][3] } : STORY ? { x: 0, z: 2.85, yaw: 0 } : { x: 4.9, z: 8, yaw: -2.05 }; this.dust = [0.6, 0.6, 0.58]; this.dim = 0.3; this.timers = []; this.toys = []; this.walled = { x0: -14, z0: -14, w: 28, d: 28 }; this.photo = ship.photo = !!game.photo; this.picture = new Picture(this); this.last = new THREE.Vector3();
+    if (STORY) rehearse(game, STORY); this.text = { lead: 'You are a cat on a ship between the stars. Nobody on board has seen an animal for eleven years.', time: 'Time on board', stay: 'Stay on board', far: 'There\u2019s nothing out there' };
     this.activities = [
-      { id: 'boxes', name: 'Open boxes', hint: 'Seven of them in the cargo hold: in front of the workbench, on two crates, and on top of a container, with a gray crate as the step up', cap: 35 },
-      { id: 'water', name: 'The tap in the galley', hint: 'In the commons, next to the stove. It is something else while the engines rest', cap: 36 },
+      { id: 'boxes', name: 'Open boxes', hint: 'Seven of them in the cargo hold: in front of the workbench, on two crates, and on top of a container. The gray crate is the way up', cap: 35 },
+      { id: 'water', name: 'The tap in the galley', hint: 'In the commons, next to the stove. Try it while the engines rest', cap: 36 },
       { id: 'mugs', name: 'Six mugs', hint: 'In the commons, on the long tables, on the bar and next to the stove. Push one while the engines rest', cap: 36 },
       { id: 'dinner', name: 'Dinner for sixty-two', hint: 'The cook is in the galley, behind the counter with the four stools', cap: 24 },
       { id: 'juno', name: 'The girl with the book', hint: 'In the commons, on the floor next to the door to the shaft', cap: 18 },
       { id: 'matti', name: 'The man with the little ship', hint: 'In the commons, on the floor at the low table with the model ship, right behind the door to the shaft', cap: 12 },
-      { id: 'chess', name: 'A game of chess', hint: 'In the commons somebody sits alone at the chessboard, between the galley and the round window', cap: 16 },
-      ...(LIVE.includes('bridge') ? [{ id: 'hold', name: 'Something in the hold', hint: 'On the bridge. The captain sits in the chair in the middle, in front of the big window', cap: 24 }, { id: 'keys', name: 'The keyboard on the bridge', hint: 'On the console in the middle, right under the big window', cap: 10 }] : []),
+      { id: 'chess', name: 'A game of chess', hint: 'In the commons somebody\u2019s sitting alone at the chessboard, between the galley and the round window', cap: 16 },
+      ...(LIVE.includes('bridge') ? [{ id: 'hold', name: 'Something in the hold', hint: 'On the bridge. The captain\u2019s sitting in the chair in the middle, in front of the big window', cap: 24 }, { id: 'keys', name: 'The keyboard on the bridge', hint: 'On the console in the middle, right under the big window', cap: 10 }] : []),
       { id: 'dot', name: 'The red dot', hint: 'In the shaft, on the gallery in front of the commons', cap: 15 },
       { id: 'phone', name: 'The telephone', hint: 'In the commons, on the pink wall next to the list of dishes. The cord hangs down', cap: 12 },
-      { id: 'chains', name: 'Paper chains', hint: 'Three of them, under the ceiling of the commons. She has to come up there first', cap: 12 },
+      { id: 'chains', name: 'Paper chains', hint: 'Three of them, up under the ceiling of the commons', cap: 12 },
       { id: 'logbook', name: 'The ship\u2019s log', hint: 'In the commons, on the tablet that lies on the table with the ship', cap: 5 },
-      ...(game.noted('case_call') ? [CARD()] : []), ...(game.noted('when_call') ? [FIRST()] : []), ...(game.noted('two_call') ? [SECOND()] : []), ...(game.noted('two_ask') ? [THIRD()] : []), ...(game.noted('lint_call') ? [RATTLES()] : []), ...greens(game),
+      ...(game.noted('case_call') ? [CARD()] : []), ...(game.noted('when_call') ? [FIRST()] : []), ...(game.noted('two_call') ? [SECOND()] : []), ...(game.noted('two_ask') ? [THIRD()] : []), ...(game.noted('tab_call') ? [FOURTH()] : []), ...(game.noted('lint_call') ? [RATTLES()] : []), ...greens(game),
     ]; for (const a of this.activities) a.got = 0;
   }
   get cat() { return this.game.player; }
@@ -84,12 +87,12 @@ export class ShipLevel {
 
   async build(step) {
     const { game, scene } = this, r = game.renderer; await step(0.06); shared.uNoise.value = makeNoiseTexture(r); shared.uSun.value.set(0.3, 0.8, 0.5).normalize(); this.sunDir = shared.uSun.value;
-    this.heightAt = this.height = () => 0; this.surfaceAt = () => 0; const ph = (this.physics = new ShipPhysics(this.heightAt)), add = (o) => { const c = ph.addBox(o); if (o.tag === 'back') { c.tag = 'nocam'; c.back = true; } c.foot = o.tag === 'sofa' ? 'soft' : 'hard'; return c; }; ph.roof = (TEST === 'in' ? DECK.bridge.y : STORY ? DECK.commons.y : DECK.hold.y) + 2; structure(add); furnish(add); beds(add);
+    this.heightAt = this.height = () => 0; this.surfaceAt = () => 0; const ph = (this.physics = new ShipPhysics(this.heightAt)), add = (o) => { const c = ph.addBox(o); if (o.tag === 'back') { c.tag = 'nocam'; c.back = true; } c.foot = o.tag === 'sofa' ? 'soft' : 'hard'; return c; }; ph.roof = (TEST === 'in' ? DECK.bridge.y : STORY ? DECK[STARTS[STORY]?.[0] || 'commons'].y : DECK.hold.y) + 2; structure(add); furnish(add); beds(add);
     this.terrain = { group: new THREE.Group(), normalAt: (x, z, out = new THREE.Vector3()) => out.set(0, 1, 0), coverAt: () => 1, heightAt: this.heightAt };
     await this.picture.load(step); this.drift = new Drift(this); this.nets = new Nets(this); this.sound = new Sound(this); plain(this); this.lift = new Lift(this); gear(this); this.loose = new Loose(this); for (const o of ROOMS.loose) { if (!DECK[o.deck].open) continue; const [m, how] = thing(o.k, this.picture, o.deck), at = place(o.on, o.deck), y = ph.ground(at.x, at.z, DECK[o.deck].y + 1.6).y; m.position.set(at.x, y + how.h[1], at.z); m.rotation.y = Math.random() * 6; scene.add(m); this.loose.add(m, how); }
-    this.drift.on.warn.push(() => { this.sound.chime(); game.hud.hint('The engines are about to rest', 5); }); this.drift.on.soon.push(() => { this.sound.chime(true); game.hud.hint('The engines are about to start again', 4); }); this.drift.on.drift.push(() => { if (this.drift.count === 1) game.hud.hint('Nothing has any weight now. Space pushes off and goes up, C goes down, W A S D paddles', 8); });
+    this.drift.on.warn.push(() => { this.sound.chime(); game.hud.hint('The engines are about to rest', 5); }); this.drift.on.soon.push(() => { this.sound.chime(true); game.hud.hint('The engines are about to come back on', 4); }); this.drift.on.drift.push(() => { if (this.drift.count === 1) game.hud.hint('The engines are resting, so everything floats. Space pushes off and goes up, C goes down, W A S D paddles', 8); });
     const B = P.bow; this.window = new THREE.Vector3(0, DECK.bridge.y + (B.y0 + B.y1) / 2, (B.z0 + B.z1) / 2); this.portal = { isOpen: false, get elsewhere() { return AWAY(game); }, amount: 0, center: this.window, update() {}, open() {} }; // the portal of this level stands on the small world, see goal.js
-    this.water = new Water(this); this.crew = new Crew(this); this.starChart = new Chart(this); await Promise.all([this.crew.load(), this.starChart.load()]); this.dinner = new Dinner(this); this.toys = [this.lift, ...['commons', 'hold', 'bridge', 'garden'].filter((k) => LIVE.includes(k)).map((k) => new Intercom(this, k)), new Hatches(this), this.dinner].map((t) => Object.assign(t, { jar: true })).concat([new Boxes(this), this.water, new Mugs(this), new Phone(this), new Chains(this), new Chess(this), new Juno(this), new Matti(this), new Dot(this), ...(this.crew.captain ? [new Captain(this), new Keys(this)] : []), new Logbook(this), (this.farewell = new Farewell(this)), (this.inquiry = new Inquiry(this)), (this.when = new When(this)), (this.how = new How(this)), (this.why = new Why(this)), (this.lint = new Lint(this)), (this.garden = new Garden(this)), (this.out = new Out(this)), new Company(this), new Mitten(this)]); for (const t of this.toys) { const f = t.target.bind(t); t.target = (p) => { const k = f(p); return k && walled(p.pos, k.pos) ? null : k; }; } /* no paw reaches through a wall */ this.arrival = new Arrival(this); this.captain = this.toys.find((t) => t.id === 'hold'); this.crew.portraits(); this.farewell.start(); this.inquiry.start(); this.when.start(); this.how.start(); this.why.start(); await this.lint.start(); await this.garden.start(); await step(0.9);
+    this.water = new Water(this); this.crew = new Crew(this); this.starChart = new Chart(this); await Promise.all([this.crew.load(), this.starChart.load()]); this.dinner = new Dinner(this); this.toys = [this.lift, ...['commons', 'hold', 'bridge', 'garden'].filter((k) => LIVE.includes(k)).map((k) => new Intercom(this, k)), new Hatches(this), this.dinner].map((t) => Object.assign(t, { jar: true })).concat([new Boxes(this), this.water, new Mugs(this), new Phone(this), new Chains(this), new Chess(this), new Juno(this), new Matti(this), new Dot(this), ...(this.crew.captain ? [new Captain(this), new Keys(this)] : []), new Logbook(this), (this.farewell = new Farewell(this)), (this.inquiry = new Inquiry(this)), (this.when = new When(this)), (this.how = new How(this)), (this.why = new Why(this)), (this.table = new Table(this)), (this.lint = new Lint(this)), (this.garden = new Garden(this)), (this.computer = new Computer(this)), (this.out = new Out(this)), new Company(this), new Mitten(this), (this.naps = shipNaps(this))]); for (const t of this.toys) { const f = t.target.bind(t); t.target = (p) => { const k = f(p); return k && walled(p.pos, k.pos) ? null : k; }; } /* no paw reaches through a wall */ this.arrival = new Arrival(this); this.captain = this.toys.find((t) => t.id === 'hold'); this.crew.portraits(); this.farewell.start(); this.inquiry.start(); this.when.start(); this.how.start(); this.why.start(); await this.lint.start(); await this.garden.start(); this.table.start(); await step(0.9);
     await import('./nooks.js').then((m) => m.nooks(this)); // two small things that only Lint gets to
   }
   /** Nobody on board has seen an animal, so the cat who was not chosen is not here either */
@@ -110,10 +113,11 @@ export class ShipLevel {
     for (const k of this.game.buddies.all) this.game[k]?.shade?.(bodies); this.loose?.shade(bodies, this.cat.pos);
   }
   /** With a jar, a ribbon or a battery in her mouth she can take the lift, call the engine room, scratch at a hatch and bring it to whom it is for, and nothing else */
-  /** The three questions and what led to them. While one of their scenes runs, while the girl talks over the loudspeaker, and while the cat carries something for them, nobody else begins with anything of their own */
-  get case() { return [this.inquiry, this.when, this.how, this.why]; }
-  get asking() { return this.case.some((q) => q.on || q.has) || !!this.when.run || !!this.inquiry.free_ || this.when.air.length > 0; }
-  bestTarget(p) { return p.host && p.host !== this.drift.paddler ? (p.host.clicks ? { pos: p.gaze || this.window, label: p.host.clicks, act() {} } : null) : aim(this.dinner?.has || this.lint?.has || this.case.some((q) => q?.has) ? { physics: this.physics, toys: this.toys.filter((t) => t.jar) } : this, p); }
+  /** The three questions, what led to them, and the evening at the long table. While one of their scenes runs, while everybody sits there, while the girl talks over the loudspeaker, and while the cat carries something for them, nobody else begins with anything of their own */
+  get case() { return [this.inquiry, this.when, this.how, this.why, this.table]; }
+  get asking() { return this.case.some((q) => q.on || q.has) || !!this.when.run || !!this.inquiry.free_ || this.when.air.length > 0 || this.table.busy || !!this.computer?.on; }
+  /** With something in her mouth, or while everybody sits at the long table, there is only what `jar` stands for */
+  bestTarget(p) { return p.host && p.host !== this.drift.paddler ? (p.host.clicks ? { pos: p.gaze || this.window, label: p.host.clicks, act() {} } : null) : aim(this.dinner?.has || this.lint?.has || this.case.some((q) => q?.has) || this.table.up ? { physics: this.physics, toys: this.toys.filter((t) => t.jar) } : this, p); }
 
   update(dt) {
     this.time += dt; const p = this.cat; shared.uTime.value = this.time; shared.uCat.value.copy(p.pos); this.physics.roof = deckAt(p.pos.y + 0.3).y + 2;
@@ -126,8 +130,8 @@ export class ShipLevel {
   }
   /** See `asking`. Whoever would call begins to count again when it is over. What rattles waits until the question she is at has its answer, because its call takes the marker along */
   #waits() {
-    const I = this.inquiry, W = this.when, H = this.how, open = (I.n && I.n < 7) || (W.n && W.n < 9) || (H.n && (H.n < 5 || this.why.n < 7)); if (open && !this.lint.n) this.lint.age = 0; if (!this.asking) return;
-    if (!this.case.some((q) => q.on)) this.crew.quiet = Math.max(this.crew.quiet, 1); if (!this.lint.n) this.lint.age = 0; if (!H.n) H.age = 0; if (!W.n) W.age = Math.min(W.age, 45);
+    const I = this.inquiry, W = this.when, H = this.how, open = (I.n && I.n < 7) || (W.n && W.n < 9) || (H.n && (H.n < 5 || this.why.n < 7 || this.table.n < 7)); if (open && !this.lint.n) this.lint.age = 0; if (!this.asking) return;
+    if (!this.case.some((q) => q.on) && this.table.n < 7) this.crew.quiet = Math.max(this.crew.quiet, 1); if (!this.lint.n) this.lint.age = 0; if (!H.n) H.age = 0; if (!W.n) W.age = Math.min(W.age, 45);
   }
   /** When she sits down somewhere with a view of its own, that view may be on the other side of a counter. So it first stays with her, and moves over there as fast as it comes round */
   #over(dt, R, h) {

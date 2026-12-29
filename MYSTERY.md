@@ -45,19 +45,19 @@ In the log he wrote that contact was lost at 18:52 and that she did not answer a
 
 Names appear only once somebody has said them, as everywhere.
 
-**Juno is the reason why there is an investigation at all.** Nobody tells her anything: "They stop talking when I come in. They don't stop when you come in." She writes down what the cat finds, in a school notebook, and that notebook is the page of the case in the log (Q).
+**Juno is the reason why there is an investigation at all.** Nobody tells her anything: "Everybody stops talking when I come in. They don't stop when it's you." She writes down what the cat finds, in a school notebook, and that notebook is the page of the case in the log (Q).
 
 ## What was there already and now means something
 
 Nothing of this has to be changed. It has been in the game from the start, and that is what makes the case fair.
 
-- "Whoever sat there got up in March. It's still his move." (Ines)
-- "Seventy-five seconds. I always count." (the man with the mug)
+- "The man I was playing with got up in March and never came back to finish. It's still his move." (Ines)
+- "Seventy-five seconds, that's how long the engines rest. I always count." (the man with the mug)
 - "The letter takes four years." (Dario, one of his first lines)
-- "I've never got used to it. I only stopped saying so." (the captain, about the pauses)
-- "Nothing happens on this watch. That's what I always say." (Emil)
+- "I've never gotten used to floating. I just don't tell anybody." (the captain, about the pauses)
+- "Nothing ever happens on my watch. That's what I always say." (Emil)
 - "And nobody ever looks on top of the rack." (Emil, while the cat hides from the captain)
-- "Every single time I have a screw loose." (Dario)
+- "Why do the engines always rest when I've got a loose screw somewhere?" (Dario)
 - The ship's log. She learns early on that it can be trusted, and it is Emil who writes it
 
 ## The story in six parts
@@ -66,12 +66,12 @@ Nothing of this has to be changed. It has been in the game from the start, and t
 
 Matti sits on the floor at the low table with the model ship. Whoever sits down with him gets shown his map: he spreads it out on the floor, and **the cat lies down on it**, because that is what cats do with paper. He does not chase her away. He draws around her with his pencil. From now on there is an island on the map that has the shape of a cat.
 
-> "I'm looking for something that isn't on any map. And now you're lying on it."
-> "They say that it's a scratch in the glass. I've cleaned the glass. It's still there."
-> "It's warm, it has air, and I could walk around it before breakfast. Of course they don't believe me. I wouldn't believe me either."
+> "I'm trying to find something that isn't on any map. And now you're lying right on top of it."
+> "The others say it's a scratch in the glass. So I cleaned the glass, and it's still there."
+> "It's warm, it has air, and I could walk around it before breakfast. Of course nobody believes me. I wouldn't believe me, either."
 > "Hold still. There. Now you're an island."
 
-**The farewell** begins once she has met Matti, Juno and the captain and has 60 points, the next time she is in the commons. Everybody has come up, Renzo has made soup, the hold is empty. Matti says goodbye to each of them. To Ines: "Don't touch the pieces." She says: "In March you wanted to be back in a minute." To Juno: "When I fly past the window, I'll wink twice with the lamp. And when I come home, twice again." And he gives her a small radio: "As long as you can see my light, you can hear me."
+**The farewell** begins once she has met Matti, Juno and the captain and has 60 points, the next time she is in the commons. Everybody has come up, Renzo has made soup, the hold is empty. Matti says goodbye to each of them. To Ines: "Don't touch the pieces." She says: "Back in March you said you'd only be gone for a minute." To Juno: "When I fly past the window, I'll wink twice with my lamp. And when I come home, I'll wink twice again." And he gives her a small radio: "As long as you can see my light, you can hear me."
 
 In the middle of it the two notes sound, and everybody floats. "That one is early," says the man with the mug. Whoever looks out through the hatch just then sees a shadow glide down over the pink wall of the shaft, and twenty seconds later up again. Nobody mentions it.
 
@@ -90,7 +90,7 @@ Nothing here says more than those who are there can know. That the fault shows i
 For now everybody thinks that it was an accident. Juno sits in her place, without her book. She asks the cat.
 
 - **Dario** sits on the floor in front of the empty airlock with a screw in his hand. He got the shuttle ready, and now there is a screw left over. She takes it from him and bats it across the floor to his fan, which stands next to him, and there it fits. It was never a part of the shuttle
-- **The red ribbon.** Next to the inner airlock something red flutters in front of the air vent. She catches it. Dario knows it: "That's tied to the pin of the fuel valve, so that nobody forgets it. It doesn't come off by itself. Somebody untied it." He also knows that the pin was in when he went up for the soup, but he only says so once he sees the ribbon. Noor has a rule: whoever pulls a pin hangs it on its hook at the rack, and then she writes it down. The hook of *Tern 1* is empty and nobody has told her anything. She hangs the ribbon there
+- **The red ribbon.** Next to the inner airlock something red flutters in front of the air vent. She catches it. Dario knows it: "That's tied to the pin of the fuel valve, so that nobody forgets it. This ribbon doesn't come off by itself. Somebody untied it." He also knows that the pin was in when he went up for the soup, but he only says so once he sees the ribbon. Noor has a rule: whoever pulls a pin hangs it on its hook at the rack, and then she writes it down. The hook of *Tern 1* is empty and nobody has told her anything. She hangs the ribbon there
 - **How the ribbon got into the vent** nobody has said yet: Emil untied it because it would have fluttered behind him in the shaft, and a thread of it stayed on the pin. He let go of it next to the airlock, and as nothing had any weight just then, it drifted in between the slats. It got caught on the brush of the small machine that has been standing there for three years, or else it would have gone on into the ducts. Some hours later the air pushes it out again. The machine had no power all that time and has seen nothing: it is no witness, and nobody asks it
 - **The times agree.** The pause has 75 seconds. He is past the commons after five, at the airlock after about twelve, has five or six there for the pin and the bow of the ribbon, is past the commons again after 25 (the shadow, twenty seconds later once more) and in his chair after about 30. The pin was in when Dario went up for the soup, and *Tern 1* leaves only after the pause
 - **Juno hears all of it.** The intercom next to her stays on. That is how she can write down what the cat finds
@@ -104,8 +104,8 @@ So it was somebody. Juno writes three questions on a new page: **When? How? Why?
 *(built, `ship/when.js`)* Juno calls her about a minute after the third question is written down, over the loudspeaker if she is elsewhere.
 
 1. **She listens.** Juno copies the times from the ship's log herself. The cat goes under the long table, where nobody sees her. The man with the mug: "Eleven minutes. From his voice to the light. I counted." The others talk about the engine room: Tomek is in his cabin and does not answer his door, and the pause came twenty minutes too early
-2. **One line is wrong.** Juno has four lines in her notebook: 18:40 he leaves, 18:52 no answer, and 19:16 the light. She asks how long it was from his voice to the light, and the cat puts her paw on the answer. Eleven minutes, so 19:05, and Juno writes that in. Then the cat puts her paw on the line that cannot be right. Juno: "But he did talk to us, at five past seven. I had him in my hand." And then: "Somebody wrote that down wrong. Or didn't want to write it down right." 18:52 is struck out
-3. **The telephone.** On the pink wall. When he answers, she meows. Tomek: "That pause wasn't mine. Somebody rang and asked for it. The lamp for the bridge was on."
+2. **One line is wrong.** Juno has four lines in her notebook: 18:40 he leaves, 18:52 no answer, and 19:16 the light. She asks how long it was from his voice to the light, and the cat puts her paw on the answer. Eleven minutes, so 19:05, and Juno writes that in. Then the cat puts her paw on the line that cannot be right. Juno: "But we did hear from him, at five past seven. I was holding the radio!" And then: "So somebody wrote that down wrong. Maybe even on purpose." 18:52 is struck out
+3. **The telephone.** On the pink wall. When he answers, she meows. Tomek: "That pause wasn't my idea. Somebody pressed the button for it, up on the bridge. There's a light down here that shows me where a call comes from."
 4. **Who was not there?** Juno has drawn the fifteen who are up at that hour, and the cat puts her paw on those who were not in the commons: the captain and the man on watch, who were up on the bridge, and Tomek, who has to stand at his lever or the engines do not come back. So he is crossed out, and two are left. All the others were in their cabins: when the engines rest every cabin calls in, and Noor says that nobody was missing
 5. **In one pause.** Can one get from the bridge to the hold and back while the engines rest? She tries it: she presses the intercom on the bridge, goes down the shaft, touches the hatch of the empty airlock, and comes up again. This one pause has 95 seconds and not 75, because she only has paws. It takes 60 at a sprint and 80 without. She can try as often as she likes, nothing is lost, and Juno counts. If she has been down twice, or has tried it three times, that is enough: "With hands, and a rail to pull on, it's faster"
 6. **The strip.** The survey drone measures how wide the shaft is, and draws it on a paper strip. It comes over to the gallery in front of the commons, and she pulls on the strip: first her own way down and up, then many hours in which nobody came past, and then 18:24, in the pause that was too early. For one second the shaft was half a meter narrower, and twenty seconds later once more. She takes the piece along in her mouth and puts it on Juno's page
@@ -127,8 +127,8 @@ So it was somebody. Juno writes three questions on a new page: **When? How? Why?
 *(built, `ship/why.js`)*
 
 11. **Ruth's letter.** She lies on Ruth's lap and has it read to her, on the sofa next to the round window. "You asked me if the pear tree is still standing. It is, and it's in bloom." Ruth asked that last spring. Four years ago the mail stopped for a while, and then it came again: "Emil brings them down himself, after his night watch. He never forgets anybody." The letter has the day 4011 on it
-12. **Juno does the sum.** She has drawn the way home, with a mark for every year. The cat puts her paw on the place where Ruth's question is now: it has not even come past the first mark. "So it needs three more years until it's home. And then the answer needs four years to get here." Then she is quiet, and then: "But the answer came last week. So who wrote it?"
-13. **The keys.** On the bridge she lies down on the keyboard once more. The machine goes on where somebody stopped last: *Dear Mama, the pears are so heavy this year that we have to prop up the branches.* It is mail for day 4041, and today is day 4018. It comes out on paper. Emil: "That's only a test page, captain. I'll throw it away." The captain: "Let her have it. We've got enough paper"
+12. **Juno does the sum.** She has drawn the way home, with a mark for every year. The cat puts her paw on the place where Ruth's question is now: it has not even come past the first mark. "So it takes three more years to get home. And then the answer takes four years to get back to us." Then she is quiet, and then: "But the answer came last week. So who wrote it?"
+13. **The keys.** On the bridge she lies down on the keyboard once more. The machine goes on where somebody stopped last: *Dear Mama, the pears are so heavy this year that we have to prop up the branches.* It is mail for day 4041, and today is day 4018. It comes out on paper. Emil: "That's just a test page, captain. I'll throw it away." The captain: "Let her have it. We've got enough paper"
 14. **The same tree.** She puts the sheet on Juno's page. "That's next month's letter, and it's already written." So all of them come from up there, also the ones from Juno's grandmother
 15. **The map.** It hangs on the wall right above Juno, too high for her. The cat jumps up at it, the pins come out, and it lies on the floor in front of the two of them, with the cat as an island in the middle. Around her runs the line that Matti wanted to fly, past the dish, and next to it in small letters: *Take a look at the dish. It points the wrong way. E. says that is how it has to be.* Juno thinks it through aloud: nothing comes in, and nothing goes out. "Somebody just went on writing, for four years, so that nobody would be sad"
 16. **The answer.** *No letters come from home anymore* "I know who E. is, too. I'm not going to write that down yet"
@@ -137,29 +137,34 @@ After the last of the three answers Juno says that she reads it all through once
 
 ### 4. Everybody at one table
 
-Juno gives the captain her notebook. The captain reads it to the end, asks everybody to come to the long table, and says: "She's been everywhere. Let's see where she sits down."
+*Built on 2026-12-28 (`table.js`).* Juno gives the captain her notebook. The captain reads it to the end and asks everybody to come to the long table. It doesn't say who, because Juno didn't want to write that down all alone. The captain: "She's been everywhere on this ship. Let's see who she sits down in front of." And: "Whoever it is, we'll hear them out. Nobody gets up, and nobody shouts."
 
-The cat walks along the table and **sits down in front of somebody**. Then she puts down what speaks for it, one thing each for *when*, *how* and *why*.
+The cat walks along the table and **sits down in front of somebody**. Then she puts down what speaks for it, one thing each for *when*, *how* and *why*: the strip from the drone, the pin, and the sheet from the bridge or Ruth's letter. The red ribbon and Matti's radio lie there, too.
 
 - **A wrong person or a wrong thing costs nothing.** Whoever it is answers calmly and says what does not fit, and the captain says: "Take your time." It can be left and begun again
-- The captain, if it is her: "If I hadn't wanted him to fly, I'd have said no. That's all that I have to do."
-- Dario: "I thought so too, until yesterday." Ines: "I was angry with him. One is only angry like that with somebody whom one wants back." Noor: "Then I'd have crossed the pin off my list."
-- **Emil** does not wait for the third thing. "It was so that she wouldn't start. She always checks herself. And then I saw her lamp in the window." And: "I had the receiver in my hand for eleven minutes."
-- Ruth asks him only one thing: "The pear tree?" He says: "I don't know. I never knew."
+- The captain, if it is her: "If I hadn't wanted him to fly, I'd have said no. I'm the captain, that's all it takes."
+- Dario: "That whole evening I thought it was me, too. But the screw was from the fan, and the pin was in when I left." Ines: "Yes, I was angry with him. But you only get that angry with somebody you want back." Noor: "If I'd taken the pin, I'd have crossed it off my list. I can't help it."
+- **Emil** says at first: "I was up on the bridge the whole time. It's in the log." The captain: "You wrote the log, Emil."
+- He does not wait for the third thing: "You don't have to bring me that one. I know what it says. I wrote it." Then he tells it himself, in four parts: the letters, the pin ("I took the pin out so that she wouldn't leave. A shuttle checks herself." "And then I saw her lamp fly past the window."), the voice on the radio, and the eleven minutes ("I had the receiver in my hand. 'Don't brake, the pin is out.' That's all I had to say." "Eleven minutes. And I didn't say it.")
+- Juno tells him what Matti had meant: "But he meant his small light! He said it isn't a scratch in the glass."
+- Ruth asks him only one thing: "The pear tree?" He says: "I don't know, Ruth. I made that up."
+- He says to Dario: "It was never your fault, Dario. I should've said that first." Ines: "Matti wouldn't have been angry about the dish. He'd have flown out and helped you turn it around." Noor: "You only had to tell one of us, Emil. Just one."
 
-Nobody shouts. The captain asks him for his card, and he takes it off himself. Two of them go with him to his cabin. His door stays open and somebody sits in front of it. What becomes of him they decide together, when they have arrived.
+Nobody shouts. The captain: "You didn't want anybody to be sad. I believe you. And then you were silent for eleven minutes, and Matti isn't coming home." "I won't make that sound better than it is, and I won't make it sound worse." She asks him for his card, and he takes it off himself. Two of them go with him to his cabin, the man with the ponytail and the man from the long table. His door stays open and somebody sits in front of it. What becomes of him they decide together, when they have arrived. The last thing he says is to the cat: "You're the only one who ever looked on top of that rack."
 
-**The reward.** The captain keeps the card in her hand for a while. "Somebody has to take the night watch. It should be somebody who's awake at night, who sees everything, and who doesn't write down what's not true." She threads it on a ribbon. *Kittiwake, crew, night watch.* There are sixty-two of them again.
+**The reward.** The captain keeps the card in her hand. "Somebody has to take over the night watch. It should be somebody who's awake at night, who sees everything, and who'd never write down anything that isn't true." Ruth gives the ribbon for it, it was around her letters. *Kittiwake, crew, night watch.* Noor: "Nobody can take Matti's place. But there are sixty-two of us again." Then the captain says what is next: the dish has to be turned around, and *Tern 2* can do that. "The chair to the left of mine is yours now. Your card opens the ship's computer there, and that's where you get Tern 2 ready."
+
+**In the log**, from then on: *21:40, 18:52 wasn't true*, and *22:30, new on night watch*. Both are signed by the captain.
 
 ### 5. The night watch
 
-The card opens **the ship's computer** on the bridge: she sits in the third chair and goes through a short list. Every entry does something that can be seen.
+The card opens **the ship's computer** on the bridge (`computer.js`): she sits in the empty chair to the left of the captain, holds the card to the reader that Dario has put on a bent arm ("This chair's yours now."), and goes through a short list. W and S move, a click chooses, and the last line is *Get up*. Every line does something that can be seen.
 
+- ***Tern 2*: get her ready.** This is the line that counts, and it comes first. Pin, air, pilot, card and hatch are checked one after the other. Dario, over the intercom: "The pin's in her fuel valve. I've got my hand on it." The captain: "Nobody's flown since Matti, and I'm glad it's you who goes next." The lamp over the hatch in the wall of the cargo hold, right beside the shuttle, goes from red to green, and from then on the card opens that hatch (note `tern_ready`). It is asked once and never again
 - The lights in the commons and on the bridge: day, evening, night
-- Rest the engines, whenever she likes
-- The big window: rain, snow, or nothing
-- The mail: *No connection. Last letter: 1,461 days ago*
-- ***Tern 2*: make her ready.** The inner airlock opens. The shuttle flies on her own, she only needs somebody on board who has a card
+- The big window: stars, rain or snow
+- The engines: a rest, whenever she likes. Ten seconds later she floats out of her chair
+- The mail: *Connection: none. Last letter: 1,461 days ago*. Once the dish points at Earth again: *Four years of mail have come in*
 
 **Outside** she steers the shuttle. It has two things that can take hold of something:
 
@@ -196,7 +201,7 @@ Before this level she floats in a white void and asks herself why she keeps jump
 
 - **The same blue.** The light that Matti measured four times lasted nine seconds and was blue. The ship's log says of the night when the cat came: a blue light in the hold, nine seconds. He says the one himself, over his map, and the other stands on the tablet. Nobody puts them side by side
 - **Somebody was here before.** On the flat stone at the highest place there is a row of small shallow hollows, worn smooth, as large as a cat's paw. They lead to the middle of the stone and end there. They are much older than she is
-- **Juno's question.** At some point, when nothing else is going on, over the radio: "Do you think it goes where somebody's waiting? Or is that only a thing one thinks?" Nobody has an answer
+- **Juno's question.** At some point, when nothing else is going on, over the radio: "Do you think it goes somewhere where somebody's waiting for you? Or do we only wish it did?" Nobody has an answer
 
 (For whoever writes on: in every level there has been somebody who was alone, and then a cat came. That is the pattern, and it is never said.)
 
@@ -245,7 +250,7 @@ In small steps. Each can be played and merged on its own.
 | 4 | When? | `ship` |
 | 5 | How? and Why? | `ship` |
 | 6 | The table, the card | `ship` |
-| 7 | The ship's computer, the airlock | `ship` |
+| 7 | The ship's computer (`computer.js`), the airlock (`out.js`, `lock.js`) | `ship` |
 | 8 | The shuttle outside: flying, beam, arms, the dish, the letters | `space`, a level of its own |
 | 9 | The small world: walking around a sphere, the animal, landing | `planet`, a level of its own |
 

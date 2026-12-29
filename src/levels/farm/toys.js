@@ -272,7 +272,7 @@ export class Box extends Toy {
   }
   markers() { return [{ pos: new V(this.x, this.y + 0.4, this.z), label: 'Cardboard box' }]; }
   target(p) { const d = Math.hypot(p.pos.x - this.x, p.pos.z - this.z); return p.grounded && d > 0.45 && d < 2.6 ? { pos: new V(this.x, this.y + 0.5, this.z), label: 'Hop in the box', range: 2.6, pounce: true, weight: 0.8 } : null; }
-  update(dt) { const c = this.cat, inside = c.grounded && !c.host && Math.hypot(c.pos.x - this.x, c.pos.z - this.z) < 0.36 && c.pos.y < this.y + 0.2; if (inside && c.speed < 0.6) { this.t += dt; c.pose = 'sit'; c.idle = Math.max(c.idle, 4.6); c.happy = 0.5; if (this.t > 0.9 && this.t - dt <= 0.9) { this.game.audio.trill(); this.earn(8, 'If I fits, I sits', c.pos); } } else if (!inside) this.t = 0; /* the sides are too high to walk over */ if (inside && !this.told && Math.hypot(this.game.input.move.x, this.game.input.move.y) > 0.4 && (this.push = (this.push || 0) + dt) > 0.7) { this.told = true; this.game.hud.hint('Space to hop out', 3.5); } }
+  update(dt) { const c = this.cat, inside = c.grounded && !c.host && Math.hypot(c.pos.x - this.x, c.pos.z - this.z) < 0.36 && c.pos.y < this.y + 0.2; if (inside && c.speed < 0.6) { this.t += dt; c.pose = this.t > 3.2 ? 'loaf' : 'sit'; c.idle = Math.max(c.idle, 4.6); c.happy = 0.5; if (this.t > 0.9 && this.t - dt <= 0.9) { this.game.audio.trill(); this.earn(8, 'If I fits, I sits', c.pos); } } else if (!inside) this.t = 0; /* the sides are too high to walk over */ if (inside && !this.told && Math.hypot(this.game.input.move.x, this.game.input.move.y) > 0.4 && (this.push = (this.push || 0) + dt) > 0.7) { this.told = true; this.game.hud.hint('Space to hop out', 3.5); } }
 }
 
 export class Nap extends Toy {

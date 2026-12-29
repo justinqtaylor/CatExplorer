@@ -31,7 +31,7 @@ export class Mugs extends Toy {
   update(dt) {
     const { level } = this, D = level.drift, p = this.cat, fly = p.host === D.paddler, q = fly ? D.paddler.v : p.vel; for (const o of this.list) {
       if (o.mat) { v.set(p.pos.x, p.pos.y + (fly ? 0.3 : 0.24), p.pos.z); w.copy(o.pos).sub(v); if (w.length() < 0.28 + o.r && q.dot(w) > 0.02) this.#free(o); continue; } // she has walked into it
-      if (o.mine && D.weight > 0.5 && (o.floor || o.still) && (o.from == null || o.pos.y < o.from - 0.3)) { o.mine = false; if (o.down) continue; o.down = true; this.game.note('mug_down' + o.i); this.earn(3, 'And down it comes', o.pos.distanceTo(p.pos) < 7 ? o.pos.clone() : p.pos); if (o.from != null && !this.told) { this.told = true; level.later(1, () => this.game.hud.hint('While the engines rest it would not fall', 5)); } }
+      if (o.mine && D.weight > 0.5 && (o.floor || o.still) && (o.from == null || o.pos.y < o.from - 0.3)) { o.mine = false; if (o.down) continue; o.down = true; this.game.note('mug_down' + o.i); this.earn(3, 'And down it comes', o.pos.distanceTo(p.pos) < 7 ? o.pos.clone() : p.pos); if (o.from != null && !this.told) { this.told = true; level.later(1, () => this.game.hud.hint('While the engines rest, it wouldn\u2019t fall', 5)); } }
     }
   }
   markers() { const undone = this.list.filter((o) => !o.up), l = undone.length ? undone : this.list; return l.map((o) => this.level.lead(o.pos, o.mat ? o.name : 'A mug')); }

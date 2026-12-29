@@ -17,11 +17,24 @@ export function floaters(level) {
   });
 }
 
-/** The buddies in the lift: whoever is near when she sets off steps in beside her and rides along */
+/** The floor under him has moved by dy and has taken him along. Otherwise he'd wade in it on the way up and hang in the air on the way down, because a step is only taken up over a few pictures */
+function carried(b, dy) { if (b.stand.y !== null) b.stand.want += dy; if (b.Y !== undefined) b.Y += dy; }
+
+/** The buddies and the lift. Asked for with every picture from the moment a button is pressed until it stands again. Whoever is near comes in through the gate, which waits for that (`late`), and rides along beside her. Whoever is too far away stays where he is, looks up after her, and comes running when she is there. And if it leaves without her, nobody is left in it */
 export function riders(level, lift) {
-  const { game } = level, L = P.lift, mid = (L.z0 + L.z1) / 2; game.buddies.pack.forEach((b, i) => {
-    if (b.pos.distanceTo(level.cat.pos) > 4 || Math.abs(b.pos.y - lift.y) > 1) return; const how = { speed: 0, look: new Vector3() }, from = b.pos.clone(), x = (level.cat.pos.x > 0 ? -1 : 1) * (L.hx - 0.24), z = mid + (i ? 0.36 : -0.3), way = Math.hypot(from.x - x, from.z - z); let t = 0;
-    b.send((dt) => { const p = level.cat, u = clamp((t += dt * 3.2) / Math.max(way, 0.3)); if (u >= 1 && !lift.to) return null; b.pos.set(from.x + (x - from.x) * u, lift.y, from.z + (z - from.z) * u); b.yaw = dampAngle(b.yaw, u < 1 ? Math.atan2(x - from.x, z - from.z) : Math.atan2(L.hx + 1 - x, mid - z), 8, dt); how.speed = u < 1 ? 3.2 : 0; how.look.set(p.pos.x, p.pos.y + 0.38, p.pos.z); return how; });
+  const { game } = level, L = P.lift, mid = (L.z0 + L.z1) / 2, cat = level.cat, hers = lift.aboard(cat.pos);
+  // Not with her in the car: there's no room behind her in there to turn up in. He comes when she has stepped out
+  const later = (b) => { if (b.lags) return; b.lags = b.far = true; const f = () => { if (b.on && (lift.to || lift.aboard(cat.pos))) { b.gone = Math.max(b.gone, 0.6); level.later(0.3, f); } else { b.lags = false; b.gone = 0.2; } }; f(); };
+  const all = game.buddies.all.map((k) => game[k]).filter((b) => b?.on && b.trail); all.forEach((b) => {
+    if (b.job?.rides || b.job?.floats) return; if (!b.group.visible && b.gone > 0) { if (hers && !b.job) later(b); return; } const within = (o) => lift.aboard({ x: o.x, y: o.pos.y, z: o.z }), inside = within(b), mate = all.find((o) => o !== b), how = { speed: 0, look: new Vector3() }, looks = () => { how.look.set(cat.pos.x, cat.pos.y + 0.38, cat.pos.z); return how; };
+    if (!inside && !hers) return; if (!inside && (lift.v || b.pos.distanceTo(cat.pos) > 4 || Math.abs(b.pos.y - lift.y) > 1)) { b.send(() => { if (lift.to) return looks(); later(b); if (b.unseen(b.pos)) b.group.visible = false; return null; }); b.gone = 0; b.job.rides = true; return; }
+    const out = !hers && !lift.v, dx = b.x - cat.pos.x, past = hers && (inside && Math.abs(dx) > 0.25 ? dx < 0 : cat.pos.x > 0), free = cat.pos.z > mid ? -1 : 1, turn = (o) => Math.hypot(o.x - L.hx, o.z - mid) * (within(o) ? -1 : 1), mine = turn(b); // the lowest goes first: whoever is furthest in, or else nearest to the gate
+    /* a place for each. If they're behind her, whoever is in first takes the one that's further round */ const seat = mate?.job?.seat ? -mate.job.seat : !mate ? free : past ? (mine < turn(mate) ? -free : free) : b === game.kevin ? free : mate === game.kevin ? -free : b.z < mate.z ? -1 : 1, x = out ? L.hx + 0.6 : (past ? -1 : 1) * (L.hx - (b === game.kevin ? 0.45 : 0.26)), /* he's the long one */ z = out ? mid : mid + seat * 0.36, way = [{ x: b.x, z: b.z }], round = L.z1 + 0.3, before = b.x > 0 && b.x < L.hx + 0.3 && b.z > L.z0 && b.z < L.z1; /* round the cage, not through the wire */ if (!inside && !before) { if (b.x < -L.hx && b.z < round) way.push({ x: -L.hx - 0.3, z: round }); if (b.x < L.hx + 0.2) way.push({ x: L.hx + 0.35, z: round }); } if ((!inside && !before) || out) way.push({ x: L.hx + (inside ? -0.2 : 0.3), z: mid }); if (past && !(inside && dx < 0)) for (const q of [0.5, -0.3]) way.push({ x: q, z: mid + free * 0.42 }); /* along the wall, not through her */ way.push({ x, z }); let k = 1, u = 0, floor = lift.y;
+    /* one after the other */ const rest = () => way.reduce((s, q, j) => s + (j < k ? 0 : Math.hypot(q.x - way[j - 1].x, q.z - way[j - 1].z)), -u), behind = () => mate?.job?.rest?.() > 0.05 && mate.job.turn < mine && mate.pos.distanceTo(b.pos) < 0.8;
+    b.send((dt) => {
+      carried(b, lift.y - floor); floor = lift.y; let go = 3.2 * dt; const wait = behind(); while (!wait && k < way.length) { const p = way[k - 1], q = way[k], l = Math.hypot(q.x - p.x, q.z - p.z); u = Math.min(l, u + go); const e = l > 0 ? u / l : 1; b.pos.set(p.x + (q.x - p.x) * e, lift.y, p.z + (q.z - p.z) * e); if (l > 0.05) b.yaw = dampAngle(b.yaw, Math.atan2(q.x - p.x, q.z - p.z), 12, dt); go = 0; if (u < l) break; k++; u = 0; }
+      if (k < way.length) { how.speed = wait ? 0 : 3.2; lift.late = level.time + 0.1; return looks(); } if (out || !lift.to) return null; b.pos.y = lift.y; b.yaw = dampAngle(b.yaw, Math.atan2(L.hx + 1 - x, mid - z), 8, dt); how.speed = 0; return looks();
+    }); b.gone = 0; b.job.rides = true; b.job.rest = rest; b.job.turn = mine; if (!out) b.job.seat = seat;
   });
 }
 

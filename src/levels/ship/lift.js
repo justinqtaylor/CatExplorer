@@ -20,7 +20,7 @@ export class Lift extends Toy {
   ways(here) { const open = P.decks.filter((k) => k.open); return [open.find((k) => k.y > here.y + 1), open.filter((k) => k.y < here.y - 1).pop()]; }
   /** Is she, or anybody else, inside? */
   aboard(q, more = 0) { return Math.abs(q.x) < L.hx + more && q.z > L.z0 - more && q.z < L.z1 + more && q.y > this.y - 0.3 && q.y < this.y + 2.1; }
-  go(k) { if (this.to || this.level.drift.phase !== 'way' || this.level.drift.left < 0.5) return false; this.to = k; if (this.aboard(this.cat.pos)) riders(this.level, this); this.level.sound.gate(true); return true; }
+  go(k) { if (this.to || this.level.drift.phase !== 'way' || this.level.drift.left < 0.5) return false; this.to = k; this.level.sound.gate(true); return true; }
   /** Up or down? She stands there until she has pressed one of the two, or walks away */
   #ask(p, here) { const to = P.decks.filter((k) => k.open && k !== here).reverse().map((k) => ({ label: `${k.y > here.y ? 'Up' : 'Down'} to the ${k.name.toLowerCase()}`, then: () => { this.next = k; } })); this.t = 0; this.next = null; this.free = false; p.attach(this); this.tell.begin([{ ask: to[0].label[0] !== to.at(-1).label[0] ? 'Up or down?' : 'Which deck?', answers: to }], { who: () => 'The lift', face: () => LIFT }); this.tell.on.wait = 0; }
   control(dt, p, input, mv) { this.t += dt; p.pose = 'stand'; p.hostSpeed = 0; this.tell.update(dt, input); if (this.t > 0.3 && input.hit('act')) this.tell.click(); if (mv.mag < 0.2) this.free = true; return !!this.tell.on && !this.next && !(this.t > 0.3 && (input.hit('jump') || (this.free && Math.abs(input.move.x) > 0.5 && Math.abs(input.move.y) < 0.5))); }
@@ -32,8 +32,9 @@ export class Lift extends Toy {
   markers() { const k = deckAt(this.cat.pos.y); return [{ pos: new Vector3(L.hx, k.y + 1, MID), label: 'The lift' }]; }
   update(dt) {
     // The gate shuts first, and not on anybody's tail
-    const here = this.gates.find((g) => Math.abs(g.k.y - this.y) < 0.02), arrived = this.to && Math.abs(this.to.y - this.y) < 0.002, p = this.cat.pos, door = Math.abs(p.x - L.hx - 0.04) < 0.24 && p.z > L.z0 - 0.3 && p.z < L.z1 + 0.3; if (arrived) { this.y = this.to.y; this.to = null; this.v = 0; this.level.sound.arrive(); this.level.later(0.15, () => this.level.sound.gate(false)); }
+    const here = this.gates.find((g) => Math.abs(g.k.y - this.y) < 0.02), arrived = this.to && Math.abs(this.to.y - this.y) < 0.002, p = this.cat.pos, door = this.late > this.level.time || Math.abs(p.x - L.hx - 0.04) < 0.24 && p.z > L.z0 - 0.3 && p.z < L.z1 + 0.3; if (arrived) { this.y = this.to.y; this.to = null; this.v = 0; this.level.sound.arrive(); this.level.later(0.15, () => this.level.sound.gate(false)); }
     if ((this.to || this.soon) && !this.v && this.aboard(p) && !this.cat.host) p.x -= Math.min(1.1 * dt, Math.max(0, p.x - L.hx + 0.37)); // whoever presses the button right behind the gate goes a step further in, or it would wait for her without a word, and the edge of the gallery would be in the way of the view
+    if (this.to) riders(this.level, this);
     for (const g of this.gates) { const want = g === here && !this.to ? 1 : 0; if (want || !(door && Math.abs(p.y - g.k.y) < 1.5)) g.open = clamp(g.open + (want ? dt : -dt) * 1.8); g.wall.on = g.open < 0.6; }
     if (this.to && (!here || here.open <= 0 || this.v)) { const d = this.to.y - this.y, top = Math.min(FAST, Math.sqrt(2 * PULL * Math.abs(d)) + 0.04); this.v = Math.min(Math.abs(this.v) + PULL * dt, top) * Math.sign(d); const s = this.v * dt; this.y = Math.abs(s) >= Math.abs(d) ? this.to.y : this.y + s; }
     // On the way, and as soon as it is clear that there will be one (`soon`: somebody else rides), the view comes round to the open middle of the shaft, or every gallery would push it

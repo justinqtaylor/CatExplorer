@@ -2,4 +2,4 @@
  *  Everything on board together has to stay below 390 points: Tabby gets a quarter more for everything, and must not fill it there either. */
 export const GOAL = 500;
 /** What it says on board and outside when the meter is full: where the portal is. The small world is not mentioned before she has found it. */
-export const AWAY = (game) => (game.noted('o_world') ? 'The portal is on the small world, at its highest place' : 'No portal opens here. It has to be farther out');
+export const AWAY = (game) => (game.noted('o_world') ? 'The portal is on the small world, at its highest place' : 'The portal won\u2019t open here. It has to be farther out');

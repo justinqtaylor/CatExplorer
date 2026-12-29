@@ -23,7 +23,7 @@ const ENOUGH = 5;
 export class Rings extends Toy {
   constructor(level) {
     super(level, 'rings'); const G = this.game; this.done = G.noted('rings'); this.begun = this.done || this.activity.got > 0; this.answered = this.crossed = this.done; this.on = false; this.steps = this.way = this.still = this.rest = this.times = this.kept = this.idle = 0; this.beats = []; this.reply = null; this.mine = null; this.dog = 0; this.trail = new Map(); this.ph = 0; this.side = SHORES[0];
-    level.log.add({ id: 'planet:rings', title: 'Walk on the mirror', from: 'The lake where the evening is', act: 'rings', about: 'A skin of salt lies on the lake where the evening is. It\u2019s thin, but it carries a cat. The large animals can\u2019t walk on it. Every step draws a ring, and the rings run on until they reach a shore.', begun: () => this.begun, done: () => this.done, next: () => this.#next(), marks: () => this.markers().map(({ pos, label }) => ({ x: pos.x, y: pos.y, z: pos.z, near: 9, label })) });
+    level.log.add({ id: 'planet:rings', title: 'Walk on the mirror', from: 'The lake where the evening is', act: 'rings', about: 'The lake on the evening side has a thin crust of salt. It\u2019ll hold a cat, but none of the large animals. Every step makes a ring, and the rings spread until they reach the shore.', begun: () => this.begun, done: () => this.done, next: () => this.#next(), marks: () => this.markers().map(({ pos, label }) => ({ x: pos.x, y: pos.y, z: pos.z, near: 9, label })) });
     if (this.done) for (const k of G.progress.notes) if (/^tapped\w+$/.test(k)) { const n = parseInt(k.slice(6), 36); if (n >= 0) { this.mine = at(560 + Math.floor(n / 1000) / 5, (n % 1000) / 5 - 40).multiplyScalar(R); const d = v.copy(this.mine).normalize(); this.side = SHORES.reduce((a, b) => (apart(a.hoof, d) <= apart(b.hoof, d) ? a : b)); this.kept = 1; this.#keep(); } }
     this.#move(this.side); this.#wait();
   }
@@ -36,7 +36,7 @@ export class Rings extends Toy {
   #across() { const L = this.level, [a, b] = SHORES.map((s) => apart(s.stand, L.top)), far = SHORES[a > b ? 0 : 1]; if (far !== this.side && Math.min(a, b) > 62 && !this.reply && this.other !== L.herd.rider) { this.#move(far); this.#wait(); } }
   #keep() { keepRings(this.mine, v.copy(this.side.hoof).multiplyScalar(R), smooth(0, 1, this.kept)); }
   get there() { const a = this.other; return !!a.called?.stays && a.called.there && a.v < 0.1; }
-  #next() { return !this.answered && this.steps < ENOUGH ? 'Walk out on the salt' : !this.answered ? 'Stand still on the salt for a moment' : !this.crossed ? 'Somebody on the far shore answered you. Walk over the salt to them' : this.times ? 'Tap on the salt again, and wait for the answer' : 'Tap on the salt, and wait for the answer'; }
+  #next() { return !this.answered && this.steps < ENOUGH ? 'Walk out on the salt' : !this.answered ? 'Stand still on the salt for a moment' : !this.crossed ? 'Somebody on the far shore answered you. Walk across the salt to them' : this.times ? 'Tap on the salt again, and wait for the answer' : 'Tap on the salt, and wait for the answer'; }
   markers() { const C = this.level.compass; const s = this.side; return [this.answered ? { pos: C.place(s.hoof, 1.6, s, new V()), label: this.crossed ? 'The one who answers' : 'The far shore' } : { pos: C.place(s.enter, 1.4, s.enter, new V()), label: s.label }]; }
 
   /** Tapping is offered wherever she stands on the salt: it is a nice thing to do also when nobody is near. */
@@ -62,7 +62,7 @@ export class Rings extends Toy {
   }
   /** One answer has reached her. */
   #heard(r) {
-    const G = this.game, p = this.cat, d = apart(this.level.top, this.side.hoof); if (!this.answered) { this.answered = true; this.#lead(); this.earn(5, 'An answer from the far shore', p.pos); if (!this.#meet()) G.hud.hint('Somebody on the far shore answered you. Walk over the salt to them', 6); return; }
+    const G = this.game, p = this.cat, d = apart(this.level.top, this.side.hoof); if (!this.answered) { this.answered = true; this.#lead(); this.earn(5, 'An answer from the far shore', p.pos); if (!this.#meet()) G.hud.hint('Somebody on the far shore answered you. Walk across the salt to them', 6); return; }
     if (this.done || !r.tapped || !this.crossed || d > NEAR + 6) return; if (++this.times === 1) { this.mine = this.at.clone(); } if (this.times < TIMES) { this.earn(3, 'It answers', p.pos); G.hud.hint(this.times === 1 ? 'It answers the way you tap. Look, your rings stay where they meet' : 'Once more', 5); return; }
     this.done = true; this.level.log.ended('planet:rings'); /* before the last points, or the log forgets which one she was following */ const k = this.activity; this.earn(Math.max(8, k.cap - k.got), 'What the rings have drawn', p.pos); G.note('rings'); const m = this.mine.clone().normalize(), a = Math.round((((Math.atan2(m.z, m.y) * R + Math.PI * 2 * R) % (Math.PI * 2 * R)) - 560) * 5), l = Math.round((Math.asin(m.x) * R + 40) * 5); G.note('tapped' + (a * 1000 + l).toString(36));
     G.hud.hint('Nobody had ever answered it before. From now on it\u2019ll tap back whenever you tap on the salt', 7);
@@ -71,7 +71,7 @@ export class Rings extends Toy {
   #lead() { const L = this.level.log, id = 'planet:rings', was = L.followed; if (was?.id === id) return; if (was) L.back = { id: was.id, q: id, far: 350 }; L.follow(id); }
   /** Is she over there, and has she come over the salt? */
   #meet() { if (this.crossed || !this.answered || !this.on || this.way < WALK || apart(this.level.top, this.side.hoof) > NEAR) return false; this.crossed = true; this.earn(6, 'Across the mirror', this.cat.pos); this.game.hud.hint('It can\u2019t come to you, the salt is too thin for it. Click to tap, and wait for the answer', 7); return true; }
-  #begin() { if (this.begun) return; this.begun = true; this.level.log.began('planet:rings'); this.game.hud.hint('A skin of salt lies on this lake. It\u2019s thin, but it carries a cat', 6); }
+  #begin() { if (this.begun) return; this.begun = true; this.level.log.began('planet:rings'); this.game.hud.hint('There\u2019s a crust of salt on this lake. It\u2019s thin, but it\u2019ll hold a cat', 6); }
 
   update(dt) {
     const L = this.level, p = this.cat, F = L.frame, away = apart(L.top, LAKE); if (away > 190) { this.on = false; this.reply = null; this.beats = []; return; } this.rest = Math.max(0, this.rest - dt); if (!this.answered) this.#across(); if (!this.begun && away < 110 && this.#edge()) this.#begin();

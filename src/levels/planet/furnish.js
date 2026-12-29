@@ -7,6 +7,7 @@ import { fetchShapes } from './shapes.js';
 import { fetchRockSkins, rockMaterial, shapeMaterial } from './stone.js';
 import { bare, shuttle } from './things.js';
 import { layStones } from './warm.js';
+import { layBeds } from './beds.js';
 
 // Where everything stands: the places that one can tell apart, all the way around, and the stones in between.
 
@@ -65,5 +66,5 @@ export function furnish(T, { rocks, shapes, plants }) {
     const z = r() * 2 - 1, w = r() * Math.PI * 2, l = Math.sqrt(1 - z * z), d = new V(l * Math.sin(w), z, l * Math.cos(w)), h = heightTo(d.x, d.y, d.z), s = 0.35 + r() ** 3.2 * 2.5; if (!free(d, 7 + s) || h < 0.15 || noise3(d.x * 9, d.y * 9, d.z * 9) < -0.08 + r() * 0.2) continue; const a = pick(d); if (!a) continue; rest(a, d, s, 0.17 + r() * 0.25); n++;
     for (let k = Math.floor(r() * 3.6 - 0.6), j = 0; j < k; j++) { const e = round(d, r() * 6.283, s * 1.15 + 0.3 + r() * 1.6), b = pick(e), t = Math.max(0.16, s * (0.18 + r() * 0.4)); if (b && free(e, 6.5 + t)) rest(b, e, t, 0.1 + r() * 0.2); }
   }
-  layStones(T, S);
+  layStones(T, S); layBeds(T, { moss, leaves, mud });
 }

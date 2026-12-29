@@ -20,7 +20,7 @@ export const APPLE = [...run(LOW[0], 0.115, 0.05), ...run(LOW[1], 0.102, 0.055),
 const HOLDS = LOW.flatMap((l, i) => run(l, [0.115, 0.102][i], [0.05, 0.055][i])).filter((o) => o[0] > 0.35 && o[0] < 1.45).map((o) => [o[0], o[5], o[1]]);
 /** Where a leap onto the low limbs ends, and from where the next one goes */
 const LIMB = [[0.85, 1.97, -0.42], [0.86, 2.08, 0.43]], SAY = { up: 'I saw you up there in my apple basket. Stay as long as you like. I didn\u2019t want to pick any today.', late: 'You slept up in the tree, didn\u2019t you? Good. At least one of us did.' };
-export const CARD = () => ({ id: 'tree', name: 'The basket in the apple tree', hint: 'In the garden, at the far end past the birch. First onto the moss, then onto a low limb, and from there up', cap: 6, got: 0 });
+export const CARD = () => ({ id: 'tree', name: 'The basket in the apple tree', hint: 'Climb up to the basket in the apple tree. The tree\u2019s at the far end of the garden, past the birch. Jump onto its bed first, then onto a low limb, and go up from there', cap: 6, got: 0 });
 
 export class Tree extends Toy {
   constructor(level) { super(level, 'tree'); this.done = this.game.noted('tree_done'); this.exit = 'Get up'; this.nest = world(...NEST); this.limbs = LIMB.map((q) => world(...q)); this.rest = 0; this.view = { yaw: YAW - 1.40, pitch: 0.30, dist: 1.9, fov: 60, dip: 0.18, look: world(NEST[0] + 0.02, NEST[1] + 0.30, NEST[2] - 0.22) }; }
@@ -40,10 +40,10 @@ export class Tree extends Toy {
   control(dt, p, input, mv) {
     if (this.lies >= 0) return this.#sleep(dt, p, input, mv); const to = this.way[this.i], A = this.game.audio; if (this.wait > 0) { this.wait -= dt; p.pose = 'stand'; p.yaw = dampAngle(p.yaw, Math.atan2(to.x - p.pos.x, to.z - p.pos.z), 14, dt); if (this.wait <= 0) { this.from.copy(p.pos); this.t = 0; A.jump(); } return true; }
     const F = this.from, far = Math.hypot(to.x - F.x, to.z - F.z), up = to.y - F.y, T = 0.30 + 0.10 * far + 0.12 * Math.max(0, up), u = Math.min(1, (this.t += dt) / T), h = 0.16 + 0.10 * far; p.pos.lerpVectors(F, to, u); p.pos.y = F.y + up * (1 - (1 - u) ** 1.7) + h * 4 * u * (1 - u) * (1 - u * 0.4); p.yaw = dampAngle(p.yaw, Math.atan2(to.x - F.x, to.z - F.z), 12, dt); p.pose = u < 0.72 ? 'rise' : 'fall'; if (u < 1) return true;
-    p.pos.copy(to); A.land(0.35); if (this.i > 0 || up > 0.8) A.rustle(0.10); if (++this.i < this.way.length) { this.wait = 0.22; return true; } if (this.stay) { this.lies = 0; return true; } p.vel.set(0, 0, 0); return false;
+    p.pos.copy(to); A.land(0.35); if (this.i > 0 || up > 0.8) A.rustle(0.10); if (++this.i < this.way.length) { this.wait = 0.22; return true; } if (this.stay) { this.lies = 0; this.off = this.shot.dist = Math.max(1.9, this.game.rig.dist); return true; } p.vel.set(0, 0, 0); return false;
   }
   #sleep(dt, p, input, mv) {
-    const was = this.lies, t = (this.lies += dt), G = this.game, L = this.level; p.pos.copy(this.nest); p.pose = t < 0.5 ? 'stand' : t < 2.2 ? 'loaf' : 'sleep'; p.yaw = dampAngle(p.yaw, YAW + PI / 2 + 0.35, 4, dt); p.model.purr = damp(p.model.purr || 0, t > 1.6 ? 1 : 0, 2, dt); if (was < 0.5 && t >= 0.5) G.audio.rustle(0.05);
+    const was = this.lies, t = (this.lies += dt), G = this.game, L = this.level; this.shot.dist = this.off + (1.9 - this.off) * smooth(0, 1.6, t); /* it comes closer, but without a jump */ p.pos.copy(this.nest); p.pose = t < 0.5 ? 'stand' : t < 2.2 ? 'loaf' : 'sleep'; p.yaw = dampAngle(p.yaw, YAW + PI / 2 + 0.35, 4, dt); p.model.purr = damp(p.model.purr || 0, t > 1.6 ? 1 : 0, 2, dt); if (was < 0.5 && t >= 0.5) G.audio.rustle(0.05);
     if (t > 3 && was <= 3) { if (!this.done) { this.done = true; G.note('tree_done'); this.earn(6, 'A place high up', p.pos); this.tell = true; G.particles.sparkle(v.copy(p.pos).setY(p.pos.y + 0.4), 5, [1.4, 1.8, 1.0], 0.3); } }
     if (mv.mag < 0.2) this.open = true; return !(t > 0.9 && (input.hit('jump') || input.hit('act') || (this.open && mv.mag > 0.4)));
   }

@@ -6,7 +6,7 @@ import { DECK } from './plan.js';
 
 // The survey drone hangs in the shaft in front of the commons and measures the walls with a point of red light. It runs over the gallery, rests for a moment, and runs on when somebody comes too near. She can catch it: five times, and then the drone has had enough and puts out its lamp.
 
-const V = THREE.Vector3, v = new V(), Y = DECK.commons.y, HIGH = 1.7, SAY = ['Got it', 'And again', 'It is quick', 'Not quick enough', 'The drone has given up'];
+const V = THREE.Vector3, v = new V(), Y = DECK.commons.y, HIGH = 1.7, SAY = ['Got it', 'And again', 'It\u2019s quick', 'Not quick enough', 'The drone has given up'];
 const PIP = { vertexShader: 'varying vec2 vP; void main(){ vP = position.xz; vec4 p = projectionMatrix*modelViewMatrix*vec4(position, 1.); p.z -= .0006*p.w; gl_Position = p; }', fragmentShader: 'uniform float uK; varying vec2 vP; void main(){ float r = length(vP); if (r > 1.) discard; float core = smoothstep(.52, .40, r), halo = pow(1. - r, 2.2); gl_FragColor = vec4(mix(vec3(2.6, .04, .02), vec3(3.2, .16, .10), core), (core + halo*.55)*uK); }' };
 
 export class Dot extends Toy {
@@ -19,12 +19,14 @@ export class Dot extends Toy {
   /** Off to another place on the gallery, not behind the lift, and rather away from her than toward her */
   #run(far = 1) { const p = this.cat.pos, w = Math.atan2(p.x, p.z), away = Math.sign(this.a - w) || 1, s = Math.random() < 0.72 ? away : -away; let to = this.a + s * (0.42 + Math.random() * 0.5) * far; if (Math.abs(to) > 2.25) to = this.a - Math.sign(this.a) * (0.6 + Math.random() * 0.5); const n = 2.55 + Math.random() * 0.65; this.go = { t: 0, a: this.a, r: this.r, to, n, T: 0.28 + Math.abs(to - this.a) * 0.42, wave: (Math.random() - 0.5) * 0.35 }; }
   get here() { const p = this.cat.pos; return Math.abs(p.y - Y) < 2.4 && Math.hypot(p.x, p.z) < 6.5; }
+  /** The girl right behind the hatch waits for the cat: then a click next to her is for her */
+  get second() { const L = this.level, J = L.crew.juno.f.pos, p = this.cat.pos; return L.case.some((q) => q?.wants) && Math.hypot(J.x - p.x, J.z - p.z) < 3.4; }
   target(p) {
-    if (this.stay || this.n > 4 || this.k < 0.6 || !this.here) return null; const fly = p.host === this.level.drift.paddler; if (p.host && !fly) return null; const d = Math.hypot(this.pos.x - p.pos.x, this.pos.z - p.pos.z); if (d > (fly ? 1.7 : 2.5) || Math.abs(p.pos.y - Y) > (fly ? 1.8 : 0.7)) return null;
+    if (this.stay || this.n > 4 || this.k < 0.6 || !this.here || this.second) return null; const fly = p.host === this.level.drift.paddler; if (p.host && !fly) return null; const d = Math.hypot(this.pos.x - p.pos.x, this.pos.z - p.pos.z); if (d > (fly ? 1.7 : 2.5) || Math.abs(p.pos.y - Y) > (fly ? 1.8 : 0.7)) return null;
     return { pos: this.pos, label: 'Catch the red dot', range: fly ? 1.7 : 2.5, weight: -0.6, pounce: true, act: () => { p.swat(); if (d < 0.95) this.#caught(); else p.host.goal = { at: this.pos, t: 2.4, near: 0.3, on: () => this.k > 0.4 && this.n < 5 }; } };
   }
   #caught() {
-    const G = this.game; if (this.off > 0) return; this.n++; G.note('dot' + this.n); this.off = this.n > 4 ? 9e9 : 1.5; this.go = null; this.earn(3, SAY[this.n - 1], this.pos.clone()); G.audio.tone({ f: 1320, f1: 990, t: 0.09, g: 0.035, delay: 0.25, wet: 1 }); if (this.n < 5) return; for (const [f, d] of [[990, 0.7], [740, 0.9], [520, 1.1]]) G.audio.tone({ f, t: 0.12, g: 0.04, delay: d, wet: 1 }); this.level.later(1.8, () => G.hud.hint('The drone has put out its lamp. It is measuring something else now', 5));
+    const G = this.game; if (this.off > 0) return; this.n++; G.note('dot' + this.n); this.off = this.n > 4 ? 9e9 : 1.5; this.go = null; this.earn(3, SAY[this.n - 1], this.pos.clone()); G.audio.tone({ f: 1320, f1: 990, t: 0.09, g: 0.035, delay: 0.25, wet: 1 }); if (this.n < 5) return; for (const [f, d] of [[990, 0.7], [740, 0.9], [520, 1.1]]) G.audio.tone({ f, t: 0.12, g: 0.04, delay: d, wet: 1 }); this.level.later(1.8, () => G.hud.hint('The drone has turned off its red light. It\u2019s measuring something else now', 5));
   }
   update(dt) {
     const p = this.cat, L = this.level, D = this.drone, near = Math.abs(p.pos.y - Y) < 9; D.visible = near; if (!near) { this.pip.visible = false; this.glow.at(this.pos, false, dt); return; } const t = L.time, fly = p.host === L.drift.paddler, over = this.n > 4; this.off = Math.max(0, (this.off || 0) - dt); if (this.off > 1e3) this.off = 9e9;

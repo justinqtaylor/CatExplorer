@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { clamp, dampAngle, lerp, smooth, wrapAngle } from '../../core/util.js';
 import { sniffs, woof } from '../../entities/kevinMoves.js';
 import { Visits } from '../visits.js';
+import { aside } from './aside.js';
 import { R, apart, at, heightTo } from './ball.js';
 import { HOLE, Hollow, Shine } from './hollow.js';
 import { onSalt } from './salt.js';
@@ -129,7 +130,7 @@ export class Company extends Visits {
 
   /** The sky shines on her friends as much as on her (air.js), or they would stand there as if by day in the middle of the night */
   coats(dt) {
-    const G = this.game, env = this.level.env, k = lerp(0.06, 0.85, this.level.air.day ?? 1); if ((this.look -= dt) < 0) { this.look = 1; for (const f of [G.pup, G.kevin, G.anole]) if (f?.on) f.group.traverse((o) => { for (const m of [].concat(o.material || [])) if (m.envMap === env && !this.lit.has(m)) this.lit.set(m, m.envMapIntensity); }); }
+    const G = this.game, env = this.level.env, k = lerp(0.06, 0.85, this.level.air.day ?? 1); if ((this.look -= dt) < 0) { this.look = 1; for (const f of [G.pup, G.kevin, G.anole, G.robot]) if (f?.on) f.group.traverse((o) => { for (const m of [].concat(o.material || [])) if (m.envMap === env && !this.lit.has(m)) this.lit.set(m, m.envMapIntensity); }); }
     for (const [m, g] of this.lit) m.envMapIntensity = g * k;
   }
 
@@ -141,6 +142,6 @@ export class Company extends Visits {
     const L = this.level, p = this.cat, H = this.hollow, m = apart(L.top, HOLLOW); this.slow = p.speed < 1 && p.grounded && !p.host ? this.slow + dt : 0; this.since = L.landing.mode === 'still' ? this.since + dt : 0; this.nose = Math.max(0, this.nose - dt); H.group.visible = H.open > 0 && m < 90;
     // Nothing grows in the hole. The list of bare places belongs to the warm stones, this one is only ever the last in it
     { const B = L.meadow.bare, F = L.meadow.flat.value, last = F[B.value - 1], mine = !!last && last.x === H.spot.x && last.y === H.spot.y; if (H.open > 0 && m < 60) { if (mine) last.w = H.spot.w; else if (B.value < F.length) F[B.value++].copy(H.spot); } else if (mine) B.value--; }
-    this.shine.update(dt); this.coats(dt); super.update(dt);
+    this.shine.update(dt); this.coats(dt); aside(L, dt); super.update(dt);
   }
 }

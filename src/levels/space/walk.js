@@ -10,7 +10,7 @@ import { AtTheWindow } from './tasks.js';
 // A small ring that drifts about near the ship, with a green light on it. Whoever takes it on board has a bubble of air of her own, and with it she can leave the boat. Nobody says a word about it, and no list has it before she does. See LEVEL5.md and levels/beach/dive.
 
 const V = THREE.Vector3, v = new V(), w = new V(), n = new V(), DOOR = new V(2.75, 0.55, 0.3), REACH = 34;
-const WALK = { id: 'walk', name: 'Out in the bubble', hint: 'When the boat stands still and nothing is in front of it, she can go outside', cap: 14 };
+const WALK = { id: 'walk', name: 'Out in the bubble', hint: 'Stop the shuttle where nothing\u2019s in front of it, and then go outside', cap: 14 };
 
 /** The ring itself: white paint, a dark grip across it, three small nozzles and a lamp */
 function ring() {

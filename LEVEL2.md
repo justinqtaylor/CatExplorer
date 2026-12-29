@@ -134,6 +134,10 @@ It is worth up to 26 points of the 150 that open the portal, and the level can b
 | Rocks | The Tooth: up the ledges to the summit book, and an ibex | Yes |
 | Secret | The penguins under the snow: the slide, the card, the sardine, a hello to each of them | Yes |
 
+## Places to curl up
+
+Ten places in and around the hut where she can lie down until she purrs. Two points for each and four for the last one. The list on the quest page names the ones she knows and says roughly where the others are. The code is in `src/levels/naps.js` (the quest, how she lies down, and shapes such as a hollow or a blanket) and in `alps/beds.js` (the places).
+
 ## The old wood and the fox
 
 *Spoilers.* The wood is south-west of the hut.

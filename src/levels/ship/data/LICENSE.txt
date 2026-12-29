@@ -30,8 +30,19 @@ The pictures for the garden (s21c.avif to s27n.avif) are partly made from these,
   LeafSet026     ambientCG.com   leaves
   LeafSet029     ambientCG.com   leaves
   Rocks022       ambientCG.com   pebbles in the fish tank
+The plants in s27c.avif and s27n.avif are partly pictures of scans from Poly Haven, CC0 1.0 as well (tools/ship/leafpaint.py). The leaves of the banana and the monstera are drawn there:
+  fern_02                  polyhaven.com   ferns
+  calathea_orbifolia_01    polyhaven.com   calathea
+  potted_plant_02          polyhaven.com   arrowhead plant
+  pachira_aquatica_01      polyhaven.com   money tree
+  periwinkle_plant         polyhaven.com   the pink flowers on the arches
+  flower_gazania           polyhaven.com   the orange flowers
+  shrub_sorrel_01          polyhaven.com   clover
+  moss_01                  polyhaven.com   sprigs of moss
 
 The rainy pond that the big window on the bridge can show (pond.avif) is a part of the panorama "Gray Pier" by Sergey Rudavin, polyhaven.com, CC0 1.0 as well. tools/ship/rain.py cuts it out. The shutters, the wet glass and the drops are worked out in the game.
+
+The birds in the garden (birds.mp3) are a part of "Dawnchorus-uk.ogg", recorded by Silas S. Brown on April 2, 2008 in Shipton Gorge, West Dorset, UK, and released into the public domain, commons.wikimedia.org. tools/ship/birds.sh cuts and cleans it.
 
 The drawings, the postcards, the menu and the backs of the books were drawn by tools/ship/skins.py, the map (chart.avif, island.png) by tools/ship/chart.py.
 

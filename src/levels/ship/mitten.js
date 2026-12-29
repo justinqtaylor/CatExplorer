@@ -20,7 +20,7 @@ const SIZE = 0.085, N = 84, GAP = 0.24;
 const FINGER = [new V(-0.0232, -0.007, 0.076), new Q().setFromUnitVectors(new V(0, -1, 0), new V(-0.06, -0.29, 0.955).normalize()).multiply(new Q().setFromAxisAngle(UP, PI))];
 
 const SAY = {
-  what: ['You\u2019ve got something in your mouth. Can I see it?'], small: ['A mitten. It only fits on one finger.'],
+  what: ['You\u2019ve got something in your mouth. Can I see it?'], small: ['A mitten! It\u2019s so small, it only fits on my finger.'],
   mine: ['It\u2019s mine. It flew off my hand when I was a baby, while the engines were resting. Everybody on board looked for it, and nobody ever found it.', 'I\u2019ll hang it up by the lowest line on the wall. That\u2019s how tall I was then.'],
   thanks: ['Thank you.'], late: ['Thank you. That\u2019s a good thing to get back tonight.'],
 };

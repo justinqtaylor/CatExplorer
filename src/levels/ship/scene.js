@@ -45,8 +45,8 @@ export class Scene extends Toy {
     if (!this.now || this.now(dt, input)) { const k = this.tale.next(); if (k.done || this.bye) return false; this.now = k.value; }
     if (this.sits) p.yaw = dampAngle(p.yaw, this.#face(p), 6, dt); p.pose = this.airs ? 'rise' : p.hostSpeed > 0.05 ? 'walk' : this.sits ? this.posed || 'sit' : 'stand'; p.gaze ||= new V(); if (this.eyes) p.gaze.copy(this.eyes); else p.gaze.copy(s.eyes).setY(p.gaze.y - 0.12);
     const S = this.view, W = this.shot, L = S.look, r = (this.ease = damp(this.ease, 1.9, 1, dt)); L.x = damp(L.x, W.look.x, r, dt); L.y = damp(L.y, W.look.y, r, dt); L.z = damp(L.z, W.look.z, r, dt); S.yaw = dampAngle(S.yaw, W.yaw, r, dt); S.pitch = damp(S.pitch, W.pitch, r, dt); S.dist = damp(S.dist, W.dist, r, dt);
-    // The key that brought her here has to be let go first
-    if (mv.mag < 0.2) this.free = true; return !(this.t > 0.5 && (input.hit('jump') || (this.free && mv.mag > 0.4 && (!quiz || (!this.picks && Math.abs(input.move.x) > 0.5 && Math.abs(input.move.y) < 0.5)))));
+    // The key that brought her here has to be let go first, and so has the one she has just chosen an answer with
+    if (this.chose && !quiz) this.free = false; this.chose = quiz; if (mv.mag < 0.2) this.free = true; return !(this.t > 0.5 && (input.hit('jump') || (this.free && mv.mag > 0.4 && (!quiz || (!this.picks && Math.abs(input.move.x) > 0.5 && Math.abs(input.move.y) < 0.5)))));
   }
   released(p) { const s = this.soul; this.tell.stop(); this.tale = this.now = this.eyes = this.toward = this.posed = this.base = null; this.airs = false; this.picks = false; p.gaze = null; p.hostSpeed = 0; p.vel.set(0, 0, 0); s.talks = false; s.word = 0; this.rest = 0.8; this.sits = false; this.level.crew.hold = false; this.left?.(p); }
   update(dt) { this.rest -= dt; }

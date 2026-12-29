@@ -140,6 +140,10 @@ Eight small scenes at the stalls ("Worth a try", 28 points). The first time it w
 
 One achievement belongs to it: *It did blink*, for the windows in the roof. The code: `src/levels/market/tries.js` and `tries2.js`.
 
+## Places to curl up
+
+Fourteen places. Seven were there already: at the fire, beside the knitting, with the other cat, on the warm blanket, on the warm grate, and two down in the tomb, which the list does not give away before it is open. Seven are new: the pile of rugs, the lambskin on the bench in front of the tower, the green sleigh on the merry-go-round, the top bale behind the dog, the big basket, the crate of wood wool next to the glass balls, and an empty box beside a closed hut. Two points for each and four for the last one. The list on the quest page names the ones she knows and says roughly where the others are. The code is in `src/levels/naps.js` (the quest, how she lies down, and shapes such as a hollow or a blanket) and in `market/beds.js` (the places).
+
 ## Under the counters
 
 She can jump over every counter. **Seven huts** have something on the side where nobody looks (18 points, `src/levels/market/under/finds.js`): a mouse asleep in a basket, last winter's ornaments, a warm brick under a blanket, somebody's supper, a tin with old coins, a strip of rug for her claws, and the glass ball that Ilinca misses.

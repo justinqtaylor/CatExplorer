@@ -21,18 +21,20 @@ const FROM = bed(-0.12, 0.46, 0.72), CLOSE = bed(-0.12, 0.32, 0.86);
 const BENCH = at(0, 11.7, -0.55, 0.44), LONG = 0.02, CROWN = new V(0, 0.090, 0.016);
 
 export const PLACE = { deck: 'garden', on: STOOL, sit: 0.3, do: 'table', voice: 214 };
-export const WORDS = { who: 'The gardener', name: 'Hana', first: 'So it\u2019s true. They told me over the intercom, and I thought they were teasing me.', more: ['One of them\u2019s missing again. I\u2019ve counted twice.', 'Careful with the small ones, please. They only went in today.', 'You can sit in the lettuce. There\u2019s a gap, somebody had it for dinner.'], float: ['The soil stays under the nets. It took me two years to get that right.', 'Listen. That\u2019s the leaves. You only hear them when the engines rest.'] };
-export const LATE = { last: 'I\u2019ve counted them four times tonight. It helps a little.', more: ['He said he\u2019d bring me a handful of soil from out there.', 'Stay as long as you like. The plants don\u2019t mind, and I don\u2019t either.', 'I still water everything at six. Somebody has to.'], float: ['Listen. That\u2019s the leaves.'] };
-const AFTER = ['Twenty-four. I counted again, just because I like the number.', 'You\u2019ve still got some soil on your paws. So do I.', 'The tomatoes are doing better than most of us.'];
+export const WORDS = { who: 'The gardener', name: 'Hana', first: 'So there really is a cat. They told me over the intercom, and I thought they were teasing me.', more: ['One of my ladybugs is missing again. I\u2019ve counted twice.', 'Careful with the small plants, please. I only put them in today.', 'You can sit in the lettuce, there\u2019s a gap. Somebody had that one for dinner.'], float: ['The nets keep the soil from floating off. It took me two years to get that right.', 'Listen. That\u2019s the leaves rustling. You can only hear it when the engines rest.'] };
+export const LATE = { last: 'I\u2019ve counted the ladybugs four times tonight. It helps a little.', more: ['Matti said he\u2019d bring me a handful of soil from his small world.', 'Stay as long as you like. The plants don\u2019t mind, and I don\u2019t either.', 'I still water everything at six. Somebody has to.'], float: ['Listen. That\u2019s the leaves rustling.'] };
+const AFTER = ['Twenty-four ladybugs. I counted them again, just because I like the number.', 'You\u2019ve still got some soil on your paws. So do I.', 'The tomatoes are doing better than most of us.'];
+/** Where the birds are, see birds.js. Nobody says that any more once she has heard them */
+const TIP = ['There\u2019s a recording in that little speaker, on the bench under the window. I never play it when I\u2019m by myself.', 'That little speaker on the bench under the window plays birdsong. I can\u2019t bring myself to turn it on tonight. You can, if you like.'];
 const SAY = {
-  hello: ['Come up, if you like. There\u2019s a gap in the lettuce. Somebody had it for dinner.', 'I\u2019m Hana. Everything green in here is my fault.'], late: ['Come up, if you like. There\u2019s a gap in the lettuce.', 'I\u2019m Hana. I can\u2019t sleep, so I\u2019m planting.'], again: ['There you are again. The gap\u2019s still free.'],
-  tell: ['I count the ladybugs every evening. They keep the aphids off the beans, and I keep them warm.', 'There should be twenty-four. Tonight there are twenty-three. There\u2019s always one missing.'], ask: 'Would you look for it? You\u2019re closer to the ground than I am.',
-  yes: ['Thank you. It won\u2019t have gone far. They always go toward the light.', 'Try the tall window. They see it shining out there, and they don\u2019t know that there\u2019s glass in between.', 'It doesn\u2019t bite. If it wants to ride on you, let it.'], no: ['That\u2019s all right. It\u2019s like this every evening. I\u2019ll be here.'],
-  none: ['Nothing yet? Look at the bench under the tall window. That\u2019s where I\u2019d sit.', 'Take your time. Twenty-three of them are keeping me company.'], brought: ['There it is. Right between your ears.', 'Hold still for a moment.'], found: ['Wait. You\u2019ve got the one that I\u2019m looking for, right between your ears.', 'Hold still for a moment.'],
-  done: ['Twenty-four.', 'Thank you. Most evenings I\u2019m still looking for it at midnight.', 'All of these were born in here. They think that this is the world.', 'Twenty-four ladybugs, nine fish, and not one bird. That\u2019s what I miss. In the morning it\u2019s so quiet.'], thanks: 'Thank you. Twenty-four. Now I can go to bed.',
-  after: ['Stay, if you like. You\u2019re good company. The lettuce never says anything.', 'Nobody\u2019s missing tonight. I\u2019ve just counted.', 'My grandmother had a garden with a cat in it. The cat was always in the lettuce, too.', 'There\u2019s a basket up in the apple tree, with a blanket in it. You can have it, if you like. I pick the apples from a ladder now.', 'The fish follow a paw on the glass, if it\u2019s slow. I\u2019ve never got all nine.'], sad: ['Sit down. We don\u2019t have to talk.', 'All twenty-four are here. I\u2019m glad that somebody is.', 'He always came up here for the smell of the soil. He said it smelled of land.'],
+  hello: ['Come up, if you like. There\u2019s a gap in the lettuce. Somebody had it for dinner.', 'I\u2019m Hana. Everything green in here is my fault.'], late: ['Come up, if you like. There\u2019s a gap in the lettuce.', 'I\u2019m Hana. I can\u2019t sleep, so I\u2019m planting.'], again: ['There you are again. Your place in the lettuce is still free.'],
+  tell: ['I count the ladybugs every evening. They keep the aphids off the beans, and I keep them warm.', 'There should be twenty-four, but tonight I\u2019ve only got twenty-three. There\u2019s always one missing.'], ask: 'Would you look for it? You\u2019re closer to the ground than I am.',
+  yes: ['Thank you. The ladybug can\u2019t have gone far. They always fly toward the light.', 'Try the tall window. They see the light outside, and they don\u2019t know there\u2019s glass in the way.', 'The ladybug doesn\u2019t bite. If it wants to ride on your head, let it.'], no: ['That\u2019s all right. This happens every evening. You know where to find me.'],
+  none: ['Nothing yet? Try the bench under the tall window. That\u2019s where I\u2019d go if I were a ladybug.', 'Take your time. The other twenty-three are keeping me company.'], brought: ['There\u2019s my ladybug. Right between your ears.', 'Hold still for a moment.'], found: ['Wait. That\u2019s the one I\u2019m looking for, right between your ears.', 'Hold still for a moment.'],
+  done: ['Twenty-four.', 'Thank you. Most evenings I\u2019m still looking at midnight.', 'They were all born in here. They think this garden is the whole world.', 'I\u2019ve got twenty-four ladybugs and nine fish, but not a single bird. I miss them. It\u2019s so quiet in the morning.', TIP[0]], thanks: 'Thank you. Twenty-four. Now I can go to bed.',
+  after: ['Stay, if you like. You\u2019re good company. The lettuce never says anything.', 'Nobody\u2019s missing tonight. I\u2019ve just counted.', 'My grandmother had a garden with a cat in it. The cat was always in the lettuce, too.', 'There\u2019s a basket up in the apple tree, with a blanket in it. You can have it, if you like. I pick the apples from a ladder now.', 'The fish follow a paw on the glass, if you move it slowly. I\u2019ve never gotten all nine to do it.', TIP[0]], sad: ['Sit down. We don\u2019t have to talk.', 'All twenty-four ladybugs are here. That\u2019s something, at least.', 'Matti used to come up here just to smell the soil. He said it smelled like home.', TIP[1]],
 };
-export const CARD = () => ({ id: 'hana', name: 'Twenty-four ladybugs', hint: 'In the garden. The gardener sits at the lettuce, right behind the door to the shaft', cap: 12, got: 0 });
+export const CARD = () => ({ id: 'hana', name: 'Twenty-four ladybugs', hint: 'Help the gardener count her ladybugs. She\u2019s at the lettuce in the garden, right behind the door to the shaft', cap: 12, got: 0 });
 
 /** What her hands do, called by crew.js. She presses the soil down round one of the small ones, and then round the next one. s.tipAt: where the tip of her finger goes */
 export function tend(s, dt, n, f) {
@@ -68,21 +70,21 @@ class Swarm {
     for (const [kind, n, apart] of [['lettuce', 7, 0.3], ['tomato', 3, 0.7], ['bean', 3, 0.6], ['berry', 2, 0.6]]) for (const l of leaves.perch(kind, n, apart)) this.list.push({ leaf: l, turn: l.u * 40 }); this.home = leaves.perch('lettuce', 1, 0, bed(-0.245, 0.31, 0.5))[0];
     this.geo = ladybug(); this.few = ladybug(true); this.mat = paint(); this.m = new THREE.InstancedMesh(this.geo, this.mat, 24); this.m.frustumCulled = false; this.m.userData.noWall = true; this.m.name = 'ladybugs'; group.add(this.m); this.update(0, false);
   }
-  low(on) { this.m.geometry = on ? this.few : this.geo; }
+  low(on) { this.less = on; }
   /** all: the twenty-fourth is there too */
   update(dt, all, t = shared.uTime.value) {
-    const { list, m, leaves } = this; let n = 0; for (const o of list) {
+    const { list, m, leaves } = this; let n = 0, near = 9; for (const o of list) {
       if (o.leaf) { leaves.on(o.leaf, v, w); const k = o.turn + 0.9 * Math.sin(t * 0.13 + o.turn); a.copy(o.leaf.x).multiplyScalar(Math.sin(k)).addScaledVector(o.leaf.y, Math.cos(k)); sits(v, w, a.clone(), LONG, M); }
       else { if ((o.rest -= dt) < 0) { const back = o.dir > 0 ? PI : 0; o.turn = dampAngle(o.turn, back, 2.5, dt); if (Math.abs(Math.sin((o.turn - back) / 2)) < 0.1) o.u += (o.dir * dt * 0.022) / o.len; if (o.u < 0 || o.u > 1) { o.u = clamp(o.u); o.dir *= -1; o.rest = 1 + Math.random() * 5; } else if (Math.random() < dt * 0.12) o.rest = 1 + Math.random() * 6; } v.lerpVectors(o.p, o.q, o.u); a.copy(o.p).sub(o.q).normalize(); const s = Math.sin(o.turn), k = Math.cos(o.turn); sits(v, w.set(0, 1, 0), new V(a.x * k + a.z * s, 0, a.z * k - a.x * s), LONG, M); }
-      m.setMatrixAt(n++, M);
-    } if (all) { leaves.on(this.home, v, w); sits(v, w, this.home.y.clone(), LONG, M); m.setMatrixAt(n++, M); } m.count = n; m.instanceMatrix.needsUpdate = true;
+      m.setMatrixAt(n++, M); near = Math.min(near, v.distanceTo(shared.uCat.value));
+    } m.geometry = this.less || near > 1.4 ? this.few : this.geo; if (all) { leaves.on(this.home, v, w); sits(v, w, this.home.y.clone(), LONG, M); m.setMatrixAt(n++, M); } m.count = n; m.instanceMatrix.needsUpdate = true;
   }
 }
 
 export class Hana extends Seat {
   constructor(level) {
     super(level, 'hana', null, SEAT, YAW, { yaw: YAW + PI - 0.6, pitch: 0.2, dist: 1.95, dip: 0.3, fov: 46, look: bed(-0.12, 0.46, 0.72) }); const G = this.game; this.yes = G.noted('hana_yes'); this.over = G.noted('hana_done'); this.has = !this.over && G.noted('hana_has'); this.where = this.over ? 'leaf' : this.has ? 'head' : 'bench'; this.after = -1; this.glow = new Glow(level.scene, undefined, { r: 0.13, k: 0.7, front: 0.1 }); this.spot = BENCH.clone();
-    const self = this; level.log.add({ id: 'ship:hana', title: 'The missing ladybug', get from() { return self.name; }, act: 'hana', about: 'In the garden they count the ladybugs every evening. There should be twenty-four of them, and tonight there are twenty-three.', begun: () => this.yes, done: () => this.over, offer: () => !this.yes && G.noted('hana_ask'), take: () => this.#take(), next: () => (this.has ? 'It sits between your ears. Take it to Hana at the lettuce, right behind the door to the shaft' : 'It went toward the light. Look on the bench under the tall window in the garden'), marks: () => { const k = this.#lead(); return [{ x: k.pos.x, y: k.pos.y, z: k.pos.z, near: 1.4, label: k.label }]; } });
+    const self = this; level.log.add({ id: 'ship:hana', title: 'The missing ladybug', get from() { return self.name; }, act: 'hana', about: 'The gardener counts her ladybugs every evening. There should be twenty-four, and tonight one of them is missing.', begun: () => this.yes, done: () => this.over, offer: () => !this.yes && G.noted('hana_ask'), take: () => this.#take(), next: () => (this.has ? 'Take the ladybug to Hana at the lettuce, right behind the door to the shaft. It\u2019s sitting between your ears' : 'Look for the ladybug on the bench under the tall window in the garden. Ladybugs fly toward the light'), marks: () => { const k = this.#lead(); return [{ x: k.pos.x, y: k.pos.y, z: k.pos.z, near: 1.4, label: k.label }]; } });
   }
   get name() { return this.soul?.name || 'The gardener'; }
   low(on) { this.swarm?.low(on); }
@@ -97,10 +99,11 @@ export class Hana extends Seat {
   #lead() { return this.has || !this.yes ? this.level.lead(bed(0.05, 0.9, 1.1), `${this.name}, at the lettuce`) : this.level.lead(BENCH.clone().setY(BENCH.y + 0.1), 'The bench under the tall window'); }
 
   // ---- With her
+  #news(l) { return this.game.noted('birds_done') ? l.filter((k) => !TIP.includes(k)) : l; }
   heard(t) { if (t === SAY.hello[1] || t === SAY.late[1]) this.game.note('met_hana'); if (t === SAY.done[0]) this.#count(); if (t === SAY.done[1]) this.#thanks(); }
   greet() {
     const G = this.game, L = G.noted('met_hana') ? [] : this.level.crew.grave ? [...SAY.late] : [...SAY.hello], bye = () => { this.bye = true; };
-    if (this.over) { const l = this.level.crew.grave ? SAY.sad : SAY.after; this.after = (this.after + 1) % l.length; return this.talk([...L, l[this.after]]); }
+    if (this.over) { const l = this.#news(this.level.crew.grave ? SAY.sad : SAY.after); this.after = (this.after + 1) % l.length; return this.talk([...L, l[this.after]]); }
     if (this.has) return this.talk([...L, ...(this.yes ? SAY.brought : SAY.found)], () => { this.give = { t: 0 }; });
     if (this.yes) { this.none = ((this.none ?? -1) + 1) % 2; return this.talk([...L, SAY.none[this.none]], bye); }
     G.note('hana_ask'); this.talk([...(L.length ? L : SAY.again), ...SAY.tell.slice(L.length ? 0 : 1), { ask: SAY.ask, answers: [{ label: 'Look for it', then: () => { this.#take(); return SAY.yes; } }, { label: 'Not now', then: () => SAY.no }] }], bye);
@@ -111,7 +114,7 @@ export class Hana extends Seat {
     const s = this.soul, g = this.give; (p.gaze ||= new V()).copy(s.eyes).setY(p.gaze.y - 0.1);
     if (g) { // her finger comes, the ladybug walks onto it, and from there onto a leaf
       const t = (g.t += dt), home = this.swarm.home; p.pose = 'sit'; if (t < 2.3) this.#crown(v).y += 0.004; else v.copy(g.from ||= s.tipAt.clone()); if (t > 2.3) { this.swarm.leaves.on(home, w, a); w.y += 0.012; v.lerp(w, smooth(2.4, 3.9, t)); v.y += Math.sin(clamp((t - 2.4) / 1.5) * PI) * 0.07; } s.tipAt = (s.tipAt || new V()).copy(v); this.where = t < 1.5 ? 'head' : t < 4 ? 'hand' : 'leaf'; if (t > 1.5 && !g.on) { g.on = true; this.step = 0; } if (t > 4 && !g.off) { g.off = true; this.step = 0; } p.gaze.copy(s.tipAt);
-      if (t > 5) { this.give = null; s.tipAt = null; this.talk(SAY.done); }
+      if (t > 5) { this.give = null; s.tipAt = null; this.talk(this.#news(SAY.done)); }
     } this.near = damp(this.near, g ? 1 : 0, 2, dt); const W = this.view; W.dist = 1.95 - 0.55 * this.near; W.look.copy(FROM).lerp(CLOSE, this.near); /* closer, as long as there is something small to see */ return super.control(dt, p, input, mv);
   }
   /** That is what it was about */

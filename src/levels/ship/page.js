@@ -9,6 +9,9 @@ const V = THREE.Vector3, PI = Math.PI;
 /** What her paw leaves behind for a moment */
 function pad() { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.fillStyle = 'rgba(74,52,36,1)'; const o = (a, b, w, h, r) => { x.beginPath(); x.ellipse(a, b, w, h, r, 0, 7); x.fill(); }; o(64, 84, 24, 19, 0); o(47, 92, 11, 11, 0); o(81, 92, 11, 11, 0); o(26, 58, 9, 13, -0.45); o(49, 36, 10, 15, -0.12); o(79, 36, 10, 15, 0.12); o(102, 58, 9, 13, 0.45); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
 
+/** The next one to the right or left (x), or further down or up (y) */
+function nearest(l, k, x, y) { const [a, b] = l[k].at; let best = k, m = 1e9; l.forEach((o, i) => { const dx = o.at[0] - a, dy = o.at[1] - b, on = dx * x + dy * y, off = Math.abs(dx * y) + Math.abs(dy * x); if (i !== k && on > 1 && on + off * 2 < m && on > off * 0.6) { m = on + off * 2; best = i; } }); return best; }
+
 export class PageScene extends Scene {
   constructor(level, id) {
     super(level, id); this.jar = true; this.crew = level.crew; this.book = level.inquiry.book; this.mark = 0; this.ink = new V();
@@ -16,10 +19,8 @@ export class PageScene extends Scene {
     if (!level.paw) { const mat = (o) => new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6, ...o }), make = (g, m, n) => { const k = new THREE.Mesh(g.rotateX(-PI / 2), m); k.userData.noWall = true; k.visible = false; k.renderOrder = n; level.scene.add(k); return k; }; level.paw = { ring: make(new THREE.RingGeometry(0.91, 1, 64), mat({ color: new THREE.Color(0.95, 0.20, 0.03) }), 4), print: make(new THREE.PlaneGeometry(0.026, 0.026), mat({ map: pad() }), 3) }; }
     this.ring = level.paw.ring; this.print = level.paw.print;
   }
-  /** All of it is done. If its marker was on, whatever else has begun has it now. (With its last point the log lets go of it, and then nothing would be marked) */
-  ends(quest) { const L = this.level.log; L.ended(quest); if (this.led && !L.followed) { const q = L.active.find((k) => k.id !== quest); if (q) L.follow(q.id); } }
   /** The next step: its note, its points, and what the girl writes down */
-  steps(notes, quest, k, points, label, pos, word) { if (this.n >= k) return false; if (k === notes.length) this.led = this.level.log.followed?.id === quest; this.n = k; this.game.note(notes[k - 1]); if (points) this.earn(points, label, pos); this.calm(); if (k < notes.length) this.level.log.moved(quest); if (word) this.level.later(1.2, () => this.game.hud.notice({ icon: 'quest', small: 'Juno has written it down', big: word, gain: 4 })); return true; }
+  steps(notes, quest, k, points, label, pos, word) { if (this.n >= k) return false; this.n = k; this.game.note(notes[k - 1]); if (points) this.earn(points, label, pos); this.calm(); if (k < notes.length) this.level.log.moved(quest); if (word) this.level.later(1.2, () => this.game.hud.notice({ icon: 'quest', small: 'Juno has written it down', big: word, gain: 4 })); return true; }
   /** With every step the engines give her some time for the next one */
   calm() { const D = this.level.drift; if (D.phase === 'way') D.t = Math.min(D.t, D.wait - 45); }
   /** Can she sit down with somebody now? Not with something in her mouth that belongs to somebody else */
@@ -40,14 +41,14 @@ export class PageScene extends Scene {
   }
 
   // ---- her paw on something
-  /** She puts her paw on something, until `done`. spots: [{ at, r, label, says, then }] in millimeters. cols: how many stand next to each other. on: where a place is in the room, if it is not one on the page. yaw: which way is up there */
-  *picks_(p, ask, spots, cols, done, { on = (x, y, o) => this.spot(x, y, o), yaw = this.crew.juno.f.yaw, hint } = {}) {
+  /** She puts her paw on something, until `done`. spots: [{ at, r, label, says, then }] in millimeters. cols: how many stand next to each other, or 0 if they lie anywhere: then each key goes to the nearest one in that direction. bare: without the print of her paw. on: where a place is in the room, if it is not one on the page. yaw: which way is up there */
+  *picks_(p, ask, spots, cols, done, { on = (x, y, o) => this.spot(x, y, o), yaw = this.crew.juno.f.yaw, hint, bare } = {}) {
     const R = this.ring, I = this.ink, lay = () => { const k = spots[this.mark]; this.size = k.r; on(k.at[0], k.at[1], I); (this.eyes ||= new V()).copy(I); }; this.mark = clamp(this.mark, 0, spots.length - 1); this.picks = true; lay(); R.position.copy(I); R.rotation.y = yaw; R.visible = true; R.material.opacity = 0; this.rounds(spots[this.mark].r, 1); this.game.hud.hint(hint || (cols > 1 ? 'W A S D goes from one to the next, and a click puts her paw there' : 'W and S go from line to line, and a click puts her paw there'), 5); yield this.say([ask], null, { last: 'Choose' });
     while (!done()) {
       let push = [1, 1], t = 0; yield (dt, input) => { // one step for each press of a key
-        t += dt; const m = input.move, x = Math.abs(m.x) > 0.5 ? Math.sign(m.x) : 0, y = Math.abs(m.y) > 0.5 ? Math.sign(m.y) : 0, n = spots.length, z = Math.sign(input.zoom || 0); let k = this.mark; if (y && y !== push[1]) { const to = k - y * cols; if (to >= 0 && to < n) k = to; else if (to >= n && Math.floor(k / cols) < Math.floor((n - 1) / cols)) k = n - 1; } if (x && x !== push[0] && cols > 1 && Math.floor((k + x) / cols) === Math.floor(k / cols) && k + x < n && k + x >= 0) k += x; if (z) k = clamp(k + z, 0, n - 1); push = [x, y];
+        t += dt; const m = input.move, x = Math.abs(m.x) > 0.5 ? Math.sign(m.x) : 0, y = Math.abs(m.y) > 0.5 ? Math.sign(m.y) : 0, n = spots.length, z = Math.sign(input.zoom || 0); let k = this.mark; if (!cols) { if ((x && x !== push[0]) || (y && y !== push[1])) k = nearest(spots, k, x, -y); } else if (y && y !== push[1]) { const to = k - y * cols; if (to >= 0 && to < n) k = to; else if (to >= n && Math.floor(k / cols) < Math.floor((n - 1) / cols)) k = n - 1; } if (x && x !== push[0] && cols > 1 && Math.floor((k + x) / cols) === Math.floor(k / cols) && k + x < n && k + x >= 0) k += x; if (z) k = clamp(k + z, 0, n - 1); push = [x, y];
         if (k !== this.mark) { this.mark = k; this.game.audio.tick(1); lay(); } if (this.game.state === 'play') this.game.hud.prompt(spots[k].label); this.idle = t > 12; if (t < 0.25 || !input.hit('act')) return false; this.idle = false; p.swat(); return true;
-      }; yield wait(0.18); this.level.sound.tap(); const k = spots[this.mark]; this.print.position.copy(I); this.print.rotation.y = yaw - 0.25 + (this.mark % 3) * 0.2; this.stamp = 3.2; yield wait(0.45); k.then?.(); if (k.says) yield this.say([k.says], null, { last: 'Continue' });
+      }; yield wait(0.18); this.level.sound.tap(); const k = spots[this.mark]; this.print.position.copy(I); this.print.rotation.y = yaw - 0.25 + (this.mark % 3) * 0.2; this.stamp = bare ? 0 : 3.2; yield wait(0.45); k.then?.(); if (k.says) yield this.say([k.says], null, { last: 'Continue' });
     } R.visible = false; this.picks = false;
   }
   /** The ring is as large as what it goes round. k: at once, or a little further each time */

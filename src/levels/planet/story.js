@@ -17,15 +17,15 @@ import { GLSL_SKIN, skin } from './skin.js';
 const V = THREE.Vector3, v = new V(), w = new V();
 /** What he wrote next to each place, and what Juno says when it is crossed out */
 const GUESS = {
-  arch: ['A bridge', 'He wrote \u201ca bridge?\u201d Nobody built it. It\u2019s rock with a hole in it.'],
-  peak: ['The highest place', 'He wrote \u201cthe highest place?\u201d and underlined it twice. It is.'],
-  stones: ['Seven of something', 'He counted seven of something. They\u2019re stones. But there are seven.'],
+  arch: ['A bridge', 'He wrote \u201ca bridge?\u201d But nobody built that. It\u2019s just rock with a hole in it.'],
+  peak: ['The highest place', 'He wrote \u201cthe highest place?\u201d and underlined it twice. He was right.'],
+  stones: ['Seven of something', 'He counted seven of something, but he couldn\u2019t tell what they were. They\u2019re stones! And there really are seven.'],
   lake: ['A shadow', 'He thought this was a shadow. It\u2019s water!'],
   trees: ['Trees', 'He wrote \u201ctrees?\u201d Are they trees?'],
   steps: ['Stairs', 'He wrote \u201cstairs?\u201d and rubbed it out again. You can still read it. He was right.'],
-  balance: ['One rock or two', 'He couldn\u2019t tell if that\u2019s one rock or two. It\u2019s two. One\u2019s lying on the other.'],
+  balance: ['One rock or two', 'He couldn\u2019t tell if that\u2019s one rock or two. It\u2019s two! One\u2019s lying on top of the other.'],
   round: ['Something asleep', 'He wrote \u201casleep?\u201d They\u2019re only round stones. I\u2019d have thought so too.'],
-  needle: ['Something very thin', 'He only ever saw its shadow. He worked out from that how tall it has to be.'],
+  needle: ['Something very thin', 'He only ever saw its shadow. He used that to work out how tall it must be.'],
 };
 /** What the card says about the two things that have no card of their own, and what it says once she's on an animal */
 const MORE = { ride: 'Ride one of the large animals, and keep straight ahead', places: 'Go and see the other places on his map' }, RIDING = 'Keep straight ahead, until you\u2019re back where you got on';
@@ -34,15 +34,15 @@ const STRIP = 50;
 /** So many of the nine have to be crossed out before the last card says where the map ends */
 const ENOUGH = 5;
 const SAID = {
-  on: [['Captain Okoro', 'There you are. We\u2019ve got you again.'], ['Juno', 'I\u2019ve got his map here. There are nine places on it, and a question mark next to every one.'], ['Juno', 'You don\u2019t have to say anything. I can see where you are. When you get to one, I\u2019ll cross it out.']],
+  on: [['Captain Okoro', 'There you are. We can hear you again.'], ['Juno', 'I\u2019ve got Matti\u2019s map here. There are nine places on it, and a question mark next to every one.'], ['Juno', 'You don\u2019t have to say anything. I can see where you are. When you get to one of them, I\u2019ll cross out the question mark.']],
   enough: [['Juno', 'That\u2019s five. He drew a thin line from each of them, and they all meet at the highest point.'], ['Noor', 'When a map was finished he\u2019d put his pencil down on it, right where it ended. Then he\u2019d come and eat.']],
-  have: [['Juno', 'You\u2019ve still got it. His pencil.']],
+  have: [['Juno', 'You\u2019ve still got his pencil!']],
   lost: [['Juno', 'But his pencil isn\u2019t here. It\u2019s still out there, over the roof of the bridge.'], ['Captain Okoro', 'You can come and get it. That stone isn\u2019t going anywhere.']],
-  name: [['Captain Okoro', 'So that\u2019s the end of his map. It still needs a name.'], ['Captain Okoro', 'He wouldn\u2019t let anybody give it one before he\u2019d been there. Juno, did he write anything down?'], ['Juno', 'There\u2019s something next to the island that looks like a cat. It\u2019s very small.'], ['Juno', 'It says: Ask the cat.']],
+  name: [['Captain Okoro', 'So that\u2019s the end of his map. It still needs a name.'], ['Captain Okoro', 'He didn\u2019t want anybody to name it before he\u2019d been there. Juno, did he write anything down?'], ['Juno', 'There\u2019s something next to the island that looks like a cat. It\u2019s very small.'], ['Juno', 'It says: Ask the cat.']],
   last: [['Captain Okoro', 'Write that down.']],
   back: [['Juno', 'You can come back, you know. The door doesn\u2019t close.']],
-  ask: [['Juno', 'Do you think it goes where somebody\u2019s waiting? Or is that only a thing one thinks?']],
-  ride: [['Ines', 'Before breakfast. He said before breakfast.']],
+  ask: [['Juno', 'Do you think it goes somewhere where somebody\u2019s waiting for you? Or do we only wish it did?']],
+  ride: [['Ines', 'Matti said he could walk around it before breakfast. He was right!']],
 };
 const VOICE = { 'Captain Okoro': 172, Juno: 262 }, HORN = medal('#4a5560', '<path d="M34 50h10l14-12v36L44 62H34z" fill="#efe6d0"/><path d="M65 46c4 5 4 15 0 20M72 40c7 9 7 23 0 32" stroke="#efe6d0" stroke-width="4" fill="none" stroke-linecap="round"/>');
 /** On the stone, from its middle: +z is the side from which one comes up. Where the pencil lies, and how near she has to be to have a part in the talk */
@@ -80,7 +80,7 @@ export class Story extends Toy {
   #next() {
     const G = this.game; if (this.open) return this.#more(); if (G.noted('map_name')) return ''; if (this.down) return this.heard ? 'It needs a name. Go to the flat stone and answer' : 'Go to the flat stone and listen to the radio';
     if (this.n < ENOUGH) { const p = this.#closest(); return `The nearest one is marked \u201c${GUESS[p.id][0].toLowerCase()}?\u201d`; }
-    if (!this.has && this.#onTheWay) return 'His map ends on the flat stone at the highest point, and his pencil belongs there. It\u2019s still drifting beside the ship. More of his map lies on the way back to Tern 2'; return this.has ? 'Put his pencil down on the flat stone at the highest point' : 'His map ends on the flat stone at the highest point, and his pencil belongs there. It\u2019s still drifting beside the ship, over the roof of the bridge, near the masts. It\u2019s white, with a brass ring and a small red eraser, and it glows a little';
+    if (!this.has && this.#onTheWay) return 'Matti\u2019s map ends on the flat stone at the highest point, and his pencil belongs there. It\u2019s still drifting beside the ship. There\u2019s more of his map on the way back to Tern 2'; return this.has ? 'Put his pencil down on the flat stone at the highest point' : 'Matti\u2019s map ends on the flat stone at the highest point, and his pencil belongs there. It\u2019s still drifting beside the ship, over the roof of the bridge, near the masts. It\u2019s white, with a brass ring and a small red eraser, and it glows a little';
   }
   /** The map is finished, but the meter isn't full: what else there is to do */
   #more() { this.#look(); const k = this.left, all = 'The portal opens on the flat stone as soon as the meter is full'; return !k ? all : `${!k.id ? 'There\u2019s more to do on the ship. Climb into Tern 2 and fly up' : k.quest ? k.quest.next() : k.id === 'ride' && this.level.herd.rider ? RIDING : MORE[k.id]}. ${all}`; }
@@ -164,7 +164,7 @@ export class Story extends Toy {
     this.#ends(dt); this.hush.update(dt, G.state === 'play' && this.grave); if (G.pending > 0 && (this.radio.busy || T.on || this.end || L.landing.mode !== 'still')) G.pending = Math.max(G.pending, 1); this.#quiet(dt); this.through = this.#gate(dt);
     const lap = L.herd.last; if (lap && lap !== this.lap) { this.lap = lap; if (!G.noted('map_lap')) { G.note('map_lap'); this.radio.say(1.2, ...SAID.ride); } }
     if ((this.t -= dt) > 0) return; this.t = 0.3; if (L.landing.mode === 'still' && !p.host?.isLanding) for (const q of this.places) if (!this.been(q) && apart(q.d, L.top) < 13) this.#cross(q);
-    if (this.near && this.n >= ENOUGH && !this.has && !this.missed) { this.missed = true; G.hud.hint('His pencil belongs here. It\u2019s still drifting beside the ship, over the roof of the bridge', 7); } else if (!this.near) this.missed = false;
+    if (this.near && this.n >= ENOUGH && !this.has && !this.missed) { this.missed = true; G.hud.hint('Matti\u2019s pencil belongs here. It\u2019s still drifting beside the ship, over the roof of the bridge', 7); } else if (!this.near) this.missed = false;
   }
 
   // ---- The hollows ----

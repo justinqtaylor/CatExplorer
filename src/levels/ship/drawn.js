@@ -30,6 +30,8 @@ const on = (i, l) => { const [x, y] = spot(i); return l.map((q) => soft(q).map((
 export const someone = (i) => { const o = WHO[ABOARD[i]], k = o.size || 1; return on(i, [ring(10, 30, 4.1), ...pts(BODY), ...pts(o.hands || ARMS), ...pts(o.face || FACE), ...pts(o.own), ...(o.more || [])].map((q) => q.map(([x, y]) => [10 + (x - 10) * k, y * k]))); };
 /** With the pencil round somebody, once and a little further */
 export const ringed = (i) => on(i, [Array.from({ length: 24 }, (_, j) => { const w = 0.5 + j * 0.3; return [10 + Math.sin(w) * (12.6 + j * 0.03), 18.6 + Math.cos(w) * (21.4 + j * 0.04)]; })]);
+/** A small tick beside somebody's feet */
+export const ticked = (i) => on(i, [[[17.4, 5.4], [19.6, 1.8], [24.6, 11.2]]]);
 export const crossed = (i) => on(i, [[[0, 36], [10, 18], [20, 2]], [[20, 35], [9, 19], [1, 3]]]);
 
 // ---- how, and why

@@ -35,6 +35,7 @@ export const AWARDS = {
   kevin: { name: 'Quiet under the table', about: 'Get Kevin out from under the stand', keep: 'kevin', secret: 'Somebody at the Christmas market does not like the noise' },
   tomb: { name: 'Paw to paw', about: 'Lay your paw where another cat once put hers', secret: 'Under the Christmas market it goes further down than one would think' },
   corn: { name: 'The donkeycorn', about: 'Find it on the other side', secret: '???' },
+  naps: { name: 'A place for every nap', about: 'Curl up in every comfortable place of one level' },
   turtles: { name: 'Ten small turtles', about: 'Bring all ten to the sea before a crab gets hold of one' },
 };
 export const AWARD_COUNT = Object.keys(AWARDS).length;

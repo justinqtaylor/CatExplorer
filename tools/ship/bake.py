@@ -45,7 +45,7 @@ def keys(which):
 if REALLY:  # the same lamps as in the bake, seen by a camera: what the game ought to look like
     keys('main'); v = lambda t: [float(x) for x in t.split(',')]; bl.look(ARG[2], v(ARG[3]), v(ARG[4]), float(ARG[5]) if len(ARG) > 5 else 55, 1280, 720, int(ARG[6]) if len(ARG) > 6 else 256); s.render.image_settings.file_format = 'OPEN_EXR'; D.images['Render Result'].save_render(ARG[2] + '.exr'); say('done'); sys.exit()
 SIZE = w.get('size', {}); want = lambda k: ONLY is None or k in ONLY
-SETS = lambda k: (() if 'day' in WHAT else ('main', 'rail')) + (('day',) if k.endswith('_bridge') else ())
+SETS = lambda k: (() if 'day' in WHAT else ('main', 'rail')) + (('day',) if k.endswith(('_bridge', '_garden')) else ())
 def alone(o): bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); C.view_layer.objects.active = o
 if 'uv' in WHAT:
     for k in [q for q in O if q.startswith('room') and want(q)]:
@@ -70,6 +70,10 @@ if 'dots' in WHAT or 'day' in WHAT:
         out = []
         for which in SETS(k): keys(which); a = dots(o, 6000 if which == 'main' else 2500); np.save(f'{W}/day_{k}.npy', a.astype(np.float16)) if which == 'day' else out.append(a); say('dots', k, which, a.mean(0).round(3), 'p99', np.percentile(a, 99.5).round(2))
         copy and D.objects.remove(o); out and np.save(f'{W}/dots_{k}.npy', np.stack(out).astype(np.float16))
+if 'leaf' in WHAT:  # every leaf of the garden gets its own light, on its face and on its back. Little windows as below, that nobody sees
+    from leaves import spots; P, N = (q.reshape(-1, 3) for q in spots(w['leaves'])); u = np.cross(N, [.3, .9, .2]); u /= np.linalg.norm(u, axis=1, keepdims=True); v = np.cross(N, u); V = np.stack([P + (u * math.cos(t) + v * math.sin(t)) * .006 for t in (0, 2.0944, 4.18879)], 1).reshape(-1, 3); T = np.arange(len(V)).reshape(-1, 3); me = D.meshes.new('leaflight'); me.vertices.add(len(V)); me.vertices.foreach_set('co', B(V).astype(np.float32).ravel()); me.loops.add(len(V)); me.loops.foreach_set('vertex_index', T.astype(np.int32).ravel()); me.polygons.add(len(T)); me.polygons.foreach_set('loop_start', np.arange(0, len(V), 3, dtype=np.int32)); me.polygons.foreach_set('loop_total', np.full(len(T), 3, np.int32)); me.update(); o = D.objects.new('leaflight', me); C.scene.collection.objects.link(o); m = D.materials.new('leaflight'); m.use_nodes = True; me.materials.append(m); unseen(o); out = []
+    for which in ('main', 'rail', 'day'): keys(which); out.append(dots(o, 900 if which == 'main' else 300).reshape(-1, 2, 2, 3, 3).mean(3)); say('leaf', which, out[-1].mean((0, 1)).round(3).tolist(), 'p99', np.percentile(out[-1], 99.5).round(2))
+    np.save(W + '/leaves.npy', np.stack(out).astype(np.float16)); D.objects.remove(o)
 if 'grid' in WHAT:
     from mathutils.bvhtree import BVHTree
     from mathutils import Vector
