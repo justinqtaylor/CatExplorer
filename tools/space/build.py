@@ -22,15 +22,19 @@ w = D.worlds.new('w'); s.world = w; w.use_nodes = True; w.node_tree.nodes['Backg
 mat = D.materials.new('m'); mat.use_nodes = True; mat.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (.5, .5, .5, 1); mat.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 1
 def mesh(d, up=0.):
     m = D.meshes.new('m'); p = d['p'] + d['n'] * up; m.from_pydata(p[:, [0, 2, 1]] * [1, -1, 1], [], d['tri']); m.materials.append(mat); m.normals_split_custom_set_from_vertices(d['n'][:, [0, 2, 1]] * [1, -1, 1]); o = D.objects.new('o', m); C.scene.collection.objects.link(o); return o
-def sky(o):
-    bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); C.view_layer.objects.active = o; c = o.data.color_attributes.new('lit', 'FLOAT_COLOR', 'POINT'); o.data.color_attributes.active_color = c; bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, target='VERTEX_COLORS'); a = np.empty(len(o.data.vertices) * 4, np.float32); c.data.foreach_get('color', a); return np.clip(a.reshape(-1, 4)[:, 0] / 1.0, 0, 1)
+def bulb(p, watts): l = D.lights.new('l', 'POINT'); l.energy = watts; l.shadow_soft_size = .04; o = D.objects.new('l', l); o.location = (p[0], -p[2], p[1]); C.scene.collection.objects.link(o); return o
+def sky(o, most=1.):
+    bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); C.view_layer.objects.active = o; c = o.data.color_attributes.new('lit', 'FLOAT_COLOR', 'POINT'); o.data.color_attributes.active_color = c; bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, target='VERTEX_COLORS'); a = np.empty(len(o.data.vertices) * 4, np.float32); c.data.foreach_get('color', a); return np.clip(a.reshape(-1, 4)[:, 0], 0, most)
 TOGETHER = X.TOGETHER if X else [('body', 'bow', 'below')]; BACK = X.AROUND if X else (); done = set(BACK); OLD = {}; AO = os.environ.get('AO') or PACK + '/../../space_ao.npz'
 if os.path.exists(AO): OLD = dict(np.load(AO))
 def job(names):
     if ONLY and not set(names) & set(ONLY): return
     clear(); [mesh(G[n][k]) for n in BACK for k in G[n] if k != 'ink' and names[0] in TOGETHER[0]]; objs = {(n, k): mesh(G[n][k], .004 if k == 'ink' else 0.) for n in names for k in G[n]}
     for (n, k), o in objs.items(): k == 'ink' and [setattr(o, v, False) for v in ('visible_diffuse', 'visible_glossy', 'visible_transmission', 'visible_shadow')]
-    for (n, k), o in objs.items(): OLD[f'{n}_{k}'] = sky(o).astype(np.float16); say(n, k, OLD[f'{n}_{k}'].mean().round(3))
+    lamps = getattr(X, 'LAMPS', {}) if X else {}  # a part with lamps of its own gets their light instead of that of the sky, as bright as its brightest places
+    for (n, k), o in objs.items(): dark = n in lamps; w.node_tree.nodes['Background'].inputs[1].default_value = 0. if dark else 1.; sun = [bulb(*l) for l in lamps.get(n, [])]; a = sky(o, 1e6 if dark else 1.); OLD[f'{n}_{k}'] = a.astype(np.float16); [D.objects.remove(l) for l in sun]; say(n, k, OLD[f'{n}_{k}'].mean().round(3))
+    for n in {n for n, k in objs if n in lamps}:
+        top = np.percentile(np.concatenate([OLD[f'{n}_{k}'] for m, k in objs if m == n and k == 'room']), 97); [OLD.__setitem__(f'{n}_{k}', np.sqrt(np.clip(OLD[f'{n}_{k}'].astype(np.float32) / top, 0, 1)).astype(np.float16)) for m, k in objs if m == n]
 for t in TOGETHER: job(t); done |= set(t)
 for n in G: n not in done and job([n])
 np.savez(AO, **OLD)

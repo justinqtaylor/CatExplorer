@@ -43,7 +43,7 @@ class Least(Far):
     def __init__(self, skip): super().__init__(); self.skip = skip; self.i = {}
     def blade(self, C, w, S, fold=0., own=.5, along=(0, 1), flex=(0, 0), puff=None):
         if along == (3, 3): return self
-        C = np.asarray(C, float); w = np.broadcast_to(w, (len(C),)).astype(float); stem = w.max() < .0036 and along[0] == 0 and along[1] <= .5; k = 'stem' if stem else 'petal' if along[0] >= 1 else 'leaf'; i = self.i[k] = self.i.get(k, -1) + 1
+        C = np.asarray(C, float); w = np.broadcast_to(w, (len(C),)).astype(float); stem = along[0] == 0 and (w.max() < .0036 and along[1] <= .5 or along[1] == .8); k = 'stem' if stem else 'petal' if along[0] >= 1 else 'leaf'; i = self.i[k] = self.i.get(k, -1) + 1
         if stem: return Mesh.blade(self, C[[0, -1]], [w.max() * 2.4, w.max() * 1.2], S, 0, own, along, flex) if i % 2 == 0 else self
         return super().blade(C, w * self.skip ** .85, S, 0, own, along, flex) if i % self.skip == 0 else self
 def pack(P, name, lv, wood, leaf, reach=2.2, count=26, soft=.8, both=.6, **info):
@@ -128,6 +128,53 @@ def pad(v, lv):
     r = rng(170 + v); W, L = Mesh(), Mesh(); R = [1.0, .72, 1.3][v]; K, prof = (44, [(0, .02), (.35, .025), (.7, .03), (.90, .032), (.97, .040), (1., .062 + .012 * v), (1.008, .064 + .012 * v)]) if not lv else (16, [(0, .02), (.92, .03), (1., .062)]); th = np.linspace(0, TAU, K + 1); p, uv = [], []
     for q, y in prof: w = 1 + .02 * np.sin(3 * th + v) + .012 * np.sin(5 * th); p.append(np.c_[np.cos(th) * R * q * w, y + .006 * np.cos(22 * th) * (q > .2) * (q < .9) + (y > .05) * .010 * np.sin(4 * th + v), np.sin(th) * R * q * w]); uv.append(np.c_[th / TAU, np.full(K + 1, q)])
     i = (np.arange(len(prof) - 1)[:, None] * (K + 1) + np.arange(K)).ravel(); L.add(np.concatenate(p), np.stack([i, i + 1, i + K + 1, i + 1, i + K + 2, i + K + 1], -1).reshape(-1, 3), np.concatenate(uv), np.concatenate(uv)[:, 1], .3 + v * .2, 0.); return W, L
+# ---- The bog: rushes, leaves with drops on them, and moss that floats ----
+def rush(v, lv):
+    """A tuft of thin round stems, some with a rusty tuft of flowers below the tip"""
+    r = rng(330 + v); W, L = Mesh(), Mesh(); n, hi = [(40, .74), (26, .56), (52, .92)][v]
+    for i in range(n if not lv else n // 3):
+        a = i * GOLD + r.normal() * .4; q = np.sqrt(i / n); o = np.array([np.sin(a), 0, np.cos(a)]); b = o * .13 * q; h = hi * (.62 + .42 * r.random()) * (1 - .15 * q); e = b + o * h * (.10 + .42 * q * r.random()) + UP * h * (.98 - .12 * q); C = bend(b - UP * .06, b + UP * h * .5, b + (e - b) * .55 + UP * h * .22, e, 6 if not lv else 3); own = r.random(); L.blade(C, np.linspace(.0048, .0012, len(C)) * (1 if not lv else 3.), [np.cos(a), 0, -np.sin(a)], 0, own, (0, 1), (0, .5))
+        if r.random() < .55:
+            k = 4 if not lv else 1; c = C[-2]
+            for j in range(5 if not lv else 1): g = unit(r.normal(size=3) * [1, .5, 1] + [0, .6, 0] + o * .6); m = .028 + .022 * r.random(); L.blade(c + g * m * np.linspace(0, 1, 3 if not lv else 2)[:, None], np.array([.003, .0065, 0.]) if not lv else [.016, 0.], square(g)[0], 0, own, (1.5, 1.5), (.35, .4))
+    return W, L
+def spoon(v, lv):
+    """Round leaves on long stalks, with red hairs all over them, and a clear drop on every hair"""
+    r = rng(350 + v); W, L = Mesh(), Mesh(); n, hi = [(11, .25), (8, .19), (14, .31)][v]; O = np.array([[1, 0, 0], [0, 1, 0], [0, 0, 1], [-1, 0, 0], [0, -1, 0], [0, 0, -1.]]); T = np.array([[0, 1, 2], [2, 1, 3], [3, 1, 5], [5, 1, 0], [2, 4, 0], [3, 4, 2], [5, 4, 3], [0, 4, 5]])
+    for i in range(n):
+        a = i * GOLD + r.normal() * .25; q = np.sqrt((i + .5) / n); o = np.array([np.sin(a), 0, np.cos(a)]); h = hi * (1.10 - .72 * q) * (.85 + .3 * r.random()); e = o * hi * (.16 + .85 * q) + UP * h; own = r.random(); C = bend(-UP * .03 + o * .012, o * .02 + UP * h * .6, e * [.6, 1, .6] + UP * h * .06, e, 6 if not lv else 3); L.blade(C, np.linspace(.0050, .0034, len(C)) * (1 if not lv else 1.8), [np.cos(a), 0, -np.sin(a)], .3 if not lv else 0, own, (0, .45), (0, .25))
+        N = unit(o * (.25 + .55 * q) + UP); f = unit(C[-1] - C[-2]); f = unit(f - N * (f @ N)); s = np.cross(N, f); R = hi * (.095 + .035 * r.random()); K = 12 if not lv else 6; w = np.arange(K) / K * TAU; c = e + f * R * .9; rim = lambda k, y: c + (f[None] * np.cos(w)[:, None] * 1.12 + s[None] * np.sin(w)[:, None]) * R * k + N * y
+        p = np.r_[[c - N * R * .16], rim(.62, -R * .08), rim(1., R * .06)] if not lv else np.r_[[c], rim(1., R * .04)]; j = np.arange(K); g = (j + 1) % K; t = np.c_[np.zeros(K, int), 1 + j, 1 + g]; t = t if lv else np.r_[t, np.c_[1 + j, 1 + K + j, 1 + g], np.c_[1 + g, 1 + K + j, 1 + K + g]]; ring = np.r_[0, np.full(K, .62), np.ones(K)] if not lv else np.r_[0, np.ones(K)]; L.add(p, t, np.c_[np.r_[0, np.tile(np.sin(w), len(p) // K)], ring], .75, own, .25)
+        for k in range(12 if not lv else 3): # the hairs, longest around the edge. From afar only the drops are left
+            u = k * GOLD + i; z = np.sqrt((k + 1.5) / (12 if not lv else 3) * .95); b = c + (f * np.cos(u) * 1.12 + s * np.sin(u)) * R * min(1, z) ; g = unit(N * (1.15 - z) + (f * np.cos(u) + s * np.sin(u)) * z); m = R * (.36 + .55 * z); y = b + g * m; own2 = r.random(); lv or L.blade(np.array([b, y]), [.0011, .0007], square(g)[0], 0, own, (1.5, 1.5), (.25, .3)); d = (.0052 if not lv else .0086) * (.8 + .5 * r.random()) * hi / .25; L.add(y + O * d, T if not lv else T[[0, 5]], np.zeros((6, 2)), 2.6, own2, .3, O)
+    return W, L
+def mat(v, lv):
+    """A piece of bog that has come loose: moss as thick as a mattress, a little higher in the middle, with sprigs on it"""
+    from shapes import ball, fewer
+    r = rng(370 + v); p, t = ball(6 if not lv else 5); d = unit(p * [1, 0, 1] + [1e-9, 0, 0]); w = np.arctan2(d[:, 2], d[:, 0]); R = [1.35, 1.05, 1.62][v]; e = 1 + .10 * np.sin(2 * w + v) + .07 * np.sin(3 * w + 1 + v * 2) + .035 * np.sin(7 * w + v); q = np.hypot(p[:, 0], p[:, 2]); q2 = q ** .72
+    s = np.sign(p[:, 1]); y = np.where(s > 0, .215 * np.clip(1 - q2 ** 7, 0, 1) ** .5 + .075 * np.clip(1 - q2 ** 2, 0, 1), -.30 * np.clip(1 - q2 ** 5, 0, 1) ** .6); X = np.c_[d[:, 0] * q2 * R * e, y, d[:, 2] * q2 * R * e]; b = fbm(X * 3.1 + v * 3, 3) * .055 + np.maximum(0, fbm(X * 7 + 9, 2)) * .045; X[:, 1] += b * (s > 0) * np.clip(1.15 - q2 ** 4, 0, 1); X[:, [0, 2]] *= (1 + fbm(X * 4 + 5, 3) * .10 * q2 ** 3)[:, None]
+    X, t = fewer(X, t, 1300 if not lv else 220); W, L = Mesh(), Mesh(); W.add(X, t, X[:, :2], np.clip(X[:, 1] * 3, 0, 1), .3 + .2 * v, 0.); up = X[X[:, 1] > .16]
+    for i in range([46, 30, 60][v] if not lv else 14): # a few rushes, most of them at one side
+        a = r.normal() * .7 + v * 2; m = R * (.55 + .36 * r.random()); b = np.array([np.sin(a) * m, 0, np.cos(a) * m]); b[1] = up[np.hypot(*(up[:, [0, 2]] - b[[0, 2]]).T).argmin(), 1] - .02; h = .20 + .34 * r.random(); o = unit(r.normal(size=3) * [1, 0, 1] + b * [.5, 0, .5]); C = bend(b, b + UP * h * .5, b + o * h * .15 + UP * h * .8, b + o * h * (.2 + .3 * r.random()) + UP * h, 5 if not lv else 3); L.blade(C, np.linspace(.0045, .0012, len(C)) * (1 if not lv else 2.6), square(o)[0], 0, r.random(), (0, 1), (0, .4))
+    return W, L
+# ---- The cold: pieces of ice that the pond has pushed up onto its shore, and frost that grows like leaves ----
+def floe(v, lv):
+    """A broken piece of clear ice, as thick as a hand is long, with straight edges that have splintered a little"""
+    from shapes import ball, fewer
+    r = rng(390 + v); p, t = ball(6 if not lv else 5); d = unit(p * [1, 0, 1] + [1e-9, 0, 0]); w = np.arctan2(d[:, 2], d[:, 0]); K = [5, 6, 4, 7][v]; a = (np.arange(K) + r.uniform(-.28, .28, K)) / K * TAU; c = np.array([1.35, 1.0, .62, 1.7])[v] * r.uniform(.72, 1.12, K); R = np.min(np.where(np.cos(w[:, None] - a) > .12, c / np.maximum(np.cos(w[:, None] - a), .12), 9), 1); R = np.minimum(R, c.max() * 1.35)
+    q = np.hypot(p[:, 0], p[:, 2]); q2 = np.minimum(1, q * 1.12); side = np.clip((q - .892) / .108, 0, 1); h = [.135, .115, .10, .15][v]; y = np.sign(p[:, 1]) * h * np.where(q < .892, 1, np.clip(1 - side ** 3, 0, 1)); X = np.c_[d[:, 0] * q2 * R, y, d[:, 2] * q2 * R]; e = np.clip((q - .8) / .2, 0, 1)
+    X[:, [0, 2]] *= (1 + e * (fbm(np.c_[X[:, 0] * 2.2, X[:, 1] * 9, X[:, 2] * 2.2] + v * 5, 3) * .10 + .03 * np.sign(np.sin(X[:, 1] * 46 + fbm(X * 2, 2) * 5))))[:, None]; X[:, 1] += fbm(X * [1.1, .1, 1.1] + 7 * v, 3) * .035; X, t = fewer(X, t, 620 if not lv else 90); W = Mesh(); W.add(X, t, X[:, :2], .5, .5, 0.); return W, Mesh()
+def feather(v, lv):
+    """Feathers of frost, as they grow on still, clear nights: a tuft of them, each with fine rays to both sides"""
+    r = rng(410 + v); W, L = Mesh(), Mesh(); n, hi, low = [(13, .17, .55), (9, .27, 1.05), (17, .13, .30)][v]
+    for i in range(n):
+        a = i * GOLD + r.normal() * .3; q = np.sqrt((i + .5) / n); o = np.array([np.sin(a), 0, np.cos(a)]); e = low * (1.12 - .8 * q) + .12; l = hi * (.65 + .5 * r.random()); u = o * np.cos(e) + UP * np.sin(e); C = bend(o * .008, o * .008 + u * l * .4, u * l * .75 + UP * l * .05, u * l + (UP * -.10 + o * .10) * l, 9 if not lv else 3); s = np.array([np.cos(a), 0, -np.sin(a)]); own = r.random(); tw = s * np.cos(.35) + np.cross(u, s) * np.sin(.35) * r.choice([-1, 1])
+        if lv: L.blade(C, [l * .05, l * .20, 0.], tw, .1, own, (0, 1), (0, 0)); continue
+        L.blade(C, np.linspace(.0042, .0010, len(C)), tw, 0, own, (0, 1), (0, 0)); T = unit(np.gradient(C, axis=0)); m = 11
+        for k in range(m):
+            f = (k + 1.2) / (m + .8); j = f * (len(C) - 1); j0 = min(int(j), len(C) - 2); c = C[j0] + (C[j0 + 1] - C[j0]) * (j - j0); g = l * .30 * np.sin(np.pi * min(1, f * .86 + .14)) ** .8 * (.8 + .4 * r.random())
+            for z in (-1, 1): b = unit(tw * z + T[j0] * 1.05); L.blade(c + np.outer([0, .5, 1], b) * g + np.outer([0, .0, .12], UP) * g, [.0022, .0034, 0.], unit(np.cross(b, np.cross(tw, T[j0]))), 0, own, (f, 1), (0, 0))
+    return W, L
 # ---- Night: tall and pale, with fronds, and flowers that only open in the dark ----
 def frond(L, a, d, l, n, r, droop, wide, own, along=(.5, 1), mid=None, rows=3, flex=.5):
     t = np.linspace(0, 1, n + 1); o = unit(d * [1, 0, 1]); C = a + np.outer(t, d) * l - np.outer(t ** 2.1, UP) * droop * l + np.outer(t ** 2, o) * l * .10; T = unit(np.gradient(C, axis=0)); S = unit(np.cross(T, UP)); L.blade(C[::max(1, n // 7)], np.linspace(.022, .006, len(C[::max(1, n // 7)])) * (1 if rows > 2 else 2), S[0], 0, own, along, (0, flex)); N = np.cross(S, T)
@@ -234,9 +281,9 @@ def small(name, far=False):
     return L
 def main(out):
     P = Pack()
-    for name, f, n in (('sunleaf', sunleaf, 3), ('parasol', parasol, 3), ('stilt', stilt, 3), ('reeds', reeds, 3), ('pad', pad, 3), ('tier', tier, 3), ('spire', spire, 3), ('cushion', cushion, 3)):
+    for name, f, n in (('sunleaf', sunleaf, 3), ('parasol', parasol, 3), ('stilt', stilt, 3), ('reeds', reeds, 3), ('pad', pad, 3), ('tier', tier, 3), ('spire', spire, 3), ('cushion', cushion, 3), ('rush', rush, 3), ('spoon', spoon, 3), ('mat', mat, 2), ('floe', floe, 4), ('feather', feather, 3)):
         for v in range(n):
-            for lv in (0, 1): W, L = f(v, lv); pack(P, f'{name}{v}', lv, W, L, reach=dict(cushion=.8, pad=.5, reeds=1.2, spire=.9).get(name, 2.4), count=24)
+            for lv in (0, 1): W, L = f(v, lv); pack(P, f'{name}{v}', lv, W, L, reach=dict(cushion=.8, pad=.5, reeds=1.2, spire=.9, rush=.35, spoon=.16, mat=.4, floe=.5, feather=.12).get(name, 2.4), count=24)
     for name in ('grass', 'moss', 'carpet', 'cup', 'star', 'bell', 'cotton', 'rosette', 'plume', 'fern', 'pebble', 'straw', 'thorn', 'whisk'): [pack(P, name, lv, None, small(name, (0, 2 if name in ('straw', 'thorn', 'whisk') else 1, dict(plume=5, cotton=4, fern=3, star=3, bell=3, grass=3, moss=3, straw=4, thorn=4, whisk=4).get(name, 2))[lv]), reach=.12 if name != 'fern' else .4, count=20) for lv in (0, 1, 2)]
     P.write(f'{out}/planet_plants.bin')
 if __name__ == '__main__': main(sys.argv[1])

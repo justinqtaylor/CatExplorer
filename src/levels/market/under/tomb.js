@@ -10,6 +10,8 @@ import { PLANKS } from './finds.js';
 import { CELL, CX, FLAMES, HATCH, HUT, NICHES, ROOMS, RISE, RUN, S0, S1, SLAB, SOFT, STEPS, STONE, WARM, WICKS, YA, YP } from './plan.js';
 import { secrets } from './secrets.js';
 import { pixels } from '../../../photo/pixels.js';
+import { GLSL_LAMP, knows } from '../../../world/lamp.js';
+import { Spelled } from '../../spells.js';
 
 const V = THREE.Vector3, tmp = new V(), tm2 = new V(), PI = Math.PI, BASE = import.meta.env.BASE_URL + 'photo/market/', FACE = new THREE.Frustum(), M4 = new THREE.Matrix4(), BALL = new THREE.Sphere(new V(), 0.75);
 /** What can be seen while the square is hidden: the camera looks at this layer only */
@@ -32,20 +34,41 @@ function cut(level, T) {
   if (!lid.length) return null; const g = new THREE.BufferGeometry(), S = lid.src; lid.names.forEach((k, i) => { const a = S.attributes[k]; if (k === 'position') { g.setAttribute(k, new THREE.BufferAttribute(Float32Array.from(lid.flatMap((v) => [v.p.x - HATCH.x1, v.p.y - PLANKS, v.p.z])), 3)); return; } const arr = new a.array.constructor(lid.length * a.itemSize); lid.forEach((v, j) => { for (let c = 0; c < a.itemSize; c++) arr[j * a.itemSize + c] = Math.round(v.r[i][c]); }); g.setAttribute(k, new THREE.BufferAttribute(arr, a.itemSize, a.normalized)); }); const m = new THREE.Mesh(g, mat); m.renderOrder = -3; return m;
 }
 
-const GLSL = /* glsl */`precision highp sampler2DArray; uniform sampler2DArray uTc, uTn, uUc, uUn; uniform vec3 uMean[29], uUm[3], uWarm, uDay; uniform vec4 uLamp[4], uFl, uBody[12]; uniform int uBodies; uniform float uLk, uSoft; varying vec3 vP, vN, vTint; varying vec4 vVis, vLit; varying vec2 vU; flat varying int vK;
+const GLSL = /* glsl */`precision highp sampler2DArray; uniform sampler2DArray uTc, uTn, uUc, uUn; uniform vec3 uMean[29], uUm[3], uWarm, uDay; uniform vec4 uFire[4], uFl, uBody[12]; uniform int uBodies; uniform float uLk, uSoft; varying vec3 vP, vN, vTint; varying vec4 vVis, vLit; varying vec2 vU; flat varying int vK;
 mat3 frameOf(vec3 N, vec3 p, vec2 u){ vec3 a = dFdx(p), b = dFdy(p); vec2 c = dFdx(u), d = dFdy(u); vec3 x = cross(b, N), y = cross(N, a), T = x*c.x + y*d.x, B = x*c.y + y*d.y; float k = inversesqrt(max(max(dot(T,T), dot(B,B)), 1e-20)); return mat3(T*k, B*k, N); }
 float hash(vec2 p){ vec3 q = fract(p.xyx*vec3(.1031, .1030, .0973)); q += dot(q, q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(hash(i), hash(i+vec2(1,0)), f.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), f.x), f.y); }
+#ifdef LAMP
+${GLSL_LAMP}
+uniform sampler2D uPic; uniform mat4 uPicM[4]; uniform vec4 uPicS[4]; uniform float uPicOn;
+// Plaster that has stayed on the wall, and what is painted on it: hardly to be seen, except close to the orb. uPicM: from the world to the field. uPicS: how wide and how high it is, and how much of the dust is off. See painting.js
+void painted(vec3 p, vec3 N, float lit, inout vec3 al, inout vec3 n, inout float hole){
+  vec3 dx = dFdx(p), dy = dFdy(p); for (int i = 0; i < 4; i++) {
+    vec3 q = (uPicM[i]*vec4(p, 1.)).xyz; vec4 s = uPicS[i]; vec2 e = min(q.xy, s.xy - q.xy) + .06; float d = min(e.x, e.y), f = float(i)*8.3 + 2.; if (d < 0. || abs(q.z) > .08) continue;
+    float a = noise(q.xy*7. + f), b = noise(q.xy*27. + f), c = noise(q.xy*110.), m = smoothstep(.0, .008, d - .075*a - .022*b)*smoothstep(.16, .20, noise(q.xy*5.3 + f + 40.)*.8 + b*.2);
+    float f1 = 9., f2 = 9.; { vec2 w = q.xy*4.6 + f + .35*vec2(a, b), g = floor(w); for (int j = 0; j < 9; j++) { vec2 o = g + vec2(float(j % 3), float(j/3)) - 1.; vec2 r = o + vec2(hash(o), hash(o + 17.3)) - w; float l = dot(r, r); if (l < f1) { f2 = f1; f1 = l; } else f2 = min(f2, l); } }
+    float crack = (1. - smoothstep(.004, .022, sqrt(f2) - sqrt(f1) + .02*(c - .5)))*smoothstep(.42, .60, noise(q.xy*3.1 + f + 5.)), gone = smoothstep(.60, .72, noise(q.xy*15. + f + 70.)*.6 + b*.25 + c*.15), off = smoothstep(-.05, .06, s.z*1.35 - .1 - q.x/s.x - .16*(a - .5));
+    vec4 t = textureGrad(uPic, (vec2(float(i % 2), float(1 - i/2)) + q.xy/s.xy)*.5, (mat3(uPicM[i])*dx).xy/s.xy*.5, (mat3(uPicM[i])*dy).xy/s.xy*.5); if (any(lessThan(q.xy, vec2(0.))) || any(greaterThan(q.xy, s.xy))) t = vec4(0.);
+    float see = mix(lit*.34, mix(.42, .96, lit), off)*(1. - .85*gone); vec3 w = vec3(.40, .355, .28)*(.80 + .26*a + .14*c)*mix(.66, 1., off); vec3 k = mix(w, w*(1. - min(t.a*1.2, 1.)) + t.rgb*(.42 + .36*c), see)*(1. - .5*crack)*(1. - .5*lit); /* so close to the light it would all be white */
+    al = mix(al, k, m*uPicOn); n = normalize(mix(n, normalize(N + .12*(vec3(a, b, c) - .5)), .8*m*uPicOn)); hole = mix(hole, .96, m*uPicOn); }
+}
+#endif
 void main(){
   vec3 v = cameraPosition - vP; float dist = length(v); v /= dist; vec3 N = normalize(vN); vec2 gx = dFdx(vU), gy = dFdy(vU); mat3 T = frameOf(N, vP, vU); bool mine = vK >= 100; int k = mine ? vK - 100 : vK; vec4 c, r; vec3 mean; if (mine) { c = textureGrad(uUc, vec3(vU, float(k)), gx, gy); r = textureGrad(uUn, vec3(vU, float(k)), gx, gy); mean = uUm[k]; } else { c = textureGrad(uTc, vec3(vU, float(k)), gx, gy); r = textureGrad(uTn, vec3(vU, float(k)), gx, gy); mean = uMean[k]; }
   // Some places have been damp for longer than others
   vec2 p = abs(N.y) > .6 ? vP.xz : vec2(abs(N.x) > abs(N.z) ? vP.z : vP.x, vP.y); float big = noise(p*1.15 + 3.), mid = noise(p*4.3), damp = mine ? smoothstep(.52, .82, big*.75 + mid*.25) : 0.; vec3 al = vTint*(mine && k == 2 ? mix(vec3(1.), c.rgb/mean, .55) : c.rgb/mean)*(.84 + .22*big + .14*mid)*(1. - .34*damp);
   bool lime = mine && k == 2; if (lime) al = mix(al, vTint*dot(al/vTint, vec3(.33)), .55); float bump = lime ? 1.1 : mine ? 1.8 : 1.25, hole = lime ? mix(.74, 1., smoothstep(.0, .55, r.b)) : mine ? mix(.5, 1., smoothstep(.02, .5, r.b)) : mix(.75, 1., r.b); vec3 n = normalize(T*vec3((r.rg - .50196)*bump, .8));
+  #ifdef LAMP
+    if (uPicOn > 0. && vK == 100) painted(vP, N, smoothstep(1.0, 1.7, lampTo(uLamp.xyz - vP)), al, n, hole);
+  #endif
   vec3 L = vec3(0.), S = vec3(0.), way = vec3(0., 1., 0.); float most = 0., all = 1e-4, gloss = mine ? .10 + .5*damp : .10;
-  for (int i = 0; i < 4; i++) { vec3 d = uLamp[i].xyz - vP; float d2 = dot(d, d); if (vVis[i] < .004) continue; vec3 w = d*inversesqrt(d2); float e = uLamp[i].w*vVis[i]*uFl[i]/(d2 + uSoft), g = dot(N, w), a = e*clamp(dot(n, w), 0., 1.)*smoothstep(-.12, .12, g); L += a; vec3 h = normalize(w + v); S += e*gloss*pow(max(dot(n, h), 0.), 22.)*smoothstep(0., .2, g)*(.35 + .65*pow(1. - max(dot(v, h), 0.), 4.)); float q = e*max(g, 0.); all += q; if (q > most) { most = q; way = w; } }
+  for (int i = 0; i < 4; i++) { vec3 d = uFire[i].xyz - vP; float d2 = dot(d, d); if (vVis[i] < .004) continue; vec3 w = d*inversesqrt(d2); float e = uFire[i].w*vVis[i]*uFl[i]/(d2 + uSoft), g = dot(N, w), a = e*clamp(dot(n, w), 0., 1.)*smoothstep(-.12, .12, g); L += a; vec3 h = normalize(w + v); S += e*gloss*pow(max(dot(n, h), 0.), 22.)*smoothstep(0., .2, g)*(.35 + .65*pow(1. - max(dot(v, h), 0.), 4.)); float q = e*max(g, 0.); all += q; if (q > most) { most = q; way = w; } }
   // Beside a cat it is darker, and she throws a soft shadow away from the strongest flame
   float round_ = 1., shade = 1.; for (int i = 0; i < 12; i++) { if (i >= uBodies) break; vec3 b = uBody[i].xyz - vP; float q = uBody[i].w, d2 = dot(b, b); if (d2 > q*q*160.) continue; float d = sqrt(d2), s = min(q/max(d, q*.5), 1.); vec3 w = b/max(d, 1e-4); round_ *= 1. - clamp(dot(N, w)*.85 + .15, 0., 1.)*s*s*.85; float t = acos(clamp(dot(w, way), -1., 1.)), h = asin(s); shade *= 1. - smoothstep(h + .30, h - .22, t)*min(1., s*3.2)*.9; }
   L *= mix(1., shade, most/all); S *= mix(1., shade, most/all); float mean4 = dot(uFl, vec4(.25)); vec3 E = L*uWarm + vLit.rgb*vLit.rgb*uLk*mean4*(.8 + .2*dot(n, N)) + vLit.a*vLit.a*uDay*clamp(.35 + .65*dot(n, N) + .35*(n.y - N.y), 0., 1.3);
+  #ifdef LAMP
+    E += lampAt(vP, n); // the orb, see entities/orb.js
+  #endif
   gl_FragColor = vec4(al*E*round_*hole + S*uWarm*round_*hole, 1.); }`;
 const VERT = /* glsl */`attribute vec4 tint, vis, lit; varying vec3 vP, vN, vTint; varying vec4 vVis, vLit; varying vec2 vU; flat varying int vK; void main(){ vec4 w = modelMatrix*vec4(position, 1.); vP = w.xyz; vN = mat3(modelMatrix)*normal; vTint = tint.rgb*tint.rgb; vK = int(tint.w*255. + .5); vVis = vis; vLit = lit; vU = uv; gl_Position = projectionMatrix*viewMatrix*w; }`;
 /** Small flames of oil, and the air that glows round them. at: the wick; w: 0 for the flame, 1 for the glow */
@@ -69,7 +92,7 @@ const MEAN = [[0.254, 0.1929, 0.1304], [0.2313, 0.1333, 0.0864], [0.2997, 0.231,
 export class Tomb extends Toy {
   constructor(level) {
     super(level, 'tomb'); level.tomb = this; const [x, z, yaw, w, d] = level.world.mark.huts.honey; this.m = { x, y: 0, z, yaw }; this.hut = { w: w / 2, d: d / 2 }; this.cos = Math.cos(yaw); this.sin = Math.sin(yaw); this.k = 0; this.below = false; this.deep = 0; this.t = 0; this.fl = [1, 1, 1, 1]; this.n = new V(0, 1, 0); this.own = { uTc: { value: null }, uTn: { value: null }, uMean: { value: Array.from({ length: 29 }, (_, i) => new V(...(MEAN[i] || [1, 1, 1]))) } };
-    this.group = new THREE.Group(); this.group.position.set(x, 0, z); this.group.rotation.y = yaw; this.group.visible = false; level.scene.add(this.group); this.things = new THREE.Group(); this.group.add(this.things); this.#door(); this.#walls(); this.list = [this, ...secrets(this)]; this.mid = this.to((HATCH.x0 + HATCH.x1) / 2, 0, (HATCH.z0 + HATCH.z1) / 2);
+    this.group = new THREE.Group(); this.group.position.set(x, 0, z); this.group.rotation.y = yaw; this.group.visible = false; level.scene.add(this.group); this.things = new THREE.Group(); this.group.add(this.things); this.#door(); this.#walls(); this.list = [this, ...secrets(this), new Spelled(level, 'orb', () => (this.below ? this.to(CX, YA, -7.5) : null), 9, () => import('./painting.js'), () => ['vine', 'partridge', 'peacock', 'cat'].some((k) => this.game.noted('sp_' + k)))]; this.mid = this.to((HATCH.x0 + HATCH.x1) / 2, 0, (HATCH.z0 + HATCH.z1) / 2);
     this.up = { uGA: LIGHT.uGA.value, uHA: LIGHT.uHA.value, o: LIGHT.uGo.value[0].clone(), s: LIGHT.uGs.value[0].clone(), n: LIGHT.uGn.value[0].clone(), k: LIGHT.uGk.value.x }; this.day = this.#color(this.to(0.6, 0.45, -0.3));
   }
   /** From the frame of the hut to the world, and back */
@@ -123,7 +146,7 @@ export class Tomb extends Toy {
       const r = this.game.renderer, big = !!this.level.photo, [raw, [uUc, uUn]] = await Promise.all([fetch(BASE + 'tomb.bin').then((a) => new Response(a.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()), skins(big, r)]), n = new DataView(raw).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(raw, 4, n))), src = new Uint8Array(raw, 4 + n), get = async (k, A) => { await rest(); return rows(src, h.parts[k], A); }, g = new THREE.BufferGeometry(), at = await get('at', Uint16Array), uv = await get('uv', Uint16Array), nor = await get('nor', Uint8Array), N = new Int8Array(h.n * 4), P = new Float32Array(h.n * 3), U = new Float32Array(h.n * 2);
       for (let i = 0; i < h.n; i++) { for (let c = 0; c < 3; c++) { P[i * 3 + c] = h.lo[c] + (at[i * 3 + c] / 65535) * (h.hi[c] - h.lo[c]); N[i * 4 + c] = nor[i * 3 + c] - 128; } for (let c = 0; c < 2; c++) U[i * 2 + c] = h.uv[c][0] + (uv[i * 2 + c] / 65535) * (h.uv[c][1] - h.uv[c][0]); }
       g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 4, true)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); for (const k of ['tint', 'vis', 'lit']) g.setAttribute(k, new THREE.BufferAttribute(await get(k, Uint8Array), 4, true)); g.setIndex(new THREE.BufferAttribute(await get('index', Uint32Array), 1)); g.computeBoundingSphere(); this.first = h.first; this.all = h.tris * 3; const lamp = FLAMES.map(([x, y, z, k]) => { const q = this.to(x, y, z); return new THREE.Vector4(q.x, q.y, q.z, k); });
-      const m = (this.mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: GLSL, uniforms: { uTc: LOOK.uTc, uTn: LOOK.uTn, uMean: LOOK.uMean, uUc: { value: uUc }, uUn: { value: uUn }, uUm: { value: MEAN.map((c) => new V(...c)) }, uWarm: { value: new V(...WARM) }, uDay: { value: new V(...HUT) }, uLamp: { value: lamp }, uFl: { value: new THREE.Vector4(1, 1, 1, 1) }, uLk: { value: h.LK }, uSoft: { value: SOFT }, uBody: LIGHT.uBody, uBodies: LIGHT.uBodies } })); this.own.uTc.value = uUc; this.own.uTn.value = uUn; this.stones = new THREE.Mesh(g, m); this.flames = flames(WICKS.map((w) => new V(...w))); this.group.add(this.stones); this.things.add(this.flames); await this.#grid(h.grid, await get('grid', Uint8Array)); for (const k of ['uGA', 'uHA']) { await rest(); r.initTexture(this.low[k]); }
+      const m = (this.mat = knows(new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: GLSL, uniforms: { uTc: LOOK.uTc, uTn: LOOK.uTn, uMean: LOOK.uMean, uUc: { value: uUc }, uUn: { value: uUn }, uUm: { value: MEAN.map((c) => new V(...c)) }, uWarm: { value: new V(...WARM) }, uDay: { value: new V(...HUT) }, uFire: { value: lamp }, uFl: { value: new THREE.Vector4(1, 1, 1, 1) }, uLk: { value: h.LK }, uSoft: { value: SOFT }, uBody: LIGHT.uBody, uBodies: LIGHT.uBodies } }))); if (m.defines?.LAMP) Object.assign(m.uniforms, { uPic: { value: null }, uPicM: { value: [0, 1, 2, 3].map(() => new THREE.Matrix4()) }, uPicS: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(1, 1, 0, 0)) }, uPicOn: { value: 0 } }); this.own.uTc.value = uUc; this.own.uTn.value = uUn; this.stones = new THREE.Mesh(g, m); this.flames = flames(WICKS.map((w) => new V(...w))); this.group.add(this.stones); this.things.add(this.flames); await this.#grid(h.grid, await get('grid', Uint8Array)); for (const k of ['uGA', 'uHA']) { await rest(); r.initTexture(this.low[k]); }
       const t = r.getRenderTarget(), was = this.group.visible; this.group.visible = this.things.visible = true; r.setRenderTarget(this.game.composer?.renderTarget1 ?? null); const wait = r.compileAsync(this.group, this.game.camera, this.level.scene); r.setRenderTarget(t); this.group.visible = was; await Promise.race([wait, new Promise((f) => setTimeout(f, 4000))]);
       // Once onto a picture that nobody gets to see, so that the stones are on the graphics card before the lid opens
       g.setDrawRange(0, 3); await rest(); { const to = r.getRenderTarget(); r.setRenderTarget(this.game.composer?.renderTarget1 ?? null); this.stones.updateWorldMatrix(true, false); r.render(this.stones, this.game.camera); r.setRenderTarget(to); } this.ready = true; if (this.game.noted('tomb_open')) this.raise(1);
@@ -166,7 +189,7 @@ export class Tomb extends Toy {
     if ((this.drop = (this.drop ?? 5) - dt) < 0) { this.drop = 7 + Math.random() * 12; this.game.audio.drip(0.55); }
   }
   /** Everything that can be seen down here gets the layer that the camera looks at */
-  #mark() { const G = this.game, on = (o) => o.layers.enable(LOW); this.group.traverse(on); this.lid.traverse(on); this.cat.model.group.traverse(on); G.particles.points.layers.enable(LOW); this.level.key.layers.enable(LOW); for (const n of G.buddies.all) G[n]?.group?.traverse(on); }
+  #mark() { const G = this.game, on = (o) => o.layers.enable(LOW); this.group.traverse(on); this.lid.traverse(on); this.cat.model.group.traverse(on); G.particles.points.layers.enable(LOW); G.orb?.mesh.layers.enable(LOW); G.thread?.group.traverse(on); this.level.key.layers.enable(LOW); for (const n of G.buddies.all) G[n]?.group?.traverse(on); }
   /** For the eye of the camera, which gets used to the dark: how open it wants to be. Nothing while she is up there */
   get eye() { return this.below ? this.cat.host?.iris ?? 2.75 : null; }
   /** The lid goes up. k: how far */

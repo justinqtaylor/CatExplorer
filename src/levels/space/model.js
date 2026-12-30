@@ -24,14 +24,17 @@ const RELIEF = /* glsl */`
     if (vLay < 10 || vLay > 12 && vLay < 19) normal = normalize(frameOf(normal, -vViewPosition, vU)*vec3((r.rg - .50196)*(vLay == 4 ? .8 : 1.7)*mix(.12, 1., smoothstep(32., 7., dist)), .8));
   #endif`;
 /** `lit`: how brightly lamps and lit windows shine. `glow`: light that is simply there, for the cabin with its small lamps */
-function skin(ink, lit, glow) {
+function skin(ink, lit, glow, dark) {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 1 }); if (ink) Object.assign(m, { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1, defines: { ...m.defines, INK: 1 } });
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, LOOK, { uLit: lit, uGlow: glow }); s.vertexShader = s.vertexShader.replace('#include <common>', VARY + '#include <common>').replace('#include <begin_vertex>', '#include <begin_vertex>\nvTint = tint.rgb*tint.rgb; vMore = more; vU = uv; vLay = int(tint.w*255. + .5);');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + HEAD).replace('#include <map_fragment>', SKIN).replace('#include <roughnessmap_fragment>', 'float roughnessFactor = rough;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = metal;').replace('#include <normal_fragment_maps>', RELIEF).replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance = al*uGlow*vMore.z*vMore.z; if (own > .004) { float f = max(dot(normal, normalize(vViewPosition)), 0.); totalEmissiveRadiance = vTint*own*uLit*(.72 + .28*f); diffuseColor.rgb *= .1; }')
       .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= vMore.z; reflectedLight.indirectSpecular *= clamp(vMore.z*vMore.z*1.2, 0., 1.);');
-  }; m.customProgramCacheKey = () => 'space' + (ink ? 'i' : ''); return m;
+    if (dark) shut(s, dark);
+  }; m.customProgramCacheKey = () => 'space' + (ink ? 'i' : '') + (dark ? 'd' : ''); return m;
 }
+/** For what lies inside of her: the sun and the planet don't get there, and the light that is simply there has the color of its lamps, `tone` */
+export function shut(s, tone) { s.fragmentShader = s.fragmentShader.replace('#include <lights_pars_begin>', THREE.ShaderChunk.lights_pars_begin.replace('light.color = directionalLight.color;', 'light.color = vec3(0.);')).replace('al*uGlow*', `al*vec3(${tone})*uGlow*`); }
 /** Fetches everything. `make(name)`: a new body made of one of the parts, or null. `more`: another file with shapes that use the same surfaces, once those are here */
 export async function fetchModels(renderer, fine, more) {
   const { head, get } = await unpack(more || FILE); if (!more) { const [color, relief] = await stack(head.stack, fine ? 1024 : 512, renderer); LOOK.uTc.value = color; LOOK.uTn.value = relief; head.stack.mean.forEach((m, i) => LOOK.uMean.value[i].fromArray(m)); } const geo = {}, mats = {};
@@ -39,8 +42,8 @@ export async function fetchModels(renderer, fine, more) {
     const a = get(p.pos), n = a.length / 3, pos = new Float32Array(n * 3); for (let i = 0; i < pos.length; i++) pos[i] = p.lo[i % 3] + (a[i] / 65535) * p.size[i % 3]; const N = get(p.nor), nor = new Int8Array(n * 4); for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) nor[i * 4 + c] = N[i * 3 + c]; const index = get(p.index), g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true)); g.setAttribute('uv', new THREE.BufferAttribute(Float32Array.from(get(p.uv), (v) => v / head.uv), 2)); g.setAttribute('tint', new THREE.BufferAttribute(get(p.tint), 4, true)); g.setAttribute('more', new THREE.BufferAttribute(get(p.more), 4, true)); g.setIndex(new THREE.BufferAttribute(n < 65536 ? Uint16Array.from(index) : index, 1)); g.computeBoundingSphere(); g.computeBoundingBox(); return g;
   };
-  const NONE = { value: 0 }, LAMPS = { value: 1 }; const make = (name, { lit = LAMPS, glow = NONE, key = 'a' } = {}) => {
-    const q = head.parts[name], o = new THREE.Group(); o.name = name; for (const [k, p] of Object.entries(q)) { const ink = k === 'ink', m = new THREE.Mesh((geo[name + k] ||= shape(p)), (mats[key + ink] ||= skin(ink, lit, glow))); m.castShadow = !ink; m.receiveShadow = true; if (ink) m.renderOrder = 1; m.small = k === 'goods'; m.userData.noWall = true; o.add(m); } return o;
+  const NONE = { value: 0 }, LAMPS = { value: 1 }; const make = (name, { lit = LAMPS, glow = NONE, key = 'a', dark } = {}) => {
+    const q = head.parts[name], o = new THREE.Group(); o.name = name; for (const [k, p] of Object.entries(q)) { const ink = k === 'ink', m = new THREE.Mesh((geo[name + k] ||= shape(p)), (mats[key + ink] ||= skin(ink, lit, glow, dark))); m.castShadow = !ink; m.receiveShadow = true; if (ink) m.renderOrder = 1; m.small = k === 'goods'; m.userData.noWall = true; o.add(m); } return o;
   }; make.size = (name) => { const b = new THREE.Box3(); for (const p of Object.values(head.parts[name])) { b.expandByPoint(new THREE.Vector3(...p.lo)); b.expandByPoint(new THREE.Vector3(...p.lo).add(new THREE.Vector3(...p.size))); } return b; }; return make;
 }
 /** How large one dot of the picture is, one meter away: worn edges are as wide near as far */

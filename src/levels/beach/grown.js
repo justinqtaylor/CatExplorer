@@ -2,6 +2,7 @@ import { TAU, noise2, rng, smooth } from '../../core/util.js';
 import { RUNWAY, airfield, rockyAt, runwayAt, shelfAt } from './island.js';
 import { SEA, bluffAt, brineAt, canalAt, clear, height, ironAt, lushAt, outAt, profile, siteAt, streetAt, tended, tunnelAt, wayAt } from './layout.js';
 import { site } from './sites.js';
+import { sighted } from './wide/lines.js';
 import { SITES } from './sites.js';
 import { T } from './tile.js';
 import { bushes } from './corn/place.js';
@@ -22,7 +23,7 @@ const seed = (i, j) => (Math.imul(i + 911, 73856093) ^ Math.imul(j + 577, 193496
 /** The trees of one square: x, y, z, size, turn, shape. Single ones, and little woods where the wind has let them be, all leaning the same way. */
 function trees(i, j) {
   const R = rng(seed(i, j) + 5), out = [], x0 = i * T, z0 = j * T; if (outAt(x0 + T / 2, z0 + T / 2) > 40) return out;
-  for (let n = 0; n < 34; n++) { const x = x0 + 1.5 + R() * (T - 3), z = z0 + 1.5 + R() * (T - 3), a = R(), s = R.range(0.72, 1.15), ry = 0.62 + R.range(-0.35, 0.35), f = Math.floor(R() * 3), wood = noise2(x * 0.011 + 30, z * 0.011 + 6); if (a > smooth(0.60, 0.80, wood) * 0.8 + 0.014) continue; if (outAt(x, z) > -13 || tended(x, z) > 0.5 || !clear(x, z, 1.6) || brineAt(x, z) > -5 || nearField(x, z) < 12 || flownOver(x, z) || out.some((t) => Math.hypot(t[0] - x, t[2] - z) < 4.5)) continue; const y = height(x, z); if (y - SEA > 14) continue; out.push([x, y - 0.05, z, s, ry, f]); }
+  for (let n = 0; n < 34; n++) { const x = x0 + 1.5 + R() * (T - 3), z = z0 + 1.5 + R() * (T - 3), a = R(), s = R.range(0.72, 1.15), ry = 0.62 + R.range(-0.35, 0.35), f = Math.floor(R() * 3), wood = noise2(x * 0.011 + 30, z * 0.011 + 6); if (a > smooth(0.60, 0.80, wood) * 0.8 + 0.014) continue; if (outAt(x, z) > -13 || tended(x, z) > 0.5 || !clear(x, z, 1.6) || brineAt(x, z) > -5 || nearField(x, z) < 12 || flownOver(x, z) || sighted(x, z) || out.some((t) => Math.hypot(t[0] - x, t[2] - z) < 4.5)) continue; const y = height(x, z); if (y - SEA > 14) continue; out.push([x, y - 0.05, z, s, ry, f]); }
   return out;
 }
 export function treesIn(i0, i1, j0, j1) { const out = []; for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) for (const t of trees(i, j)) out.push(...t); return Float32Array.from(out); }
@@ -49,7 +50,8 @@ function seen(x, z) { const dx = x - HILL.x, dz = z - HILL.z, d = dx * LS + dz *
 export function plantsIn(i, j, tile, low) {
   const R = rng(seed(i, j)), x0 = i * T, z0 = j * T, H = tile.H, N = T + 1, list = [], step = low ? 3.6 : 2.4;
   const ground = (x, z) => { const u = x - x0, v = z - z0; if (u < 0 || v < 0 || u >= T || v >= T) return height(x, z); const p = u | 0, q = v | 0, a = u - p, b = v - q, k = q * N + p; return a + b <= 1 ? H[k] + (H[k + 1] - H[k]) * a + (H[k + N] - H[k]) * b : H[k + N + 1] + (H[k + N] - H[k + N + 1]) * (1 - a) + (H[k + 1] - H[k + N + 1]) * (1 - b); };
-  const put = (kind, x, y, z, s, o = 0) => { const v = kind < KIND.pear || kind >= KIND.tree ? seen(x, z) : 0; if (v && kind >= KIND.tree && kind < KIND.ledge) return; if (v && kind < KIND.pear) { if (kind >= KIND.thicket && kind < KIND.grape) kind -= KIND.thicket; s *= 0.5; } list.push([kind, x, y, z, s * (o.sx || 1), s * (o.sy || 1), s * (o.sz || 1), o.rx || 0, o.ry ?? R() * TAU, o.rz || 0]); };
+  // Bushes beside the shore track in the south do not hang over it: the sail cart needs the room (wide/sailcart.js)
+  const put = (kind, x, y, z, s, o = 0) => { const v = kind < KIND.pear || kind >= KIND.tree ? seen(x, z) : 0; if (v && kind >= KIND.tree && kind < KIND.ledge) return; if (v && kind < KIND.pear) { if (kind >= KIND.thicket && kind < KIND.grape) kind -= KIND.thicket; s *= 0.5; } const e = [kind, x, y, z, s * (o.sx || 1), s * (o.sy || 1), s * (o.sz || 1), o.rx || 0, o.ry ?? R() * TAU, o.rz || 0], d = kind < KIND.turk && x < -1885 && z < 168 ? wayAt(x, z).d : 99; if (d < 1.7) return; if (d < 4) { const k = Math.min(1, (d - 0.9) / (1.05 * s)); for (const q of [4, 5, 6]) e[q] *= k; } list.push(e); };
   const mid = outAt(x0 + T / 2, z0 + T / 2), mine = (x, z) => x >= x0 && z >= z0 && x < x0 + T && z < z0 + T;
   if (mid < 60) for (let c = 0; c < T; c += step) for (let d = 0; d < T; d += step) {
     const x = x0 + d + R() * step, z = z0 + c + R() * step, a = R(), b = R(), e = R(); if (!mine(x, z)) continue; const u = outAt(x, z); if (u > 6) continue; const g = tile.green[(z - z0 | 0) * T + (x - x0 | 0)], y = ground(x, z);

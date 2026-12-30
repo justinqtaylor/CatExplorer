@@ -17,6 +17,8 @@ const PLATES = []; for (let i = 0; i < P.fins.n; i++) { const u = ((i + 0.5) / P
 /** The slanted plates below her first storey: a cone, from the foot of the hull in to the long spine */
 const SLANT = Math.hypot(P.hull.r - P.skirt.r, P.skirt.y), TX = (P.hull.r - P.skirt.r) / SLANT, TY = -P.skirt.y / SLANT;
 
+/** Ways into her: each a function (p, out) that says how much room there is in it around p, less than nothing outside of it. See outside/crawl.js */
+export const HOLES = [];
 /** The middle of the dish, and the arm that carries it */
 export const DISH = on(P.dish.side, 18.62, P.dish.y); const FOOT = on(P.dish.side, 12.9, P.dish.y);
 /** How far p is from her, and in `out` the way that leads away from her */
@@ -26,6 +28,7 @@ export function far(p, out) {
   for (const [m, hx, hy, hz, u] of PLATES) { const s = Math.sin(u), c = Math.cos(u); b.copy(p).sub(m); const x = b.x * c - b.z * s, z = b.x * s + b.z * c, qx = clamp(x, -hx, hx), qy = clamp(b.y, -hy, hy), qz = clamp(z, -hz, hz), ex = x - qx, ey = b.y - qy, ez = z - qz, e = Math.hypot(ex, ey, ez); if (e < d) { d = e; if (e > 1e-4) best.set((ex * c + ez * s) / e, ey / e, (ez * c - ex * s) / e); else best.set(Math.sign(x || 1) * c, 0, -Math.sign(x || 1) * s); } }
   { const h = Math.hypot(p.x, p.z) || 1e-6, x = h - P.skirt.r, y = p.y - P.skirt.y; if (p.y < P.hull.y0 + 0.01) { const s = x * TY - y * TX, t = x * TX + y * TY; let e, nx, ny; if (s <= 0 && y >= 0) { if (s > -y) { e = s; nx = TY; ny = -TX; } else { e = -y; nx = 0; ny = -1; } } else if (x <= 0) { e = -y; nx = 0; ny = -1; } else if (t > 0) { e = s; nx = TY; ny = -TX; } else { e = Math.hypot(x, y); nx = x / e; ny = y / e; } if (e < d) { d = e; best.set((p.x / h) * nx, ny, (p.z / h) * nx); } } }
   { b.copy(p).sub(DISH); const e = b.length() - P.dish.r; if (e < d) { d = e; best.copy(b).normalize(); } b.subVectors(DISH, FOOT); const t = clamp(a.copy(p).sub(FOOT).dot(b) / b.lengthSq(), 0, 1); a.copy(FOOT).addScaledVector(b, t); a.subVectors(p, a); const h = a.length() - 0.5; if (h < d) { d = h; best.copy(a).normalize(); } }
+  for (const h of HOLES) { const e = h(p, a); if (e > d) { d = e; best.copy(a); } }
   out?.copy(best); return d;
 }
 

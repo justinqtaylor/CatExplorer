@@ -233,16 +233,20 @@ const POSES = {
   offer: { lean: 0.36, bend: 0.2, R: [-0.3, 0.5, 0.43], L: [0.15, LAP + 0.06, 0.2], rz: [0.12, -0.16, 1], ry: [0.12, -1, -0.12], lz: [-0.3, -0.05, 0.9], ly: [0.95, 0.2, 0.25], rf: [0.2, 0.1, 0.4], lf: [0.72, 0.55, 0], head: [0, 0, 0.12], brow: [0.75, 0.25, 0], lid: 1.04, jaw: 0.1, smile: 1 },
   // A dog beside his chair: one hand on its head, see `hand` in update
   dog: { lean: 0.3, bend: 0.17, R: [-0.3, 0.5, 0.4], L: [0.15, LAP + 0.06, 0.2], rz: [-0.1, -0.3, 1], ry: [0.06, 1, 0.3], lz: [-0.3, -0.05, 0.9], ly: [0.95, 0.2, 0.25], rf: [0.2, 0.15, 0.3], lf: [0.72, 0.55, 0], head: [0.06, 0, 0.08], brow: [0.5, 0.2, 0], lid: 0.9, jaw: 0, smile: 0.9 },
+  // Animals on the wall to his right, made with his hands in front of a light, see levels/alps/shadows.js. `tips`: how far each finger is bent, from the first to the little one
+  hare: { lean: 0.05, bend: 0.03, R: [-0.44, 1.0, 0.27], L: [-0.34, 0.93, 0.33], rz: [-0.02, 1, 0.12], ry: [-0.9, 0, 0.42], lz: [-0.35, 0.8, 0.3], ly: [0.9, 0.1, -0.42], rf: [0.1, 0.9, 0.3], lf: [0.75, 0.5, 0], head: [0, 0, 0.06], brow: [0.5, 0.1, 0], lid: 1, jaw: 0.03, smile: 0.9, tips: { R: [0.05, 0.08, 1.15, 1.15] } },
+  bird: { lean: 0.05, bend: 0.03, R: [-0.42, 1.0, 0.2], L: [-0.38, 1.0, 0.36], rz: [-0.25, 0.75, -0.62], ry: [-0.9, 0, 0.42], lz: [0.2, 0.75, 0.62], ly: [-0.9, 0, 0.42], rf: [0.08, 0.1, 0.9], lf: [0.08, 0.1, 0.9], head: [-0.05, 0, 0.06], brow: [0.7, 0.05, 0], lid: 1.05, jaw: 0.05, smile: 1 },
+  fox: { lean: 0.05, bend: 0.03, R: [-0.45, 1.02, 0.2], L: [-0.3, 0.92, 0.26], rz: [0.3, 0.06, 0.95], ry: [-0.95, 0, 0.3], lz: [-0.45, 0.6, 0.2], ly: [0.9, 0.1, -0.42], rf: [0.06, 0.0, 0.1], lf: [0.8, 0.5, 0], head: [0, 0, 0.06], brow: [0.35, 0.3, 0.3], lid: 0.95, jaw: 0.03, smile: 1, tips: { R: [0.12, 0.1, 0.12, 0.5] } },
   pet: { lean: 0.03, bend: 0.1, R: [0, 0, 0], L: [0.305, LAP + 0.075, 0.115], rz: [0.3, -0.05, 1], ry: [0, 1, 0.05], lz: [-0.2, -0.14, 1], ly: [0.85, 0.6, 0.1], rf: [0.13, 0.15, 0.4], lf: [0.3, 0.2, 0.1], head: [0.42, 0.1, 0.1], brow: [0.35, 0.35, 0], lid: 0.7, jaw: 0.03, smile: 1 },
 };
 /** Bending down for the knife and the carving. */
 const FETCH = { ...POSES.carve, lean: 0.72, bend: 0.42, R: [-0.35, 0.21, 0.4], L: [0.35, 0.21, 0.37], rz: [-0.05, -1, 0.3], ry: [-0.8, 0.1, 0.5], lz: [0.05, -1, 0.3], ly: [0.8, 0.1, 0.5], rf: [0.5, 0.3, 0.1], lf: [0.4, 0.3, 0.1], head: [0.6, 0, 0], smile: 0.2 };
-const CHEST = new V(0, 0.745, -0.075), QUATKEYS = ['rz', 'ry', 'lz', 'ly'], KEYS = Object.keys(POSES.carve), QUATS = { R: ['rz', 'ry'], L: ['lz', 'ly'] }; for (const p of [...Object.values(POSES), FETCH]) for (const k in QUATS) p[k + 'q'] = aim(p[QUATS[k][0]], p[QUATS[k][1]]);
+const CHEST = new V(0, 0.745, -0.075), QUATKEYS = ['rz', 'ry', 'lz', 'ly'], SHOWS = ['hare', 'bird', 'fox'], KEYS = Object.keys(POSES.carve), QUATS = { R: ['rz', 'ry'], L: ['lz', 'ly'] }; for (const p of [...Object.values(POSES), FETCH]) for (const k in QUATS) p[k + 'q'] = aim(p[QUATS[k][0]], p[QUATS[k][1]]);
 
 /** Urs, on his stool by the stove. He whittles until a cat walks in. */
 export class Hermit {
   constructor(M, env) {
-    this.group = new THREE.Group(); this.group.scale.setScalar(SIZE); this.man = new THREE.Group(); this.group.add(this.man); this.t = 0; this.stroke = 0; this.petting = 0; this.mood = null; this.since = 0; this.look = { x: 0.4, y: 0 }; this.eye = { x: 0, y: 0, dx: 0, dy: 0, next: 1 }; this.blink = 2; this.w = { carve: 1, startled: 0, wary: 0, offer: 0, pet: 0, tell: 0, give: 0, dog: 0 };
+    this.group = new THREE.Group(); this.group.scale.setScalar(SIZE); this.man = new THREE.Group(); this.group.add(this.man); this.t = 0; this.stroke = 0; this.petting = 0; this.mood = null; this.since = 0; this.look = { x: 0.4, y: 0 }; this.eye = { x: 0, y: 0, dx: 0, dy: 0, next: 1 }; this.blink = 2; this.w = { carve: 1, startled: 0, wary: 0, offer: 0, pet: 0, tell: 0, give: 0, dog: 0, hare: 0, bird: 0, fox: 0 };
     this.#stool(M); const add = (o, to = this.man) => { o.castShadow = o.receiveShadow = true; to.add(o); return o; }, skin = skinMat(env, true), palm = skinMat(env, false), hair = hairMat(env);
     const body = (this.body = instantiate(jumperGeo(), knit(env, 'body', JUMPER))); trim(body.mesh.geometry, (x, y) => y > 0.565 || Math.abs(x) > 0.27); add(body.mesh); this.bones = body.bones;
     add(instantiate(breechesGeo(), corduroy(env)).mesh); add(instantiate(sockGeo(), knit(env, 'sock', `vec2 fc = vec2(abs(p.x)-.148, p.z-.405); bool foot = p.y < .085 && p.z > .4; kc = foot ? vec2(atan(abs(p.x)-.158, p.y-.05)/6.28318*4., p.z/.09) : vec2(atan(fc.x, fc.y)/6.28318*4., p.y/.09); kg = grad(kc); rib = foot ? 0. : 1.;
@@ -325,7 +329,7 @@ export class Hermit {
   /** Something happened: let go of what does not belong in the new pose. */
   #change(mood) {
     const { knife, cat } = this.prop, drop = (p, h) => { if (p.at !== 'hand' && p.at !== 'take') return; p.at = 'fall'; p.t = 0; p.h = h; p.p0.copy(p.o.position); p.q0.copy(p.o.quaternion); };
-    if (mood !== 'carve' && mood !== 'tell' && mood !== 'give') drop(knife, mood === 'startled' ? 0.16 : 0.05); if (mood === 'pet') drop(cat, 0.1); if (this.mood === null) for (const p of [knife, cat]) if (p.at === 'fall') { p.at = 'floor'; p.o.position.copy(p.rest); p.o.quaternion.copy(p.restQ); } this.mood = mood; this.since = 0;
+    if (mood !== 'carve' && mood !== 'tell' && mood !== 'give') drop(knife, mood === 'startled' ? 0.16 : 0.05); if (mood === 'pet') drop(cat, 0.1); if (SHOWS.includes(mood)) drop(cat, 0.05); if (this.mood === null) for (const p of [knife, cat]) if (p.at === 'fall') { p.at = 'floor'; p.o.position.copy(p.rest); p.o.quaternion.copy(p.restQ); } this.mood = mood; this.since = 0;
   }
   /** Two-bone reach: turns the sleeve so that the wrist ends at A.at, with the elbow hanging out and down. */
   #reach(A, C, inv) {
@@ -333,6 +337,8 @@ export class Hermit {
     const u = d.clone().multiplyScalar(cos).addScaledVector(pole, sin), f = d.clone().multiplyScalar(len).addScaledVector(u, -L1).normalize(), n = pole.clone().cross(d); A.hand.position.copy(root).addScaledVector(d, len).applyMatrix4(C);
     A.up.quaternion.copy(frame(u, n, q1)).multiply(A.u0); A.lo.quaternion.copy(A.up.quaternion).invert().multiply(frame(f, n, q1)).multiply(A.f0); A.hand.quaternion.copy(A.q);
   }
+  /** Each finger for itself */
+  #sign(tips, k) { for (const A of this.arms) tips?.[A.n]?.forEach((c, i) => { [1.2, 1.55, 1.05].forEach((m, j) => { const r = A.b[`f${i}${j}`].rotation; r.x = lerp(r.x, c * m, k); }); }); }
   #fingers(A, [curl, thumb, spread], wave = 0) {
     FINGERS.forEach(([, , fan], i) => { const c = curl * (0.9 + i * 0.06) + wave * Math.sin(this.t * 3.2 - i * 0.55), b = A.b; b[`f${i}0`].rotation.set(c * 1.2, -fan * (1 - spread) * 0.85, 0); b[`f${i}1`].rotation.x = c * 1.55; b[`f${i}2`].rotation.x = c * 1.05; });
     A.b.t0.rotation.set(0.12 + thumb * 0.62, 0.15 - thumb * 0.95, 0); A.b.t1.rotation.set(thumb * 0.35, -thumb * 0.6, 0);
@@ -353,7 +359,7 @@ export class Hermit {
     const E = this.eye, turn = first ? 1 : 1 - Math.exp(-(want === 'startled' ? 9 : 2.7) * dt), hy = clamp(ty + N.head[1], -1.05, 1.05), hx = clamp(tx * 0.85 + N.head[0], -0.5, 0.66); this.look.y += (hy - this.look.y) * turn; this.look.x += (hx - this.look.x) * turn; if ((E.next -= dt) < 0) { E.next = 0.5 + Math.random() * 1.9; E.dx = (Math.random() - 0.5) * 0.09; E.dy = (Math.random() - 0.5) * 0.12; }
 
     // Body: breath, lean, and the jump when he is startled
-    const breath = Math.sin(t * 1.35), b = this.bones, hop = want === 'startled' ? Math.sin(clamp(e / 0.34) * Math.PI) * 0.06 + Math.sin(clamp((e - 0.34) / 0.2) * Math.PI) * 0.012 : 0, shake = w.startled * Math.exp(-e * 1.6) * Math.sin(t * 41) * 0.006, follow = this.look.y * ((w.wary + w.tell + w.give) * 0.16 + w.startled * 0.12 + (w.offer + w.dog) * 0.3); this.man.position.y = hop;
+    const breath = Math.sin(t * 1.35), b = this.bones, hop = want === 'startled' ? Math.sin(clamp(e / 0.34) * Math.PI) * 0.06 + Math.sin(clamp((e - 0.34) / 0.2) * Math.PI) * 0.012 : 0, shake = w.startled * Math.exp(-e * 1.6) * Math.sin(t * 41) * 0.006, follow = this.look.y * ((w.wary + w.tell + w.give) * 0.16 + w.startled * 0.12 + (w.offer + w.dog) * 0.3 + (w.hare + w.bird + w.fox) * 0.55); this.man.position.y = hop;
     b.spine.rotation.set(N.lean + breath * 0.004, follow * 0.4, 0); b.chest.rotation.set(N.bend - breath * 0.008, follow * 0.6, N.head[2] * -0.12); b.chest.scale.setScalar(1 + breath * 0.006); for (const n of ['base', 'spine', 'chest']) b[n].updateMatrix(); const C = (this.C ||= new THREE.Matrix4()).multiplyMatrices(b.base.matrix, b.spine.matrix).multiply(b.chest.matrix), inv = (this.Ci ||= new THREE.Matrix4()).copy(C).invert(); this.head.position.copy(this.neck).sub(CHEST); this.head.position.y += w.startled * 0.022; this.head.position.z += w.startled * 0.03; this.head.position.applyMatrix4(C);
 
     // Hands. Carving: five slow cuts, then he holds it up for a look. Petting: shoulders to tail, then round again
@@ -364,8 +370,9 @@ export class Hermit {
     if (wp > 0.01) { v2.set(lerp(0.165, -0.21, down * (1 - round)), LAP + (s.back || 0.26) / SIZE + 0.033 + lift + 0.012 * bell(down - 0.2, 0.25), 0.135 - lift * 0.3); R.at.lerp(v2, wp); R.at.y += Math.sin(wp * Math.PI) * 0.05; R.q.multiply(q1.setFromAxisAngle(v1.set(1, 0, 0), -lift * 3.2 * wp)); L.at.y += Math.sin(wp * Math.PI) * 0.06; }
     if (w.offer > 0.01) { const a = clamp(ty, -0.9, 0.9); R.at.x += w.offer * (a * 0.09 + (a > 0 ? 0 : a * 0.02)); R.at.z += w.offer * (Math.sin(t * 1.1) * 0.008); R.at.y += w.offer * Math.sin(t * 1.7) * 0.004; R.q.premultiply(q1.setFromAxisAngle(v1.set(0, 1, 0), a * 0.5 * w.offer)); }
     if (w.dog > 0.01) { if (s.hand) { this.man.worldToLocal(v2.copy(s.hand)); (this.handAt ||= v2.clone()).lerp(v2, 1 - Math.exp(-7 * dt)); } if (this.handAt) { const u = Math.sin(t * 2.1); v2.copy(this.handAt); v2.y += 0.064 + 0.006 * u; v2.z -= 0.07 + 0.022 * u; v2.x += 0.03; R.at.lerp(v2, w.dog * (this.pats = damp(this.pats || 0, s.hand ? 1 : 0, 3, dt))); } }
+    if (w.bird > 0.01) for (const A of [R, L]) A.q.premultiply(q1.setFromAxisAngle(v1.set(-0.9, 0, 0.42).normalize(), (A.s < 0 ? 1 : -1) * w.bird * 0.3 * Math.sin(t * 9))); // it flies
     if (w.wary + w.tell > 0.01 && talk) R.q.multiply(q1.setFromAxisAngle(v1.set(1, 0, 0), -(w.wary + w.tell * 0.6) * talk * (0.18 + 0.12 * Math.sin(t * 5)))); R.at.x += shake; R.at.y += shake * 0.7; L.at.x -= shake; L.at.y += shake * 0.7 + breath * 0.002; for (const A of [R, L]) this.#reach(A, C, inv);
-    const free = cat.at === 'hand' || cat.at === 'take' ? 0 : 1; this.#fingers(R, [N.rf[0] + (knife.at === 'hand' && want !== 'carve' ? 0.3 : 0), N.rf[1], N.rf[2]], w.offer * 0.07 + wp * 0.025); this.#fingers(L, w.give > 0.3 ? N.lf : free ? [want === 'startled' ? 0.1 : 0.32, 0.2, want === 'startled' ? 1 : 0.2] : N.lf, wp * 0.03 * Math.sin(t * 0.7)); this.#tools(dt);
+    const free = cat.at === 'hand' || cat.at === 'take' ? 0 : 1; this.#fingers(R, [N.rf[0] + (knife.at === 'hand' && want !== 'carve' ? 0.3 : 0), N.rf[1], N.rf[2]], w.offer * 0.07 + wp * 0.025); this.#fingers(L, w.give > 0.3 ? N.lf : free ? [want === 'startled' ? 0.1 : 0.32, 0.2, want === 'startled' ? 1 : 0.2] : N.lf, wp * 0.03 * Math.sin(t * 0.7)); for (const n of SHOWS) if (w[n] > 0.01) this.#sign(POSES[n].tips, w[n]); this.#tools(dt);
 
     // Face
     this.blink -= dt; if (this.blink < -0.13) this.blink = (want === 'startled' ? 1.2 : 2.2) + Math.random() * 3.4; const chat = talk ? (Math.abs(Math.sin(t * 8.3)) * 0.6 + Math.abs(Math.sin(t * 12.7 + 1)) * 0.4) * talk : 0, H = this.head, pitch = this.look.x, nod = Math.sin(t * 1.35) * 0.01 + chat * 0.022; H.rotation.set(pitch + nod, this.look.y + Math.sin(t * 0.43) * 0.015, N.head[2] * (want === 'wary' || want === 'offer' || want === 'tell' ? Math.sign(-this.look.y || 1) : 1) + Math.sin(t * 0.6) * 0.02 - insp * 0.12, 'YXZ'); this.nape.quaternion.copy(H.quaternion).invert().multiply(q1.setFromRotationMatrix(this.C)); this.tilt = H.rotation.z;

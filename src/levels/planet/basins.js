@@ -2,12 +2,12 @@ import * as THREE from 'three';
 import { smooth } from '../../core/util.js';
 import { shared } from '../../world/materials.js';
 import { R, at, heightTo, noise3 } from './ball.js';
-import { GLSL_AIR, GLSL_HAZE, GLSL_SKY, world } from './air.js';
+import { GLSL_AIR, GLSL_HAZE, GLSL_SKY, lit, world } from './air.js';
 import { SPRINGS } from './forms.js';
 import { waterMaterial } from './ground.js';
 import { shapeMaterial } from './stone.js';
 
-// Two shapes of the land that are too small for the ground, which has one point for each meter: the basins of the springs in the hills, one below the other with water running from each into the next, and the mud towers on the dry plain.
+// Shapes of the land that are too small for the ground, which has one point for each meter: the basins of the springs in the hills, one below the other with water running from each into the next, and on the dry plain the mud towers and the burrows between them.
 
 const V = THREE.Vector3, a = new V(), b = new V(), c = new V(), TAU = Math.PI * 2;
 /** How a basin is cut through: [how far out as a part of its width, plus so many meters, how high over the water]. */
@@ -31,7 +31,7 @@ export function layBasins(T) {
   for (const s of SPRINGS) T.clear(new V(...s.d), s.r + 1.1); /* all of them first, or each would take away the one before */
   SPRINGS.forEach((s, i) => { const d = new V(...s.d), turn = new THREE.Quaternion().setFromUnitVectors(new V(0, 1, 0), d), out = outlet(i), low = (w) => { const e = Math.abs(((w - out + Math.PI * 3) % TAU) - Math.PI); return smooth(0.42, 0.16, e); };
     const make = (n, cut, first) => (first ? belt : rings)(cut.length, n, (k, w) => { const [u, m, h] = cut[k], q = s.r * u * (u > 0.6 ? edge(i, w) : 1) + m, l = low(w), y = first && k === cut.length - 1 ? foot(s, turn, Math.sin(w) * q, Math.cos(w) * q) : h; return [Math.sin(w) * q, y - (y > -0.02 ? l * (y + 0.018) : 0) + 0.012 * noise3(Math.sin(w) * q * 3, i, Math.cos(w) * q * 3), Math.cos(w) * q]; }, (k) => (!first ? 0.95 : k < cut.length - 2 ? 1 : 0.7));
-    T.kind('basin' + i, [{ near: make(56, CUT.slice(3), 3), far: make(22, [CUT[3], CUT[5], CUT[7], CUT[9]], 3), mat }, { near: make(40, CUT.slice(0, 5), 0), far: make(18, [CUT[0], CUT[2], CUT[4]], 0), mat: floor }], { reach: 9, foot: 'hard' }); T.put('basin' + i, d, { up: s.y - heightTo(d.x, d.y, d.z) }); });
+    T.kind('basin' + i, [{ near: make(56, CUT.slice(3), 3), far: make(22, [CUT[3], CUT[5], CUT[7], CUT[9]], 3), mat }, { near: make(40, CUT.slice(0, 5), 0), far: make(18, [CUT[0], CUT[2], CUT[4]], 0), mat: floor }], { reach: 9, foot: 'hard' }); T.put('basin' + i, d, { up: s.y - heightTo(d.x, d.y, d.z) }).shade[1] *= 1.75; /* pale stone on an open slope: more light from the sky and the grass around it reaches the side away from the sun */ });
 }
 
 /** Their water: a round of it for each, and a thin film from the edge of one down to the next. Everything in the coordinates of the ball. */
@@ -66,4 +66,16 @@ function tower(v, n, m) {
   const high = (x, z) => { let y = 0; for (const [a, b, h, r] of P) { const w = Math.atan2(x - a, z - b), d = Math.hypot(x - a, z - b) / (r * (1 + 0.16 * Math.sin(w * 5 + a * 9 + v))); if (d < 1.9) y = Math.max(y, h * (d < 0.20 ? 1 - d * d * 1.5 : 0.94 * Math.pow(Math.max(0, 1 - (d - 0.20) / 1.70), 2.5))); } return y; }, out = (w) => 1.22 * (1 + 0.12 * Math.sin(w * 2 + v) + 0.07 * Math.sin(w * 5 + v * 3));
   return rings(m, n, (i, w) => { const q = out(w) * Math.pow(i / (m - 1), 1.25), x = Math.sin(w) * q, z = Math.cos(w) * q; return [x, high(x, z) - 0.10 - 0.35 * smooth(0.86, 1, i / (m - 1)) + 0.05 * noise3(x * 5, v, z * 5) + 0.02 * noise3(x * 15, v, z * 15), z]; }, (i, w) => { const q = out(w) * Math.pow(i / (m - 1), 1.25), x = Math.sin(w) * q, z = Math.cos(w) * q, e = 0.16; return Math.max(0.35, Math.min(1, 1 - ((high(x + e, z) + high(x - e, z) + high(x, z + e) + high(x, z - e)) / 4 - high(x, z)) * 1.4)); });
 }
-export function layTowers(T) { const mat = shapeMaterial({ a: [0.31, 0.155, 0.080], b: [0.50, 0.29, 0.165], l: 6, k: 1.1, bands: 0.35, deep: 0.75, moss: 0 }); for (const v of [0, 1, 2]) T.kind('tower' + v, [{ near: tower(v, 54, 30), far: tower(v, 26, 13), mat }], { reach: 9, fine: 2 }); const d = TOWERS.d, q = new THREE.Quaternion().setFromUnitVectors(new V(0, 1, 0), d); TOWERS.places = TOWERS.list.map(([x, z, v, s], i) => { const p = new V(x / R, 1, z / R).normalize().applyQuaternion(q); T.clear(p, 1.6 * s); T.put('tower' + v, p, { yaw: i * 2.1, s, up: -0.05 }); return { d: p, s }; }); }
+export function layTowers(T) { const mat = shapeMaterial({ a: [0.31, 0.155, 0.080], b: [0.50, 0.29, 0.165], l: 6, k: 1.1, bands: 0.35, deep: 0.75, moss: 0 }); for (const v of [0, 1, 2]) T.kind('tower' + v, [{ near: tower(v, 54, 30), far: tower(v, 26, 13), mat }], { reach: 9, fine: 2 }); const d = TOWERS.d, q = new THREE.Quaternion().setFromUnitVectors(new V(0, 1, 0), d); TOWERS.on = (x, z) => new V(x / R, 1, z / R).normalize().applyQuaternion(q); TOWERS.places = TOWERS.list.map(([x, z, v, s], i) => { const p = TOWERS.on(x, z); T.clear(p, 1.6 * s); T.put('tower' + v, p, { yaw: i * 2.1, s, up: -0.05 }); return { d: p, s }; }); }
+
+// ---- The burrows ----
+/** Where the ways down are, between the towers: from the middle of them, and how large. */
+const WAYS = [[-2.7, -3.0, 1.22], [1.2, 4.4, 1.30], [5.6, -1.9, 1.18], [-6.5, 1.0, 1.28], [-1.0, -6.6, 1.20], [3.4, 9.2, 1.22], [8.5, 2.3, 1.28], [-5.2, 6.7, 1.18], [5.4, -8.8, 1.26], [-8.8, -5.8, 1.20]];
+/** A heap of thrown out earth with a hole in the middle, cut through: [how far from the middle, how high]. */
+const HEAP = [[0, -0.02], [0.085, -0.02], [0.105, 0.045], [0.116, 0.100], [0.134, 0.142], [0.165, 0.156], [0.21, 0.143], [0.30, 0.096], [0.42, 0.046], [0.56, 0.004], [0.74, -0.09]];
+export const RIM = 0.156;
+/** How high the heap is `m` meters from the middle, as if there were no hole in it. */
+export const heap = (m, s) => { m /= s; if (m > 0.6) return -1; let i = 5; while (HEAP[i + 1][0] < m) i++; const [a0, h0] = HEAP[i], [a1, h1] = HEAP[i + 1]; return m < 0.165 ? RIM * s : (h0 + (h1 - h0) * (m - a0) / (a1 - a0)) * s; };
+function mound(n, solid) { const wide = (i, w) => (i < 5 ? 1 : 1 + (0.05 + 0.02 * i) * noise3(Math.sin(w) * 1.6 + 4, Math.cos(w) * 1.6, i * 0.35) + (i > 6 ? 0.16 * Math.cos(w) : 0)); return rings(HEAP.length, n, (i, w) => { const m = HEAP[i][0] * wide(i, w), x = Math.sin(w) * m, z = Math.cos(w) * m, up = solid && i < 5 ? RIM : HEAP[i][1]; return [x, up + (i > 3 ? 0.020 * noise3(x * 13, 3, z * 13) * smooth(0.12, 0.2, m) : 0), z]; }, (i) => (i < 3 ? 0 : i < 4 ? 0.25 : i < 5 ? 0.7 : 1)); }
+const throat = (n) => rings(4, n, (i, w) => [Math.sin(w) * [0, 0.080, 0.101, 0.113][i], [0.004, 0.004, 0.055, 0.108][i], Math.cos(w) * [0, 0.080, 0.101, 0.113][i]], () => 0);
+export function layBurrows(T) { const earth = shapeMaterial({ a: [0.34, 0.175, 0.090], b: [0.52, 0.31, 0.18], l: 6, k: 1.7, bands: 0.2, deep: 0.9, moss: 0 }), dark = lit(new THREE.MeshStandardMaterial({ roughness: 1 }), 'throat', { color: 'diffuseColor.rgb = vec3(.007,.004,.003);' }); T.kind('burrow', [{ near: mound(30), far: mound(14), wall: mound(14, true), mat: earth }, { near: throat(16), far: throat(9), mat: dark, solid: false, cast: false }], { reach: 16, fine: 4, foot: 'grass' }); TOWERS.ways = WAYS.map(([x, z, s], i) => { const d = TOWERS.on(x, z); T.clear(d, 0.95); T.put('burrow', d, { yaw: i * 1.9, s }); return { i, s, d, y: heightTo(d.x, d.y, d.z), who: null }; }); }

@@ -2,7 +2,7 @@
 
 **Status: built.** Players get here through the portal on the farm. After that they can pick it from the list of levels, on the title screen or in the pause menu.
 
-`Play Level 2 (testing).bat` opens it directly on your own computer, reached or not. While testing, press **N** to skip to the next kind of weather, so you don't have to wait for a storm. The first storm comes a little over 3 minutes in. Press **P** to jump to the one spot from which the secret cave can be seen. Press **U** to make the man ready for his next chapter, without the wait, the bench or the finds it needs. None of these keys exist outside testing.
+`Play Level 2 (testing).bat` opens it directly on your own computer, reached or not. While testing, press **N** to skip to the next kind of weather, so you don't have to wait for a storm. The first storm comes a little over 3 minutes in. Press **P** to jump to the one spot from which the secret cave can be seen. Press **U** to make the man ready for his next scene, without the wait, the bench or the finds it needs. None of these keys exist outside testing.
 
 A cat steps out of a portal onto a snowy mountain in the Swiss Alps. There is one light on the mountainside: a hut, and a man who came up here so that nobody would bother him.
 
@@ -33,9 +33,9 @@ Level 1 has no pressure. Here the mountain sets the rhythm: **play outside while
 
 He speaks English with bits of Swiss German, and the odd word of French, Italian or Romansh. The rule: **a player who knows only English must understand every line.** The Swiss word is obvious from context or he says it again in English, and the speech box shows what it means in small print. All his lines are in `src/levels/alps/lines.js`.
 
-**One chapter a visit.** He has his moment with the cat, goes back to his carving, and takes the next step only when the cat has been out and has come back: at least 25 seconds outside, and more than 11 metres from the door.
+**One scene a visit.** He has his moment with the cat, goes back to his carving, and takes the next step only when the cat has been out and has come back: at least 25 seconds outside, and more than 11 metres from the door.
 
-**One thing opens a visit.** Either the next chapter, or something the cat has found, or an everyday greeting, never two of them. If there is both a chapter and a find, they take turns. A cat that was carried in from a storm hears about that and nothing else, and the story waits for the next visit.
+**One thing opens a visit.** Either the next scene, or something the cat has found, or an everyday greeting, never two of them. If there is both a scene and a find, they take turns. A cat that was carried in from a storm hears about that and nothing else, and the story waits for the next visit.
 
 1. **Stranger.** He is carving by the stove. A cat? At two thousand metres? He talks to it as if it were a hiker who took a wrong turn, and puts down milk he was going to put down anyway. No lap. "Now I must carve. Go and look at the mountain. The door knows you now."
 2. **The knees.** "You came back. People say they will, and then it is eleven years." The cat may sit on his knees. He coaxes it until it has done so once, and never again after that. Then he asks for two things: show me what you find, and sit on my bench once.
@@ -67,15 +67,17 @@ He speaks English with bits of Swiss German, and the odd word of French, Italian
 3. Vreni writes: come down. He writes: next year. It has worked eleven times.
 4. He is not here for the quiet any more. He is here because he is late. "What does one say at the door?"
 
-The third and fourth wait until he has told why he is here, and so do the finds that go with them. The number of finds the last chapter needs is the number of `steps` in `lines.js`.
+The third and fourth wait until he has told why he is here, and so do the finds that go with them. The number of finds the last scene needs is the number of `steps` in `lines.js`.
 
-**He hears what the cat has been up to.** On a visit that brings neither a chapter nor a find, he has something to say about the alphorn, the washing, the sledge or a cheese that rolled down to the valley, if the cat has been at it. Each of them once, and it is kept only as long as the visit to the level lasts.
+**He hears what the cat has been up to.** On a visit that brings neither a scene nor a find, he has something to say about the alphorn, the washing, the sledge or a cheese that rolled down to the valley, if the cat has been at it. Each of them once, and it is kept only as long as the visit to the level lasts.
 
 **The rest of the time** he says little: the greeting, and one more line on a visit. Greetings are said once and never again, not on another day either. When they are used up, he just looks up. He notices if the cat sat out a storm somewhere else ("I rang the bell, and then I counted the minutes"). When the portal opens, the wait between visits is 8 seconds, and he says a proper goodbye, once, when his story is told. It is worth 18 points in all, and the level can be finished without it.
 
+**Shadows on the wall (surprise, no hint anywhere).** Whoever comes back with the orb from Level 5 and stands about in the hut with it: once he has finished whatever he had to say, he borrows its light and makes a hare, a bird and a fox with his hands on the wall over the bench. She can go after them, they always get away, and after three tries each the next one comes. 4 points, once. He does it again after a while. `src/levels/alps/shadows.js`, his hands are `hare`, `bird` and `fox` in `src/entities/hermit.js`.
+
 **He remembers.** How far the story has got, which finds he has talked about, and which lines he has used, is kept like the cat's own finds, so it goes on where it was on another day. "Give everything back" in the pause menu also makes him forget, and the story starts again.
 
-The longer talks wait for a click, like the penguins do. If the cat walks out in the middle, he goes on from there when it comes back. To try the story quickly while testing, press **U** and walk in: his next chapter begins at once.
+The longer talks wait for a click, like the penguins do. If the cat walks out in the middle, he goes on from there when it comes back. To try the story quickly while testing, press **U** and walk in: his next scene begins at once.
 
 ## The secret: a colony of penguins
 

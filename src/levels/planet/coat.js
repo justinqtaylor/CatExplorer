@@ -17,9 +17,9 @@ export async function fetchBody(renderer) {
   const [b, nor, col] = await Promise.all([load(), picture('walker_n.avif', false, renderer), picture('walker_c.avif', true, renderer)]); return { ...b, nor, col };
 }
 
-let grains = null; const grain = () => (grains ||= (() => { let s = 41; const t = new THREE.Data3DTexture(Uint8Array.from({ length: 32 ** 3 }, () => (s = (s * 48271) % 2147483647) >> 8), 32, 32, 32); t.format = THREE.RedFormat; t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping; t.unpackAlignment = 1; t.needsUpdate = true; return t; })());
+let grains = null; export const grain = () => (grains ||= (() => { let s = 41; const t = new THREE.Data3DTexture(Uint8Array.from({ length: 32 ** 3 }, () => (s = (s * 48271) % 2147483647) >> 8), 32, 32, 32); t.format = THREE.RedFormat; t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping; t.unpackAlignment = 1; t.needsUpdate = true; return t; })());
 /** A material of this world for something with bones. `lit` works out where on the ball a point is, so the bones have to come first. `map`, `normal`, `ao`: what takes the place of these steps. */
-function boned(m, key, { map, normal, ao, vert = '', ...o }) {
+export function boned(m, key, { map, normal, ao, vert = '', ...o }) {
   lit(m, key, { ...o, vert: `${vert} transformed = (skinMatrix*vec4(transformed, 1.)).xyz;` }); const f = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { f(s, r); s.vertexShader = s.vertexShader.replace('#include <skinning_vertex>', ''); for (const [a, b] of [['map_fragment', map], ['normal_fragment_maps', normal], ['aomap_fragment', ao]]) if (b) s.fragmentShader = s.fragmentShader.replace(`#include <${a}>`, b); }; return m;
 }
 

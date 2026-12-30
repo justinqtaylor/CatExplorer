@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { lerp, rng, smooth } from '../../core/util.js';
-import { form } from './forms.js';
+import { COLD, form } from './forms.js';
 
 // The ball itself: how big it is, how high the ground is anywhere on it, and what "here" means on something round.
 //
@@ -101,6 +101,10 @@ export function heightTo(x, y, z) {
   const a = (Math.atan(u / n) * K + 1) * N / 2, b = (Math.atan(v / n) * K + 1) * N / 2, i = Math.min(N - 1, a | 0), j = Math.min(N - 1, b | 0), p = a - i, q = b - j, k = s * W * W + (j + 1) * W + i + 1;
   return p + q <= 1 ? H[k] + (H[k + 1] - H[k]) * p + (H[k + W] - H[k]) * q : H[k + W + 1] + (H[k + W] - H[k + W + 1]) * (1 - p) + (H[k + 1] - H[k + W + 1]) * (1 - q);
 }
+/** The height of what carries everybody: the ground, or the ice on the pond in the cold place. */
+export function carry(x, y, z) { const h = heightTo(x, y, z), d = COLD.d, l = d[0] * x + d[1] * y + d[2] * z; return h < COLD.y && l > 0 && l * l > 0.9908 * (x * x + y * y + z * z) ? COLD.y : h; }
+/** Is it ice? */
+export const onIce = (d) => heightTo(d.x, d.y, d.z) < COLD.y - 0.005 && carry(d.x, d.y, d.z) === COLD.y;
 /** The highest point of all. */
 export function summit() { let best = 0; for (let k = 0; k < H.length; k++) if (H[k] > H[best]) best = k; const s = Math.floor(best / (W * W)), i = best % W, j = Math.floor((best - s * W * W) / W), [n, u, v] = SIDES[s], a = TAN[i], b = TAN[j]; return new V(n[0] + u[0] * a + v[0] * b, n[1] + u[1] * a + v[1] * b, n[2] + u[2] * a + v[2] * b).normalize(); }
 /** Which way is up at a place on the ball, how the ground leans there (into `out`), and how level it is: 1 is flat. */

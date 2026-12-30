@@ -3,16 +3,18 @@ import { clamp, damp, dampAngle, smooth } from '../../core/util.js';
 import { Toy } from '../toy.js';
 import { R, apart } from './ball.js';
 import { Springs } from './basins.js';
+import { Mats } from './bog.js';
+import { Ice } from './ice.js';
 import { SPRINGS, dunesAt } from './forms.js';
 
-// One thing to come across in every part of the world. Nothing leads there, and it isn't in the list before she has found the first one: springs in the hills that rise and sink, and sand that hums when somebody runs down it.
+// One thing to come across in every part of the world. Nothing leads there, and it isn't in the list before she has found the first one: springs in the hills that rise and sink, sand that hums when somebody runs down it, moss that floats, and ice that sings.
 
 const V = THREE.Vector3, v = new V(), w = new V(), N = new V(), DRINK = 3.8;
 export const LANDS = { id: 'lands', name: 'Odd places', hint: 'Every part of this world has something odd in it. Just look around', cap: 20 };
 
 export class Lands extends Toy {
   exit = ['Space', 'Enough']; stands = true;
-  constructor(level) { super(level, 'lands'); this.springs = new Springs(level); this.t = this.hum = this.slid = this.beat = this.next = this.paw = this.brook = 0; level.meadow.beds = [...level.meadow.beds, ...this.springs.list.map((s) => [s.top, s.r + 0.35])]; this.middle = new V(...SPRINGS[2].d); }
+  constructor(level) { super(level, 'lands'); this.springs = new Springs(level); this.mats = new Mats(level); this.ice = new Ice(level); this.t = this.hum = this.slid = this.beat = this.next = this.paw = this.brook = 0; level.meadow.beds = [...level.meadow.beds, ...this.springs.list.map((s) => [s.top, s.r + 0.35])]; this.middle = new V(...SPRINGS[2].d); }
   /** The first time for each: from the first one on there is a line for them in the list. */
   #found(id, points, label, hint) {
     const G = this.game, L = this.level; if (G.noted('land_' + id)) return; G.note('land_' + id); if (!this.activity) { G.note('lands'); L.activities.push({ ...LANDS, got: 0 }); L.log.all = null; } this.earn(points, label); if (hint) G.hud.hint(hint, 6);
@@ -48,5 +50,5 @@ export class Lands extends Toy {
     if ((this.beat -= dt) < 0) { this.beat = 0.15; const f = 96 + 7 * h; for (const [m, g] of [[1, 0.13], [2, 0.075], [3, 0.036], [4.02, 0.014]]) A.tone({ f: f * m, f1: f * m * 0.995, t: 0.55, g: g * h, type: 'triangle', a: 0.14 }); A.hiss({ f0: 420, f1: 300, t: 0.4, g: 0.05 * h, q: 0.7 }); if (k > 0.2) this.game.particles.dust({ x: p.pos.x - Math.sin(p.yaw) * 0.2, y: p.pos.y + 0.03, z: p.pos.z - Math.cos(p.yaw) * 0.2 }, 3, [0.62, 0.46, 0.28]); }
     if ((this.slid += dt * h) > 0.9) this.#found('dune', 5, 'The sand hums', 'The whole slope hums when the sand slides');
   }
-  update(dt) { const p = this.cat; if (this.rest > 0) this.rest -= dt; if (this.level.cavern.k > 0.5) { this.springs.group.visible = false; return; } this.#water(dt, p); this.#sand(dt, p); }
+  update(dt) { const p = this.cat; if (this.rest > 0) this.rest -= dt; if (this.level.cavern.k > 0.5) { this.springs.group.visible = false; return; } this.#water(dt, p); this.#sand(dt, p); if (this.ice.update(dt, p) === 'sings') this.#found('ice', 5, 'The ice sings', 'Clear ice sings when somebody jumps on it. It\u2019s much too thick to break'); if (this.mats.update(dt, p) === 'up') this.#found('bog', 5, 'It gives way', 'The moss floats on the water. Jump again just as you land, and it takes you higher'); }
 }

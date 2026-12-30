@@ -1,6 +1,7 @@
 import { homesOf } from './homes.js';
 import { RUNWAY_YAW, onRunway } from './island.js';
 import { GLADE } from './corn/place.js';
+import { OPEN } from './wide/lines.js';
 
 // Where the buildings stand. The sea is toward -z (west), so +x is north and +z is inland. The land reads this list to make level ground.
 // x, z is the middle, yaw the turn, hw and hd half the size along local x and z, y the ground there above middle water (without SEA).
@@ -74,6 +75,7 @@ const MADE = [
   { id: 'dug', beside: true, x: -146.6, z: -2.4, yaw: 0, hw: 6.4, hd: 5.4, flat: false }, // bare sand on top of the dune, see dug/
   { id: 'hauled', beside: true, x: 34.7, z: 6.5, yaw: 1.47, hw: 1.0, hd: 2.4, flat: false }, // the blue boat on the sand: no bush through its planks
   { id: 'napneedles', beside: true, x: -2940.2, z: 252.2, yaw: 0, hw: 1.2, hd: 1.2, flat: false }, { id: 'napweed', beside: true, x: 143.4, z: 1896.2, yaw: 0, hw: 1.2, hd: 1.2, flat: false }, { id: 'napgrass', beside: true, x: 1981.3, z: 2945.6, yaw: 0, hw: 1.1, hd: 1.1, flat: false }, // where nothing else may grow, see beds.js
+  ...OPEN, // the walls on the hills in the north, what stands in front of them, and the box by the pond, see wide/marks.js
   field('airport', 62.6, 79.4, 26.5, 17), // terminal, fire truck, generator. The apron lies between them and the runway
 ];
 /** The houses where people live, see homes.js, and all of them together. */

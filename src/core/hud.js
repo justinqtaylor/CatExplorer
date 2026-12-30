@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { KEEPSAKES } from './pockets.js';
+import { KEEPSAKES, aboutIt } from './pockets.js';
 import { AWARDS, AWARD_COUNT } from './awards.js';
 import { Todo } from './todo.js';
 import { clamp, damp } from './util.js';
@@ -88,7 +88,7 @@ export class Hud {
     const e = $('item'); list = list.filter((k) => !this.game.buddies.home(k) && (!KEEPSAKES[k].plain || k === fresh)); e.classList.toggle('on', list.length > 0); e.innerHTML = list.map((k) => `<span class="${k === fresh ? 'fresh' : ''}" data-k="${k}"><svg aria-hidden="true"><use href="#i-${k}"/></svg><b>${KEEPSAKES[k].name}</b></span>`).join(''); clearTimeout(this.kt); if (fresh) this.kt = setTimeout(() => (KEEPSAKES[fresh]?.plain ? this.pockets(this.game.pockets.list) : e.querySelector('.fresh')?.classList.remove('fresh')), 7000);
   }
   /** The same things with their names, for the list and the pause screen. */
-  kept(list) { return list.map((k) => `<li><svg aria-hidden="true"><use href="#i-${k}"/></svg><span><b>${KEEPSAKES[k].name}</b><small>${this.game.buddies.home(k) ? 'Stays home for now' : KEEPSAKES[k].about}</small></span></li>`).join(''); }
+  kept(list) { return list.map((k) => `<li><svg aria-hidden="true"><use href="#i-${k}"/></svg><span><b>${KEEPSAKES[k].name}</b><small>${this.game.buddies.home(k) ? 'Stays home for now' : aboutIt(k)}</small></span></li>`).join(''); }
   /** All achievements for the pause screen, the ones still to come in grey. */
   medals(have) { return Object.entries(AWARDS).map(([k, a]) => { const got = have.has(k), veil = !got && a.secret; return `<li class="${got ? '' : 'not'}"><svg aria-hidden="true"><use href="#i-medal"/></svg><span><b>${!veil ? a.name : veil === '???' ? veil : 'Not found yet'}</b><small>${veil === '???' ? '' : veil || a.about}</small></span></li>`; }).join(''); }
   /** An achievement has been earned. */

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { shared } from '../../world/materials.js';
-import { R, at, heightTo } from './ball.js';
+import { R, at, carry, heightTo } from './ball.js';
 
 // The skin of salt on the evening lake. It lies on all of the water to the left of the gravel bar, from shore to shore, so there is no edge to it that anybody could fall off.
 // It carries whoever is as light as a cat (or a dog). For the large animals it is not there: they would break through, so they keep away from it, see mount.js.
@@ -16,8 +16,8 @@ const STEPS = 18, TAPS = 8;
 
 /** Could there be salt in this direction (of any length)? Only where it is under water, which is for whoever asks to find out. */
 export const inLake = (x, y, z) => x > 0 && x * MID.x + y * MID.y + z * MID.z > COS * Math.sqrt(x * x + y * y + z * z);
-/** The height of what carries a cat: the ground, or the salt over the water. */
-export const footing = (x, y, z) => { const h = heightTo(x, y, z); return h < TOP && inLake(x, y, z) ? TOP : h; };
+/** The height of what carries a cat: the ground, the ice, or the salt over the water. */
+export const footing = (x, y, z) => { const h = carry(x, y, z); return h < TOP && inLake(x, y, z) ? TOP : h; };
 /** Is it salt that carries her there? */
 export const onSalt = (d) => inLake(d.x, d.y, d.z) && heightTo(d.x, d.y, d.z) < TOP;
 

@@ -33,15 +33,15 @@ function umbrella(S, d, base, own, sides, rings, sway, R = GLOBE) {
 /** Directions spread evenly over a ball, without the lowest part, where the sepals are */
 const spread = (n, low = -0.72) => Array.from({ length: n }, (_, i) => { const y = 1 - ((i + 0.5) / n) * (1 - low), w = i * 2.39996, r = Math.sqrt(1 - y * y); return new V(Math.cos(w) * r, y, Math.sin(w) * r); });
 
-/** A seed head: { green: stalk, leaves and sepals, fluff: the globe }. `cut`: without its foot, as she carries it: 0 is where her teeth are. `fine`: how much of it */
-export function seedHead(seed, { cut = false, fine = 1 } = {}) {
+/** A seed head: { green: stalk, leaves and sepals, fluff: the globe }. `cut`: without its foot, as she carries it: 0 is where her teeth are. `fine`: how much of it, `afar`: the same one with a fifth of the triangles in its globe */
+export function seedHead(seed, { cut = false, fine = 1, afar = false } = {}) {
   const r = rng(seed), G = new Sheets(), F = new Sheets(), tall = cut ? 0.27 : TALL * (0.86 + r() * 0.28), bx = (r() - 0.5) * (cut ? 0.05 : 0.16), bz = (r() - 0.5) * (cut ? 0.05 : 0.16), foot = cut ? -0.075 : 0, line = (t) => [bx * t * t, foot + (tall - foot) * t, bz * t * t], swing = (t) => (cut ? 0 : t * t), sides = fine > 0.6 ? 6 : 4;
   G.add(sides, cut ? 4 : 7, (u, v) => { const [x, y, z] = line(v), w = u * TAU, k = 0.0044 - 0.0012 * v + 0.0034 * smooth(0.82, 1, v); return [x + Math.cos(w) * k, y, z + Math.sin(w) * k]; }, { kind: STEM, sway: swing, shade: (v) => (cut ? 1 : 0.45 + 0.55 * smooth(0, 0.4, v)), own: r() });
   const top = new V(...line(1)), n = fine > 0.6 ? 9 : 6; for (let i = 0; i < n; i++) { const w = (i / n) * TAU + r() * 0.3, l = 0.078 + r() * 0.022, down = 1.75 + r() * 0.5; // sepals: folded down under the open globe, and shut around it like a bud
     G.add(1, 4, (u, v, o) => { const half = (u - 0.5) * 0.0145 * (1 - v ** 2.2) * (0.55 + 0.45 * Math.min(1, v * 4)); let x, y; if (o) { const a = lerpA(1.1, down, v); x = 0.007 + Math.sin(a) * l * v * (1 - 0.1 * v); y = Math.cos(a) * l * v; } else { x = 0.007 + 0.0125 * Math.sin(Math.min(1, v * 1.12) * Math.PI * 0.86); y = l * 1.12 * v; } const [X, Z] = turn(x, half, w); return [top.x + X, top.y + y, top.z + Z]; }, { kind: SEPAL, sway: () => swing(1), own: r(), shade: (v) => 0.7 + 0.3 * v }); }
   if (!cut) for (let i = 0; i < (fine > 0.6 ? 6 : 4); i++) { const w = r() * TAU, l = 0.24 + r() * 0.2, up = 0.05 + r() * 0.16, bow = 1.2 + r() * 0.8; // leaves like long grass
     G.add(1, 5, (u, v) => { const a = 0.25 + v * bow, x = 0.004 + l * (v * Math.sin(a) * 0.72), y = up * 0.4 + l * v * Math.cos(a * 0.72) * 0.9, half = (u - 0.5) * 0.015 * (1 - v) ** 0.6, [X, Z] = turn(x, half, w); return [line(0.1)[0] + X, y, line(0.1)[2] + Z]; }, { kind: STEM, sway: (v) => v * v * 0.35, own: r(), shade: (v) => 0.5 + 0.5 * v }); }
-  const N = Math.round(46 * (fine > 0.6 ? 1 : 0.6)), all = spread(N); for (let i = 0; i < N; i++) { const d = all[i]; d.x += (r() - 0.5) * 0.16; d.y += (r() - 0.5) * 0.12; d.z += (r() - 0.5) * 0.16; umbrella(F, d.normalize(), top, r(), fine > 0.6 ? 9 : 6, fine > 0.6 ? 3 : 1, swing(1)); }
+  const N = Math.round(46 * (fine > 0.6 ? 1 : 0.6)), all = spread(N); for (let i = 0; i < N; i++) { const d = all[i]; d.x += (r() - 0.5) * 0.16; d.y += (r() - 0.5) * 0.12; d.z += (r() - 0.5) * 0.16; umbrella(F, d.normalize(), top, r(), afar ? 5 : fine > 0.6 ? 9 : 6, fine > 0.6 && !afar ? 3 : 1, swing(1)); }
   return { green: G.done(), fluff: F.done(), top };
 }
 const lerpA = (a, b, v) => a + (b - a) * Math.min(1, v * 2.2);

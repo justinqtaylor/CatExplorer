@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { heightTo, R } from './ball.js';
+import { R, carry } from './ball.js';
 
 const b = new THREE.Vector3(), l = new THREE.Vector3(), poly = new Float64Array(24), next = new Float64Array(24);
 
@@ -9,7 +9,7 @@ const b = new THREE.Vector3(), l = new THREE.Vector3(), poly = new Float64Array(
  * Everything that stands around is what is drawn: she walks on the triangles themselves and bumps into them (see things.js), so any shape can be climbed and nothing needs boxes of its own.
  */
 export class RoundPhysics {
-  constructor(frame, things, floor = heightTo) { this.f = frame; this.things = things; this.floor = floor; this.colliders = []; this.heightAt = this.heightAt.bind(this); }
+  constructor(frame, things, floor = carry) { this.f = frame; this.things = things; this.floor = floor; this.colliders = []; this.heightAt = this.heightAt.bind(this); }
   /** The ground straight down from x, z. A little way off the ball curves away, so where that line meets it depends on the height itself: two or three looks are enough. */
   heightAt(x, z) {
     if (this.cave?.near) { const y = this.cave.height(this.f, x, z); if (y !== undefined) return y; } const f = this.f, floor = this.floor, m = f.m, X = x - f.x, Z = z - f.z, s = Math.min(X * X + Z * Z, R * R * 0.9); let y = (this.y || 0) - s / (2 * R); if (s < 1e-8) return (this.y = floor(m[3], m[4], m[5]));

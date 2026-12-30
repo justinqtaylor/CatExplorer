@@ -112,7 +112,7 @@ class Beast {
     this.b = bones; this.mesh = mesh; this.group = new THREE.Group(); this.group.add(mesh); this.spec = spec; this.rest = model.bones; const L = (n, s, sole, bend) => new Leg(model.bones, bones, [n, n + '2', n + '3'], [s * sole[0], sole[1], sole[2]], bend);
     this.legs = [L('fl', 1, spec.front, -1), L('fr', -1, spec.front, -1), L('bl', 1, spec.hind, 1), L('br', -1, spec.hind, 1)]; this.tails = Object.keys(bones).filter((n) => /^t\d/.test(n)).map((n) => bones[n]);
     this.eyes = new Eyes(name, env, bones.head, model.bones.head.pos, spec.eyes); this.p = spec.poses.stand.slice(); this.t = Math.random() * 60; this.phase = Math.random(); this.v = 0; this.yaw = 0; this.spin = 0; this.aw = 1; this.chew = 0; this.gaze = { x: 0, y: 0, tx: 0, ty: 0, next: 1 }; this.blink = 2; this.ear = [0, 1].map(() => ({ next: Math.random() * 4, a: 0 })); this.lastY = null; this.vy = 0; this.feet = [0, 0, 0, 0]; /* how far in front of its place each foot is, for stance.js */
-    this.M = [0, 1].map(() => ({ m: new THREE.Matrix4(), inv: new THREE.Matrix4(), q: new Q(), pitch: 0 })); this.q = Array.from({ length: 12 }, () => new Q());
+    this.M = [0, 1].map(() => ({ m: new THREE.Matrix4(), inv: new THREE.Matrix4(), q: new Q(), pitch: 0 })); this.q = Array.from({ length: 12 }, () => new Q()); /* without weight: how much of it, and how hard it paddles */ this.light = 0; this.paddle = 0;
   }
   /** Ease every number of the pose towards the one asked for. */
   blend(dt, pose) { const T = this.spec.poses[pose] || this.spec.poses.stand, r = this.spec.rate[pose] || 6, k = 1 - Math.exp(-r * dt), p = this.p; for (let i = 0; i < p.length; i++) p[i] += (T[i] - p[i]) * k; return p; }
@@ -135,7 +135,7 @@ class Beast {
     dt = Math.min(dt, 0.05); this.soles = soles; const { b, q: n, spec: S, tails } = this, N = tails.length, u = S.size, w = Math.sqrt(u), t = (this.t += dt), P = this.blend(dt, pose), [y, z, pitch, waist, hips, neck, head, curl, , roll, , , heel, lid] = P;
     // Bigger animals take slower strides, so the sums are done at the speed of an animal with a fox's legs. Turning on the spot takes small steps too
     const yaw = this.group.rotation.y, spin = dt ? Math.abs(wrapAngle(yaw - this.yaw)) / dt : 0; this.yaw = yaw; const up = pose === 'stand' || pose === 'crouch'; this.v = damp(this.v, up ? speed : 0, 9, dt); this.spin = damp(this.spin, up && spin < 9 ? Math.min(spin * 0.22, 0.6) : 0, 6, dt); const v = Math.max(this.v / w, this.spin), go = smooth(0.04, 0.5, v), run = smooth(3, 4.6, v), trot = smooth(0.6, 1.3, v) * (1 - run), f = (v < 1 ? 1.1 + v * 0.7 : lerp(1.55 + v * 0.42, 2.1 + v * 0.17, run)) / w, duty = lerp(lerp(0.62, 0.44, trot), lerp(0.34, 0.2, smooth(4, 9, v)), run), travel = Math.min(this.v * duty / f, 0.44 * u);
-    this.phase = (this.phase + dt * f * (go > 0.01 ? 1 : 0)) % 1; const ph = this.phase * TAU, G = this.group.position.y; this.vy = damp(this.vy, dt && this.lastY !== null ? clamp((G - this.lastY) / dt, -9, 9) : 0, 14, dt); this.lastY = G;
+    this.phase = (this.phase + dt * f * (go > 0.01 ? 1 : 0)) % 1; const ph = this.phase * TAU, G = this.group.position.y; this.vy = damp(this.vy, dt && this.lastY !== null ? clamp((G - this.lastY) / dt, -9, 9) : 0, 14, dt); this.lastY = G; this.light = damp(this.light, pose === 'float' || pose === 'ball' || pose === 'nap' ? 1 : 0, 2.5, dt); if (this.light < 1e-3) this.light = 0;
     // In a leap the body follows the arc: nose up on the way up, nose down on the way down
     const leap = S.leaps ? smooth(0.35, 0.9, heel) : 0, breath = Math.sin(t * lerp(2.4, 1.3, 1 - lid)), rock = Math.sin(ph - 0.6) * run, wave = Math.sin(ph + 0.6) * run, stiff = S.stiff;
     b.body.position.set(Math.sin(t * 0.7) * 0.003 * u * (1 - go), y + (run * Math.sin(ph + 2.2) * 0.022 - go * lerp(0.012, 0.035, run) + trot * Math.abs(Math.sin(ph)) * 0.012 + breath * 0.0014) * u, z); b.body.rotation.set(pitch - clamp(this.vy * 0.3, -0.75, 0.95) * leap + rock * 0.16 * stiff, 0, roll);
@@ -144,7 +144,7 @@ class Beast {
     const g = this.gazeAt(dt, pose === 'sleep' || pose === 'bow' ? null : look, S.reach), aw = (1 - curl) * (pose === 'bow' ? 0.15 : 1), calm = 1 - run * 0.5; this.aw = damp(this.aw, aw, 5, dt); const k = this.aw;
     face(b.neck, this.M[0].q, n[0], neck + (run * 0.5 + trot * 0.12) * stiff + g.y * 0.3 * k + go * (1 - run) * Math.sin(ph * 2) * 0.02, g.x * 0.42 * k * calm + curl * 1.15); face(b.head, n[0], n[1], head + g.y * k + run * 0.06, g.x * k * calm + curl * 2.05, Math.sin(t * 0.45) * S.tilt * k * (1 - go) + curl * 0.35);
     this.#legs(P, { go, run, trot, duty, travel, leap, u }); let q = this.M[1].q;
-    for (let i = 0; i < N; i++) { const c = i / N, lift = P[16 + i] + ((0.55 - c * 0.25) * trot + (0.85 - c * 0.55) * run + Math.sin(ph - i * 0.7) * (run * 0.13 + trot * 0.05)) * S.trail + breath * 0.012 * curl, sway = S.sway(t, i, c) * k * (pose === 'sit' ? 0.25 * c : 1) + Math.sin(ph - i * 0.6) * trot * 0.08; q = face(tails[i], q, n[2 + i], lift, P[16 + N + i] + sway); }
+    for (let i = 0; i < N; i++) { const c = i / N, lift = P[16 + i] + ((0.55 - c * 0.25) * trot + (0.85 - c * 0.55) * run + Math.sin(ph - i * 0.7) * (run * 0.13 + trot * 0.05)) * S.trail + breath * 0.012 * curl, sway = S.sway(t, i, c) * k * (pose === 'sit' ? 0.25 * c : 1) + Math.sin(ph - i * 0.6) * trot * 0.08 + this.light * Math.sin(t * 0.6 - i * 0.55) * 0.3 * c; q = face(tails[i], q, n[2 + i], lift + this.light * Math.sin(t * 0.47 - i * 0.5 + 1) * 0.22 * c, P[16 + N + i] + sway); }
     this.wink(dt, lid * (1 - run * 0.1)); const [l, r] = this.listen(dt), back = run * 0.55 + curl * 0.35 - leap * 0.1; b.earl.rotation.set(-back, l * 0.55 - back * 0.3, -l * 0.2); b.earr.rotation.set(-back, -r * 0.55 + back * 0.3, r * 0.2);
     if (b.jaw) { this.chew = damp(this.chew, chew && Math.sin(t * 0.37) > -0.5 ? 1 : 0, 4, dt); b.jaw.rotation.set(this.chew * (0.05 + Math.sin(t * 8.4) * 0.05), this.chew * Math.cos(t * 8.4) * 0.1, 0); }
   }
@@ -154,9 +154,10 @@ class Beast {
     this.legs.forEach((L, i) => {
       const hind = i > 1, M = this.M[hind ? 1 : 0], [x, , z] = L.sole, d = near(walk[i], diag[i]), off = lerp(lerp(walk[i], d, Math.min(1, trot + run)), near(d, race[i]), run) + 2, [dz, dy, toe] = this.stride(off, duty, travel, (lerp(0.05, hind ? 0.085 : 0.11, run) + trot * 0.025) * u, hind ? 0.7 : 1.35, run * 0.14 * u);
       let X = x * (1 - go * 0.25), Y = dy * go + P[15] + (this.soles ? this.soles[i] / this.group.scale.y : 0) + (hind ? Math.max(0, -P[12]) * (this.spec.heel || 0) : 0), Z = z + P[hind ? 11 : 10] + dz * go, T = toe * go + P[hind ? 12 : 14]; this.feet[i] = (Z - z) * this.group.scale.z;
+      if (this.light > 0) { const k = this.light, l = i % 2, h = this.paddle * k, w = this.t * 6.8 + l * Math.PI + (hind ? 1.9 : 0); Y += ((Math.sin(this.t * (0.63 + i * 0.09) + i * 1.9) * 0.016) * k + Math.max(0, Math.sin(w)) * 0.055 * h) * u; Z += ((Math.sin(this.t * (0.5 + i * 0.08) + i * 2.6) * 0.024) * k + Math.cos(w) * 0.06 * h) * u; X += (l ? -1 : 1) * (0.008 + Math.sin(this.t * 0.44 + i * 2.2) * 0.01) * k * u; T += Math.sin(this.t * 0.7 + i * 1.3) * 0.2 * k - (0.2 + Math.cos(w) * 0.4) * h; }
       if (leap > 0.01) { v2.set(x, -0.33, hind ? -0.24 : 0.2).applyMatrix4(M.m); X = lerp(X, v2.x, leap); Y = lerp(Y, Math.max(0, v2.y), leap); Z = lerp(Z, v2.z, leap); T = lerp(T, hind ? 0.9 : 0.3, leap); }
       // Curled up, the legs shrink away inside the curl, where nobody can see them
-      if (tuck > 0.01) { v2.set(x * 0.4, -0.055, hind ? -0.02 : 0.08).applyMatrix4(M.m); X = lerp(X, v2.x, tuck); Y = lerp(Y, 0.03, tuck); Z = lerp(Z, v2.z, tuck); } L.b[0].scale.setScalar(1 - tuck * 0.88);
+      if (tuck > 0.01) { v2.set(x * 0.4, -0.055, hind ? -0.02 : 0.08).applyMatrix4(M.m); X = lerp(X, v2.x, tuck); Y = lerp(Y, this.light ? lerp(0.03, v2.y, this.light) : 0.03, tuck); Z = lerp(Z, v2.z, tuck); } L.b[0].scale.setScalar(1 - tuck * 0.88);
       L.plant(M.inv, M.pitch, X, Y, Z, T);
     });
   }
@@ -215,12 +216,16 @@ const FOX = {
   pounce: [0.4, 0.08, 0, 0.18, 0.12, 0.45, 0.55, 0, 0, 0, 0.12, -0.12, 0.9, 1, 0, 0, ...brush([0.1, 0.2, 0.25, 0.25, 0.2, 0.1, 0], 0)],
   play: [0.275, 0.07, 0.4, 0.05, 0.02, -0.34, -0.05, 0, 0, 0, 0.075, 0, 0, 1, 0, 0, ...brush([0.7, 0.4, 0.2, 0.1, 0, -0.1, -0.2], 0)],
   crouch: [0.255, 0.08, 0.04, 0.08, 0.06, 0.6, 0.1, 0, 0, 0, 0.02, 0.03, 0, 1, 0, 0, ...brush([-0.55, -0.35, -0.15, 0, 0.1, 0.1, 0.05], 0)],
+  // Without weight, in the air bubble (levels/space/company.js): the back loose, the legs hanging half bent
+  float: [0.4, 0.08, -0.2, -0.3, 0.22, 0.05, 0, 0, 0, 0, 0.03, 0.05, 0.3, 1, 0.8, 0.1, ...brush([-0.1, 0, 0.08, 0.12, 0.12, 0.1, 0.05], 0)],
+  ball: [0.4, 0.05, 0.05, -0.05, -0.1, 0.5, 0.1, 0.88, 1, 0.1, 0, 0, 0, 1, 0, 0, ...brush([-0.2, -0.1, 0, 0, 0.05, 0.05, 0], [-1.7, -2.1, -2.5, -2.9, -3.4, -3.9, -4.4])],
+  nap: [0.4, 0.05, 0, -0.02, -0.1, 0.85, 0.45, 1, 1, 0.06, 0, 0, 0, 0, 0, 0, ...brush([-0.3, -0.2, -0.05, 0, 0.05, 0.08, 0.05], [-1.9, -2.3, -2.7, -3.1, -3.6, -4.1, -4.6])],
 };
 
 /** Red fox. */
 export class Fox extends Beast {
   constructor({ env = null } = {}) {
-    super('fox', foxGeo(), env, FOX_PAINT, { length: 0.034, density: 230 }, { poses: FOX, rate: { stand: 7, sit: 6, sleep: 3.5, pounce: 12, play: 11, crouch: 8 }, front: [0.053, 0, 0.17], hind: [0.054, 0, -0.228], size: 1, stiff: 1, tilt: 0.07, trail: 1, leaps: true, heel: 0.0155, reach: [1.35, 0.7, 0.75], sway: (t, i) => Math.sin(t * 1.3 - i * 0.55) * 0.07, eyes: { at: [0.0297, 0.607, 0.3505], r: 0.0132, turn: 0.7, tilt: 0.1, slant: 0.24, iris: [0.8, 0.3, 0.02], rim: [0.34, 0.09, 0.005], size: 0.8, pupil: [0.17, 0.52], lid: [0.4, 0.13, 0.03], open: 0.72, under: 0.55 } });
+    super('fox', foxGeo(), env, FOX_PAINT, { length: 0.034, density: 230 }, { poses: FOX, rate: { stand: 7, sit: 6, sleep: 3.5, pounce: 12, play: 11, crouch: 8, float: 3, ball: 9, nap: 2 }, front: [0.053, 0, 0.17], hind: [0.054, 0, -0.228], size: 1, stiff: 1, tilt: 0.07, trail: 1, leaps: true, heel: 0.0155, reach: [1.35, 0.7, 0.75], sway: (t, i) => Math.sin(t * 1.3 - i * 0.55) * 0.07, eyes: { at: [0.0297, 0.607, 0.3505], r: 0.0132, turn: 0.7, tilt: 0.1, slant: 0.24, iris: [0.8, 0.3, 0.02], rim: [0.34, 0.09, 0.005], size: 0.8, pupil: [0.17, 0.52], lid: [0.4, 0.13, 0.03], open: 0.72, under: 0.55 } });
   }
 }
 

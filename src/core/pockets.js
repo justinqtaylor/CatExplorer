@@ -25,10 +25,10 @@ export const KEEPSAKES = {
   bubble: { name: 'An air bubble maker', about: 'Puts a bubble of air around you that you can breathe in. For spacewalks, and anywhere else without air' }, // from outside that ship; with it, src/levels/beach/dive opens
   cog: { name: 'A small cogwheel', about: 'On a piece of blue tape. One part left over', plain: true }, // from the ship as well, its picture is in levels/ship/song.js
   tag: { name: 'A luggage tag', about: 'From Grand Turk to Salt Cay, once round the island' },
-  dollar: { name: 'A sand dollar', about: 'All in one piece. Dug out of the sand', plain: true },
-  conch: { name: 'A queen conch shell', about: 'You can hear the sea in it', plain: true },
-  bean: { name: 'A sea bean', about: 'It drifted here from a rain forest far away', plain: true },
-  neck: { name: 'The neck of an old bottle', about: 'With the stopper still in it', plain: true },
+  dollar: { name: 'A sand dollar', about: 'All in one piece. Dug out of the sand', hung: 'With five little teeth inside. It hangs on one of the four strings beside Mr. Lightbourne\u2019s chair, and it is still yours', plain: true },
+  conch: { name: 'A queen conch shell', about: 'You can hear the sea in it', hung: 'Nobody ate this one. It hangs on one of the four strings beside Mr. Lightbourne\u2019s chair, and it is still yours', plain: true },
+  bean: { name: 'A sea bean', about: 'It drifted here from a rain forest far away', hung: 'From a river in South America. Good to chew on when you are small. It hangs on one of the four strings beside Mr. Lightbourne\u2019s chair, and it is still yours', plain: true },
+  neck: { name: 'The neck of an old bottle', about: 'With the stopper still in it', hung: 'From one of the salt ships. It hangs on one of the four strings beside Mr. Lightbourne\u2019s chair, and it is still yours', plain: true },
   earclip: { name: 'A silver ear clip', about: 'From behind the stones, fetched by a lizard', plain: true },
   spellbook: { name: 'An old spellbook', about: 'From the old rooms under the honey. There is a ball of yarn on the front', plain: true },
   thread: { name: 'The thread', about: 'A spell. Press T, and a ball of yarn leads you to something new. It knows secrets as well', plain: true },
@@ -54,6 +54,9 @@ export function store(name, text) {
   const fits = text && name.length + text.length < 3800; document.cookie = `${name}=${fits ? text : ''}; Max-Age=${fits ? DAYS * 86400 : 0}; Path=${path()}; SameSite=Lax${location.protocol === 'https:' ? '; Secure' : ''}`;
   try { if (text) localStorage.setItem(name, text); else localStorage.removeItem(name); } catch { /* the cookie will have to do */ }
 }
+
+/** What the list says about a thing. Four of them say something else once Mr. Lightbourne has tied them to his strings, see levels/beach/wide/finds.js */
+export const aboutIt = (k) => { const q = KEEPSAKES[k]; return q.hung && recall('catexplorer_level_beach').some((t) => t.split('.').includes('+bf_' + k)) ? q.hung : q.about; };
 
 /** A list of names that is still there next time. `all` has every name that may be in it. Names it does not know stay in the saved copy, they may be from a newer version: so never change or remove a name that people may have saved. */
 export class Pockets {

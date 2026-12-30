@@ -3,6 +3,7 @@ import { lerp, smooth } from '../../core/util.js';
 import { shared } from '../../world/materials.js';
 import { R } from './ball.js';
 import { BIG, DAWN, GLSL_HOURS, OUTSIDE, RING, SUN } from './hours.js';
+import { GLSL_COLD } from './forms.js';
 import { Sky } from '../space/sky.js';
 
 // Light, sky and haze of the small world. The ball does not turn: the sun stands still over one side of it, so every place has its own hour, always, and whoever runs around the world runs through a whole day.
@@ -84,7 +85,7 @@ const LIGHTS = () => THREE.ShaderChunk.lights_fragment_begin
 /**
  * Makes a standard material belong to this world: light and haze by where on the ball it is. `head` and `color` add to the fragment shader; there `vB` is the place on the ball, `vP` the same or, for things that stand there many times over, the place on the thing, `vS` its number (0 to 1), and `bump` can lean the normal with `leanN(slope)`.
  */
-export function lit(m, key, { head = '', color = '', bump = '', rough = '', thin = '', vertHead = '', vert = '', norm = '', after = '', uniforms = {} } = {}) {
+export function lit(m, key, { head = '', color = '', bump = '', rough = '', thin = '', vertHead = '', vert = '', norm = '', after = '', ice = false, uniforms = {} } = {}) {
   if (thin) m.defines = { ...m.defines, THIN: 1 }; m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, world, uniforms); s.vertexShader = `varying vec3 vB, vP, vUpV, vNB, vNO; varying mat3 vTV; varying float vS; varying vec2 vLit; uniform mat4 uToBall;\n#ifdef USE_INSTANCING\nattribute vec2 shade;\n#endif\n${vertHead}\n` + s.vertexShader.replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\n${norm}`).replace('#include <begin_vertex>', `#include <begin_vertex>
       vP = position; vS = 0.; vLit = vec2(1.); mat4 toW = modelMatrix;
@@ -94,11 +95,17 @@ export function lit(m, key, { head = '', color = '', bump = '', rough = '', thin
       ${vert}
       vB = (uToBall * toW * vec4(transformed, 1.)).xyz; vNO = objectNormal; vTV = mat3(viewMatrix) * mat3(toW); vNB = mat3(uToBall) * mat3(toW) * objectNormal; vUpV = mat3(viewMatrix) * transpose(mat3(uToBall)) * vB;`).replace('#include <project_vertex>', `#include <project_vertex>
 { /* from far outside, hills are drawn lower and rounder, or the highest would be a point on the edge of the ball */ float hi = length(vB) - ${R.toFixed(1)}, far = smoothstep(60., 220., length(mvPosition.xyz - vUpV) - ${R.toFixed(1)}); if (hi > 12. && far > 0.) { mvPosition.xyz -= normalize(vUpV)*(hi - 12. - 9.*(1. - exp((12. - hi)/9.)))*far; gl_Position = projectionMatrix*mvPosition; } }`);
-    s.fragmentShader = `varying vec3 vB, vP, vUpV, vNB, vNO; varying mat3 vTV; varying float vS; varying vec2 vLit; uniform sampler2D uNoise; ${GLSL_AIR}${GLSL_HAZE}${BUMP}vec3 leanN(vec3 g){ return normalize(vTV*(normalize(vNO) - g)); }${head}\n` + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>\nif (uMirror > .5 && dot(vB, vB) < (RAD-.02)*(RAD-.02)) discard;\n${color}`).replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n${rough}`).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${bump}`)
+    s.fragmentShader = `varying vec3 vB, vP, vUpV, vNB, vNO; varying mat3 vTV; varying float vS; varying vec2 vLit; uniform sampler2D uNoise; ${GLSL_AIR}${GLSL_HAZE}${BUMP}${FROST}vec3 leanN(vec3 g){ return normalize(vTV*(normalize(vNO) - g)); }${head}\n` + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>\nif (uMirror > .5 && dot(vB, vB) < (RAD-.02)*(RAD-.02)) discard;\n${color}\n${ice ? '' : 'frost(diffuseColor.rgb);'}`).replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n${rough}`).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${bump}`)
       .replace('#include <lights_fragment_begin>', 'float lR = length(vB), lE = dot(vB, uSunB)/lR, lG = dot(vB, uBigB)/lR;\n' + (thin ? `vec3 thinner = ${thin};\n` : '') + LIGHTS()).replace('#include <opaque_fragment>', `#include <opaque_fragment>\n${after}gl_FragColor.rgb = hazed(gl_FragColor.rgb, vB);`).replace('#include <fog_fragment>', '');
   };
   m.customProgramCacheKey = () => 'planet' + key; m.fog = false; return m;
 }
+/** In the coldest place there is frost on everything that looks up. `frostK`: how much of it there, for whoever knows better. */
+const FROST = /* glsl */`
+${GLSL_COLD}
+float frostK = 1., frostN = 0.;
+vec3 sides3(vec3 n){ vec3 w = n*n; return w/(w.x + w.y + w.z); }
+void frost(inout vec3 c){ vec3 u = normalize(vB); float k = coldAt(u, texture2D(uNoise, vB.xz*.0052).r); if (k < .01) return; float up = dot(normalize(vNB), u), h = length(vB); vec2 q = pondUV(u); float n = texture2D(uNoise, q*.61 + h*.37).g, m = texture2D(uNoise, q.yx*3.1 + h*1.7).b; frostN = clamp(k*frostK*smoothstep(.30, .85, abs(up)*.62 + n*.42 + m*.22 - .12), 0., 1.); c = mix(c, vec3(.56,.66,.77)*(.82 + .36*m), frostN*.92); }`;
 /** `tri`: the noise from three sides, so that it fits around any shape. `triG`: how steep it is there, for the relief. That comes from a picture of its own and not from neighboring pixels, or it would crawl and flicker while the ground rolls by. */
 const BUMP = /* glsl */`
 uniform sampler2D uSlope;

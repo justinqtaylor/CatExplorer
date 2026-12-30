@@ -50,6 +50,7 @@ kbd { display: inline-block; min-width: 1.7em; padding: 1px 7px; margin-right: 6
 #warmth { position: absolute; right: calc(50% + min(220px, 41vw) + 16px); bottom: 30px; display: flex; align-items: center; gap: 12px; padding: 7px 22px 9px 12px; border-radius: 40px; background: var(--glass); font: 600 18px var(--serif); opacity: 0; transition: opacity .5s; } #warmth.on { opacity: 1; } #warmth svg { width: 40px; height: 40px; } #warmth .bar { width: 112px; margin-top: 4px; } #warmth .bar i { background: linear-gradient(90deg, #7fc4f5, #f2813a); background-size: 112px 100%; transition: width .3s; } #warmth.low { background: rgba(28, 66, 110, .8); } #warmth.low svg { animation: shiver .18s linear infinite; }
 @keyframes shiver { 50% { transform: translateX(2px); } }
 @media (max-width: 1000px) { #warmth { right: auto; left: 16px; bottom: 116px; } }
+#hud:has(#warmth.on) #way { bottom: 98px; } @media (max-width: 1000px) { #hud:has(#warmth.on) #way { bottom: 184px; } } /* they stand in the same place */
 #frost { position: fixed; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at center, transparent 48%, rgba(214, 232, 255, .55) 88%, rgba(235, 244, 255, .9)); background-size: 100% 100%; }
 @keyframes nudge { 40% { transform: translateX(-50%) scale(1.08); } }
 #sayLive { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

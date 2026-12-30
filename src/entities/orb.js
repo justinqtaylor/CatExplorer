@@ -4,7 +4,7 @@ import { LAMP, SIDES, lamp } from '../world/lamp.js';
 import { flat } from './follower.js';
 import { woof } from './kevinMoves.js';
 
-// The other spell: a glowing orb that goes around her, on G. G once more, and it goes out. It is written on a wall in the caverns of the small world (levels/planet), and until that is on the website nobody can have it.
+// The other spell: a glowing orb that goes around her, on G. G once more, and it goes out. It is written on a wall in the caverns of the small world (levels/planet).
 // It keeps out of walls, the ground and her, trails a little behind when she runs, and comes along wherever she goes, on foot or on somebody's back. Where it would only be in the way it goes out for a while and comes back by itself, see #out.
 // Its light is worked out in the materials, see world/lamp.js. A level that lights itself with it has orb(pos, strength, color), which says true as long as it does.
 // Now and then Kevin runs after it, or the fox pup takes a ride on it: #plays.
@@ -41,7 +41,7 @@ export class Orb {
   #keep() { this.game.settings.orb = this.on; this.game.save(); }
   #hue(k) { const x = k / (this.ex || 1); return [WARM[0] * x, WARM[1] * x, WARM[2] * x * 0.8]; }
   /** Where it would be in the way, or would show nothing: while a scene has the picture to itself, in between two places, outside in the shuttle, under water, and in the white. `noOrb`: a level says so itself */
-  #out(p) { const G = this.game, L = this.level; return (G.state !== 'play' && G.state !== 'dialog') || G.scene !== L.scene || L.noOrb || L.id === 'reverie' || L.id === 'space' || !!L.corn?.white.on || !!p.host?.view || G.hud.dark; }
+  #out(p) { /* `orb` on whoever holds her: it is needed there, see levels/market/under/painting.js */ const G = this.game, L = this.level; return (G.state !== 'play' && G.state !== 'dialog') || G.scene !== L.scene || L.noOrb || L.id === 'reverie' || L.id === 'space' || !!L.corn?.white.on || !!(p.host?.view && !p.host.orb) || G.hud.dark; }
 
   update(dt) {
     if (!this.on && !(this.k > 0)) return; const G = this.game, L = this.level, p = G.player, M = this.mesh.material.uniforms, show = this.on && !this.#out(p); if (dt <= 0) return;
@@ -65,7 +65,7 @@ export class Orb {
 
   /** Is it free from her in this direction, at this height, and how far? */
   #free(p, a, h, max) {
-    const ph = this.level.physics, W = this.game.rig.walls, { x, y, z } = p.pos, s = Math.sin(a), c = Math.cos(a); let r = max; for (let d = 0.16; d < max; d += 0.1) if (ph.solid(x + s * d, y + h, z + c * d, 0.07)) { r = d - 0.05; break; } return W ? Math.min(r, W.ray(x, y + h, z, s, 0, c, max) - 0.06) : r;
+    const ph = this.level.physics, W = this.game.rig.walls, { x, y, z } = p.pos, s = Math.sin(a), c = Math.cos(a); let r = max; for (let d = 0.16; d < max; d += 0.1) if (ph.solid(x + s * d, y + h, z + c * d, 0.07, true)) { r = d - 0.05; break; } return W ? Math.min(r, W.ray(x, y + h, z, s, 0, c, max) - 0.06) : r;
   }
   /** Its place on the way around her. If something is in the way it goes over it, and if there is a wall it goes past her above her back */
   #round(dt, p) {
@@ -78,7 +78,7 @@ export class Orb {
   /** Whatever comes too close all of a sudden pushes it toward her, at once, and it takes its time to go out again */
   #keepOut(dt, p, P) {
     const ph = this.level.physics, top = ph.ceiling(P.x, P.z, p.pos.y + 0.3) - 0.11; if (P.y > top) P.y = Math.max(top, p.pos.y + 0.16); at.copy(P); tmp.copy(p.pos).setY(Math.min(p.pos.y + 0.5, top)); let f = damp(this.pull || 0, 0, 3, dt); if (f < 0.01) f = 0;
-    for (;; f += 0.07) { P.lerpVectors(at, tmp, Math.min(f, 1)); if (f >= 1 || !ph.solid(P.x, P.y, P.z, 0.06)) break; } this.pull = Math.min(f, 1);
+    for (;; f += 0.07) { P.lerpVectors(at, tmp, Math.min(f, 1)); if (f >= 1 || !ph.solid(P.x, P.y, P.z, 0.06, true)) break; } this.pull = Math.min(f, 1);
   }
   /** Feels its way around, a quarter of all directions in every picture, so that its light ends at the walls */
   #feel(P) {

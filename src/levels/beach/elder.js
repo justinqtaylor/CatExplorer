@@ -6,7 +6,7 @@ import { befriend, shins } from '../../entities/rub.js';
 import { Toy } from '../toy.js';
 import { photo } from '../../photo/state.js';
 import { site } from './sites.js';
-import { ASKS, LINES, OFFER, TALES } from './tales.js';
+import { ASKS, BEACH, LINES, OFFER, TALES } from './tales.js';
 import { PAID } from './quests/index.js';
 import { remark } from './isle/index.js';
 import { TownKit, boxGeo } from './town/parts.js';
@@ -49,8 +49,10 @@ export class Elder extends Toy {
   get heard() { return ORDER.filter((k) => this.game.past.has(k)).length; }
   /** She has been away for long enough. */
   get ready() { return this.far && this.out > AWAY; }
+  /** Has she dug up something that he has not seen? See wide/finds.js */
+  get finds() { const F = this.level.finds; return !!F && this.known && (F.fresh.length > 0 || F.whole); }
   /** For the list of things to do. */
-  get hint() { return !this.known ? 'In a chair next to the Brown House' : this.level.quests?.news.length ? 'He would like to hear what you found' : this.heard === ORDER.length ? 'He does not mind telling it all again' : this.ready ? 'He has thought of something else to tell you' : 'One story a visit. Have a look around first'; }
+  get hint() { return !this.known ? 'In a chair next to the Brown House' : this.finds ? 'He would like to see what you dug up' : this.level.quests?.news.length ? 'He would like to hear what you found' : this.heard === ORDER.length ? 'He does not mind telling it all again' : this.ready ? 'He has thought of something else to tell you' : 'One story a visit. Have a look around first'; }
 
   // ---- Talking ----
   /** One line. With `next` it stays until it is clicked away. */
@@ -64,13 +66,17 @@ export class Elder extends Toy {
     if (this.known) { const r = remark(this.game); if (r) list.push(r); } /* and about what she has brought from the other end of the island */
     // What she has found out for him comes before anything else
     const Q = this.level.quests, news = this.known ? Q.news : []; for (const q of news) { list.unshift(...ASKS[q.id].done); Q.told(q); this.level.later(1.5, () => this.game.fulfill('errand', PAID.told, 'He wanted to know that', this.pos)); } if (news.length && Q.done && !Q.news.length) list.push(OFFER.all);
+    // What she has dug up: he says something about each, and there is no other story this time
+    const F = this.known ? this.level.finds?.talk() || [] : []; if (F.length) { this.#look([...list, ...F]); return; }
     if (!this.ready && this.known) { if (!list.length) { if (!Q.offer().length) { this.speak(this.pick('soon')); return; } list.push(this.pick('soon')); } this.play = { list, i: 0, wait: 0.5 }; return; }
     if (k) list.push(...TALES[k]); else { this.round = (this.round ?? -1) + 1; list.push(...(this.round ? [this.pick('again'), ...TALES[ORDER[(this.round - 1) % ORDER.length]]] : [LINES.all])); }
     this.play = { list, i: 0, wait: 0.5, tale: k || 'again' };
   }
+  /** The things from the beach. If she has some with her the very first time, they come right after his first story. */
+  #look(list = this.level.finds.talk()) { this.view.look.x = this.at.x + 0.62; this.play = { list, i: 0, wait: 0.5, last: true }; }
   #tell(dt) {
     const S = this.play; if (!S) return; if (S.line) { S.age += dt; return; } if ((S.wait -= dt) > 0) return;
-    if (S.i >= S.list.length) { this.play = null; if (S.tale) this.#heard(S.tale); if (!S.last) this.#offer(); else if (this.marked) { this.marked = false; this.tip = 7; this.game.hud.hint('It is marked on the map. Press B to see where', 7); } return; } S.full = this.speak(S.list[S.i++], S.i < S.list.length ? 'Continue' : 'Done'); S.line = true; S.age = 0;
+    if (S.i >= S.list.length) { this.play = null; if (S.tale) this.#heard(S.tale); if (S.tale && this.heard === 1 && this.finds) this.#look(); else if (!S.last) this.#offer(); else if (this.marked) { this.marked = false; this.tip = 7; this.game.hud.hint('It is marked on the map. Press B to see where', 7); } return; } this.level.finds?.heard(S.list[S.i]); S.full = this.speak(S.list[S.i++], S.i < S.list.length ? 'Continue' : 'Done'); S.line = true; S.age = 0;
   }
   #shut(more) { const S = this.play; if (S) { S.line = false; S.wait = more ? 0 : 0.3; } this.talk = 0; this.game.audio.hushSpeech(); if (more) this.game.hud.linger(); else this.game.hud.hush(); }
   /** He asks where she is going, and she may choose. */
@@ -93,8 +99,8 @@ export class Elder extends Toy {
 
   // ---- The crate ----
   markers() { return [{ pos: tmp.copy(this.at).setY(this.at.y + 1.5).clone(), label: this.name }]; }
-  target(p) { return this.rest > 0 || p.pos.distanceTo(this.pos) > 1.9 ? null : { pos: this.pos, label: 'Sit with him', range: 1.9, weight: -0.2, act: () => this.sit(p) }; }
-  sit(p) { this.from = p.pos.clone(); this.t = 0; this.g.stroke = 0; this.began = this.asked = false; this.ask = null; p.attach(this); this.game.audio.jump(); this.game.hud.hush(); }
+  target(p) { return this.rest > 0 || p.pos.distanceTo(this.pos) > 1.9 ? null : { pos: this.pos, label: this.finds ? 'Show him what you found' : 'Sit with him', range: 1.9, weight: -0.2, act: () => this.sit(p) }; }
+  sit(p) { this.from = p.pos.clone(); this.t = 0; this.g.stroke = 0; this.began = this.asked = false; this.ask = null; this.view.look.x = this.at.x + 0.27; p.attach(this); this.game.audio.jump(); this.game.hud.hush(); }
   control(dt, p, input, mv) {
     const before = this.t, t = (this.t += dt), u = smooth(0, 0.5, t); p.pos.lerpVectors(this.from, this.pos, u); p.pos.y += Math.sin(u * Math.PI) * 0.28; p.yaw = dampAngle(p.yaw, this.yaw, u < 1 ? 7 : 5, dt); p.pose = t < 0.5 ? 'rise' : t < 0.95 ? 'stand' : t < 1.8 ? 'sit' : 'loaf'; p.happy = 1; this.on = t > 1.6 ? 1 : 0;
     p.model.purr = lerp(p.model.purr || 0, t > 2 ? 1 : 0, 1 - Math.exp(-2 * dt)); if (!this.began && t > 0.9) { this.began = true; this.#begin(); } this.#tell(dt); const s = Math.sin(p.yaw), c = Math.cos(p.yaw), y = p.pos.y + this.back; this.pat[0].set(p.pos.x + s * 0.1, y, p.pos.z + c * 0.1); this.pat[1].set(p.pos.x - s * 0.2, y - 0.01, p.pos.z - c * 0.2);
@@ -111,7 +117,7 @@ export class Elder extends Toy {
     if (live && this.stir < 4 && (this.stir += dt) > 3.5 && !this.heard) G.note(MEET);
     if (live && p.host !== this) { this.out += dt; this.trip += dt; if (d > FAR) { this.far = true; this.hailed = false; } } if (d > 60) return;
     // He raises a hand when she comes along the road, and says something if she is on foot
-    if (live && !this.hailed && this.ready && d < 7.5 && p.host !== this) { this.hailed = true; this.wave = 2.6; if (!p.host && !this.level.busy) this.speak(this.pick('call')); }
+    if (live && !this.hailed && (this.ready || this.finds) && d < 7.5 && p.host !== this) { this.hailed = true; this.wave = 2.6; if (!p.host && !this.level.busy) this.speak(this.finds ? BEACH.call : this.pick('call')); }
     // Landing on the crate is as good as asking
     if (live && !p.host && !this.rest && p.lastLanding?.col === this.box) this.sit(p);
     const mood = this.on ? (this.talk > 0 && this.play && (this.play.i + this.heard) % 2 ? 'tell' : 'pet') : this.wave > 0 ? 'greet' : p.host === this || (this.talk > 0 && d < 9) ? 'tell' : 'rest', near = d < 12, cart = !near && this.level.carts?.near?.(this.at, 14);

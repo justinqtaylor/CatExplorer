@@ -15,7 +15,7 @@ const WIDE = 0.63, LONG = 1.6, FLOOR = 0.4, ROOF = 2.07, SIT = -0.5, WHEEL = 0.2
 const LANE = 1.2, EDGE = 1.85, NARROW = 1.3, BEND = 1.62, CRUISE = 6, FAST = 12, AT_STOP = 8;
 
 /** A road to drive on: a line of points one metre apart. Places on it are given by s, the metres from its beginning, and lat, the metres to the side (on the main street that is inland). */
-class Route {
+export class Route {
   constructor(points, stops, names) {
     const L = []; for (let i = 1; i < points.length; i++) { const [ax, az] = points[i - 1], [bx, bz] = points[i], n = Math.max(1, Math.round(Math.hypot(bx - ax, bz - az) * 2)); for (let k = 0; k < n; k++) L.push([lerp(ax, bx, k / n), lerp(az, bz, k / n)]); } L.push(points[points.length - 1]);
     // Corners become curves

@@ -32,6 +32,7 @@ import { Friend } from '../friend.js';
 import { napActivity } from '../naps.js';
 import { ALPS_NAPS, alpsNaps } from './beds.js';
 import { Visits } from '../visits.js';
+import { Spelled } from '../spells.js';
 import { buildHut } from './hut.js';
 import { Urs } from './urs.js';
 import { AlpineMusic } from './music.js';
@@ -39,6 +40,7 @@ import { spruce, midSpruce, pine, farTree, treeMaterials, stones, tuft, twig, dr
 import { buildRocks } from './rocks.js';
 import * as Toys from './toys.js';
 import { Cheese, Crockery, Cuckoo } from './huttoys.js';
+import { bring } from '../corn/has.js';
 
 /** Level 2: a hut on a snowy mountain, the man who lives in it, and weather that sends the cat indoors. See LEVEL2.md. */
 export class AlpsLevel {
@@ -63,6 +65,8 @@ export class AlpsLevel {
   get cat() { return this.game.player; }
   /** Its secrets, for the spell with the ball of yarn (entities/thread.js) */
   hidden() { return hidden(this); }
+  /** The door of the hut, for the ball of yarn, see entities/thread.js */
+  get flap() { const d = this.door; return { x: d.pos.x, z: d.pos.z, col: this.hut.doorCol, open: () => d.known && d.push() }; }
   /** Do something in a while, in game time. */
   later(secs, f) { this.timers.push({ t: secs, f }); }
   local(kit, p) { const x = p.x - kit.o.x, z = p.z - kit.o.z, c = Math.cos(kit.yaw), s = Math.sin(kit.yaw); return { x: x * c - z * s, y: p.y - kit.o.y, z: x * s + z * c }; }
@@ -88,11 +92,11 @@ export class AlpsLevel {
     await step(0.5); this.#nature(q);
     await step(0.72); this.#ring(); this.warmth = new Warmth(this);
     this.choughs = Array.from({ length: 8 }, (_, i) => { const b = makeBird(false); b.o = i * 1.9; b.pos = new THREE.Vector3(); b.group.scale.setScalar(0.8); b.group.traverse((o) => { o.castShadow = false; }); scene.add(b.group); return b; }); this.flown = 0;
-    this.toys = [Urs, Toys.Door, Toys.Bells, Toys.Icicles, Toys.Powder, Toys.Snowball, Toys.Slide, Toys.Tracks, Toys.Shake, Belly].map((K) => new K(this, this.snowMat)); this.toys.push(this.urs.milk, this.urs.model, new Colony(this), new Secrets(this), (this.wood = new Wood(this)), new Tooth(this), (this.horn = new Horn(this)), new Washing(this), new Sledge(this), new Peep(this, this.snowMat), new Cuckoo(this), new Cheese(this), new Crockery(this), (this.friend = new Friend(this, this.hut.world(-0.05, 0.215, -2.05), 0.2 + PLACES.hut.yaw)), (this.visits = new Visits(this, () => import('./visitors.js')))); this.toys.push((this.naps = alpsNaps(this))); this.door = this.toys[1];
+    this.toys = [Urs, Toys.Door, Toys.Bells, Toys.Icicles, Toys.Powder, Toys.Snowball, Toys.Slide, Toys.Tracks, Toys.Shake, Belly].map((K) => new K(this, this.snowMat)); this.toys.push(this.urs.milk, this.urs.model, new Colony(this), new Secrets(this), (this.wood = new Wood(this)), new Tooth(this), (this.horn = new Horn(this)), new Washing(this), new Sledge(this), new Peep(this, this.snowMat), new Cuckoo(this), new Cheese(this), new Crockery(this), (this.friend = new Friend(this, this.hut.world(-0.05, 0.215, -2.05), 0.2 + PLACES.hut.yaw)), (this.visits = new Visits(this, () => import('./visitors.js')))); this.toys.push((this.naps = alpsNaps(this)), new Spelled(this, 'orb', () => this.urs.pos, 9, () => import('./shadows.js'))); this.door = this.toys[1];
     this.weather.when('warning', () => { this.game.audio.caw(); }); this.weather.when('storm', () => { if (!this.found.hut && this.cave.k < 0.5) this.game.hud.banner('Snowstorm', 'Find shelter', 'There is a light on the mountain', 4.5); }); this.weather.when('clearing', () => { this.game.audio.gain(3); if (this.cave.k < 0.5) this.game.hud.hint('The storm has blown itself out. Fresh snow, everywhere', 5); });
     // For testing: N skips to the next kind of weather, P goes to the one place from which the cave can be seen, U lets the man's next chapter begin without the wait, and without the bench or the finds it needs
     if (import.meta.env.DEV) addEventListener('keydown', (e) => { if (e.code === 'KeyO' && game.level === this && game.state === 'play' && !this.cat.host) { this.cat.spawn({ x: DOOR.x - 13, z: DOOR.z - 0.3, yaw: Math.PI / 2 }); game.rig.snap(this.cat); } if (e.code === 'KeyN' && game.level === this && game.state === 'play') { this.weather.held = false; this.weather.next(); game.hud.hint(`Testing: weather is now "${this.weather.phase}"`, 2.5); } if (e.code === 'KeyU' && game.level === this && game.state === 'play') { this.urs.out = 99; this.urs.far = this.urs.skip = true; this.urs.turn = false; game.hud.hint('Testing: go in, and his next chapter begins', 2.5); } });
-    this.journal(); await step(0.9);
+    this.journal(); await bring(this, () => import('./corn.js')); await step(0.9);
   }
   journal() {}
   arrive(p, other, model) { this.friend.arrive(other, model); this.paws = null; this.cave.free(model); }

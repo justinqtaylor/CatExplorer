@@ -1,13 +1,14 @@
 import * as THREE from 'three';
 import { damp, smooth } from '../../core/util.js';
-import { apart, at } from './ball.js';
+import { apart } from './ball.js';
+import { COLD as FROST } from './forms.js';
 import { hour, regions } from './hours.js';
 
 // What is in the air, region by region: pollen that rises over the hills, dust and bits of straw on the dry plain, cotton that comes down over the wet land, fog between the spires, small lights at night, and ice needles where it's coldest. All of it is one drawing: a box around the eye, and what leaves it on one side comes back in on the other.
 
 const V = THREE.Vector3, BOX = [20, 8, 20], o = {}, ways = [[1.5, 0.05, 0.5], [0.16, 0.10, 0.08], [0.18, 0.02, 0.10], [0.30, -0.22, 0.18], [0.05, 0.06, 0.04], [0.08, -0.10, 0.05]];
 /** The coldest spot, where the sun and the big neighbor are both farthest away. */
-export const COLD = at(1055, -98);
+export const COLD = new V(...FROST.d);
 
 export class Drift {
   constructor(level, n = 1100) {

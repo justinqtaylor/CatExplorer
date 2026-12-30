@@ -52,12 +52,12 @@ const kitGeo = () => once('kit', () => {
 });
 
 /** The poses of the fox, for a body that is lower and shorter: [height, forward, how far the front and the back feet go]. */
-const LOW = { stand: [0.335, 0.07], sit: [0.268, 0.028, -0.052, 0.185], sleep: [0.097, 0.02], pounce: [0.335, 0.07, 0.1, -0.1], play: [0.23, 0.062, 0.062, 0], crouch: [0.215, 0.07, 0.018, 0.025] };
+const LOW = { stand: [0.335, 0.07], sit: [0.268, 0.028, -0.052, 0.185], sleep: [0.097, 0.02], pounce: [0.335, 0.07, 0.1, -0.1], play: [0.23, 0.062, 0.062, 0], crouch: [0.215, 0.07, 0.018, 0.025], float: [0.335, 0.07], ball: [0.335, 0.04], nap: [0.335, 0.04] };
 const POSES = Object.fromEntries(Object.entries(FOX).map(([k, p]) => { const [y, z, f = p[10], h = p[11]] = LOW[k], q = p.slice(); q[0] = y; q[1] = z; q[10] = f; q[11] = h; return [k, q]; }));
 
 /** Fox pup. */
 export class Kit extends Beast {
   constructor({ env = null } = {}) {
-    super('kit', kitGeo(), env, KIT_PAINT, { length: 0.031, density: 330, comb: [0, -0.26, -0.3], stretch: 0.5, thin: 0.42 }, { poses: POSES, rate: { stand: 7, sit: 6, sleep: 3.5, pounce: 12, play: 11, crouch: 8 }, front: [0.055, 0, 0.15], hind: [0.057, 0, -0.158], size: 0.86, stiff: 1.1, tilt: 0.12, trail: 0.8, leaps: true, heel: 0.018, reach: [1.35, 0.7, 0.75], sway: (t, i) => Math.sin(t * 1.9 - i * 0.6) * 0.09, eyes: { at: [0.0375, 0.4985, 0.2925], r: 0.0166, turn: 0.42, tilt: 0.04, slant: 0.12, iris: [0.36, 0.5, 0.64], rim: [0.1, 0.17, 0.25], size: 0.9, pupil: [0.45, 0.47], lid: [0.12, 0.07, 0.04], open: 1.02, under: 0.8 } });
+    super('kit', kitGeo(), env, KIT_PAINT, { length: 0.031, density: 330, comb: [0, -0.26, -0.3], stretch: 0.5, thin: 0.42 }, { poses: POSES, rate: { stand: 7, sit: 6, sleep: 3.5, pounce: 12, play: 11, crouch: 8, float: 3, ball: 9, nap: 2 }, front: [0.055, 0, 0.15], hind: [0.057, 0, -0.158], size: 0.86, stiff: 1.1, tilt: 0.12, trail: 0.8, leaps: true, heel: 0.018, reach: [1.35, 0.7, 0.75], sway: (t, i) => Math.sin(t * 1.9 - i * 0.6) * 0.09, eyes: { at: [0.0375, 0.4985, 0.2925], r: 0.0166, turn: 0.42, tilt: 0.04, slant: 0.12, iris: [0.36, 0.5, 0.64], rim: [0.1, 0.17, 0.25], size: 0.9, pupil: [0.45, 0.47], lid: [0.12, 0.07, 0.04], open: 1.02, under: 0.8 } });
   }
 }

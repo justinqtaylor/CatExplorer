@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { clamp, damp, lerp, smooth, wrapAngle } from '../../core/util.js';
 import { Toy } from '../toy.js';
 import { world } from './air.js';
-import { Frame, R, apart, at, heightTo } from './ball.js';
+import { Frame, R, apart, at, carry, heightTo } from './ball.js';
 import { RoundPhysics } from './physics.js';
 import { inLake } from './salt.js';
 import { Walker } from './walker.js';
@@ -34,7 +34,7 @@ export class Herd extends Toy {
   }
   #make(o) {
     const d = at(o.at[0], o.at[1]), w = new Walker(o.look, this.fine), a = { w, size: w.size, of: o.of, kin: o.kin ? [o.at[0] - CENTER[0], o.at[1] - CENTER[1]] : null, f: new Frame().put(d), pos: new V(), yaw: o.at[2], v: 0, vy: 0, up: false, fell: 0, bend: 0, lean: 0, roll: 0, h: 0, went: 0, side: 0, stuck: 0, act: Math.random() < 0.6 ? 'graze' : 'stand', t: rnd(3, 12), goal: null, home: d.clone(), she: new V(), far: 0, others: [] };
-    a.ground = new RoundPhysics(a.f, this.level.things); a.pos.y = a.h = heightTo(d.x, d.y, d.z); this.level.globe.add(w.group); w.stand(a); w.pose(a, 1 / 60); return a;
+    a.ground = new RoundPhysics(a.f, this.level.things); a.pos.y = a.h = carry(d.x, d.y, d.z); this.level.globe.add(w.group); w.stand(a); w.pose(a, 1 / 60); return a;
   }
   /** Their hairs one by one: too fine to be seen in the water. */
   get hairs() { return (this.all ||= this.list.map((a) => a.w.hair).filter(Boolean)); }
@@ -60,7 +60,7 @@ export class Herd extends Toy {
   /** A place in front of `d` to stand, on the side from which it comes: dry, with nothing in the way, and not where another one will be. */
   #beside(d, x, z, from, used) { const F = this.level.frame, w0 = Math.atan2(from.dot(x), from.dot(z)); for (let i = 0; i < 13; i++) { const w = w0 + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.45, m = 3.2, o = d.clone().addScaledVector(x, (Math.sin(w) * m) / R).addScaledVector(z, (Math.cos(w) * m) / R).normalize(); if (used.some((u) => Math.abs(wrapAngle(u - w)) < 0.8) || heightTo(o.x, o.y, o.z) < 0.3) continue; F.here(q.copy(o).multiplyScalar(R + heightTo(o.x, o.y, o.z)), tmp); if (Math.hypot(tmp.x - F.x, tmp.z - F.z) < 60 && this.level.physics.resolve(tmp, 0.7, 1.6, STEP)) continue; used.push(w); return o; } return null; }
   /** A place on the ball, a little over the ground, as this one sees it from where it stands. */
-  #eye(a, d) { return a.f.here(q.copy(d).multiplyScalar(R + heightTo(d.x, d.y, d.z) + 0.4), (a.eye ||= new V())); }
+  #eye(a, d) { return a.f.here(q.copy(d).multiplyScalar(R + carry(d.x, d.y, d.z) + 0.4), (a.eye ||= new V())); }
   /** It has heard something. It stops, lifts its head and listens. Says whether it still does. */
   #hears(a, dt) { const h = a.hears, W = a.w.want; if (!h || (h.wait -= dt) > 0) return false; if ((h.t -= dt) < 0) { a.hears = null; if (h.go) { const back = { kin: a.kin, home: a.home.clone() }; this.send(a, h.go.to, h.d); Object.assign(a.called, { gather: h.go.stay, then: h.go.then, back }); } return false; } W.look = this.#eye(a, h.d); W.ears = -1; W.lie = a.act === 'rest' ? 1 : 0; this.#go(a, dt, 0, null, false); return true; }
   /** The one that lives where the night is deepest */
@@ -72,7 +72,7 @@ export class Herd extends Toy {
   /** It may go about its own things again. It stays lying (or whatever `act` says) for `t` seconds, and lives here from now on. */
   dismiss(a, t, act = 'rest') { if (!a.called) return; a.home.copy(a.called.d); a.called = null; a.act = act; a.t = t; }
   /** Puts one of them somewhere else, which nobody may see. `where(i)`: places to try, until there is one on which it can stand; `to`: what it looks at. */
-  bring(a, where, to) { for (let i = 0; i < 40; i++) { const d = where(i); a.f.put(d); a.pos.set(0, heightTo(d.x, d.y, d.z), 0); if (a.pos.y > -1.05 && !a.ground.resolve(q.copy(a.pos), 0.9, 1.6, STEP)) break; } a.f.here(tmp.copy(to).multiplyScalar(R), tmp); a.yaw = Math.atan2(tmp.x, tmp.z); a.h = a.y0 = a.pos.y; a.v = a.vy = a.lean = a.roll = 0; a.g0 = undefined; a.up = false; a.w.lie = 0; a.w.stand(a); }
+  bring(a, where, to) { for (let i = 0; i < 40; i++) { const d = where(i); a.f.put(d); a.pos.set(0, carry(d.x, d.y, d.z), 0); if (a.pos.y > -1.05 && !a.ground.resolve(q.copy(a.pos), 0.9, 1.6, STEP)) break; } a.f.here(tmp.copy(to).multiplyScalar(R), tmp); a.yaw = Math.atan2(tmp.x, tmp.z); a.h = a.y0 = a.pos.y; a.v = a.vy = a.lean = a.roll = 0; a.g0 = undefined; a.up = false; a.w.lie = 0; a.w.stand(a); }
   /** It lives there from the beginning. */
   settle(a, d) { this.bring(a, (i) => (i ? turned(d, i * 2.4, 0.5 * i) : d), a.home); a.home.copy(this.spot(a, 0)).normalize(); a.kin = null; a.act = 'rest'; a.t = rnd(20, 60); }
 
@@ -178,7 +178,7 @@ export class Herd extends Toy {
     }
   }
   /** A mother who was ridden far away has found her way back to her young one, as long as nobody was there to see it. */
-  #home(m, c) { const d = this.spot(c, 0).normalize(); q.copy(d).applyAxisAngle(tmp.set(d.z, d.x, d.y).cross(d).normalize(), 2.6 / R).normalize(); m.f.put(q); m.pos.set(0, heightTo(q.x, q.y, q.z), 0); m.h = m.pos.y; m.v = 0; m.kin = ALL[c.of].at.slice(0, 2).map((v, i) => v - CENTER[i]); m.w.stand(m); }
+  #home(m, c) { const d = this.spot(c, 0).normalize(); q.copy(d).applyAxisAngle(tmp.set(d.z, d.x, d.y).cross(d).normalize(), 2.6 / R).normalize(); m.f.put(q); m.pos.set(0, carry(q.x, q.y, q.z), 0); m.h = m.pos.y; m.v = 0; m.kin = ALL[c.of].at.slice(0, 2).map((v, i) => v - CENTER[i]); m.w.stand(m); }
   /** Is the camera inside of it? Then it is not drawn. */
   #within(a, eye) { const e = a.f.here(eye, tmp), s = Math.sin(a.yaw), c = Math.cos(a.yaw), k = a.size, x = (c * e.x - s * e.z) / k, y = (e.y - a.h) / k, z = (s * e.x + c * e.z) / k; return Math.abs(x) < 0.42 && y > 0.68 && y < 1.6 && z > -0.9 && z < 0.8; }
   /** She does not walk through its legs, nor through a small one. If she comes down on a back, she is up. */

@@ -374,6 +374,100 @@ Places around the ship that are too small for the shuttle and its two arms. Ever
 - The crystals and the dust (`crystals.js`) read the shadow of the ship, so the cloud lights up where it leaves it.
 - **To look at it:** open `/?level=space`, type `game.keep('bubble'); for (const n of ['dish', 'dish_free', 'o_out', 'o_bub', 'o_ice_ask']) game.note(n)` in the console and reload. With `o_ice0` and `o_ice1` as well only the last outlet is left.
 
+**2. The flap under the hull** (`crawl.js`, 12 points). Once the outlets are done and she sits in the seat again, Captain Okoro calls: there's a flap with a yellow ring under the hull that isn't on any of the plans, and it takes the crew half a day to get somebody into a suit. The flap opens with the second pull. Behind it a crawlway goes up and around inside the slanted plates. It's dark, with four old lamps. Blue paw prints on its floor get stronger toward the end, because whoever left them came out of there with wet paint on her paws. At the end there's a small room with a lever next to an orange light. When the light comes on she sees the wall the people signed who built the ship, and an old camera shows it to the crew. The last name is lower than the others and has a paw print next to it: Olive, the cat at the shipyard. She puts her own paw next to it, and it stays there in frost, because her bubble is warm and damp and the wall is cold.
+
+- She can also find the flap by herself. Then the quest begins when it opens.
+- Notes: `o_flap_ask`, `o_flap` (open for good), `o_lamp`, `o_paw`.
+- It's as wide as the bubble with two friends in it needs: .86 m from the middle at the tightest. `NODES` in `tools/space/outside.py` is the line through its middle. `build.py` also writes `crawl.json`, which the game uses to know where she may fly (`HOLES` in `hull.js`).
+- Its light is worked out beforehand from its own lamps (`LAMPS`), the corridor and the room separately, so the room can go on by itself. The sun and the planet don't get in (`shut` in `model.js`).
+- "Back into the shuttle" follows the crawlway out first.
+- The names are a picture, `tools/space/names.py` paints it.
+- **To look at it:** the notes above and `o_ice0`, `o_ice1`, `o_ice2`, `o_ice`, `o_flap_ask`. With `o_flap` and `o_lamp` as well only the print is left.
+
+**3. Knock, knock** (`outside/panes.js`, `outside/behind.js`, quest `space:panes`, 12 points, 3 for each window). Juno asks for it: right after somebody has tapped on her window from the bubble, or later over the radio, once the outlets are done. There are four windows, and at each of them something of its own happens, once with words and after that whenever she knocks again:
+
+- the bridge: it is dark, then the light goes on, and the captain comes and lays a hand on the glass
+- the garden, the right one of the tall windows over Juno's: it is fogged up, one only sees a shadow, and then Hana wipes it clear and waves
+- the galley: Renzo's jars stand in front of it. He pushes two of them aside, looks out, and knocks back three times with a wooden spoon
+- the cabin right under the galley: the curtain stays closed, a light goes on behind it, somebody gets up. It is the man with the mug, who has finally gone to bed
+
+Behind the panes are the real figures from the ship (the small pictures of them), in front of one photograph of each room, as at Juno's window. The photographs (`space/data/bridge.webp`, `garden.webp`, `galley.webp`) were taken from just behind the glass, without people, 100 degrees high, in linear light, scaled so that only the brightest one or two percent are cut off. If one of the rooms changes a lot, its photograph has to be taken again. There is one small scene for all of them, it is only drawn while somebody is at a window, and everything in it is prepared while the level loads.
+
+While she watches, the lens is shifted (`Outside.show`) so that the face is in the middle of the picture and she is at its edge, and the camera comes a little nearer (`Outside.near`). The same is done in the crawlway while the crew reads the names.
+
+### The small world: its landscapes, begun on 2026-12-29
+
+The sun stands still over the small world, so every part of it has its own time of day, and each is becoming a landscape of its own that one knows by the shape of the ground alone. The shapes are in `planet/forms.js` (`shape` in `ball.js` asks there before it puts in the mountain, the lakes and the level places, so those stay where they are), the colors in `hours.js` and `ground.js`, the low plants in `meadow.js`, trees and stones in `furnish.js`, what floats in the air in `drift.js`. The larger plants come from `tools/planet/plants.py`.
+
+- **Morning, around the shuttle:** soft green terraces, plants with leaves as large as umbrellas, cushions of moss with flowers on them, a stream of springs in stone basins, pollen that rises.
+- **Noon:** a dry plain with a riverbed without water, trees with flat crowns and thick trunks, mud towers, straw and thorny rosettes. In the middle of it lie the dunes, with a small water between them.
+- **Evening:** wet land by the salt lake, trees that stand on their roots, cotton that comes down. To the right of the lane it turns into a bog about 90 m across: winding ridges of red, yellow and green moss, and between them pools as brown and as still as tea (`bogAt` and `ridges` in `forms.js`, the colors in `ground.js`, what grows and floats there in `bog.js`). The pools are too deep for her, so the ridges are the way through. They are never lower than about 90 cm, which is also what makes them a safe place to come back to after a fall into the water.
+- **The cold place:** where it's always night and the big neighbor stands low, about 1050 m ahead of the shuttle, it is freezing cold. White frost lies on the ground, on the rocks and on every plant around there, and in the middle is a frozen pond about 30 m across, with dark water under the ice (`COLD`, `coldAt`, `pond` and `frozen` in `forms.js`; the frost for all materials in `air.js`; the ice in `ice.js`, its picture from `tools/planet/ice.py`). The ice is as clear as glass, with white cracks and rows of bubbles in it, and one looks through it down to the bed. On the far shore the pond has pushed up slabs that one can climb. Around it the frost has drawn large fields in the ground, and feathers grow on the ice and beside it. The ground under the ice is real ground. What everybody walks on is `carry` in `ball.js`, the ice if there is some and the ground otherwise. On the ice paws find little hold, so she slides (`grip()` in `index.js`).
+- **Night:** tall pale trees with rings of branches one above the other, flowers that only open there, small lights in the air. At the point farthest from the sun and from the large neighbor it is coldest, and ice needles float in the air.
+- **First light:** red moss, thin tall plants like spires, the round stones, fog between the hills.
+
+The rest of the night, and first light, still have the ground they always had. They follow one at a time.
+
+Between two landscapes there is no line: plants of both stand mixed for about 40 m, and the border runs in and out. A lane straight ahead from the shuttle stays smooth, for the walk of the story and for riding.
+
+**Odd places** (`planet/lands.js`, not told to the player). Every landscape hides one odd thing. Nothing leads there: no mark, no line in the list, no hint. With the first one she comes upon, "Odd places" appears in the list with the sentence "Every part of this world has something odd in it. Just look around". Each gives 5 points once, and can be done again as often as she likes.
+
+- *In the morning:* the five basins of the springs, on the slope ahead and to the left of the shuttle, about 65 m away. She can drink at every edge. In the highest one the water rises and sinks all the time.
+- *At noon:* the dunes. Whoever runs down the steep side makes the whole slope hum, as large dunes really do.
+- *In the evening:* the pieces of moss in the pools float. They give way under her, and if she jumps again just as she lands, they throw her up higher each time, up to about twice her usual jump.
+- *On the ice:* it sings when she jumps on it, a high note that falls and comes back from the shore, and a ring of light runs outward. It never breaks.
+
+They are extras. The goal of 500 can be reached without them.
+
+**Who lives here** (`planet/waders.js`, "Who lives here" in the list, only after the first find). Every landscape gets an animal of its own. None of them is afraid without a reason, none can be caught or hurt, and at least one of each kind does something together with her. What the smaller ones share (skin, hair, bones, legs that reach the ground, a neck that reaches for something) is in `small.js`, their shapes come from `tools/planet/small.py` into `data/planet_small.bin`. The sculptures for the smallest ones are made larger than life (`SCALE` in `tools/planet/small.py`) and written down in their real size.
+
+- *In the bog:* a family of five tall birdlike ones with leaf-shaped ears, three grown and two young. They walk slowly through the water and feel for something in the mud with their bills. If she comes running, they take a few long steps to the side and look back. If she sits still near them for some seconds, a young one comes and touches noses with her, and then one of the grown ones finds a lump of old resin in the mud, carries it over and lays it down in front of her. She can bat it away, and it's brought back as often as she likes (5 points the first time). If she walks off, it's picked up again and dropped into the water.
+- *In the hills* (`planet/hoppers.js`): six small jumpers, four grown and two young, on the open slope at (72, 4), on the way from the shuttle to the mountain. They're about as large as a hare, with ears like leaves and a coat of small leaves on the back. They nibble, wash their faces, sit up and listen, and go everywhere in leaps. The first one to notice her drums on the ground, and all of them look. If she sits still, up to three of them come closer bit by bit, nose to nose, and then one jumps right over her. If she jumps, everybody within ten meters jumps too, one after the other, and a little higher each time she goes on with it (5 points the first time). After that one of them comes along with her for up to two and a half minutes or 85 m, jumps when she does, and goes home again. If she runs at one, it leaps away or right over her. They also make way for pup, for Kevin and for a rider.
+- *On the plain* (`planet/diggers.js`): seven diggers, five grown and two young, between the mud towers at (290, -56). They're a little larger than a ground squirrel, with bands along the back and a tail like a fan of leaves that they hold over themselves as a sunshade. There are ten ways down, each a heap of thrown out earth with a hole in the middle (`layBurrows` in `basins.js`; `TOWERS.ways` says where they are and who is in them). They feed, dig, stand up tall and look around. If she runs at them, one whistles and all of them are gone in about a second and a half, each to the nearest free way down. If she sits still, the heads come up again after two seconds, and everybody is out after six to twelve.
+  If she stays calm close to a way down for two and a half seconds, one of them comes up with a blue pebble in its mouth and plays hide-and-seek: when she comes close it's gone and comes up somewhere else, four times in all. Then it comes up behind her and lays the pebble in front of her (5 points the first time, "Hide-and-seek"). A few seconds later it fetches the pebble again. She can walk away at any time, and after a rest of 25 seconds they'll play again. Pup, Kevin and a rider are given way to as well.
+- *Under the ice* (`planet/below.js`): flat, soft animals that swim with one long fin all around them and carry their own light, fourteen of them, nine on Low. They race along under her when she runs or slides, circle under her when she sits still, and scatter for a moment when she lands hard. If she taps on the ice, one of them comes and taps back as often as she did (5 points the first time). After more than six taps they all have a go at once. A much larger old one keeps to the deep middle. If she sits still for long enough, it comes up slowly to have a look and goes on again.
+
+**Falling in again and again:** if she falls into the water several times within four seconds of each other, she is put back a bit further along the way she came each time, up to nine meters (`#fell` in `index.js`). `water.ripple` says 'again' then, so that the line about cats and water comes up only the first time (`splash` in `core/game.js`).
+
+### The caverns, built on 2026-12-29
+
+Inside the mountain there is a hollow, and nothing says so before she has been in it (`planet/under.js`: no activity, no line in the list, nothing in the compass). The way in is an opening low on the side of the mountain. `cave.js` holds the plan, `cave.worker.js` works out the walls and the light on them beside the page as soon as she comes near, `cavern.js` is the place itself. The song for it is in `songs.js`.
+
+- **The hall**, with daylight from a gap in the roof, **the blue chamber, the violet chamber, the green pool**, and one more part that the plan calls hidden: no name, no mark, no light.
+- **Five crystals ring** when she touches them (`chimes.js`). After a few tries the chamber plays some notes itself, and she can tap the same ones, three times, each a little longer. The music goes quiet for that. The light shows the notes as well, so it can be done without sound.
+- **A round clear crystal** (`lens.js`) lies in the violet chamber and can be pushed downhill to the hall, where it throws colored spots all over the walls.
+- **Fish that shine** (`fish.js`) come to her if she sits still at the pool. If she paws at the water they are gone. Now and then one lands on the gravel and flops back into the water, every time.
+- **Small gliders** (`gliders.js`) sleep under the roof. One or two let go when she comes by, go around her and return. She can't catch them.
+- **The spell** (`script.js`) is on the wall of the hidden part. See "The orb".
+
+The caverns are extras too: neither the story nor the 500 points need them.
+
+### How much is drawn on the small world
+
+The cat's own coat is about 640,000 triangles in Photo, everything else together should stay below a million. What helps, so that nobody takes it out by accident:
+
+- Low plants are drawn in patches of 8 m, and nearer than 15 m in quarters of those (`SPLIT` in `meadow.js`). Four shapes for each kind, from all leaves down to every second one of a far one.
+- Things out of sight are left out (`#out` in `things.js`), except those whose shadow may fall into the picture.
+- In the water everything has its simpler shape (`plain` in `things.js`), and the coats of the cat and her buddies are missing, except on the salt.
+- From 31 m on the shuttle is a shape with a sixth of its triangles, made when the scene loads (`coarse` in `things.js`). If the shuttle changes, this follows by itself.
+- The flowers in her own tracks are drawn in rows of 40, only within 62 m. Whoever digs in one place leaves only one print there; before, the prints on top of each other turned black.
+
+**4. The old probe** (`outside/probe.js`, shapes in `tools/space/probe.py`, quest `space:probe`, 12 points). Far out, a little to the right of the planet as seen from the ship. It was sent ahead to take pictures of the planet, and one day it went quiet. Nobody has ever been on board. The opening is 1.84 m wide and the shuttle more than 3, so the shuttle waits outside.
+
+- Noor calls once the crawlway or the windows are done, or after five quiet minutes. Whoever finds it alone hears another line from her instead.
+- Inside a plug has come loose and drifts on its cable. The first push slips off, the second one goes in, and the lamps come on. Then the camera on top needs a paw as well: three strokes, and the frost is gone. From then on the camera follows her when she is near.
+- Noor gets all the old pictures. The last one is gray and fuzzy, and she doesn't know what it shows. Nobody explains it, here or later.
+- In the back, behind the ring, there is something to lie down on. No points, no mark, no entry, no word about it from anybody: it belongs to the hints that others go through the portals too, like the hollow in "The thread around the small world". From there one sees the ship in the middle of the opening, so its position and how it lies in space belong together (`LIE`).
+- While the shuttle is near it, the shadows of the sun are those of the probe (`shade` in `outside/index.js`, `#shine` in `space/index.js`).
+
+Lying down out here is `rest` in `outside/hand.js`: it puts the bubble where her paws touch the ground, and whoever is in there with her floats above her.
+
+**5. Two places to lie down outside** (`outside/rests.js`, quiet entry `space:rest`, 4 points, 2 for each place). Nobody asks for it and there is no reward beyond the points and what the bridge says about it the first time (only if the radio is free).
+
+- `o_roof`: a padded mat, strapped down on top of the ship right above the bridge (`mat()` in `tools/space/outside.py`). It lies in the sun, and from there she sees the planet, the small world, the sun of home and the old probe. The first idea was the big dish. It points almost level at the sun of home and lies in the shade, and a camera behind her would have been inside the metal.
+- `o_box`: Olive's box with the blanket, in the room with the names, just as long as a cat who sleeps in it. There's no room in there for her friends, so they lie on the floor at the two ends (`beds`, used in `company.js` instead of `NAP`). It only counts once the crawlway is done. Its reach is small (0.92), because the way out of the room is close by, and with a larger one a click meant for the way home put her to bed instead.
+- She lies until a key is pressed or the mouse is clicked. `ends` in `outside/hand.js` decides that for everything out here that takes over from her: a key ends it at once, a click one picture later. Otherwise the same click goes on to the bubble and sends her home.
+
 ### Out on the dive boat, built on 2026-12-28
 
 This part plays on Salt Cay, not on the ship. It is described here because it only opens with something that she brings back from out there, and so it goes on the website together with the ship and not before. The shop, the man, his boat at the dock and Willy's Place are in the public level already. There he says that he would love to take her out, and that he has nothing that lets a cat breathe under water. That is all anybody gets to read.

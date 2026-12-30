@@ -4,7 +4,7 @@ import { medal } from '../ship/cameos.js';
 const HORN = medal('#4a5560', '<path d="M34 50h10l14-12v36L44 62H34z" fill="#efe6d0"/><path d="M65 46c4 5 4 15 0 20M72 40c7 9 7 23 0 32" stroke="#efe6d0" stroke-width="4" fill="none" stroke-linecap="round"/>');
 /** What the dish hears */
 export const MAIL = medal('#7a4a3a', '<path d="M24 42h52v36H24z" fill="#f3ead2"/><path d="M24 42l26 21 26-21M24 78l19-20M76 78L57 58" stroke="#8b7a5c" stroke-width="2.4" fill="none"/>');
-const VOICE = { 'Captain Okoro': 172, Noor: 220, Juno: 262, Ines: 196, Tomek: 104, Renzo: 124, 'The galley': 124 };
+const VOICE = { 'Captain Okoro': 172, Noor: 220, Juno: 262, Ines: 196, Tomek: 104, Renzo: 124, 'The galley': 124, Hana: 214, 'The garden': 214, 'The captain': 172, 'The man with the mug': 96 };
 
 export class Radio {
   constructor(level) { this.level = level; this.list = []; this.t = 0; document.getElementById('hud').classList.add('radio'); }

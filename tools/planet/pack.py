@@ -37,12 +37,13 @@ class Pack:
         a = np.ascontiguousarray(np.asarray(a).astype(T)); a = a.reshape(len(a), -1); o = len(self.data)
         for c in range(a.shape[1]): self.data += a[:, c].tobytes() if a.itemsize == 1 else np.frombuffer(a[:, c].tobytes(), np.uint8).reshape(-1, a.itemsize).T.tobytes()
         return [o, len(a), a.shape[1], a.itemsize]
-    def add(self, name, level, p, n, tri, uv=None, tone=None, **info):
-        """level: 0 for near, 1 for far. tone: four numbers 0 to 1 for each corner, the first is how open it is"""
+    def add(self, name, level, p, n, tri, uv=None, tone=None, extra=None, **info):
+        """level: 0 for near, 1 for far. tone: four numbers 0 to 1 for each corner, the first is how open it is. extra: more numbers for each corner as they are, { name: (rows, type) }"""
         o, tri = order(p, tri); p, n = p[o], n[o]; lo, hi = p.min(0) - 1e-4, p.max(0) + 1e-4; assert len(p) < 65536; H = dict(lo=np.round(lo, 5).tolist(), size=np.round(hi - lo, 5).tolist(), p=self.rows(np.round((p - lo) / (hi - lo) * 65535), np.uint16), n=self.rows(np.round(n * 127), np.int8))
         t = tri.astype(np.int64); d = np.diff(t.ravel(), prepend=0); H['i'] = self.rows(d % 65536, np.uint16)
         if uv is not None: uv = uv[o]; a, b = uv.min(0), uv.max(0) + 1e-6; H['uvAt'] = np.round(np.r_[a, b - a], 5).tolist(); H['uv'] = self.rows(np.round((uv - a) / (b - a) * 65535), np.uint16)
         if tone is not None: H['tone'] = self.rows(np.round(np.clip(tone[o], 0, 1) * 255), np.uint8)
+        for k, (a, T) in (extra or {}).items(): H[k] = self.rows(a[o], T)
         s = self.head['shapes'].setdefault(name, dict(levels=[])); s.update(info); s['levels'] += [None] * (level + 1 - len(s['levels'])); s['levels'][level] = H; print(name, level, len(p), 'corners', len(tri), 'triangles', flush=True)
     def write(self, f):
         j = json.dumps(self.head, separators=(',', ':')).encode(); j += b' ' * (-len(j) % 4); z = gzip.compress(struct.pack('<I', len(j)) + j + bytes(self.data), 9, mtime=0); open(f, 'wb').write(z); print(f, round(len(z) / 1e6, 2), 'MB')

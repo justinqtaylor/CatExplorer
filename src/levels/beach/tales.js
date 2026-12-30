@@ -52,3 +52,16 @@ export const ASKS = {
   bowl: { short: 'The people before us', hint: 'Look for pieces of red clay on the windward shore, past the ponds behind the South District, and bring them to the flat stone', tell: ['Before any of the salt families there were the Lucayans. They made their bowls out of red earth, with burnt shell in it.', 'After a storm a piece comes out of the sand sometimes, on the windward shore past the last of the ponds. Look for it if you like, but leave it there. It belongs to them.'], done: ['You put it together, and you left it where it was. That\u2019s more than most people manage.'] },
   wells: { short: 'The south wells', hint: 'Meow into the wells with M. They lie in a hollow near the south end of the island', tell: ['Down near South Point there are some wells, in a hollow. They\u2019re not deep. The cattle drink there, and they don\u2019t seem to mind the salt in it.', 'People used to call down into them, to hear themselves. Lately one of the wells has been answering. People tell me I\u2019m imagining it. See what it says to you.'], done: ['Frogs! I told them I wasn\u2019t imagining it.'] },
 };
+
+/** What he says about the things she digs up on the beach, and ties to the four strings beside his chair. See wide/finds.js. With the first line of each it goes onto its string. */
+export const BEACH = {
+  call: 'What have you got there, cat?',
+  first: 'What have you dug up? Let me see it.', more: ['You found something else. Let me see it.', 'Put it down here, so I can look at it.', 'More from the beach. Let me see.'],
+  conch: ['A queen conch. There\u2019s no hole near the top, so nobody ate this one. It died of old age.', 'Whoever wants the meat knocks a hole there to get it out. We ate conch three times a week, and the wall round our yard was all shells.'],
+  bean: ['That\u2019s a sea bean. It grows on a vine by a river in South America, falls in, and floats until it gets here. That takes a year or more.', 'My mother gave me one to chew on when my teeth were coming in. I still have the bean, but not the teeth.'],
+  neck: ['The top of an old bottle, with the stopper still in it. So whoever dropped it hadn\u2019t finished.', 'The salt ships lay off the beach for days until they were loaded, and the men on board had nothing to do. We kept the good bottles for lamp oil.'],
+  dollar: ['A sand dollar, and it isn\u2019t broken. If you shake it you can hear five little white pieces inside.', 'My sister told me they were doves, and that they fly away when you break it open. They\u2019re its teeth. I never told her.'],
+  tie: 'I\u2019ll tie it on here, where the wind gets at it. It\u2019s still yours.',
+  four: ['My father had four strings like these beside our door. There was a conch on them, a sea bean, a bottle neck and a sand dollar.', 'If you find the others, bring them to me. They\u2019re in the sand on the beaches somewhere.'],
+  done: ['That\u2019s all four, the same as my father had. When they knocked at night it was too rough to load any salt, and he turned over and went back to sleep.', 'I can hear them from my chair. Thank you, cat.'],
+};

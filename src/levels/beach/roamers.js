@@ -9,6 +9,7 @@ import { Toy } from '../toy.js';
 import { STOPS } from './stops.js';
 import { AT, PATHS, SEA, brineAt, cover, outAt, roadZ } from './layout.js';
 import { Foals, MISSING } from './foals.js';
+import { RUNWAY, runwayAt } from './island.js';
 
 // Who lives here now that the salt is gone: donkeys, cattle, chickens and cats. Nobody owns them, and they go where they like.
 
@@ -28,6 +29,7 @@ class Folk {
   /** Dry, level, open ground with nothing in the way. The banks and walls of the ponds belong to the birds. */
   open(x, z, r) {
     if ((x - 36.8) ** 2 + (z - 34.4) ** 2 < 11) return false; // the old man's place and his window: nobody stands in front of those
+    if (x > 320 && x < 920 && z > 940 && z < 1680) { const r = runwayAt(x, z); if (Math.abs(r.side) < 27 && r.along > -20 && r.along < RUNWAY.len + 20) return false; } // the runway: only those stand there that belong to wide/runway.js
     const H = this.level.heightAt, h = H(x, z) - SEA; if (h < 1.84 || h > 19 || outAt(x, z) > -9 || Math.abs(H(x + 0.6, z) - H(x - 0.6, z)) > 0.4 || Math.abs(H(x, z + 0.6) - H(x, z - 0.6)) > 0.4 || brineAt(x, z) > -2.7) return false;
     if (this.ph.ground(x, z, h + SEA + 1.2).y > h + SEA + 0.12) return false; return !this.ph.resolve(this.probe.set(x, h + SEA, z), r, 1.1, 0.15);
   }

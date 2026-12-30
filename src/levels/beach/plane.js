@@ -260,7 +260,7 @@ export class Flight extends Toy {
     if ((this.look -= dt) > 0) return; this.look = 0.25; const L = this.things, F = this.level.town?.folk; let n = 0; const add = (p, r, who) => { toField(p, tmp); if (tmp.x < -60 || tmp.x > 340 || tmp.z < -36 || tmp.z > RUN.z + 18) return; const o = (L[n] ||= { p: new V() }); o.p.copy(tmp); o.r = r; o.who = who; n++; }; if (F) for (const l of [F.donkeys?.list, F.foals?.list, F.cattle?.all, F.chickens?.hens, F.strays?.list]) if (l) for (const a of l) if (a.pos) add(a.pos, 0.7, a); this.count = n;
   }
   /** Is somebody on the runway from here on? */
-  #busy(from) { const inWay = (q) => q.x > from && q.x < 190 && Math.abs(q.z - RUN.z) < 9 && q.y < 3; if (!this.aboard && inWay(toField(this.cat.pos, tmp))) return true; for (let i = 0; i < this.count; i++) if (inWay(this.things[i].p)) return true; return false; }
+  #busy(from) { if (this.hold) return true; /* wide/runway.js: animals on it */ const inWay = (q) => q.x > from && q.x < 190 && Math.abs(q.z - RUN.z) < 9 && q.y < 3; if (!this.aboard && inWay(toField(this.cat.pos, tmp))) return true; for (let i = 0; i < this.count; i++) if (inWay(this.things[i].p)) return true; return false; }
   /** How fast it may roll, seeing who is in front of it. */
   #free() {
     const W = this.way; let best = 99; const p = toField(this.cat.pos, tmp2), test = (q, r) => { const dx = q.x - this.pos.x, dz = q.z - this.pos.z; if (dx * dx + dz * dz > 3600 || q.y > 1.9) return; const s = Math.sin(this.yaw), c = Math.cos(this.yaw), lx = dx * c - dz * s, lz = dx * s + dz * c; if (Math.abs(lx) < 1.75 + r && lz > -3.4 && lz < 4.4) { best = 0; return; } for (let k = 3; k < 52; k += 1.5) { if (this.s + k > W.len + 3) break; if (Math.hypot(W.at('x', this.s + k) - q.x, W.at('z', this.s + k) - q.z) < 2.0 + r) { best = Math.min(best, Math.max(0, k - 5.4)); return; } } };
@@ -318,13 +318,15 @@ export class Flight extends Toy {
   }
 
   // ---- What it does all day ----
+  /** While nobody sees it: it has left, and comes back in t seconds. */
+  bring(t) { if (this.aboard || this.sit !== undefined) return; this.st = 'away'; this.t = t; this.v = 0; this.onF = this.onR = this.placed = this.isSolid = this.leaf.on = false; this.front = this.rear = 0; for (const c of this.solid) c.on = false; }
   #start(way, from) { this.take(way, from); this.st = way === 'round' ? 'round' : way === 'come' ? 'come' : 'go'; this.t = 0; }
   /** Doors, engines, one after the other. Returns true once it may roll. */
   #ready(dt) { const S = this.model.state; this.t += dt; S.door = damp(S.door, 0, 5, dt); if (S.door < 0.03 && S.door > 0) { S.door = 0; this.game.audio.thud(); } const t = this.t; if (t > 1.2) this.onF = true; if (t > 2.5) this.onR = true; return t > 4.6; }
   #day(dt) {
     const S = this.model.state, play = this.game.state === 'play', cat = this.cat, on = !this.aboard && this.#upon(cat.pos), d = Math.sqrt(this.near);
     if (this.st === 'away') { if (this.model.group.visible) this.model.group.visible = false; if (!play) return; if ((this.t -= dt) < 0) { this.#start('come', 0); this.v = this.way.at('v', 0); this.onF = this.onR = true; this.front = this.rear = 0.9; S.door = 0; S.gear = 0; S.flap = 0; this.lean = undefined; this.tries = 0; this.model.group.visible = true; } return; }
-    if (this.st === 'parked') { this.t += dt; if (this.t > 0.6) this.onR = false; if (this.t > 1.5) this.onF = false; if (this.t > 2.6 || this.aboard) S.door = damp(S.door, 1, 3.4, dt); S.flap = damp(S.flap, 0, 0.8, dt); S.rud = damp(S.rud, 0, 2, dt); this.calm = on || d < 13 || !play ? 0 : this.calm + dt; if (!this.aboard && this.t > AT_STAND && this.calm > 7) this.#start('go', 0); return; }
+    if (this.st === 'parked') { this.t += dt; if (this.t > 0.6) this.onR = false; if (this.t > 1.5) this.onF = false; if (this.t > 2.6 || this.aboard) S.door = damp(S.door, 1, 3.4, dt); S.flap = damp(S.flap, 0, 0.8, dt); S.rud = damp(S.rud, 0, 2, dt); this.calm = on || d < 13 || !play ? 0 : this.calm + dt; if (!this.aboard && !this.hold && this.t > AT_STAND && this.calm > 7) this.#start('go', 0); return; }
     // Engines first, and nobody on the wings
     if (this.st !== 'come' && this.s < 0.01) { if (this.st === 'go' && (on || d < 4.6) && this.t < 1.2) { this.st = 'parked'; this.t = AT_STAND - 15; return; } if (!this.#ready(dt)) return; }
     if (on && this.v < 2 && this.pos.y < 0.05) { this.v = Math.max(0, this.v - 6 * dt); this.held += dt; if (this.held > 1) this.onF = this.onR = false; this.waiting = 2.6; if (this.v > 0) this.#drive(dt); return; }

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { MOUTH, N, R, SIDES, TAN, W, at as place, heightTo, heights, noise3, onDen } from './ball.js';
 import { SUN, hour, regions } from './hours.js';
-import { dunesAt, riverAt } from './forms.js';
+import { COLD, bogAt, coldAt, dunesAt, pond, riverAt } from './forms.js';
 
 // What grows where, and what the hills do to the light. Worked out once for every meter of the ball, when the level is loaded: the star never moves, so a shadow of a hill is there for good.
 // Four numbers for each point: how thickly it is grown over, how many flowers there are, how much of the star it sees, how much of the sky.
@@ -26,8 +26,10 @@ export function survey2(s) {
     const low = step(9, 1.5, h) * 0.22 - step(12, 20, h) * 0.35, soft = clamp(step(-0.42, 0.42, (l - 0.5) * 1.5 + low + wide * 0.75 + mid * 0.7 + fine * 0.35)) * step(0.16, 0.75, h + fine * 0.35), bloom = step(0.02, 0.34, noise3(x * 11 + 7, y * 11, z * 11) * 0.8 + noise3(x * 37, y * 37 + 3, z * 37) * 0.55 + (f - 0.5) * 0.7 + bed(d, mid) * 0.9) * step(0.30, 0.65, soft) * step(0.5, 1.4, h);
     /* bare rock and gravel right in front of the way into the mountain */ const g = onDen(x, y, z), bare = g ? 1 - step(3.4, 1.6, Math.abs(g.z - MOUTH.z)) * step(MOUTH.x - 3.4, MOUTH.x - 2, g.x) * step(MOUTH.x + 6, MOUTH.x + 1.5, g.x) - step(13, 9, Math.abs(g.z - MOUTH.z)) * step(1.9, 0.9, Math.abs(g.x - MOUTH.x + 0.8)) * 0.8 : 1;
     /* nothing in the sand and in the dry river, but the banks are green */ if (r.noon > 0.02) { const e = riverAt(x, y, z), s = dunesAt(x, y, z), water = step(1.5, 0.5, h); g0 = 1 - r.noon * Math.max(s * (1 - water * 0.8), e * (1 - water) * 0.9); }
+    /* moss all over the ridges of the bog, and hardly a flower */ let soft1 = soft, bloom1 = bloom; if (r.evening > 0.02) { const e = bogAt(x, y, z); if (e > 0) { soft1 += (step(0.12, 0.45, h) - soft) * e; bloom1 *= 1 - e * 0.75; } }
+    /* where it freezes only a little moss is left, and nothing under the ice */ if (r.night > 0.02) { const e = coldAt(x, y, z); if (e > 0) { const on = h < COLD.y + 0.05 && pond(x, y, z).s < 1 ? 0 : 1; soft1 *= (1 - e * 0.62) * on; bloom1 *= (1 - e * 0.85) * on; } }
     const p = i / 2, q = j / 2, i0 = Math.min(half - 2, p | 0), j0 = Math.min(half - 2, q | 0), fx = p - i0, fy = q - j0, c = (j0 * half + i0) * 2, mix = (m) => (lit[c + m] * (1 - fx) + lit[c + 2 + m] * fx) * (1 - fy) + (lit[c + half * 2 + m] * (1 - fx) + lit[c + half * 2 + 2 + m] * fx) * fy;
-    cover[k * 4] = soft * Math.max(0, bare) * g0 * 255; cover[k * 4 + 1] = bloom * Math.max(0, bare) * g0 * 255; cover[k * 4 + 2] = mix(0) * 255; cover[k * 4 + 3] = mix(1) * 255;
+    cover[k * 4] = soft1 * Math.max(0, bare) * g0 * 255; cover[k * 4 + 1] = bloom1 * Math.max(0, bare) * g0 * 255; cover[k * 4 + 2] = mix(0) * 255; cover[k * 4 + 3] = mix(1) * 255;
   }
 }
 /** One of the four numbers at a place, 0 to 1: `k` 0 grown over, 1 flowers, 2 star, 3 sky. */

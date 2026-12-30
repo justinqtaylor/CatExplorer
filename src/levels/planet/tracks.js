@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { clamp, wrapAngle } from '../../core/util.js';
 import { Toy } from '../toy.js';
 import { world } from './air.js';
-import { R, apart, at, heightTo } from './ball.js';
+import { R, apart, at, heightTo, onIce } from './ball.js';
 import { coverAt } from './cover.js';
 import { greenMaterial, speedwell } from './seedlook.js';
 
@@ -13,7 +13,7 @@ const V = THREE.Vector3, v = new V(), w = new V(), n = new V(), f = new V(), r =
 /** How many prints are kept, how far the first way is followed, how many of its prints at most, so far away is the other side of the world, and how near the hatch she has to come at the end */
 const KEPT = 1500, LONG = 118, MOST = 800, OTHER = 560, HOME = 3.4;
 /** So far apart are two prints when that way is drawn once more from what was saved, and so far apart the places are that are saved */
-const PACE = 0.3, SAVED = 8;
+const PACE = 0.3, SAVED = 8, ROW = 40;
 
 /** Pressed into the ground: nothing is painted, what lies there only gets darker, and lighter on the wall that faces the sun. So it fits on every ground and in every light. */
 const pressed = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, blending: THREE.CustomBlending, blendSrc: THREE.DstColorFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, uniforms: { uEye: world.uEye, uSunB: world.uSunB, uMirror: world.uMirror },
@@ -41,9 +41,9 @@ export class Tracks extends Toy {
   // ---- Prints ----
   /** For the ones that follow her: how wide and long the foot is, and how deep */
   dent(x, z, wide, long, yaw = 0, deep = 1) { this.#press(x, z, yaw, long * 3.1, 0, deep); }
-  /** One print, x and z as everybody calls them now. Gives back where on the ball it is, if the ground takes one: no rock, no water, no salt. */
+  /** One print, x and z as everybody calls them now. Gives back where on the ball it is, if the ground takes one: no rock, no water, no salt, no ice. */
   #press(x, z, yaw, size, hoof, k) {
-    const L = this.level, F = L.frame, y = L.heightAt(x, z); if (y < 0.08 || L.cavern.k) return null; L.physics.normalAt(x, z, n); if (n.y < 0.86) return null; f.set(Math.sin(yaw), 0, Math.cos(yaw)); f.addScaledVector(n, -f.dot(n)).normalize(); r.crossVectors(n, f); const way = F.ballWay(f.x, f.y, f.z, new V()), up = F.ballWay(n.x, n.y, n.z, new V()), d = F.ball(x, y, z, new V()); d.addScaledVector(up, lift(v.copy(d).normalize())); F.ballWay(r.x, r.y, r.z, r);
+    const L = this.level, F = L.frame, y = L.heightAt(x, z); if (y < 0.08 || L.cavern.k) return null; L.physics.normalAt(x, z, n); if (n.y < 0.86) return null; f.set(Math.sin(yaw), 0, Math.cos(yaw)); f.addScaledVector(n, -f.dot(n)).normalize(); r.crossVectors(n, f); const way = F.ballWay(f.x, f.y, f.z, new V()), up = F.ballWay(n.x, n.y, n.z, new V()), d = F.ball(x, y, z, new V()); if (onIce(v.copy(d).normalize())) return null; /* whoever digs in one place would make it blacker and blacker */ const L6 = (this.fresh ||= []); if (L6.some((o) => o.distanceTo(d) < size * 0.4)) return null; L6.push(d.clone()); if (L6.length > 6) L6.shift(); d.addScaledVector(up, lift(v)); F.ballWay(r.x, r.y, r.z, r);
     this.#put(d, r, up, way, size, hoof, k); return { d: d.clone().normalize(), way, hoof };
   }
   #put(d, side, up, way, size, hoof, k) { const m = this.prints, i = this.count++ % KEPT; M.makeBasis(v.copy(side).multiplyScalar(size), up, w.copy(way).multiplyScalar(size)).setPosition(d); m.setMatrixAt(i, M); m.count = Math.min(KEPT, this.count); const a = m.instanceMatrix, b = m.geometry.attributes.foot; b.setXY(i, hoof, k); a.addUpdateRange(i * 16, 16); b.addUpdateRange(i * 2, 2); a.needsUpdate = b.needsUpdate = true; }
@@ -71,15 +71,18 @@ export class Tracks extends Toy {
   // ---- What grows in it ----
   /** One flower in every print. Until she finds them only a few are open, enough to be seen. */
   #grow() {
-    const T = this.trail, N = T.length, g = speedwell(this.level.things.low ? 0 : 1), k = new Float32Array(N); this.birth = new THREE.InstancedBufferAttribute(k, 1); g.setAttribute('birth', this.birth); g.setAttribute('shade', new THREE.InstancedBufferAttribute(new Float32Array(N * 2).fill(1), 2)); const m = (this.flowers = new THREE.InstancedMesh(g, this.mat, N)); m.frustumCulled = false; m.receiveShadow = true;
-    T.forEach((o, i) => { const s = 0.9 + 0.4 * ((i * 0.618) % 1); q.setFromUnitVectors(UP, o.d).multiply(q2.setFromAxisAngle(UP, i * 2.4)); M.compose(v2.copy(o.d).multiplyScalar(R + heightTo(o.d.x, o.d.y, o.d.z) - 0.004).addScaledVector(o.way, 0.02 * Math.sin(i * 1.7)), q, w.setScalar(s)); m.setMatrixAt(i, M); k[i] = this.met || i % 4 === 0 ? OPEN : SHUT; }); this.level.globe.add(m);
+    const T = this.trail, N = T.length, g = speedwell(this.level.things.low ? 0 : 1), k = new Float32Array(N), G = (this.flowers = new THREE.Group()), at = new Float32Array(N * 16); this.birth = k;
+    T.forEach((o, i) => { const s = 0.9 + 0.4 * ((i * 0.618) % 1); q.setFromUnitVectors(UP, o.d).multiply(q2.setFromAxisAngle(UP, i * 2.4)); M.compose(v2.copy(o.d).multiplyScalar(R + heightTo(o.d.x, o.d.y, o.d.z) - 0.004).addScaledVector(o.way, 0.02 * Math.sin(i * 1.7)), q, w.setScalar(s)); M.toArray(at, i * 16); k[i] = this.met || i % 4 === 0 ? OPEN : SHUT; });
+    for (let i = 0; i < N; i += ROW) { const n = Math.min(ROW, N - i), own = g.clone(), m = new THREE.InstancedMesh(own, this.mat, n); own.setAttribute('birth', new THREE.InstancedBufferAttribute(k.subarray(i, i + n), 1)); own.setAttribute('shade', new THREE.InstancedBufferAttribute(new Float32Array(n * 2).fill(1), 2)); m.instanceMatrix = new THREE.InstancedBufferAttribute(at.subarray(i * 16, (i + n) * 16), 16); m.receiveShadow = true; m.mid = T[i + (n >> 1)].d; G.add(m); } this.level.globe.add(G); this.#far();
   }
+  /** They are drawn in rows, and only those that are not far away. */
+  #far() { if (this.flowers) for (const m of this.flowers.children) m.visible = apart(m.mid, this.level.top) < 62; }
   #near() { let i = 0, m = 9; const t = this.level.top; for (let k = 0; k < this.trail.length; k++) { const d = this.trail[k].d.distanceToSquared(t); if (d < m) { m = d; i = k; } } return { i, m: Math.sqrt(m) * R }; }
 
   // ---- What happens ----
   #begin() { const G = this.game; if (!this.trail) { if (this.way.length > 60) { this.trail = this.way; this.#write(); } else this.#guess(); } this.begun = true; G.note('tracks_far'); this.#grow(); this.gather = 1; this.level.log.began(ID); /* when something else ends, the card goes to what she was doing before, and to this one last */ G.settings.quests = [ID, ...G.settings.quests.filter((k) => k !== ID)]; G.save(); G.hud.hint('This is the other side of the world. From here every way leads back to her own tracks', 7); }
   /** She has come upon the first of them. From there on they open, one after the other, in both directions and faster than she walks. */
-  #meet(i) { const G = this.game, t = this.level.time; this.met = true; G.note('tracks_met'); this.trail.forEach((o, k) => { if (this.birth.array[k] === SHUT) this.birth.array[k] = t - 1.6 + (Math.abs(k - i) * PACE) / 13; /* they have come up already, and only open now */ }); this.birth.needsUpdate = true; this.last = i; this.rest = apart(this.level.top, this.foot) < 16 ? 4.5 : 1; /* time to read */ this.earn(6, 'Her own pawprints', this.cat.pos); G.hud.hint('These are her own pawprints. Something has grown in every one of them', 6); this.#lead(); }
+  #meet(i) { const G = this.game, t = this.level.time; this.met = true; G.note('tracks_met'); this.trail.forEach((o, k) => { if (this.birth[k] === SHUT) this.birth[k] = t - 1.6 + (Math.abs(k - i) * PACE) / 13; /* they have come up already, and only open now */ }); for (const m of this.flowers.children) m.geometry.attributes.birth.needsUpdate = true; this.last = i; this.rest = apart(this.level.top, this.foot) < 16 ? 4.5 : 1; /* time to read */ this.earn(6, 'Her own pawprints', this.cat.pos); G.hud.hint('These are her own pawprints. Something has grown in every one of them', 6); this.#lead(); }
   /** She has to know now where they begin, whatever she was following before. That comes back when this has ended, or when she has gone somewhere else. */
   #lead() { const L = this.level.log, was = L.followed; if (was?.id === ID) return; if (was) L.back = { id: was.id, q: ID, far: 260 }; L.follow(ID); }
   #end() {
@@ -98,7 +101,7 @@ export class Tracks extends Toy {
 
   update(dt) {
     const L = this.level, G = this.game; if (G.state === 'title' || G.state === 'choose') return; this.#steps(dt); if (L.landing.mode !== 'still' && !this.trail) this.way.length = 0;
-    if (this.done) { if (this.herd.length && (this.ended += dt) > 24) this.#part(); return; } if ((this.t -= dt) > 0) return; const step = 0.2 - this.t; this.t = 0.2; this.rest -= step; const away = apart(L.top, this.foot);
+    if (this.done && this.herd.length && (this.ended += dt) > 24) this.#part(); if ((this.t -= dt) > 0) return; const step = 0.2 - this.t; this.t = 0.2; this.#far(); if (this.done) return; this.rest -= step; const away = apart(L.top, this.foot);
     if (!this.begun) { if (away > OTHER && !this.cat.host?.isLanding && G.state === 'play') this.#begin(); return; } if (this.gather && away > 150) { this.gather = 0; this.#call(); }
     if (away > LONG + 60) return; const { i, m } = this.#near(); if (!this.met) { if (m < 2.6) this.#meet(i); return; } if (m < 2.6 && i < this.last - 11) { this.last = i; G.audio.tone({ f: [294, 330, 370, 440, 494, 587][Math.floor((1 - i / this.trail.length) * 5.99)], t: 1.3, g: 0.020, wet: 1, a: 0.08 }); } if (away < HOME && this.rest <= 0 && G.state === 'play') this.#end();
   }

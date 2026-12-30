@@ -134,7 +134,7 @@ export class Game {
   /** Stops the game and opens the menu, at one of its pages. See menu.js. */
   pause(page, keyed) { this.state = 'pause'; this.input.enabled = false; this.input.unlock(); this.audio.ctx?.suspend(); this.hud.journal(false); this.hud.wait(true); this.remember(); this.menu.open(page, keyed); }
   /** Everything goes back: finds, achievements and points, in every level. */
-  forget() { for (const k of [this.pockets, this.past, this.said, this.awards]) k.empty(); this.buddies.forget(); this.outfit.forget(); store('catexplorer_corn', ''); delete this.settings.quest; delete this.settings.orb; delete this.settings.quests; delete this.settings.aim; this.save(); for (const l of [...ALL, { id: 'mosaic' }]) new Progress(l.id).forget(); this.go(this.level.id, true); }
+  forget() { for (const k of [this.pockets, this.past, this.said, this.awards]) k.empty(); this.buddies.forget(); this.outfit.forget(); store('catexplorer_corn', ''); delete this.settings.quest; delete this.settings.orb; delete this.settings.quests; delete this.settings.aim; delete this.settings.best; this.save(); for (const l of [...ALL, { id: 'mosaic' }]) new Progress(l.id).forget(); this.go(this.level.id, true); }
 
   /** To another part of the same level: the picture goes pale, the ground over there is made, and there she is. `s`: { x, z, yaw }. */
   async travel(s) {
@@ -165,7 +165,7 @@ export class Game {
   /** Something important was found: hold still and say so, until the player moves on. */
   found(card) { if (this.state !== 'play') { card.then?.(); return; } this.state = 'dialog'; this.card = card; this.cardT = 0; this.hud.prompt(null); this.hud.journal(false); this.hud.found(card); this.player.happy = 5; }
   closeFound() { if (this.state !== 'dialog' || this.cardT < 0.7) return; this.state = 'play'; this.hud.found(null); this.input.held.clear(); this.input.endFrame(); this.audio.trill(); this.card.then?.(); this.card = null; }
-  splash(pos) { this.audio.splash(); this.particles.splash({ x: pos.x, y: 0.1, z: pos.z }, 60); this.level.water.ripple(pos.x, pos.z, 2); this.hud.hint('Cats don\u2019t do water.', 2.5); setTimeout(() => this.audio.meow(), 350); }
+  splash(pos) { this.audio.splash(); this.particles.splash({ x: pos.x, y: 0.1, z: pos.z }, 60); if (this.level.water.ripple(pos.x, pos.z, 2) !== 'again') this.hud.hint('Cats don\u2019t do water.', 2.5); setTimeout(() => this.audio.meow(), 350); }
 
   complete() {
     if (this.state === 'complete') return; this.state = 'complete'; this.input.enabled = false; this.audio.portal(); this.hud.fade(true, '#dfffe9'); const t = Math.round(this.playT), tried = this.level.activities.filter((a) => a.got > 0).length, next = ALL.slice(this.levelIndex + 1).find((l) => !l.part); if (next) this.reached.add(next.id);
