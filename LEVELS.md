@@ -67,7 +67,7 @@ Ready to reuse: `game.found({ icon, title, text })` shows the big "You found…"
 
 ## Songs
 
-Real recordings play in the levels that have them, and everywhere else the tunes the game makes by itself (`music.js` of each level). `src/core/soundtrack.js` plays them and says at its top how it goes from one song to the next. Which songs belong to which place is in `songs` of each level, what they are is in the `songs.js` beside it, and the page *Credits* in the menu takes its list from there.
+Real recordings play in the levels that have them, and everywhere else the tunes the game makes by itself (`music.js` of each level). `src/core/soundtrack.js` plays them and says at its top how it goes from one song to the next. Which songs belong to which place is in `songs` of each level, what they are is in the `songs.js` beside it, and the page *Credits* in the menu takes its list from there. There is always music, also while the game is paused, unless it is switched off in the menu. Only where she has to listen for something it fades out, and it comes back afterwards (`hark` in `src/core/audio.js`).
 
 | Where | Songs |
 |---|---|

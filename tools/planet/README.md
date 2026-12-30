@@ -10,6 +10,8 @@ You need Python 3.11 with Blender as a module (`pip install bpy==4.5.18 numpy==1
 | `rocks.py <scans> <data>` | `planet_rocks.bin`, `rock*.avif` | 18 loose rocks out of 12 models from Poly Haven (CC0) |
 | `shapes.py <data>` | `planet_shapes.bin` | nothing: arch, columns, balanced stone, needle, slates, the flat stones to lie on and so on are made in code |
 | `plants.py <data>` | `planet_plants.bin` | nothing: all plants are made in code |
+| `small.py <data> [name ...]` | `planet_small.bin` | nothing: the smaller animals are made in code |
+| `later.py <data>` | `planet_later.bin` | nothing: the ones on three legs and the one in the flower, made the same way. About ten seconds |
 | `walker.py <out> <work>` | `walker.bin`, `walker_n.avif`, `walker_c.avif` | nothing: the large animal is made in code, with the clay, the hair and the oven of `tools/animals`. It takes about two and a half minutes. Copy the three files from `<out>` into `<data>`; `<work>` is a folder for what lies in between |
 
 `<data>` is `src/levels/planet/data`. `<scans>` is a folder outside the project with `tex/<name>/d.jpg, n.jpg, h.jpg` (Poly Haven textures), `acg/<name>/` (ambientCG, 2K JPG, as unpacked) and `mod/<name>/` (Poly Haven models as glTF with their `textures`). All names are in `data/LICENSE.txt`.

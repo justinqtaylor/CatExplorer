@@ -10,7 +10,7 @@ import { Neck, Small, leg, legOf, smallOnes } from './small.js';
 // Nobody is afraid of anybody. When she comes running they step aside, and that is all.
 
 const V = THREE.Vector3, Q = THREE.Quaternion, Y = new V(0, 1, 0), BACK = new V(0, 0, -1), v = new V(), w = new V(), u = new V(), q0 = new Q(), q1 = new Q(), q2 = new Q(), e0 = new THREE.Euler(), TAU = Math.PI * 2, rnd = (a, b) => a + Math.random() * (b - a), frac = (x) => x - Math.floor(x);
-export const WILD = { id: 'wild', name: 'Who lives here', hint: 'Not everyone here is shy. Sit still for a while when you see somebody', cap: 20 };
+export const WILD = { id: 'wild', name: 'Who lives here', hint: 'Not everyone here is shy. Sit still for a while when you see somebody', cap: 40 };
 /** The first time she gets to know somebody. From then on there is a line for them in the list. */
 export function wildFind(toy, id, points, label, hint) { const G = toy.game, L = toy.level; if (G.noted('wild_' + id)) return; G.note('wild_' + id); if (!toy.activity) { G.note('wild'); L.activities.push({ ...WILD, got: 0 }); L.log.all = null; } toy.earn(points, label); if (hint) G.hud.hint(hint, 6); }
 const HOME = new V(...BOG.d);
