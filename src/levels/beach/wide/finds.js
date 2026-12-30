@@ -81,7 +81,7 @@ export class Finds extends Spot {
   /** One of his lines has begun. */
   heard(text) {
     const G = this.game, k = HANG.find(([n]) => BEACH[n][0] === text)?.[0]; if (k && !this.has(k)) { if (!G.noted('bf_met')) G.note('bf_met'); G.note(HAS(k)); this.level.later(1.1, () => { this.#show(); const q = this.list.find((n) => n.id === k); q.vx = rnd(0.5, 0.9); q.vz = rnd(-0.6, 0.6); this.#knock(q, 0.9); q.m.getWorldPosition(tmp); G.particles.sparkle(tmp, 8, [2.0, 1.9, 1.6], 0.25); this.earn(2, NAMES[k], tmp.clone().setY(tmp.y + 0.2)); }); }
-    if (text === BEACH.done.at(-1) && !G.noted('bf_end')) { G.note('bf_end'); this.level.later(0.8, () => { this.#push(1.3); this.earn(4, 'All four strings', this.mid.clone().setY(this.mid.y + 0.5)); G.particles.sparkle(this.mid, 20, [2.2, 2.0, 1.5], 0.6); }); }
+    if (text === BEACH.done.at(-1) && !G.noted('bf_end')) { G.note('bf_end'); this.earn(4, 'All four strings', this.mid.clone().setY(this.mid.y + 0.5)); this.level.later(0.8, () => { this.#push(1.3); G.particles.sparkle(this.mid, 20, [2.2, 2.0, 1.5], 0.6); }); }
   }
 
   // ---- The strings ----

@@ -100,7 +100,7 @@ export class Love extends Scene {
   #rack(p, tale) { const s = this.cast[1]; this.exit = 'Get up'; this.begin(p, s, tale, { seat: atR(0.10, 0, -0.98), by: [atR(-1.4, 0, -1.0), atR(1.5, 0, -1.0)], watch: [atR(1.35, 0, -1.7), atR(1.9, 0, -1.0)], shot: VIEW.rack }); this.#part(s, { yaw: null }); }
   #bench(p, tale) { const s = this.cast[0]; this.exit = 'Leave'; this.begin(p, s, tale, { seat: FOOT, by: [atB(-1.2, 0, -0.9), atB(0.8, 0, -1.1)], watch: [atB(-0.4, 0, -1.7), atB(0.5, 0, -1.5)], shot: VIEW.bench }); if (p.pos.y > Y + 0.5) this.base = Y + TOP; }
   /** One of them has a part in it from now on. They go on with their work until something else is said */
-  #part(s, how = {}) { if (s.role !== acts) { s.before = s.role || null; s.role = acts; s.aside = 0; s.does = { base: true }; s.turns = 0; } return Object.assign(s.does, how); }
+  #part(s, how = {}) { if (s.role !== acts) { s.before = s.role || null; s.role = acts; s.aside = 0; s.does = { base: true }; s.turns = 0; for (const k of ['toR', 'toL']) s[k] ||= { at: new V(), t: -9, off: 9 }; /* nobody moves her or him while the cat is far away, and a scene may ask all the same how far the hand has got */ } return Object.assign(s.does, how); }
   /** Back to their work, on their own feet */
   #home(s, then) { if (s.role !== acts) return; const h = s.home, d = Math.hypot(h.pos.x - s.f.pos.x, h.pos.z - s.f.pos.z); s.does = { home: true, yaw: h.yaw, to: d > 0.02 ? h.pos.clone() : null, pace: 0.95, eye: null, then }; }
   /** Several of them talk, one after the other: [who, what, and what happens when it is heard] */

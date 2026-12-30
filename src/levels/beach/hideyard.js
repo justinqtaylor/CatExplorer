@@ -4,6 +4,7 @@ import { makeHen } from '../../entities/animals.js';
 import { makeChick } from '../../entities/babies.js';
 import { Toy } from '../toy.js';
 import { Hermits } from './hermits.js';
+import { Spelled } from '../spells.js';
 import { STAIR } from './town/hideaway.js';
 
 // In front of Pirates Hideaway: a hen with five chicks lives in the hollow of the hedge by the foot of the green stair, and in the shade under its landing the hermit crabs gather.
@@ -86,5 +87,6 @@ class Brood extends Toy {
 
 /** Everything that lives in front of the house. `birds`: the two that go up to the screen door, see hidetoys.js. */
 export function yardToys(level, hide, birds) {
-  if (!hide) return []; const w = hide.k.world(2.12, 0, 1.95); return [new Brood(level, hide.k, birds), new Hermits(level, { id: 'yard', at: { x: w.x, z: w.z }, many: 12, wide: [0.17, 0.4], game: false })];
+  if (!hide) return []; const w = hide.k.world(2.12, 0, 1.95), yard = new Hermits(level, { id: 'yard', at: { x: w.x, z: w.z }, many: 12, wide: [0.17, 0.4], game: false, size: (i) => 1.05 + 0.1 * ((i * 5) % 12) }); // big ones and small ones, see shells.js
+  return [new Brood(level, hide.k, birds), yard, new Spelled(level, 'orb', () => yard.at, 14, () => import('./shells.js').then((m) => ({ default: m.default.bind(null, yard) })), () => true /* the empty shell always lies there */)];
 }

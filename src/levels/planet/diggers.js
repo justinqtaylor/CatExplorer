@@ -215,7 +215,7 @@ export class Diggers extends Toy {
   update(dt) {
     const L = this.level, p = this.cat, home = apart(L.top, TOWERS.d), low = L.things.low; if (!this.list.length || dt <= 0) return; if (L.cavern.in || home > 78) { if (!this.off) { this.off = true; this.group.visible = false; if (this.player) this.over(); this.trust = this.lies = false; for (const a of this.list) { this.#home(a); a.met = a.seen = false; } } return; } this.off = false; this.group.visible = true;
     const F = L.frame, cam = L.game.camera.position; dt = Math.min(dt, 0.05); this.top.copy(L.top); F.ball(p.pos.x, p.pos.y + 0.34, p.pos.z, this.eye); this.shy -= dt; this.rest -= dt; this.calm = !p.host && p.grounded && p.speed < 0.3 ? this.calm + dt : 0; for (const a of this.list) { if (a.fled > 0) a.fled -= dt; if (this.far(a) > 30) a.seen = a.met = false; }
-    this.#watch(p, p.host && L.herd.rider); if (!this.player && this.calm > 2.5 && this.rest <= 0 && this.shy <= 0 && !p.host && TOWERS.ways.some((h) => this.far(h) < 9)) this.#begin(); if (this.trust && home > 35 && !this.player) this.trust = false; this.#roll(dt);
+    this.#watch(p, p.host && (L.herd.rider || L.corn?.rider)); if (!this.player && this.calm > 2.5 && this.rest <= 0 && this.shy <= 0 && !p.host && TOWERS.ways.some((h) => this.far(h) < 9)) this.#begin(); if (this.trust && home > 35 && !this.player) this.trust = false; this.#roll(dt);
     F.ball(cam.x, cam.y, cam.z, eye); for (const a of this.list) { const d = this.far(a); if (!a.deep) a.group.visible = d < (low ? 40 : 60); a.update(dt); if (a.group.visible) a.detail(eye.distanceTo(v.copy(a.d).multiplyScalar(R + a.pos.y)), low); }
   }
 }

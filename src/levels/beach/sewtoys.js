@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { clamp, damp, dampAngle, lerp, rng, smooth, TAU, wrapAngle } from '../../core/util.js';
+import { Spelled } from '../spells.js';
 import { Toy } from '../toy.js';
 import { give } from './hometoys.js';
 import * as sewing from './town/open/sewing.js';
@@ -112,7 +113,7 @@ class Machine extends Toy {
   #way(s) { const f = this.M.d / 2 + 0.012, y = this.M.h + 0.0335, r = 0.02, a = f - r; if (s < -a) { const u = -s - a, q = Math.min(u / r, HALF); return [y - 0.0325 * smooth(0, 0.12, -s) - r * (1 - Math.cos(q)) - Math.max(0, u - r * HALF), a + r * Math.sin(q)]; } if (s < a) return [y - 0.0325 * smooth(0.03, 0.12, Math.abs(s)), -s]; const u = s - a, q = Math.min(u / r, HALF); return [y - 0.0325 - r * (1 - Math.cos(q)) - Math.max(0, u - r * HALF), -a - r * Math.sin(q)]; }
   #pose() {
     const { M } = this, th = 0.2 * Math.sin(this.phi); this.tread.rotation.x = -th; this.big.rotation.x = this.phi; this.hand.rotation.x = this.phi * 2.4; const up = 0.5 + 0.5 * Math.cos(this.phi * 3); this.needle.position.y = M.h + 0.045 + 0.028 * up; { const a = tmp.set(M.tread[0] + 0.2, M.tread[1] + Math.sin(th) * 0.12, M.tread[2] + 0.12), b = tmp2.set(M.wheel[0] - 0.02, M.wheel[1] + Math.sin(this.phi) * 0.055, M.wheel[2] + Math.cos(this.phi) * 0.055); this.rod.position.copy(a).add(b).multiplyScalar(0.5); b.sub(a); this.rod.scale.y = b.length(); this.rod.quaternion.setFromUnitVectors(UP, b.normalize()); }
-    const P = this.band.geometry.attributes.position, n = this.cols.length, lead = 0.02 + this.sewn * (BAND + 0.02); for (let i = 0; i <= this.rows; i++) { const s = lead - BAND * (1 - i / this.rows), [y, z] = this.#way(s); for (let j = 0; j < n; j++) P.setXYZ(i * n + j, M.needle[0] + this.cols[j], y + 0.0012 * Math.sin(s * 40 + j), z); } P.needsUpdate = true; this.band.geometry.computeVertexNormals(); this.band.visible = this.sewn < 1 || !this.done;
+    const P = this.band.geometry.attributes.position, n = this.cols.length, lead = 0.02 + this.sewn * (BAND + 0.02); for (let i = 0; i <= this.rows; i++) { const s = lead - BAND * (1 - i / this.rows), [y, z] = this.#way(s); for (let j = 0; j < n; j++) P.setXYZ(i * n + j, M.needle[0] + this.cols[j], y + 0.0012 * Math.sin(s * 40 + j), z); } P.needsUpdate = true; this.band.geometry.computeVertexNormals(); this.band.visible = (this.sewn < 1 || !this.done) && !this.other; /* `other`: something else is under the needle, see stitch.js */
     for (let i = 0; i < this.dash.count; i++) { const s = lead - 0.012 - i * 0.0142; if (s > 0.004 && s < this.M.d / 2 + 0.16 && this.band.visible) { const [y, z] = this.#way(s), [y2, z2] = this.#way(s + 0.004); mat.makeRotationX(Math.atan2(-(y2 - y), z2 - z) + Math.PI).setPosition(M.needle[0], y + 0.0014, z); } else mat.makeScale(0, 0, 0); this.dash.setMatrixAt(i, mat); } this.dash.instanceMatrix.needsUpdate = true;
   }
   markers() { return this.H.inside.ready ? [{ pos: this.pos, label: 'A sewing machine' }] : []; }
@@ -121,16 +122,16 @@ class Machine extends Toy {
   /** She leans on it. While the front goes down it helps, while it comes up it only holds the wheel back. */
   #push() { const A = this.game.audio, s = wrapAngle(this.phi - HALF); this.lean = 1; if (this.w < 1.2) { this.w = 3.2; this.phi = HALF + 0.1; A.tone({ f: 150, f1: 110, t: 0.09, g: 0.12, type: 'triangle' }); } else if (s > -0.75 && s < 1.75) { this.w = Math.min(FAST, this.w + 1.9); A.tone({ f: 170, f1: 120, t: 0.08, g: 0.12, type: 'triangle' }); } else { this.w *= 0.72; A.tone({ f: 95, f1: 80, t: 0.1, g: 0.1, type: 'square' }); } }
   control(dt, p, input, mv) {
-    const t = (this.t += dt), s = smooth(0, 0.4, t); if (t > 0.45 && !this.done && input.hit('act')) this.#push(); this.lean = damp(this.lean || 0, 0, 6, dt); const dip = 0.02 * Math.sin(this.phi); p.pos.lerpVectors(this.from, this.seat, s); p.pos.y += Math.sin(s * Math.PI) * 0.06 + s * (dip - 0.012 * this.lean); p.yaw = dampAngle(p.yaw, this.yaw, 10, dt); p.pose = s < 1 ? 'walk' : 'stand'; p.grounded = true; p.happy = this.w > 5 ? 1 : 0; p.hostSpeed = 0;
+    const t = (this.t += dt), s = smooth(0, 0.4, t); if (t > 0.45 && !this.done && input.hit('act')) this.#push(); this.lean = damp(this.lean || 0, 0, 6, dt); const dip = 0.02 * Math.sin(this.phi); p.pos.lerpVectors(this.from, this.seat, s); p.pos.y += Math.sin(s * Math.PI) * 0.06 + s * (dip - 0.012 * this.lean); p.yaw = dampAngle(p.yaw, this.yaw, 10, dt); p.pose = s < 1 ? 'walk' : 'stand'; if (!this.done) p.gaze = this.eye ||= this.at(this.M.tread[0], 0.2, -0.05); /* else her ears go through the table */ p.grounded = true; p.happy = this.w > 5 ? 1 : 0; p.hostSpeed = 0;
     if ((this.done && t > this.done + 1.9) || (t > 0.5 && (input.hit('jump') || mv.mag > 0.5))) { const a = this.yaw + Math.PI; p.vel.set(Math.sin(a) * 2.1, 0.9, Math.cos(a) * 2.1); return false; } return true;
   }
-  released() { if (this.done) this.rest = 1.5; }
+  released(p) { if (this.done) this.rest = 1.5; if (p.gaze === this.eye) p.gaze = null; }
   update(dt) {
     if (!this.g) return; this.rest = (this.rest || 0) - dt; const p = this.cat, far = flat(p.pos, this.pos); if (far > 34) { this.w = this.sewn = this.done = 0; for (const q of this.pile) q.visible = false; this.n = 0; return; } if (this.w <= 0 && !this.fresh) return; this.fresh = false; const A = this.game.audio, k = clamp(1.3 - far / 9), was = this.phi;
     this.w = Math.max(0, this.w - (0.15 + 0.12 * this.w) * dt); this.phi += this.w * dt; if (Math.floor((this.phi * 3) / TAU) > Math.floor((was * 3) / TAU)) { A.tone({ f: 250 + 14 * this.w, f1: 160, t: 0.025, g: 0.045 * k, type: 'triangle' }); A.hiss({ f0: 2600, f1: 1500, t: 0.03, g: 0.03 * k }); } if (this.phi > TAU * 60) this.phi -= TAU * 60;
-    if (!this.done) { this.sewn = Math.min(1, this.sewn + (this.w * dt) / (TAU * TURNS)); if (this.sewn >= 1) this.#finish(p); } this.#pose();
+    if (this.other) this.other(this.w * dt); else if (!this.done) { this.sewn = Math.min(1, this.sewn + (this.w * dt) / (TAU * TURNS)); if (this.sewn >= 1) this.#finish(p); } this.#pose();
   }
   #finish(p) { this.done = this.t || 1; this.n = Math.min(3, (this.n || 0) + 1); this.pile[this.n - 1].visible = true; this.fresh = true; const q = this.at(-0.36, this.M.h + 0.05, 0.02); give(this, this.got ? 0 : 4, 'A whole seam', q); this.got = true; this.game.audio.gain(4); this.game.particles.sparkle(q, 14); p.happy = 3; }
 }
 
-export const sewToys = (level, open) => { const H = open?.of('sewing'); return H ? [new Skirt(level, H), new Spool(level, H), new Machine(level, H)] : []; };
+export const sewToys = (level, open) => { const H = open?.of('sewing'); if (!H) return []; const m = new Machine(level, H); return [new Skirt(level, H), new Spool(level, H), m, new Spelled(level, 'thread', () => m.pos, 9, () => import('./stitch.js').then((k) => ({ default: k.default.bind(null, m) })), () => level.game.pockets.has('thread') || level.game.noted('sp_island'))]; };

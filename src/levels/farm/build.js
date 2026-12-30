@@ -116,9 +116,9 @@ function stoneGeos() {
   });
 }
 
-export function buildWalls(level, M) {
-  const R = rng(42), lists = [[], [], []], tones = [0xb4aea2, 0x9f9a90, 0xc4bcaa, 0x8f8d88, 0xaaa79b];
-  for (const line of WALLS) for (let s = 1; s < line.length; s++) {
+export function buildWalls(level, M, lines = WALLS, seed = 42) {
+  const R = rng(seed), lists = [[], [], []], tones = [0xb4aea2, 0x9f9a90, 0xc4bcaa, 0x8f8d88, 0xaaa79b];
+  for (const line of lines) for (let s = 1; s < line.length; s++) {
     const [ax, az] = line[s - 1], [bx, bz] = line[s], L = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / L, dz = (bz - az) / L, yaw = Math.atan2(dx, dz);
     for (let c = 0; c < 5; c++) for (let t = (c % 2) * 0.2; t < L; t += R.range(0.34, 0.52)) {
       const x = ax + dx * t, z = az + dz * t, wide = lerp(0.6, 0.4, c / 4), top = c === 4;

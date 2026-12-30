@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { clamp, damp, smooth, wrapAngle } from '../../core/util.js';
+import { clamp, damp, each, smooth, wrapAngle } from '../../core/util.js';
 import { aim } from '../../core/aim.js';
 import { makeNoiseTexture } from '../../world/synth.js';
 import { shared } from '../../world/materials.js';
@@ -88,8 +88,8 @@ export class ShipLevel {
   later(secs, f) { this.timers.push({ t: secs, f }); }
   /** Where to go for something: straight to it, or if it is on another deck, first to the open hatch and from there to the lift */
   lead(pos, label) {
-    const q = this.cat.pos, here = deckAt(q.y + 0.3), there = deckAt(pos.y), fly = this.drift.floating; if (here === there) return { pos, label };
-    return { pos: Math.hypot(q.x, q.z) > P.shaft.in ? new THREE.Vector3(0, here.y + 1, P.shaft.out) : fly ? new THREE.Vector3(0, there.y + 1, P.shaft.in) : new THREE.Vector3(P.lift.hx, here.y + 1, (P.lift.z0 + P.lift.z1) / 2), label: `${label}, ${fly ? (there.y > here.y ? 'up' : 'down') + ' the shaft' : 'with the lift'}` };
+    const q = this.cat.pos, here = deckAt(q.y + 0.3), there = deckAt(pos.y), fly = this.drift.floating; if (here === there) return { pos, label }; const via = fly ? (there.y > here.y ? 'up' : 'down') + ' the shaft' : 'with the lift';
+    return { pos: Math.hypot(q.x, q.z) > P.shaft.in ? new THREE.Vector3(0, here.y + 1, P.shaft.out) : fly ? new THREE.Vector3(0, there.y + 1, P.shaft.in) : new THREE.Vector3(P.lift.hx, here.y + 1, (P.lift.z0 + P.lift.z1) / 2), label: `${label}, ${via}`, via };
   }
 
   async build(step) {
@@ -131,7 +131,7 @@ export class ShipLevel {
   update(dt) {
     this.time += dt; const p = this.cat; shared.uTime.value = this.time; shared.uCat.value.copy(p.pos); this.physics.roof = deckAt(p.pos.y + 0.3).y + 2;
     for (const k of this.timers) if ((k.t -= dt) <= 0) { k.done = true; k.f(); } if (this.timers.some((k) => k.done)) this.timers = this.timers.filter((k) => !k.done);
-    this.drift.update(dt); if (this.drift.phase === 'drift') floaters(this); this.nets.update(dt); for (const t of this.toys) t.update(dt); this.loose.update(dt, this.drift.weight); this.#waits(); this.crew.update(dt); this.love.after(dt); this.adrift.update(dt); this.sound.update(dt); this.dim = damp(this.dim || 0, where(p.pos.x, p.pos.y + 0.3, p.pos.z, 0.2) === 'bridge' ? 1 : 0, 1.5, dt); this.game.renderer.toneMappingExposure = 1.3 + 0.35 * this.dim; /* on the dim bridge the eye opens a little */
+    this.drift.update(dt); if (this.drift.phase === 'drift') floaters(this); this.nets.update(dt); each(this.toys, dt); this.loose.update(dt, this.drift.weight); this.#waits(); this.crew.update(dt); this.love.after(dt); this.adrift.update(dt); this.sound.update(dt); this.dim = damp(this.dim || 0, where(p.pos.x, p.pos.y + 0.3, p.pos.z, 0.2) === 'bridge' ? 1 : 0, 1.5, dt); this.game.renderer.toneMappingExposure = 1.3 + 0.35 * this.dim; /* on the dim bridge the eye opens a little */
     this.arrival.update(dt); this.picture.update(dt); this.#back(dt, p); this.#rise(dt);
     // In the shaft the view stays inside the hole in the middle, or every gallery she floats past would push it
     if (this.drift.floating && this.game.rig && where(p.pos.x, p.pos.y + 0.3, p.pos.z, 0.2) === 'shaft') this.game.rig.near = 0.55;

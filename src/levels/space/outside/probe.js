@@ -77,12 +77,12 @@ export class Probe extends Toy {
     }, { push: 0.45, long: () => (this.isOn ? 1.9 : 0.95), view: out(l.set(0.9, 0.05, this.lp.z > 1.35 ? 0.1 : 2.65)), each: () => { this.o.show(out(this.p, w), 0.62); this.o.near(1.5); } }); // from the side, so that one sees where it goes
   }
   #on(walk) {
-    const G = this.game, L = this.level, A = G.audio; this.isOn = true; G.note('o_plug'); this.p.copy(SOCKET); this.plug.quaternion.identity(); this.went = 0; A.tick(1); A.thud(); A.tone({ f: 92, t: 3.0, g: 0.035, type: 'sawtooth', wet: 0.2, a: 0.5 }); L.later(1.3, () => this.earn(4, 'It\u2019s in', this.where)); L.log.moved('space:probe');
+    const G = this.game, L = this.level, A = G.audio; this.isOn = true; G.note('o_plug'); this.p.copy(SOCKET); this.plug.quaternion.identity(); this.went = 0; A.tick(1); A.thud(); A.tone({ f: 92, t: 3.0, g: 0.035, type: 'sawtooth', wet: 0.2, a: 0.5 }); this.earn(4, 'It\u2019s in', this.where); L.log.moved('space:probe');
     L.radio.say(2.2, ['Noor', 'It\u2019s on! I\u2019m getting something.'], ['Noor', 'It\u2019s all white, though. I think there\u2019s frost on the camera. That\u2019s the white box on top, on the outside. Can you get it off?'], () => { this.asks = true; });
   }
   #wipe(walk) {
     const G = this.game, L = this.level, A = G.audio; paw(G, walk, this.lens, () => {
-      if (this.done) return; A.ice(0.25); this.left--; G.particles?.sparkle?.(this.lens, 5, [2.2, 2.4, 2.6], 0.14); if (this.left) return; this.done = true; G.note('o_lens'); L.later(1.0, () => { this.earn(5, 'Clean again', this.lens); A.gain(5); L.log.ended('space:probe'); }); walk.does = null;
+      if (this.done) return; A.ice(0.25); this.left--; G.particles?.sparkle?.(this.lens, 5, [2.2, 2.4, 2.6], 0.14); if (this.left) return; this.done = true; G.note('o_lens'); this.earn(5, 'Clean again', this.lens); L.later(1.0, () => { A.gain(5); L.log.ended('space:probe'); }); walk.does = null;
       L.radio.say(1.6, ['Noor', 'That\u2019s better. Now I can see a nose. Hello, you!'], ['Noor', 'It still has all of its old pictures, too. Stars, and the planet from very far away.'], ['Noor', 'The last one\u2019s gray and fuzzy. I don\u2019t know what that is.'], 0.6, ['Noor', 'Thank you. I\u2019ll show them to everybody.']);
       // She stays in front of it for a moment, and it looks at her
       const B = walk.float, end = {}; let t = 0; L.later(0.7, () => { if (!walk.on || walk.does) return; walk.does = (dt, p, input) => { t += dt; B.steer(dt, STILL); face(B, this.lens, dt, 2.5); return t < 3.5 && !ends(end, input, t, 0.6); }; });

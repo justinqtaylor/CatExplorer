@@ -71,7 +71,7 @@ export const LINT = [
 ];
 /** The ship's log, written by whoever is on watch: on the tablet in the commons (logbook.js), and in short on the bridge (panels.js). row: how it stands in the list. note: she has read it. from: since when it is there */
 export const LOG = [
-  { at: '02:06', row: 'BLUE LIGHT IN THE HOLD', note: 'log1', text: 'Day 4018. Six minutes past two. A blue light in the cargo hold, where there\u2019s no lamp. After nine seconds it was gone.' },
+  { at: '02:06', row: 'BLUE LIGHT IN THE HOLD', note: 'log1', text: 'Day 4018. We left Earth eleven years ago today. Six minutes past two. A blue light in the cargo hold, where there\u2019s no lamp. After nine seconds it was gone.' },
   { at: '02:07', row: 'SOMETHING ON BOARD, 4 KG', note: 'log2', text: 'Seven minutes past two. A sensor down there says that something has come on board. It says four kilos. I called every cabin. Nobody\u2019s missing, and nobody on board weighs four kilos.' },
   { at: '02:10', row: 'THEY SAY IT\u2019S A CAT', note: 'log3', text: 'Ten past two. The two in the hold say it\u2019s a cat. I asked them to repeat that. They repeated it.' },
   { at: '02:15', row: 'CAPTAIN NOT WOKEN UP', note: 'logbook', text: 'A quarter past two. I\u2019m not going to wake the captain for this. If there really is a cat, it\u2019ll come up here sooner or later, and then I\u2019ll see it.' },

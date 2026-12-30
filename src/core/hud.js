@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { KEEPSAKES, aboutIt } from './pockets.js';
 import { AWARDS, AWARD_COUNT } from './awards.js';
 import { Todo } from './todo.js';
-import { clamp, damp } from './util.js';
+import { Marks } from './marks.js';
+import { damp } from './util.js';
 import { FACES } from '../entities/cats.js';
 const $ = (id) => document.getElementById(id), v = new THREE.Vector3(), RISE = 64; // how far a reward rises, as in style.css
 /** The middle of a reward and half its size, where it is just now. */
@@ -27,7 +28,7 @@ function papercut() {
 const edelweiss = () => '<svg viewBox="-34 -34 68 68" aria-hidden="true"><g fill="#fffdf4" stroke="#a3222a" stroke-width="2" stroke-linejoin="round">' + [[0, 28, 9], [22.5, 21, 9]].map(([o, l, n]) => Array.from({ length: n }, (_, i) => `<path transform="rotate(${o + (i * 360) / n})" d="M0-5C7-10 5-${l - 6} 0-${l}C-5-${l - 6}-7-10 0-5Z"/>`).join('')).join('') + '</g><g fill="#e2b04a" stroke="#8a5a14" stroke-width="1">' + Array.from({ length: 6 }, (_, i) => `<circle cx="${(Math.cos((i * Math.PI) / 3) * 5).toFixed(1)}" cy="${(Math.sin((i * Math.PI) / 3) * 5).toFixed(1)}" r="2.8"/>`).join('') + '<circle r="2.9"/></g></svg>';
 
 export class Hud {
-  constructor(game) { this.game = game; this.root = $('hud'); this.hintT = 0; this.hintAge = 0; this.hints = []; this.senseT = 0; this.pool = []; this.medal = { list: [], t: 0 }; this.faces = {}; this.shown = 0; this.redrawT = 0; this.calm = matchMedia('(prefers-reduced-motion: reduce)').matches; this.set(0); this.frame('knot'); }
+  constructor(game) { this.game = game; this.root = $('hud'); this.hintT = 0; this.hintAge = 0; this.hints = []; this.senseT = 0; this.marks = new Marks(this); this.medal = { list: [], t: 0 }; this.faces = {}; this.shown = 0; this.redrawT = 0; this.calm = matchMedia('(prefers-reduced-motion: reduce)').matches; this.set(0); this.frame('knot'); }
   /** The keys, for the first few seconds. */
   keys(level, d = level.does || {}) { $('keys').innerHTML = [['W A S D', d.move || 'Move'], ['Shift', d.sprint || 'Sprint'], ['Space', d.jump || 'Jump'], ['Click', d.act || 'Pounce and play'], ['C', d.stalk || 'Stalk'], ['F', 'Sense nearby fun'], ...spell(level), ...pages(level), ['Tab', 'What is there to do?']].map(([k, t]) => `<div><kbd>${k}</kbd>${t}</div>`).join(''); this.task(null); }
   show(on) { this.root.classList.toggle('hidden', !on); if (!on) $('journal').classList.add('hidden'); }
@@ -82,7 +83,7 @@ export class Hud {
     const h = $('hint'), up = this.hintT > 0, same = h.textContent === text; if (up && !same && this.hintAge < 2.8) { if (!this.hints.some((k) => k.text === text)) { this.hints.push({ text, secs, t: 7 }); if (this.hints.length > 2) this.hints.shift(); } return; }
     if (!up || !same) this.hintAge = 0; h.textContent = text; h.classList.add('on'); this.hintT = secs; const y = this.#under(), low = h.offsetTop + h.offsetHeight + 8, w = h.offsetWidth / 2; for (const o of $('pops').children) { const r = place(o); if (r.y - r.h < low && Math.abs(r.x - h.offsetLeft) < r.w + w) o.style.top = y + 'px'; }
   }
-  banner(top, big, sub, secs = 4) { const b = $('banner'); b.innerHTML = '<p></p><h2></h2><p></p>'; b.children[0].textContent = top; b.children[1].textContent = big; b.children[2].textContent = sub; b.classList.add('on'); clearTimeout(this.bt); this.bt = setTimeout(() => b.classList.remove('on'), secs * 1000); }
+  banner(top, big, sub, secs = 4) { const b = $('banner'); b.innerHTML = '<p></p><h2></h2><p></p>'; b.children[0].textContent = top; b.children[1].textContent = big; b.children[2].textContent = sub; b.classList.add('on'); clearTimeout(this.bt); this.bt = setTimeout(() => b.classList.remove('on'), secs * 1000); this.titled = performance.now() + secs * 1000 + 900; /* so long it can be read, until it has faded away */ }
   /** What the cat has with it, as a row of pictures beside the meter. `fresh` has just been found: it says what it is for a while. */
   pockets(list, fresh) {
     const e = $('item'); list = list.filter((k) => !this.game.buddies.home(k) && (!KEEPSAKES[k].plain || k === fresh)); e.classList.toggle('on', list.length > 0); e.innerHTML = list.map((k) => `<span class="${k === fresh ? 'fresh' : ''}" data-k="${k}"><svg aria-hidden="true"><use href="#i-${k}"/></svg><b>${KEEPSAKES[k].name}</b></span>`).join(''); clearTimeout(this.kt); if (fresh) this.kt = setTimeout(() => (KEEPSAKES[fresh]?.plain ? this.pockets(this.game.pockets.list) : e.querySelector('.fresh')?.classList.remove('fresh')), 7000);
@@ -100,14 +101,14 @@ export class Hud {
   /** The quest she follows, in a few words under the small map: { title, next, count }, or nothing. */
   task(q) {
     const e = $('task'), key = q ? [q.title, q.next, ...(q.count || [])].join('|') : ''; if (key === this.tq) return; const more = this.tq && q; this.tq = key; e.classList.toggle('on', !!q); if (!q) return;
-    e.innerHTML = '<b></b><span></span>'; e.firstChild.textContent = q.title + (q.count ? `, ${q.count[0]} of ${q.count[1]}` : ''); e.lastChild.textContent = q.next; e.classList.remove('fresh'); if (more) { void e.offsetWidth; e.classList.add('fresh'); }
+    e.innerHTML = '<b></b><span></span>'; e.firstChild.textContent = q.title + (q.count ? `, ${q.count[0]}\u00a0of\u00a0${q.count[1]}` : ''); e.lastChild.textContent = q.next; e.classList.remove('fresh'); if (more) { void e.offsetWidth; e.classList.add('fresh'); }
   }
   #medal(dt) {
     const M = this.medal, e = $('award'); if (M.t > 0) { if ((M.t -= dt) < 0.6) e.classList.remove('on'); return; } if (!M.list.length || this.game.state !== 'play' || !$('journal').classList.contains('hidden')) return;
     const a = M.list.shift(); e.querySelector('use').setAttribute('href', '#i-' + a.icon); e.querySelector('b').textContent = a.big; e.querySelector('small').textContent = a.small; e.classList.add('on'); M.t = M.list.length ? 4.2 : 6.2; if (a.gain) this.game.audio.gain(a.gain);
   }
   /** Big announcement card. `art` is a picture to show in place of the icon, and `read` is what screen readers say if the words are in the picture. Pass null to close it. */
-  found(card) { const e = $('found'); e.classList.toggle('on', !!card); this.root.classList.toggle('showing', !!card); if (!card) return; $('hint').classList.remove('on'); $('banner').classList.remove('on'); this.hush(); e.querySelector('use').setAttribute('href', '#i-' + card.icon); e.querySelector('.pass')?.remove(); e.classList.toggle('wide', !!card.art); if (card.art) e.querySelector('.prize').insertAdjacentHTML('beforeend', card.art); e.querySelector('h2').textContent = card.title; e.querySelector('p').textContent = card.text; $('sayLive').textContent = `${card.title} ${card.read || card.text}`; }
+  found(card) { const e = $('found'); e.classList.toggle('on', !!card); this.root.classList.toggle('showing', !!card); if (!card) return; $('hint').classList.remove('on'); $('banner').classList.remove('on'); this.titled = 0; this.hush(); e.querySelector('use').setAttribute('href', '#i-' + card.icon); e.querySelector('.pass')?.remove(); e.classList.toggle('wide', !!card.art); if (card.art) e.querySelector('.prize').insertAdjacentHTML('beforeend', card.art); e.querySelector('h2').textContent = card.title; e.querySelector('p').textContent = card.text; $('sayLive').textContent = `${card.title} ${card.read || card.text}`; }
   /** Countdown ring. left runs from 1 to 0; null hides it. */
   timer(left, secs, text) {
     const e = $('timer'), on = left !== null; if (on !== this.tOn) { this.tOn = on; e.classList.toggle('on', on); this.root.classList.toggle('timed', on); } if (!on) return; e.classList.toggle('done', left <= 0); e.querySelector('.ring').style.strokeDashoffset = left > 0 ? 100 * (1 - left) : 0; const n = left > 0 ? String(secs) : '\u2713'; if (this.tn !== n) e.querySelector('b').textContent = this.tn = n; if (this.tt !== text) e.querySelector('span').textContent = this.tt = text;
@@ -152,6 +153,8 @@ export class Hud {
     for (let u = parseFloat(getComputedStyle(j).getPropertyValue('--ui')) || 1; u > 0.74 && m.scrollHeight > m.clientHeight + 1;) j.style.setProperty('--ui', (u -= 0.03).toFixed(2));
   }
   sense() { this.senseT = 6; }
+  /** Everything that is reached by the same way (`via`, as on the ship with the lift) would stand over the same door. More than one of them become one label. */
+  #ways(list) { for (const via of new Set(list.map((m) => m.via).filter(Boolean))) { const l = list.filter((m) => m.via === via && m.cls !== 'done'); for (let i = list.length; i--;) if (list[i].via === via && (list[i].cls === 'done' ? l.length : l.length > 1)) list.splice(i, 1); if (l.length > 1) list.push({ ...l[0], label: `${l.length} ${list.length ? 'more' : 'things'}, ${via}` }); } }
   /** Floating labels over toys while sensing, and always over an open portal. */
   update(dt) {
     // The meter is always there while playing. It is drawn afresh every second even if nothing has changed, so it cannot stay away
@@ -160,15 +163,10 @@ export class Hud {
     const { level, camera, player } = this.game, list = [], pals = [];
     if (this.senseT > 0) for (const t of level.toys) { const a = level.activities.find((k) => k.id === t.id); if (!a || this.game.hides(a)) continue; const l = t.markers().map((k) => ({ ...k, d: k.pos.distanceTo(player.pos) })), m = t.buddy ? l[0] : l.sort((x, y) => x.d - y.d)[0]; if (m) (t.buddy ? pals : list).push({ ...m, cls: t.buddy ? 'buddy' : a.got >= a.cap ? 'done' : '' }); }
     // On a big island only what is near, or else the nearest few, and what is completed goes first. Whoever could still come along with her glows, however far away
-    list.sort((a, b) => (a.cls === 'done') - (b.cls === 'done') || a.d - b.d); while (list.length > 8 || (list.length > 4 && list.at(-1).d > 260)) list.pop(); list.push(...pals);
-    if (level.beacon && !this.open /* nothing in front of somebody who is talking to her */) list.push({ ...level.beacon, d: level.beacon.pos.distanceTo(player.pos), cls: 'beacon' });
+    list.sort((a, b) => (a.cls === 'done') - (b.cls === 'done') || a.d - b.d); this.#ways(list); while (list.length > 8 || (list.length > 4 && list.at(-1).d > 260)) list.pop(); list.push(...pals);
+    // Nothing in front of somebody who is talking to her. And what the quest leads to has a label already, so F does not put a second one there
+    if (level.beacon && !this.open) { const B = { ...level.beacon, d: level.beacon.pos.distanceTo(player.pos), cls: 'beacon' }; for (let i = list.length; i--;) if (list[i].pos.distanceTo(B.pos) < 3 || (list[i].label === B.label && Math.abs(list[i].d - B.d) < 12)) list.splice(i, 1); list.push(B); }
     if (level.portal.isOpen) list.push({ pos: level.portal.center, label: 'Portal', d: level.portal.center.distanceTo(player.pos), cls: 'portal' });
-    // What is outside the picture, or behind her, is at the edge on that side, with an arrow: the further round, the lower down
-    let i = 0; const H = this.tall || innerHeight, W = (innerWidth * H) / innerHeight, taken = [], put = (m, cls, x, y, turn, up = 0) => { const e = (this.pool[i] ||= $('markers').appendChild(document.createElement('div'))); i++; const text = `${m.label}, ${Math.round(m.d)} m`; if (e.textContent !== text) e.textContent = text; e.className = `${m.cls || ''} ${cls}`; e.style.display = ''; e.style.left = x; e.style.top = y; e.style.setProperty('--up', up + 'px'); if (turn !== undefined) e.style.setProperty('--turn', turn.toFixed(2) + 'rad'); }, sides = [[], []];
-    // Labels do not lie on top of each other: one that would goes up, on a longer stalk
-    const lift = (m, x, y) => { const w = `${m.label}, ${Math.round(m.d)} m`.length * (m.cls === 'beacon' ? 5.8 : 4.2) + 14, h = m.cls === 'beacon' ? 40 : 32; let up = 0; for (let n = 0; n < 9; n++) { const o = taken.find((k) => Math.abs(k.x - x) < k.w + w && y - up - h < k.y && y - up > k.y - k.h); if (!o) break; up = y - (o.y - o.h) + 1; } if (up && y - up < h + 20) return -1; /* no room left up there */ taken.push({ x, y: y - up, w, h }); return Math.round(up); };
-    list.sort((a, b) => (a.cls && a.cls !== 'done' ? 0 : 1) - (b.cls && b.cls !== 'done' ? 0 : 1) || a.d - b.d); /* the important ones choose their place first */ const T = $('task'), hint = (this.hintT > 0 || this.fading > 0) /* it is still there while it fades */ && $('hint'), tr = list.length && this.tq ? { r: T.offsetLeft + T.offsetWidth, b: T.offsetTop + T.offsetHeight } : null, hr = list.length && hint ? { t: hint.offsetTop, b: hint.offsetTop + hint.offsetHeight, w: hint.offsetWidth } : null; /* measured once, before anything is put down */ for (const m of list) { v.copy(m.pos); v.y += 0.5; v.applyMatrix4(camera.matrixWorldInverse); const a = Math.atan2(v.x, -v.z), ahead = v.z < 0; v.applyMatrix4(camera.projectionMatrix); if (ahead && Math.abs(v.x) < 0.97 && Math.abs(v.y) < 1) { const w = `${m.label}, ${Math.round(m.d)} m`.length * (m.cls === 'beacon' ? 5.8 : 4.2) + 20; let x = clamp(v.x * 0.5 + 0.5, w / W, 1 - w / W) /* all of it inside the picture */, y = -v.y * 0.5 + 0.5; if (tr) { if (x * W - w < tr.r && y * H < tr.b + 34) x = (tr.r + w) / W; /* beside the quest and the map, not behind them */ } if (hr) { const low = (hr.b + (m.cls === 'beacon' ? 58 : 48)) / H; /* the label stands above its point, with 13 between */ if (y < low && y * H > hr.t && Math.abs(x - 0.5) * W < hr.w / 2 + 80) y = low; /* under the line at the top, not behind it */ } const up = lift(m, x * W, y * H); if (up >= 0) put(m, '', x * 100 + '%', y * 100 + '%', undefined, up); } else if (m.cls !== 'done') sides[a > 0 ? 1 : 0].push({ m, a }); }
-    sides.forEach((l, s) => { const last = (k) => (k.m.cls ? 0 : 1e6) + k.m.d; l.sort((p, q) => last(p) - last(q)); l.length = Math.min(l.length, l.some((k) => k.m.cls) ? 5 : 4); l.sort((p, q) => Math.abs(p.a) - Math.abs(q.a)); if (!l.length) return; let y = !s && tr ? tr.b - 14 : 0; /* on the left they begin under the quest */ const K = $('keys'), low = s || K.classList.contains('off') || !K.offsetHeight ? 1e9 : K.offsetTop - 24; for (const { m, a } of l) { y = Math.max(y + 40, Math.min(low, H * (0.4 + 0.32 * clamp((Math.abs(a) - 0.6) / 2.5)))); put(m, s ? 'edge right' : 'edge', s ? 'auto' : '20px', y + 'px', a); } });
-    for (; i < this.pool.length; i++) this.pool[i].style.display = 'none';
+    this.marks.draw(list, camera, this.tall || innerHeight);
   }
 }

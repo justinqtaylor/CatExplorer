@@ -26,8 +26,8 @@ try {
   if (/WebGL/i.test(e.message) || !window.again()) {
     screen.className = 'dim';
     // If it is only this level that does not start, there has to be a way to another one, or the page would open the same one again and again
-    const stuck = !/WebGL/i.test(e.message) && game?.levelIndex > 0;
-    screen.innerHTML = stuck ? '<div class="card"><h2>This place could not be opened</h2><p>Everything your cat has done there is kept.</p><button id="retry">Try again</button> <button class="quiet" id="home">Go to the Irish Farm</button><p><code></code></p></div>' : '<div class="card"><h2>The cat refused to get up</h2><p>The game could not start. It needs a browser with WebGL 2 and hardware acceleration turned on.</p><p><code></code></p></div>';
-    screen.querySelector('code').textContent = e.message; if (stuck) { screen.querySelector('#retry').onclick = () => location.reload(); screen.querySelector('#home').onclick = () => game.go(LEVELS[0].id); }
+    const card = /WebGL/i.test(e.message), stuck = !card && game?.levelIndex > 0;
+    screen.innerHTML = stuck ? '<div class="card"><h2>This place could not be opened</h2><p>Everything your cat has done there is kept.</p><button id="retry">Try again</button> <button class="quiet" id="home">Go to the Irish Farm</button><p><code></code></p></div>' : '<div class="card"><h2>The cat refused to get up</h2><p>' + (card ? 'The game could not start. It needs a browser with WebGL 2 and hardware acceleration turned on.' : 'Something went wrong while the game was starting. Your finds and points are kept.</p><button id="retry">Try again</button><p>') + '</p><p><code></code></p></div>';
+    screen.querySelector('code').textContent = e.message; if (!card) screen.querySelector('#retry').onclick = () => location.reload(); if (stuck) screen.querySelector('#home').onclick = () => game.go(LEVELS[0].id);
   }
 }

@@ -10,7 +10,7 @@ import { wildFind } from './waders.js';
 // They feel like it as soon as somebody else jumps. Whoever sits still gets a visit, and then one of them jumps right over her. One of them likes to come along for a while.
 
 const V = THREE.Vector3, Q = THREE.Quaternion, Y = new V(0, 1, 0), v = new V(), w = new V(), u = new V(), n = new V(), q0 = new Q(), q1 = new Q(), q2 = new Q(), qi = new Q(), e0 = new THREE.Euler(), TAU = Math.PI * 2, rnd = (a, b) => a + Math.random() * (b - a);
-const HOME = at(72, 4), FALL = 17, NAMES = ['tail', 'tail2', 'tail3'];
+export const HOME = at(72, 4); const FALL = 17, NAMES = ['tail', 'tail2', 'tail3'];
 /** From the heel to the ball of the foot, on which it stands when it pushes off */
 const SOLE = [-0.0105, 0.0690];
 /** Where the balls of the feet are during a leap: [how far through, height, ahead, how steep the foot is] */
@@ -92,6 +92,8 @@ class Hopper extends Small {
   *duck(b) { const [a, d] = this.#to(b); if (!(yield* this.hop(a, d + 1.3, 1.15, { quick: true }))) yield* this.hop(this.yaw, 0, 1.15, { quick: true }); if (this.flock.who !== this) yield* this.notice(false); }
   /** One leap out from under her feet. */
   *aside(b) { const [a] = this.#to(b); yield* this.hop(a + Math.PI + rnd(-0.8, 0.8), rnd(1.6, 2.4), 0.36, { quick: true }); }
+  /** A large one is coming, or stands there: out of its way, to the side one is on already. */
+  *dodge(b) { const [a] = this.#to(b); if (!(yield* this.hop(a, rnd(1.1, 1.7), rnd(0.22, 0.34), { quick: true }))) yield* this.hop(a + rnd(-2.4, 2.4), rnd(0.8, 1.4), 0.26, { quick: true }); this.want.look = this.flock.eye; yield* this.sit(rnd(0.4, 1)); this.want.look = null; }
   /** Up, because somebody else did. */
   *leap(wait, up, spin) { this.want.look = this.flock.eye; for (let t = 0; t < wait; t += yield); const [a, d] = this.#to(this.flock.top), on = this.flock.who === this && d > 2; /* whoever comes along jumps on, not up */ if (!on || !(yield* this.hop(a, Math.min(3.4, d), up * 0.6, { spin }))) yield* this.hop(this.yaw, 0, up, { face: a, spin }); this.want.look = null; this.flock.leapt(); if (!on) yield* this.sit(rnd(0.5, 1.2), { alert: 1, look: this.flock.eye }); }
   /** Comes closer bit by bit, nose to nose, and then over her, just like that. */
@@ -113,7 +115,13 @@ export class Hoppers extends Toy {
   /** Where a visitor sits down: in front of her, but a little to the side it comes from, so that one sees it past her. */
   beside(a) { const p = this.cat, F = this.level.frame; F.here(v.copy(a.d).setLength(R), w); const s = wrapAngle(Math.atan2(w.x - p.pos.x, w.z - p.pos.z) - p.yaw), y = p.yaw + (s < 0 ? -0.75 : 0.75), m = 0.44 + 0.16 * a.size; return F.ball(p.pos.x + Math.sin(y) * m, 0, p.pos.z + Math.cos(y) * m, a.place ||= new V()).normalize(); }
   /** Is somebody sitting there already? */
-  taken(a, d) { if (apart(d, this.top) < 0.30 + 0.12 * a.size) return true; for (const b of this.list) if (b !== a && apart(d, b.d) < 0.16 * (a.size + b.size)) return true; return false; }
+  taken(a, d) { if (apart(d, this.top) < 0.30 + 0.12 * a.size) return true; for (const b of this.list) if (b !== a && apart(d, b.d) < 0.16 * (a.size + b.size)) return true; return !!this.under(d, 0.16 * a.size); }
+  /** The bodies of all the large ones around here: a line with a width, and how far each will go in the next moment. */
+  #large() {
+    const L = this.level, o = (this.big ||= []); let n = 0; const add = (f, yaw, on, v, half, wide) => { if (apart(w.copy(on).normalize(), HOME) > 60) return; const b = (o[n] ||= { on: new V(), way: new V() }); n++; b.on.copy(on); b.half = half; b.wide = wide; b.go = v * 0.9; f.ballWay(Math.sin(yaw), 0, Math.cos(yaw), b.way); }; for (const a of L.herd.list) if (a.near) add(a.f, a.yaw, a.near, a.v, 0.58 * a.size, 0.30 * a.size); for (const a of L.wander?.list || []) if (a.herd.live) add(a.f, a.yaw, a.on, a.v, 0.75 * a.size, 0.34 * a.size); const C = L.corn; if (C && !C.meet) add(L.frame, C.a.yaw, C.on, C.a.v || 0, 0.50, 0.24); o.length = n;
+  }
+  /** Is a place under one of them, or will it be right away? Then this is a place to the side of it. */
+  under(d, room) { for (const b of this.big || []) { const r = b.on.length(); u.copy(d).multiplyScalar(r).sub(b.on); const m = u.dot(b.way), k = clamp(m, -b.half, b.half + b.go); u.addScaledVector(b.way, -k); if (u.length() > b.wide + room) continue; this.out ||= new V(); this.side ||= new V(); this.side.crossVectors(b.on, b.way).normalize(); return this.out.copy(d).addScaledVector(this.side, (u.dot(this.side) < 0 ? -2 : 2) / R).normalize(); } return null; }
 
   // ---- Sounds ----
   #far(a) { return apart(a.d, this.top); }
@@ -136,10 +144,10 @@ export class Hoppers extends Toy {
   update(dt) {
     const L = this.level, p = this.cat, home = apart(L.top, HOME), low = L.things.low; if (!this.list.length || dt <= 0) return; if (L.cavern.in || (home > 80 && !this.who)) { if (!this.off) { this.off = true; this.group.visible = false; } return; } this.off = false; this.group.visible = true;
     const F = L.frame, cam = L.game.camera.position; dt = Math.min(dt, 0.05); this.top.copy(L.top); F.ball(p.pos.x, p.pos.y + 0.36, p.pos.z, this.eye); F.ball(p.pos.x + Math.sin(p.yaw) * 0.30, p.pos.y + 0.36, p.pos.z + Math.cos(p.yaw) * 0.30, this.nose); this.since += dt; this.whoT -= dt; this.quiet -= dt; this.calm = !p.host && p.grounded && p.speed < 0.3 ? this.calm + dt : 0;
-    const ride = p.host && L.herd.rider, near = this.list.filter((a) => this.#far(a) < 10).sort((a, b) => this.#far(a) - this.#far(b)), sprang = !p.host && !p.grounded && p.vel.y > 3 && this.was; this.was = p.grounded; if (sprang && near.length) { if (p.lunging && this.#far(near[0]) < 2.2) { const a = near.shift(); a.next = a.over(0.9); } this.#answer(near); }
+    const ride = p.host && (L.herd.rider || L.corn?.rider), near = this.list.filter((a) => this.#far(a) < 10).sort((a, b) => this.#far(a) - this.#far(b)), sprang = !p.host && !p.grounded && p.vel.y > 3 && this.was; this.was = p.grounded; if (sprang && near.length) { if (p.lunging && this.#far(near[0]) < 2.2) { const a = near.shift(); a.next = a.over(0.9); } this.#answer(near); }
     for (const a of near) { const d = this.#far(a), run = ride ? ride.v : p.speed; if (a.next || a.air) continue; if (d < 0.26 + 0.12 * a.size && run > 0.6 && !(a.off > 0)) { a.off = 0.3; a.next = a.aside(this.top); continue; } if (!ride && run > 3 && d < 0.5 + run * 0.14 && !(a.up2 > 0) && this.#toward(a)) { a.up2 = 0.8; a.next = a.duck(this.top); continue; } if (a === this.who) continue; if (run > 3 && d < 1.2 + run * 0.42 && !(a.fled > 0) && this.since > 1.5 && this.#toward(a)) { a.fled = 2.5; a.next = a.away(this.top, true); a.asked = false; } else if (d < 0.9 && run > 0.8 && !(a.fled > 0)) { a.fled = 1.5; a.next = a.away(this.top); } else if (!a.seen && d < 9) { a.seen = true; const first = this.quiet < 0; if (first) this.quiet = 20; a.next = a.notice(first); } }
     for (const a of this.list) { if (a.fled > 0) a.fled -= dt; if (a.up2 > 0) a.up2 -= dt; if (a.off > 0) a.off -= dt; if (this.#far(a) > 16) a.seen = a.asked = false; } if (this.calm > 3 && this.since > 4) { const n0 = this.list.filter((a) => a.asked).length; if (n0 < 3) { const a = near.find((b) => !b.asked && !b.air && !b.next && b !== this.who); if (a && (n0 === 0 || this.calm > 3 + n0 * 5)) { a.asked = true; a.next = a.visit(); } } } else if (this.calm === 0 && p.speed > 1) for (const a of near) if (a.asked && this.#far(a) > 3) a.asked = false;
-    this.#friends(); /* one of those that jumped along with her comes along */ if (!this.who && this.jumps > 1 && this.since > 2 && this.since < 6 && home < 30) { const a = near.find((b) => !b.young && !b.air && !b.next); if (a) { this.who = a; this.whoT = 150; this.chirp(a); a.next = a.life(); this.jumps = 0; } }
+    this.#friends(); this.#large(); if (this.big.length) for (const a of this.list) { if (a.air || a.next || a.off > 0 || !a.group.visible) continue; const to = this.under(a.d, 0.13 * a.size); if (to) { a.off = 0.45; a.next = a.dodge(to.clone()); } } /* one of those that jumped along with her comes along */ if (!this.who && this.jumps > 1 && this.since > 2 && this.since < 6 && home < 30) { const a = near.find((b) => !b.young && !b.air && !b.next); if (a) { this.who = a; this.whoT = 150; this.chirp(a); a.next = a.life(); this.jumps = 0; } }
     F.ball(cam.x, cam.y, cam.z, w); const eye = q.copy(w); for (const a of this.list) { const d = this.#far(a); if (d > 45 && a !== this.who && apart(a.d, HOME) > 20) this.#home(a); a.group.visible = d < (low ? 40 : 55); if (!a.group.visible) { if (a === this.who && d > 45) { this.who = null; this.#home(a); } continue; } if (d < 55) a.update(dt); a.detail(eye.distanceTo(v.copy(a.d).multiplyScalar(R + a.pos.y)), low); }
   }
 }

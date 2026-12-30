@@ -6,6 +6,7 @@ import { end, rubbing } from './rub.js';
 
 const RADIUS = 0.2, HEIGHT = 0.5, STEP = 0.32, GRAVITY = 19, JUMP = 8.3;
 const SPEED = { stalk: 1.5, walk: 4.3, sprint: 8.8 };
+const dryN = new THREE.Vector3();
 
 /** The cat: movement, jumping, pouncing, and handing control to a toy (rope, sheep, cushion) while playing with it. */
 export class Player {
@@ -99,6 +100,12 @@ export class Player {
     else if (this.sliding) this.pose = 'sit'; else if (this.stalking) { this.pose = 'stalk'; this.wiggle = mag < 0.05; } else if (this.speed > 5.6) this.pose = 'run'; else if (this.speed > 0.25) this.pose = 'walk'; else this.pose = this.idle > 22 || (this.nestle && this.idle > 0) ? 'loaf' : this.idle > 4.5 ? 'sit' : 'stand';
     if (this.grounded && this.speed > 0.4 && !this.stalking) { const k = Math.floor(this.model.phase * 2); if (k !== this.stepPh) { this.stepPh = k; const bare = level.terrain.coverAt(this.pos.x, this.pos.z, 2); audio.step(this.surface ? this.surface.foot || 'hard' : level.footing?.(this.pos) || (bare > 0.3 ? 'hard' : 'grass')); if (this.speed > 7 && !this.surface && (level.dust || bare > 0.25)) this.game.particles.dust(this.pos, 2, level.dust); } }
     this.sync(dt);
+  }
+
+  /** While she rides on the ground: the last dry place is written down on the way too, or after a fall into the water she would be back where she got on. */
+  along(dt) {
+    if ((this.safeT -= dt) > 0) return; const L = this.game.level, { x, z } = this.pos, g = L.heightAt(x, z); if (g < 0.75 || L.terrain.normalAt(x, z, dryN).y < 0.7) return;
+    this.safe.set(x, L.physics.ground(x, z, g + 0.3).y, z); this.safeT = 0.4;
   }
 
   #bounds(dt, level) {

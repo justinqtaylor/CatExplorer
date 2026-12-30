@@ -132,7 +132,7 @@ export class Lap extends LapSeat {
     const p = this.cat, d = p.pos.distanceTo(this.pos), k = this.level.cottage, near = d < 26; this.g.group.visible = d < 60; this.talk -= dt; this.gap -= dt; this.wait = Math.max(0, (this.wait || 0) - dt); if (!near) return;
     // Landing on her lap counts as asking for it
     if (!p.host && p.lastLanding?.col === this.knees && !this.wait) this.sit(p); const inn = this.level.room.house > 0.5; if (inn && !this.met && !p.host) { this.met = true; if (this.gap <= 0) this.speak('Well now, who taught you to open doors? Come in to the fire, pet.'); }
-    this.g.update(dt, { cat: inn ? tmp.copy(p.pos).setY(p.pos.y + 0.4) : null, lap: !!this.on, back: 0.2, talk: this.talk > 0 });
+    this.g.update(dt, { cat: this.eyes !== undefined ? this.eyes : inn ? tmp.copy(p.pos).setY(p.pos.y + 0.4) : null, lap: !!this.on, back: 0.2, talk: this.talk > 0, work: this.work }); // eyes, work: see wool.js
   }
 }
 

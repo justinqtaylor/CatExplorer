@@ -16,7 +16,7 @@ The mountain made the cat go indoors, and the sea gave and took. Here **the mark
 | 2 | A clay bell from Toma | Nea Costel | Nobody hears him when a batch is done |
 | 3 | A roll of red string from beside the fire | Smaranda, gingerbread | She ties her parcels with it, and hers is nearly used up |
 | 4 | A gingerbread heart | Baba Reghina, wool | She has been knitting since noon and has not eaten |
-| 5 | A mitten she has knitted | Bade Ion, cheese | He has lost his in the snow |
+| 5 | A mitten she has knitted | Bade Ion, cheese | He has lost his in the snow. The two of them have not spoken for eleven years, because of a ram (see "The eleven years" in LEVELS.md). The next time the cat sits with her, they have |
 | 6 | A tuft of raw wool | Matei, wooden toys | A coat for a wooden sheep |
 | 7 | A new handle for a fine brush | Ilinca, glass balls | Hers broke this morning |
 | 8 | The last painted ball | The tree in front of the tower | It stays dark until the last ball hangs. Then its lamps go on |

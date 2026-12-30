@@ -18,6 +18,9 @@ export const UP = 0.42;
 /** Beside her, as she looks: to the side, and ahead. The first that has room. */
 const BESIDE = [[-1.6, 0.6], [1.6, 0.6], [-1.6, -0.8], [1.6, -0.8], [0, 2.6], [3.2, 0], [-3.2, 0], [0, -3.4], [3, 3.4], [-3, 3.4]];
 
+/** Which ways she can hop down: to the sides if possible. The second number is how much she would rather not. */
+const SIDES = [[1.57, 0], [-1.57, 0], [2.4, 0.4], [-2.4, 0.4], [0.8, 0.5], [-0.8, 0.5]];
+
 export class Guest extends Toy {
   exit = ['Click', 'Get off']; white = { on: false };
   /** `lum`: how bright its colors are beside what is round it. */
@@ -26,8 +29,9 @@ export class Guest extends Toy {
     this.a = Object.assign(makeCorn(G.settings.quality === 'low'), { pos: new V(), back: new V(), vel: new V(), yaw: 0, v: 0, vy: 0, up: false, bend: 0, lean: 0, roll: 0, h: 0, held: 0, tried: 0, hops: 0, block: 0, deep: -9, spin: 0, look: 0, ears: 0, sniff: 0, t: 20, wait: 0, skip: 0 }); this.group.add(this.a.group);
     this.trail = new Trail(s, lum); this.glow = new Glow(s, lum); this.sounds = new Sounds(G); this.meet = true; this.#tune();
     // What she and the others bump into while it stands
-    this.solid = [0.30, -0.02, -0.34].map((k) => Object.assign(level.physics.addCylinder({ x: 0, z: 0, r: 0.26, top: 0, bottom: 0, tag: 'nocam' }), { on: false, along: k }));
+    this.solid = this.posts(level);
   }
+  posts(level) { return [0.30, -0.02, -0.34].map((k) => Object.assign(level.physics.addCylinder({ x: 0, z: 0, r: 0.26, top: 0, bottom: 0, tag: 'nocam' }), { on: false, along: k })); }
   /** Its own song while she rides, and the songs of the level as before. */
   #tune() { const L = this.level, S = L.songs || {}; L.songs = Object.assign(Object.create(S), { places: { ...S.places, ride: [STOMP] }, rests: { ...S.rests, ride: [3, 6] }, at: (p) => (p.host && p.host === this ? 'ride' : S.at ? S.at(p) : null) }); }
   /** For the camera and those who go along: this one runs where the cat steers it. */
@@ -39,9 +43,11 @@ export class Guest extends Toy {
   brim = (x, z) => Math.max(this.level.heightAt(x, z), this.runner.water(x, z) + 0.15);
 
   // ---- Where it stands
+  /** Where it waits for her when the level begins, [x, z, yaw]. Null: beside her, wherever there is room. */
+  place() { return null; }
   /** Beside her, with room for both. */
   #join() {
-    const p = this.cat, R = this.runner, y = p.yaw, s = Math.sin(y), c = Math.cos(y), all = R.beasts(), room = (k) => Math.hypot(k.x - p.pos.x, k.z - p.pos.z) > 1.1 && all.every(([o]) => Math.hypot(k.x - o.pos.x, k.z - o.pos.z) > 2); let q = null;
+    const own = this.place(); if (own) { this.a.yaw = own[2]; this.stand(own[0], own[1]); return true; } const p = this.cat, R = this.runner, y = p.yaw, s = Math.sin(y), c = Math.cos(y), all = R.beasts(), room = (k) => Math.hypot(k.x - p.pos.x, k.z - p.pos.z) > 1.1 && all.every(([o]) => Math.hypot(k.x - o.pos.x, k.z - o.pos.z) > 2); let q = null;
     for (const [u, w] of BESIDE) { const x = p.pos.x + c * u + s * w, z = p.pos.z - s * u + c * w, k = R.spot(x, z, { far: 9, yaw: y, stay: true }); if (k && room(k) && (!q || Math.hypot(k.x - x, k.z - z) < q.d)) q = { x: k.x, z: k.z, d: Math.hypot(k.x - x, k.z - z) }; if (q?.d < 0.3) break; }
     q ||= R.spot(p.pos.x, p.pos.z, { stay: true }); if (!q) return false; this.a.yaw = y; this.stand(q.x, q.z); return true;
   }
@@ -59,7 +65,7 @@ export class Guest extends Toy {
       if (this.fell) return this.#fall(p); if (a.dry) { if (this.#ashore(a, dt, 9)) { a.dry = null; this.leave = 0.6; } } else R.go(a, dt, go ? Math.min(R.limit(a.pos), input.is('stalk') ? 1.6 : input.is('sprint') ? R.full : R.easy) * mv.mag : 0, go ? Math.atan2(mv.x, mv.z) : null, { jump: this.jump > 0 && R.leaps(a) }); if (a.up) this.jump = 0;
       this.still = a.v < 0.2 ? this.still + dt : 0; if (this.t > UP + 0.25 && this.leave > 0 && !a.up && !a.dry) { this.leave = 0; if (this.#off(a, p)) return false; }
     }
-    this.#edge(a, dt, go); this.#sync(p, a, dt, u);
+    this.#edge(a, dt, go); this.#sync(p, a, dt, u); if (!a.up && !a.dry && a.over < 0) p.along(dt);
     // The camera follows a little closer than it would, or it would be left far behind
     const f = this.game.rig.focus, k = 0.6 * smooth(8, 24, Math.hypot(a.v, a.up ? a.vy : 0)) * dt; f.x += p.vel.x * k; f.z += p.vel.z * k; if (a.up) f.y += a.vy * k * 0.8; return true;
   }
@@ -71,11 +77,14 @@ export class Guest extends Toy {
   #sync(p, a, dt, u) { this.#seat(a, this.feet); p.pos.copy(this.feet); if (u < 1) { p.pos.lerpVectors(this.from, this.feet, u); p.pos.y += Math.sin(u * Math.PI) * 0.36; } this.feet.y -= BACK; p.yaw += wrapAngle(a.yaw - p.yaw) * (1 - Math.exp(-13 * dt)); p.speed = u < 1 ? 0 : a.v; p.hostSpeed = 0; p.happy = Math.max(p.happy, 0.4); p.vel.set(Math.sin(a.yaw) * a.v, 0, Math.cos(a.yaw) * a.v); p.pose = u < 1 ? 'rise' : a.up || a.v > 5 ? 'cling' : a.v > 0.6 || this.still < 1.2 ? 'loaf' : 'sit'; }
   /** The middle of its back, without the bounce. */
   #seat(a, out) { return out.set(a.pos.x - Math.sin(a.yaw) * 0.06, a.h + BACK, a.pos.z - Math.cos(a.yaw) * 0.06); }
-  /** Down again, on whichever side there is room. Out on the water it first brings her to the nearest bank. */
+  /** Down again, on whichever side there is room and no water. Out on the water it first brings her to the nearest bank. */
   #off(a, p) {
-    const ph = this.level.physics, R = this.runner; let best = 1, bs = 1e9, wet = 0; for (const s of [1, -1]) { const x = a.pos.x + Math.cos(a.yaw) * s, z = a.pos.z - Math.sin(a.yaw) * s, g = ph.ground(x, z, a.pos.y + 0.9).y, deep = (k) => { const X = a.pos.x + Math.cos(a.yaw) * s * k, Z = a.pos.z - Math.sin(a.yaw) * s * k; return R.water(X, Z) - ph.ground(X, Z, a.pos.y + 0.9).y; }, w = Math.max(0, deep(1), deep(1.7)), bad = (ph.resolve(tmp.set(x, g, z), 0.2, 0.5, 0.3) ? 4 : 0) + Math.abs(g - a.pos.y) + w * 5; if (bad < bs) { bs = bad; best = s; wet = w; } }
-    if (wet > 0.12 || a.over > 0.35) { a.dry = R.spot(a.pos.x, a.pos.z, { far: 160, stay: true }); a.dryT = this.shore = 0; a.near = null; return false; }
-    const v = Math.min(a.v, 6) * 0.6; p.vel.set(Math.sin(a.yaw) * v + Math.cos(a.yaw) * 2.8 * best, 3.1, Math.cos(a.yaw) * v - Math.sin(a.yaw) * 2.8 * best); this.game.audio.jump(); return true;
+    const ph = this.level.physics, R = this.runner; let best = 0, bs = 1e9, wet = 0, far = 1; const go = Math.min(a.v, 6) * 0.35, gx = a.pos.x + Math.sin(a.yaw) * go, gz = a.pos.z + Math.cos(a.yaw) * go; /* she is carried along a little */ for (const [o, less] of SIDES) {
+      const s = Math.sin(a.yaw + o), c = Math.cos(a.yaw + o), at = (k, x = a.pos.x, z = a.pos.z) => ph.ground(x + s * k, z + c * k, a.pos.y + 0.9).y, deep = (k, x = a.pos.x, z = a.pos.z) => R.water(x + s * k, z + c * k) - at(k, x, z), g = at(1), w = Math.max(0, deep(1)), edge = Math.max(deep(1.7), deep(2.4), deep(1.6, gx, gz), deep(2.3, gx, gz)) > 0;
+      const bad = less + (ph.resolve(tmp.set(a.pos.x + s, g, a.pos.z + c), 0.2, 0.5, 0.3) ? 4 : 0) + Math.abs(g - a.pos.y) + w * 5 + (edge ? 1 : 0); if (bad < bs) { bs = bad; best = a.yaw + o; wet = w; far = edge ? 0.5 : 1; /* only a small hop where the water is close */ }
+    }
+    if (wet > 0.05 || a.over > 0.35 || (far < 1 && a.v > 2)) { a.dry = R.spot(a.pos.x, a.pos.z, { far: 160, stay: true }); a.dryT = this.shore = 0; a.near = null; return false; }
+    const v = Math.min(a.v, 6) * 0.6 * far, w = 2.8 * far; p.vel.set(Math.sin(a.yaw) * v + Math.sin(best) * w, 3.1, Math.cos(a.yaw) * v + Math.cos(best) * w); this.game.audio.jump(); return true;
   }
   released(p) { const a = this.rider; for (const k of [p.model, ...Object.values(this.game.cats || {})]) k.group.rotation.x = k.group.rotation.z = 0; this.rider = null; this.rest = 0.7; this.trail.clear(); if (a) { a.t = 5; a.dry = null; } }
 
@@ -87,12 +96,18 @@ export class Guest extends Toy {
   }
   /** It stands where she has left it, eats a little and looks about. */
   #alone(a, dt, d) {
-    const c = this.cat, R = this.runner, near = d < 9 && Math.abs(c.pos.y - a.pos.y) < 3; if (a.up || a.v > 0.3) { this.#fence(false); R.go(a, dt, 0, null); return; } a.over = R.deep(a);
+    const c = this.cat, R = this.runner, near = d < 9 && Math.abs(c.pos.y - a.pos.y) < 3, go = a.up ? null : this.wants(a, dt, d); if (go) { this.#fence(false); a.eat = a.bed = false; a.sniff = 0; a.look = clamp(a.bend * 0.16, -0.5, 0.5); a.ears = 0.4; R.go(a, dt, go[1], go[0]); return; } if (a.up || a.v > 0.3) { this.#fence(false); R.go(a, dt, 0, null); return; } a.over = R.deep(a);
     if (a.over > 0.35 || a.dry) { this.#fence(false); a.eat = false; a.dry ||= R.spot(a.pos.x, a.pos.z, { far: 160, stay: true }); if (!a.dry || this.#ashore(a, dt, 3.2)) { a.dry = null; a.dryT = 0; } if (a.dry || a.over > 0.35) return; }
     a.v = a.bend = 0; a.t -= dt; a.ears = near ? 1 : 0.3; a.look = near ? clamp(wrapAngle(toward(a.pos, c.pos) - a.yaw), -1.1, 1.1) : 0; a.sniff = near && d < 1.9 && c.speed < 0.4 && c.grounded && !c.host && Math.abs(a.look) < 0.9 ? 1 : 0; if (a.t < 0) a.t = rnd(14, 24); a.eat = !near && a.t < 9 && !a.on && this.grazes; a.bed = this.beds && (!near || this.hidden);
     const g = this.level.physics.ground(a.pos.x, a.pos.z, a.pos.y + 0.6, 0.04), to = Math.max(g.y, R.water(a.pos.x, a.pos.z) - SINK); a.on = to > g.y ? null : g.col; a.pos.y = Math.abs(to - a.pos.y) > 0.4 ? to : damp(a.pos.y, to, 12, dt); a.h = a.pos.y; a.deep = Math.min(a.over, SINK); this.#fence(true);
   }
+  /** Does it want to go somewhere by itself? Gives back [which way, how fast], or null. */
+  wants(a, dt, d) { return null; }
   grazes = true;
+  /** From how far away it can be seen at all, and within how many metres of her it does anything. */
+  seen = 420; awake = 1e9;
+  /** How far it is from her. */
+  apart(a, p) { return flat(a.pos, p.pos); }
   /** Does it lie down now, if she is not near? */
   get beds() { return false; }
   /** Is she out of the weather herself? Then it lies down beside her too. */
@@ -101,9 +116,9 @@ export class Guest extends Toy {
   update(dt) {
     if (this.meet) { if (!this.#join()) return; this.meet = false; }
     const p = this.cat, G = this.game, a = this.a; this.rest = Math.max(0, this.rest - dt); if (this.rider && p.host !== this) this.released(p); // taken off by something else
-    const ride = !!this.rider, d = flat(a.pos, p.pos); a.group.visible = d < 420; if (a.group.visible) {
+    const ride = !!this.rider, d = this.apart(a, p); a.group.visible = d < this.seen; if (a.group.visible) {
       if (ride) { a.eat = false; a.sniff = 0; a.look = clamp(a.bend * 0.16, -0.5, 0.5); a.ears = a.v > 9 ? -0.35 : 0.5; } else {
-        this.#alone(a, dt, d);
+        if (d < this.awake) this.#alone(a, dt, d); else a.h = a.pos.y;
         // Landing on its back is one more way to get on
         if (!p.host && !p.grounded && p.vel.y < 0 && !this.rest && !a.dry && G.state === 'play') { const dx = p.pos.x - a.pos.x, dz = p.pos.z - a.pos.z, s = Math.sin(a.yaw), c = Math.cos(a.yaw); if (Math.abs(dx * c - dz * s) < 0.4 && Math.abs(dx * s + dz * c + 0.05) < 0.55 && p.pos.y > a.pos.y + 0.7 && p.pos.y < a.pos.y + 1.55) this.ride(); }
       }

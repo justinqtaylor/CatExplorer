@@ -7,6 +7,7 @@ import { cowFriend, heed } from '../../entities/rub.js';
 import { makeStray } from '../../entities/strays.js';
 import { Toy } from '../toy.js';
 import { STOPS } from './stops.js';
+import { HERD } from './wide/course.js';
 import { AT, PATHS, SEA, brineAt, cover, outAt, roadZ } from './layout.js';
 import { Foals, MISSING } from './foals.js';
 import { RUNWAY, runwayAt } from './island.js';
@@ -69,7 +70,7 @@ const MORE = [[1, 0], [3, 2], [0, 4], [4, 3], [2], [2, 1], [0], [0, 3], [4], [1,
 
 export class Donkeys extends Toy {
   constructor(level, folk) {
-    super(level, 'donkey'); this.folk = folk; this.noise = 14; this.foals = null; this.move = 2; const herds = STOPS.flatMap((s) => s.herd), more = MORE.slice(0, level.game.settings?.quality === 'low' ? 7 : 11).map(([k, foal], i) => { const x = MISSING.mom[0] - 40 + i * 9, z = MISSING.mom[1] + 14 + (i % 2) * 9; return [k, x, z, i, [x - 6, x + 6, z - 6, z + 6], foal]; }); this.list = [[0, -204, 42.6, 1.2, [-222, -186, 40, 47]], [1, -118, 41.6, -1.9, [-134, -109, 38, 44]], [3, 74, 40.8, -1.2, [66, 86, 35, 44]], [4, 46.6, 35.4, 0.6, [42, 55, 31, 41]], [2, ...MISSING.mom, 0.4, [MISSING.mom[0] - 8, MISSING.mom[0] + 8, MISSING.mom[1] - 6, MISSING.mom[1] + 6]], ...herds, ...more].map(([kind, x, z, yaw, zone, foal], i) => { const a = makeDonkey(kind); Object.assign(a, { stays: i > 4 && i < 5 + herds.length, kid: foal, pos: new V(x, level.heightAt(x, z), z), yaw, zone, v: 0, r: 0.42, state: 'graze', t: rnd(3, 12), ears: 0, bray: 0, look: 0 }); level.scene.add(a.group); return a; });
+    super(level, 'donkey'); this.folk = folk; this.noise = 14; this.foals = null; this.move = 2; const herds = [...STOPS.flatMap((s) => s.herd), ...HERD], more = MORE.slice(0, level.game.settings?.quality === 'low' ? 7 : 11).map(([k, foal], i) => { const x = MISSING.mom[0] - 40 + i * 9, z = MISSING.mom[1] + 14 + (i % 2) * 9; return [k, x, z, i, [x - 6, x + 6, z - 6, z + 6], foal]; }); this.list = [[0, -204, 42.6, 1.2, [-222, -186, 40, 47]], [1, -118, 41.6, -1.9, [-134, -109, 38, 44]], [3, 74, 40.8, -1.2, [66, 86, 35, 44]], [4, 46.6, 35.4, 0.6, [42, 55, 31, 41]], [2, ...MISSING.mom, 0.4, [MISSING.mom[0] - 8, MISSING.mom[0] + 8, MISSING.mom[1] - 6, MISSING.mom[1] + 6]], ...herds, ...more].map(([kind, x, z, yaw, zone, foal], i) => { const a = makeDonkey(kind); Object.assign(a, { stays: i > 4 && i < 5 + herds.length, kid: foal, pos: new V(x, level.heightAt(x, z), z), yaw, zone, v: 0, r: 0.42, state: 'graze', t: rnd(3, 12), ears: 0, bray: 0, look: 0 }); level.scene.add(a.group); return a; });
   }
   /** On to where she is going, and her foal with her, if it is not on the way somewhere itself. */
   #follow() {

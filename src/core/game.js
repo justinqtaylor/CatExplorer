@@ -12,6 +12,7 @@ import { Menu, levelList } from './menu.js';
 import { Snap } from './snap.js';
 import { Pockets, REMEMBERED, Tally, store } from './pockets.js';
 import { Progress } from './progress.js';
+import { SAVE, settings } from './settings.js';
 import { AWARDS } from './awards.js';
 import { chip, fast } from './fast.js';
 import { wallsOf } from './walls.js';
@@ -30,8 +31,8 @@ import { setAnisotropy } from '../world/textures.js';
 import { clamp, smooth } from './util.js';
 
 /** Stands in for the controls while a dialogue is open. */
-const STILL = { move: { x: 0, y: 0 }, is: () => false, hit: () => false };
-const SAVE = 'catexplorer.settings', GO = 'catexplorer.go', THROUGH = 'catexplorer.through', whole = (id) => { const l = ALL.find((e) => e.id === id); return l?.part || l?.id; }, screen = document.getElementById('screen'), VEIL = { white: '#fff', deep: '#04060c' }; /* the colors between two places that are not the usual one, see `go` */
+const STILL = { move: { x: 0, y: 0 }, lookX: 0, lookY: 0, zoom: 0, is: () => false, hit: () => false }; // the hosts that turn their own view need the numbers
+const GO = 'catexplorer.go', THROUGH = 'catexplorer.through', whole = (id) => { const l = ALL.find((e) => e.id === id); return l?.part || l?.id; }, screen = document.getElementById('screen'), VEIL = { white: '#fff', deep: '#04060c' }; /* the colors between two places that are not the usual one, see `go` */
 const Grade = {
   uniforms: { tDiffuse: { value: null }, uV: { value: 0.3 } }, vertexShader: 'varying vec2 vU; void main(){ vU=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
   fragmentShader: 'uniform sampler2D tDiffuse; uniform float uV; varying vec2 vU; void main(){ vec4 c=texture2D(tDiffuse,vU); float l=dot(c.rgb,vec3(.2126,.7152,.0722)); c.rgb=mix(vec3(l),c.rgb,1.12); c.rgb*=mix(vec3(.97,.99,1.06),vec3(1.04,1.,.95),smoothstep(.0,.6,l)); vec2 q=vU-.5; c.rgb*=1.-dot(q,q)*uV*1.6; gl_FragColor=c; }',
@@ -39,11 +40,13 @@ const Grade = {
 
 export class Game {
   constructor(canvas) {
-    this.settings = { quality: 'high', auto: true, volume: 0.7, music: true, sens: 1, invert: false, ...JSON.parse(localStorage.getItem(SAVE) || '{}') };
+    this.settings = settings();
     // The game has lowered the graphics by itself on an earlier day (whoever chooses them in the menu has `auto` off). Perhaps something else was keeping the computer busy, so the next three visits begin at the top again
-    { const s = this.settings, key = 'catexplorer.tried'; if (s.auto && (s.quality !== 'high' || s.photo === false) && (s.tries || 0) < 3 && !sessionStorage.getItem(key)) { s.tries = (s.tries || 0) + 1; s.quality = 'high'; delete s.photo; this.save(); } sessionStorage.setItem(key, 1); }
+    { const s = this.settings, key = 'catexplorer.tried'; try { if (s.auto && (s.quality !== 'high' || s.photo === false) && (s.tries || 0) < 3 && !sessionStorage.getItem(key)) { s.tries = (s.tries || 0) + 1; s.quality = 'high'; delete s.photo; this.save(); } sessionStorage.setItem(key, 1); } catch { /* without a storage she cannot be asked again and again */ } }
     this.canvas = canvas; this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false });
     const r = this.renderer; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 0.82; setAnisotropy(r.capabilities.getMaxAnisotropy());
+    // Three.js waits until it has the shaders of every material, and waits forever if one of them is thrown away in the meantime. This one lets go of those
+    r.compileAsync = (o, cam, to = null) => new Promise((ok) => { const l = r.compile(o, cam, to), look = () => { for (const m of l) { const p = r.properties.get(m).currentProgram; if (!p || p.isReady()) l.delete(m); } if (l.size) setTimeout(look, 10); else ok(o); }; look(); });
     this.camera = new THREE.PerspectiveCamera(54, 1, 0.08, 3600); this.rig = new CameraRig(this.camera); this.input = new Input(canvas); this.audio = new Audio(); this.audio.volume = this.settings.volume; this.audio.music = this.settings.music; this.audio.eye = this.camera;
     this.hud = new Hud(this); this.buddies = new Buddies(this); this.outfit = new Outfit(this); this.menu = new Menu(this, screen); this.snap = new Snap(this); this.state = 'loading'; this.fulfillment = 0; this.levelIndex = 0; this.pockets = new Pockets(); this.past = new Pockets('catexplorer_past', REMEMBERED); this.said = new Tally('catexplorer_said'); this.reached = new Pockets('catexplorer_levels', Object.fromEntries(LEVELS.map((l) => [l.id, l]))); this.reached.add(LEVELS[0].id); this.awards = new Pockets('catexplorer_awards', AWARDS); for (const k in AWARDS) if (this.pockets.has(AWARDS[k].keep)) this.awards.add(k); this.hud.pockets(this.pockets.list); this.titleT = 0; this.fps = []; this.scene = null;
     addEventListener('resize', () => this.resize()); this.input.onLockLost = () => { this.snap.close(); if (this.state === 'play') this.pause(); };
@@ -52,7 +55,7 @@ export class Game {
     addEventListener('pagehide', () => this.remember());
     addEventListener('keydown', (e) => { if (this.state === 'dialog' && (e.code === 'Enter' || e.code === 'Escape')) this.closeFound(); else if (this.state === 'pause') this.menu.key(e); else if (e.code === 'Escape' && this.state === 'snap') this.snap.close(); else if (e.code === 'Escape' && this.state === 'play' && !this.input.locked) this.pause(); }); document.addEventListener('visibilitychange', () => { if (document.hidden && this.state === 'play') this.pause(); });
   }
-  save() { localStorage.setItem(SAVE, JSON.stringify(this.settings)); }
+  save() { try { localStorage.setItem(SAVE, JSON.stringify(this.settings)); } catch { /* full, or switched off: then they count until the page is closed */ } }
   /** Something for the cat to keep, for good or until it is used. See pockets.js. */
   keep(id) { if (BUDDIES[id]) this.buddies.choose(id, true); if (this.pockets.add(id)) { this.hud.pockets(this.pockets.list, id); if (WORN[id]) this.outfit.choose(id, true); } for (const k in AWARDS) if (AWARDS[k].keep === id) this.award(k); }
   /** An achievement, once and for good. See awards.js. */
@@ -114,10 +117,12 @@ export class Game {
   #compose() {
     const s = this.renderer.getDrawingBufferSize(new THREE.Vector2()), rt = new THREE.WebGLRenderTarget(s.x, s.y, { type: THREE.HalfFloatType, samples: this.settings.quality === 'low' ? 0 : 4 });
     const air = this.level.airPass?.(this.camera, this.settings.quality); if (air) rt.depthTexture = new THREE.DepthTexture(s.x, s.y, THREE.UnsignedIntType);
-    // The old pass goes a little later: until the new one has drawn, the graphics card would forget its shaders and build them again, a fifth of a second in the middle of a run
-    { const old = this.airPass; if (old) setTimeout(() => old.dispose(), 1500); } this.airPass = air; this.composer?.dispose(); this.composer = new EffectComposer(this.renderer, rt); this.composer.addPass(new RenderPass(this.scene, this.camera)); if (air) this.composer.addPass(air); this.bloom = new UnrealBloomPass(new THREE.Vector2(s.x / 2, s.y / 2), 0.22, 0.65, 0.92); { const m = this.bloom.materialHighPassFilter; m.fragmentShader = m.fragmentShader.replace(/(vec4 texel = [^;]+;)/, '$1 texel = min(max(texel, vec4(0.)), vec4(1e4));'); /* a single pixel that is not a number would spread over the whole picture */ } this.composer.addPass(this.bloom); this.composer.addPass(new ShaderPass(Grade)); this.composer.addPass(new OutputPass()); this.resize();
+    // The old passes go a little later: until the new ones have drawn, the graphics card would forget their shaders and build them again, a fifth of a second in the middle of a run. The composer does not do it, and the bloom alone holds eleven pictures
+    { const old = this.composer?.passes; if (old) setTimeout(() => old.forEach((p) => p.dispose?.()), 1500); } this.airPass = air; this.composer?.dispose(); this.composer = new EffectComposer(this.renderer, rt); this.composer.addPass(new RenderPass(this.scene, this.camera)); if (air) this.composer.addPass(air); this.bloom = new UnrealBloomPass(new THREE.Vector2(s.x / 2, s.y / 2), 0.22, 0.65, 0.92); { const m = this.bloom.materialHighPassFilter; m.fragmentShader = m.fragmentShader.replace(/(vec4 texel = [^;]+;)/, '$1 texel = min(max(texel, vec4(0.)), vec4(1e4));'); /* a single pixel that is not a number would spread over the whole picture */ } this.composer.addPass(this.bloom); this.composer.addPass(new ShaderPass(Grade)); this.composer.addPass(new OutputPass()); this.resize();
   }
-  applyQuality() { const q = this.settings.quality; shared.low = q === 'low'; this.renderer.setPixelRatio(Math.min(devicePixelRatio, this.photoRatio || { high: 1.75, medium: 1.25, low: 1 }[q]) * (q === 'low' ? 0.85 : 1)); this.level.setQuality(q); this.#compose(); }
+  applyQuality() { const q = this.settings.quality; shared.low = q === 'low'; if (!shared.low) this.#fur(); this.renderer.setPixelRatio(Math.min(devicePixelRatio, this.photoRatio || { high: 1.75, medium: 1.25, low: 1 }[q]) * (q === 'low' ? 0.85 : 1)); this.level.setQuality(q); this.#compose(); }
+  /** On Low the cats are made without their fur. Whoever chooses more in the menu gets it, and not only the next time. */
+  #fur() { if (this.player && Object.values(this.cats).some((m) => !m.fur)) for (const k in this.cats) this.cast(k); }
   resize() { const w = innerWidth, h = innerHeight; this.hud.draw(); this.renderer.setSize(w, h, false); this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); if (this.composer) { this.composer.setPixelRatio(this.renderer.getPixelRatio()); this.composer.setSize(w, h); } if (this.particles) this.particles.points.material.uniforms.uH.value = h * this.renderer.getPixelRatio() * 0.95; }
   // On Low the shadows are redrawn every other frame
   #render() { const s = this.renderer.shadowMap; s.autoUpdate = this.settings.quality !== 'low'; if (!s.autoUpdate) s.needsUpdate = (this.odd = !this.odd); this.level.below?.(this.renderer, this.camera); this.composer.render(); }

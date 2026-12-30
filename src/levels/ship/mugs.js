@@ -25,7 +25,7 @@ export class Mugs extends Toy {
     const { level, game } = this, D = level.drift, mat = o.mat; p.yaw = fly ? p.yaw : Math.atan2(o.pos.x - p.pos.x, o.pos.z - p.pos.z); p.swat(); this.#free(o); level.loose.wake(o); v.set(o.pos.x - p.pos.x, 0, o.pos.z - p.pos.z).normalize();
     if (D.weight < 0.4) { const y = game.rig.yaw, side = (o.pos.x - p.pos.x) * Math.cos(y) - (o.pos.z - p.pos.z) * Math.sin(y); v.applyAxisAngle(UP, side < 0 ? 0.6 : -0.6); /* a little to the side, or she would hide it */ o.v.copy(v).multiplyScalar(mat ? 0.36 : 0.75).setY(mat ? 0.2 : 0.12 + (o.pos.y - p.pos.y - 0.3) * 0.5); o.w.set(Math.random() * 1.6 - 0.8, Math.random() * 1.6 - 0.8, Math.random() * 1.6 - 0.8); if (o.kind === 'mug') this.#hangs(o); return; }
     // Under way it slides over the edge, or a little further on the floor
-    if (o.kind === 'mug') { o.mine = true; o.from = o.pos.y; } if (mat || o.pos.y - level.physics.ground(o.pos.x, o.pos.z, o.pos.y - 0.3).y > 0.3) { if (mat) v.copy(o.edge); o.v.copy(v).multiplyScalar(1.5).setY(0.25); } else o.v.copy(v).multiplyScalar(o.round ? 1.9 : 1.5).setY(o.round ? 0.2 : 0.7); o.w.set(v.z * 3, 0, -v.x * 3);
+    if (o.kind === 'mug') { o.mine = true; o.from = o.pos.y; } if (mat || o.pos.y - level.physics.ground(o.pos.x, o.pos.z, o.pos.y - 0.3).y > 0.3) { if (mat && o.edge) v.copy(o.edge); /* the mugs on other decks have none */ o.v.copy(v).multiplyScalar(1.5).setY(0.25); } else o.v.copy(v).multiplyScalar(o.round ? 1.9 : 1.5).setY(o.round ? 0.2 : 0.7); o.w.set(v.z * 3, 0, -v.x * 3);
   }
   #hangs(o) { o.mine = true; o.from = null; if (o.up) return; o.up = true; this.game.note('mug_up' + o.i); this.earn(3, 'It hangs in the air', o.pos.clone()); }
   update(dt) {

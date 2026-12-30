@@ -22,12 +22,12 @@ function coconut() {
 /**
  * Hermit crabs round a coconut. Whoever is out of the shell can be batted; as a shell it is only a shell. They come out one here, one there, and not for long,
  * some only to look, and less long when a cat stands next to them. The first one starts the clock: ten before it runs out.
- * `at`, `many`, `wide`: another crowd somewhere else, and how far it spreads along x and z. Without `game` there is no coconut and no clock, but a cat that lies still among them is something to climb over.
+ * `at`, `many`, `wide`: another crowd somewhere else, and how far it spreads along x and z. `size`: how big each one is. Without `game` there is no coconut and no clock, but a cat that lies still among them is something to climb over.
  */
 export class Hermits extends Toy {
-  constructor(level, { id = 'hermits', at = AT, many = MANY, wide = [1.15, 1], game = true } = {}) {
+  constructor(level, { id = 'hermits', at = AT, many = MANY, wide = [1.15, 1], game = true, size = () => SIZE * rnd(0.85, 1.12) } = {}) {
     super(level, id); const H = level.heightAt; this.at = new V(at.x, H(at.x, at.z), at.z); this.wide = wide; this.plays = game; this.knocks = 0; this.last = -99; this.n = 0; this.left = 0; this.on = false; this.rest = 0; this.next = 0; this.wins = 0; this.near = false; if (game) { this.nut = coconut(); this.nut.position.copy(this.at); level.scene.add(this.nut); photo.things?.pieces(level, 'half', this.nut, [this.nut.children]); }
-    this.list = Array.from({ length: many }, (_, i) => { const a = (i / many) * TAU + rnd(-0.15, 0.15), r = 0.42 + (i % 3) * 0.75 + rnd(-0.1, 0.1), c = makeHermit(i % 4), [x, z] = this.#place(a, r); c.group.scale.setScalar(SIZE * rnd(0.85, 1.12)); c.group.rotation.order = 'YXZ'; level.scene.add(c.group); return Object.assign(c, { pos: new V(x, H(x, z), z), v: new V(), yaw: rnd(0, TAU), state: 'out', t: rnd(2, 9), seen: 0, nerve: rnd(0.5, 0.9), roll: 0, spin: 0, go: 0, goal: null, hop: 0 }); });
+    this.list = Array.from({ length: many }, (_, i) => { const a = (i / many) * TAU + rnd(-0.15, 0.15), r = 0.42 + (i % 3) * 0.75 + rnd(-0.1, 0.1), c = makeHermit(i % 4), [x, z] = this.#place(a, r); c.group.scale.setScalar(size(i)); c.group.rotation.order = 'YXZ'; level.scene.add(c.group); return Object.assign(c, { pos: new V(x, H(x, z), z), v: new V(), yaw: rnd(0, TAU), state: 'out', t: rnd(2, 9), seen: 0, nerve: rnd(0.5, 0.9), roll: 0, spin: 0, go: 0, goal: null, hop: 0 }); });
   }
   #place(a, r) { return [this.at.x + Math.cos(a) * r * this.wide[0], this.at.z + Math.sin(a) * r * this.wide[1]]; }
   markers() { return [{ pos: this.at, label: 'Hermit crabs' }]; }

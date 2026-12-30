@@ -5,7 +5,7 @@
 export const LINES = {
   // From across the road, before the cat has sat down
   call: ['Good day, cat. There\u2019s room, if you like.', 'There you are.', 'Back again. Good.', 'I kept your crate free.', 'Good day, cat.'],
-  first: ['That crate has held worse than a cat. Sit down.', 'Lightbourne is the name. There are about fifteen family names on Salt Cay, and we\u2019re all cousins one way or another. I was born here ninety years ago, and I\u2019ve sat by this road for a good part of it.'],
+  first: ['Sit down, cat. My brother used to sit on that crate, until he moved to Grand Turk. That was eleven years ago.', 'Lightbourne is the name. There are about fifteen family names on Salt Cay, and we\u2019re all cousins one way or another. I was born here ninety years ago, and I\u2019ve sat by this road for a good part of it.'],
   // Too soon for the next piece
   soon: ['That\u2019s it for now. Come back later, and I\u2019ll have thought of something else.', 'Nothing new since you left, but sit down anyway.', 'Go and have a look at some of it. I\u2019ll be here when you get back.'],
   all: 'That\u2019s everything I know, cat. It took me ninety years to learn it, and you\u2019ve heard it all already.',

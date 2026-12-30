@@ -101,6 +101,8 @@ export const CHAT = {
   hugo: [L('hugo', 'Youpi! That was my four hundredth. Encore une fois! Once more!', 'Youpi', 'Encore une fois'), L('hugo', 'The secret is the chin. Up! Always the chin up.')],
   fleur: [L('fleur', 'Après vous! After you! No, really, je vous en prie.', 'Après vous', 'je vous en prie'), L('fleur', 'Do not steer. Nobody knows how to steer. That is what makes it good.')],
   lucette: [L('lucette', 'Attention! Watch out! I have no brakes, and I do not want any.', 'Attention'), L('lucette', 'Bravo! For somebody with elbows, you slide very well.', 'Bravo')],
+  // The chicks have come down the ice behind the cat, all on one thread, see row.js
+  row: [L('bernadette', 'À la queue leu leu! One behind the other, all five. For me they never do that.', 'À la queue leu leu')],
   // It is snowing hard outside
   storm: [L('gaston', 'There is un orage up there, a storm. Down here the weather is always the same. Blue.', 'un orage')],
   // The ring on the ridge has opened, and the cat has come to say so

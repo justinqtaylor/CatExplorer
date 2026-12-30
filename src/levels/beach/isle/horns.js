@@ -46,8 +46,8 @@ export class Horn extends Spot {
     const G = this.game, L = this.level; G.note('horn' + this.i); this.end = this.t + 2.2; const n = Horn.count(G); this.#tone(2.6, 0.15); G.audio.hiss({ f0: 900, f1: 500, t: 2.2, g: 0.05, q: 1.4 }); G.particles.sparkle(this.top, 18); this.gust = 5; this.earn(4, ['The wind has found it', 'That is the second one', 'Three of them now', 'One more is out there', 'All five'][n - 1], this.top);
     const D = L.town?.folk?.donkeys; D?.hark(4, this.top); if (n < 5) { L.later(1.6, () => G.hud.hint(`${n} of 5. ${n === 1 ? 'There are more of them, far out by the sea' : 'You can hear them a long way off'}`, 5)); return; }
     // From five sides, over the whole island
-    this.all = 9;
-    L.later(2.6, () => { HORNS.forEach(([, , f], i) => { const A = G.audio; for (const [m, g] of [[1, 0.085], [2, 0.03]]) A.tone({ f: f * m, f1: f * m, t: 5.5 - i * 0.35, g, a: 0.7, delay: i * 0.55, type: m === 1 ? 'triangle' : 'sine', wet: 1 }); }); G.hud.banner('Salt Cay', 'All five horns', 'Every ear on the island goes up', 6); D?.hark(9, this.top); }); L.later(6.5, () => { G.award('horns'); D?.bray(D.nearest); });
+    this.all = 9; G.awards.add('horns'); /* hers from now on. It is only shown when the island has become quiet again */
+    L.later(2.6, () => { HORNS.forEach(([, , f], i) => { const A = G.audio; for (const [m, g] of [[1, 0.085], [2, 0.03]]) A.tone({ f: f * m, f1: f * m, t: 5.5 - i * 0.35, g, a: 0.7, delay: i * 0.55, type: m === 1 ? 'triangle' : 'sine', wet: 1 }); }); G.hud.banner('Salt Cay', 'All five horns', 'Every ear on the island goes up', 6); D?.hark(9, this.top); }); L.later(6.5, () => { G.hud.award('horns'); D?.bray(D.nearest); });
   }
   released(p) { this.rest = 0.6; p.gaze = null; p.hostSpeed = 0; }
   update(dt) {

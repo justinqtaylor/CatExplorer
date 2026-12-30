@@ -61,7 +61,7 @@ export class Crawl extends Toy {
       if (this.isLit) return; this.isLit = true; G.note('o_lamp'); this.went = 0; A.tick(1); A.thud(); A.tone({ f: 100, t: 2.6, g: 0.035, type: 'sawtooth', wet: 0.2, a: 0.4 }); const B = walk.float, mid = inRoom(0.08, -0.16, WALL), stand = inRoom(1.03, -0.70, -0.05), ahead = inRoom(1.36, -0.42, WALL); let t = 0; this.reading = true;
       // While somebody reads the names aloud she floats at the edge of the picture, so that the whole wall can be seen. Any key of hers ends that, and a click goes to the wall
       L.later(0.9, () => { walk.does = (dt, p, input) => { t += dt; const m = input.move; if (t > 1 && this.told && input.hit('act')) { this.#sign(walk); return true; } B.v.lerp(v.copy(stand).sub(B.c).multiplyScalar(0.9).clampLength(0, 0.9), 1 - Math.exp(-2.5 * dt)); B.steer(dt, STILL); face(B, MINE, dt, 2.4); look(G, B, ahead, dt, 1.8); this.o.show(mid, 0.74); return this.reading && t < 60 && !(t > 1 && Math.hypot(m.x, m.y) > 0.4); }; });
-      L.later(6, () => { this.told = true; }); L.later(1.5, () => this.earn(4, 'The light still works', B.c)); L.log.moved('space:crawl');
+      L.later(6, () => { this.told = true; }); this.earn(4, 'The light still works', B.c); L.log.moved('space:crawl');
       L.radio.say(3.2, ['Tomek', 'Captain, a camera just came on. I didn\u2019t know we had one down there.'], ['Captain Okoro', 'I can see it. That\u2019s a lot of names.'], 0.4, ['Captain Okoro', 'They\u2019re the people who built this ship. They told us they\u2019d signed her somewhere, but they wouldn\u2019t say where.'], ['Noor', 'There\u2019s one at the bottom with a paw print next to it.'], ['Captain Okoro', 'Olive. I remember her. She was the cat at the shipyard.'], (this.hint = ['Noor', 'There\u2019s still some room on that wall.']), 1.2, () => { this.reading = false; });
     }, { push: 0.6, long: 1.0 });
   }
@@ -74,7 +74,7 @@ export class Crawl extends Toy {
   /** Her own print, beside the other one */
   #sign(walk) {
     const G = this.game, L = this.level, A = G.audio; paw(G, walk, MINE, () => {
-      if (this.done) return; this.done = true; G.note('o_paw'); L.radio.list = L.radio.list.filter((x) => x !== this.hint); A.ice(0.2); A.trill(); this.print.visible = true; L.later(1.2, () => { this.earn(6, 'Two paws on the wall', MINE); A.gain(5); L.log.ended('space:crawl'); }); L.radio.say(2.4, ['Captain Okoro', 'Now there are two of them. That looks good.'], ['Captain Okoro', 'Thank you. I\u2019ll leave the camera on.']);
+      if (this.done) return; this.done = true; G.note('o_paw'); L.radio.list = L.radio.list.filter((x) => x !== this.hint); A.ice(0.2); A.trill(); this.print.visible = true; this.earn(6, 'Two paws on the wall', MINE); L.later(1.2, () => { A.gain(5); L.log.ended('space:crawl'); }); L.radio.say(2.4, ['Captain Okoro', 'Now there are two of them. That looks good.'], ['Captain Okoro', 'Thank you. I\u2019ll leave the camera on.']);
       // She drifts aside, so that one can see it
       const B = walk.float, stand = inRoom(-0.80, -0.08, -0.15), at = inRoom(-0.46, -0.12, WALL); let t = 0; L.later(1.0, () => { walk.does = (dt, p, input) => { t += dt; const m = input.move; B.v.lerp(v.copy(stand).sub(B.c).multiplyScalar(0.9).clampLength(0, 0.8), 1 - Math.exp(-2.5 * dt)); B.steer(dt, STILL); look(G, B, at, dt, 1.6); return t < 4 && !(t > 1 && Math.hypot(m.x, m.y) > 0.4); }; });
     }, { push: 0.35, long: 1.0 });

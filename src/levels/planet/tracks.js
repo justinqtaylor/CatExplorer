@@ -49,8 +49,8 @@ export class Tracks extends Toy {
   #put(d, side, up, way, size, hoof, k) { const m = this.prints, i = this.count++ % KEPT; M.makeBasis(v.copy(side).multiplyScalar(size), up, w.copy(way).multiplyScalar(size)).setPosition(d); m.setMatrixAt(i, M); m.count = Math.min(KEPT, this.count); const a = m.instanceMatrix, b = m.geometry.attributes.foot; b.setXY(i, hoof, k); a.addUpdateRange(i * 16, 16); b.addUpdateRange(i * 2, 2); a.needsUpdate = b.needsUpdate = true; }
   /** Her steps, and those of the one she rides */
   #steps(dt) {
-    const L = this.level, p = this.cat, H = L.herd, a = H.chase ? H.rider : null; if (p.host ? !a || a.up : !p.grounded || p.surface) return; const speed = a ? a.v : p.speed; if (speed < 0.4) return; this.gone += speed * dt; const pace = a ? 0.62 : clamp(0.21 + speed * 0.03, 0.24, 0.42); if (this.gone < pace) return; this.gone = 0; this.odd = !this.odd; const at0 = a ? H.feet : p.pos, yaw = a ? a.f.yawFor(L.frame, a.yaw) : p.yaw, s = (this.odd ? 1 : -1) * (a ? 0.17 * a.size : 0.058); if (!a && Math.abs(p.pos.y - L.heightAt(p.pos.x, p.pos.z)) > 0.08) return;
-    const o = this.#press(at0.x + Math.cos(yaw) * s, at0.z - Math.sin(yaw) * s, yaw, a ? 0.21 * a.size : 0.125, a ? 1 : 0, 1); if (o && !this.trail) this.#remember(o);
+    const L = this.level, p = this.cat, D = L.corn?.chase ? L.corn.rider : null, H = L.herd, a = D || (H.chase ? H.rider : null); if (p.host ? !a || a.up : !p.grounded || p.surface) return; const speed = a ? a.v : p.speed; if (speed < 0.4) return; this.gone += speed * dt; const pace = a ? 0.62 : clamp(0.21 + speed * 0.03, 0.24, 0.42); if (this.gone < pace) return; this.gone = 0; this.odd = !this.odd; const at0 = D ? D.pos : a ? H.feet : p.pos, yaw = D ? D.yaw : a ? a.f.yawFor(L.frame, a.yaw) : p.yaw, big = D ? 0.55 : a?.size, s = (this.odd ? 1 : -1) * (a ? 0.17 * big : 0.058); if (!a && Math.abs(p.pos.y - L.heightAt(p.pos.x, p.pos.z)) > 0.08) return;
+    const o = this.#press(at0.x + Math.cos(yaw) * s, at0.z - Math.sin(yaw) * s, yaw, a ? 0.21 * big : 0.125, a ? 1 : 0, 1); if (o && !this.trail) this.#remember(o);
   }
 
   // ---- Her first way ----

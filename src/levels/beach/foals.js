@@ -37,7 +37,7 @@ export class Foals extends Toy {
 
   // ---- Riding ----
   ride(a) {
-    const p = this.cat, G = this.game, A = this.activity; this.rider = a; this.t = this.still = this.gone = this.leave = 0; this.from = p.pos.clone(); this.jump = 0; a.state = 'ride'; a.sniff = 0; p.attach(this); G.audio.jump(); this.rides++; a.mom.miss = 12;
+    const p = this.cat, G = this.game, A = this.activity; this.rider = a; a.led = null; this.t = this.still = this.gone = this.leave = 0; this.from = p.pos.clone(); this.jump = 0; a.state = 'ride'; a.sniff = 0; p.attach(this); G.audio.jump(); this.rides++; a.mom.miss = 12;
     if (this.rides === 1 && A.got < A.cap) this.earn(4, 'Up on a baby donkey', a.back); if (this.told < 2) { this.told++; G.hud.hint('Steer as you like. Shift: faster. Space: jump. Click: get off', 7); }
   }
   control(dt, p, input, mv) {
@@ -114,7 +114,7 @@ export class Foals extends Toy {
 
   // ---- On its own ----
   /** Is it somewhere without its mother? */
-  away(a) { return a === this.rider || a === this.lost || a.state === 'stay' || a.state === 'home'; }
+  away(a) { return a === this.rider || a === this.lost || a.state === 'stay' || a.state === 'home' || !!a.led; }
   bring(a) { this.#place(a); }
   /** Beside its mother, where there is room. */
   #place(a) { const m = a.mom, F = this.folk; for (let i = 0; i < 40; i++) { const w = rnd(0, TAU), d = rnd(1.1, 1.7 + i * 0.05), x = m.pos.x + Math.sin(w) * d, z = m.pos.z + Math.cos(w) * d; if (!F.open(x, z, 0.32) && i < 39) continue; a.pos.set(x, this.level.heightAt(x, z), z); break; } a.h = a.pos.y; a.v = a.vy = 0; a.up = false; a.shore = a.path = a.here = null; a.trail.length = 0; a.state = 'near'; a.t = rnd(4, 9); a.yaw = m.yaw + rnd(-0.8, 0.8); }
@@ -137,6 +137,7 @@ export class Foals extends Toy {
   }
   #live(a, dt) {
     if (a === this.lost) { this.#alone(a, dt); return; }
+    if (a.led) { a.eat = a.bed = false; a.sniff = a.look = 0; const o = a.led(dt); if (o) { this.#go(a, dt, o.want, o.goal, o.jump); return; } a.led = null; a.state = 'home'; a.home = 0; a.path = null; } // runs against her, see wide/round.js
     const c = this.cat, F = this.folk, m = a.mom, far = flat(a.pos, m.pos), d = flat(a.pos, c.pos), near = d < 6 && Math.abs(c.pos.y - a.pos.y) < 2.5; let want = 0, goal = null, jump = false; a.t -= dt; a.eat = a.bed = false; a.sniff = 0; a.ears = near ? 1 : 0.25; a.look = near ? wrapAngle(toward(a.pos, c.pos) - a.yaw) : 0; a.cool = (a.cool || 0) - dt;
     if (a.shore || this.#deep(a) > 0.25) { if (this.#shore(a, dt)) return; if (a.state !== 'home') { a.state = 'home'; a.home = 0; a.path = null; } }
     const calm = near && c.speed < 0.4 && !c.host && c.grounded;

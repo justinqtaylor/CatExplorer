@@ -8,6 +8,7 @@ import { woof } from './kevinMoves.js';
 // It keeps out of walls, the ground and her, trails a little behind when she runs, and comes along wherever she goes, on foot or on somebody's back. Where it would only be in the way it goes out for a while and comes back by itself, see #out.
 // Its light is worked out in the materials, see world/lamp.js. A level that lights itself with it has orb(pos, strength, color), which says true as long as it does.
 // Now and then Kevin runs after it, or the fox pup takes a ride on it: #plays.
+// Where there is no ground at all a level can say itself which way it goes: level.wisp has begin(player) and move(dt, out), see levels/space/wisp.js.
 
 const V = THREE.Vector3, PI = Math.PI, UP = new V(0, 1, 0), tmp = new V(), at = new V(), want = new V(), rnd = (a, b) => a + (b - a) * Math.random();
 /** How far it goes around her, how high, how far its light reaches, how large it is, and its color */
@@ -16,7 +17,7 @@ const ROUND = 0.66, HIGH = 0.48, OVER = 0.9, REACH = 4.6, SIZE = 0.055, WARM = [
 const DAY = { farm: 0.3, alps: 0.3, beach: 0.3, market: 2.5 };
 
 /** A ball of light with something slowly turning in it, and the glow around it. One flat picture that always faces the eye, and lies a little closer to it than the middle of the ball, or a wall behind it would cut the glow off in a line */
-function makeOrb() {
+export function makeOrb() {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, premultipliedAlpha: true, uniforms: { uS: { value: new THREE.Vector2(0.4, SIZE) }, uA: { value: 1 }, uLum: { value: 1 }, uT: { value: 0 } },
     vertexShader: 'varying vec2 vP; uniform vec2 uS; void main(){ vP = position.xy*uS.x/uS.y; vec4 m = modelViewMatrix*vec4(0., 0., 0., 1.); vec4 q = projectionMatrix*(m + vec4(position.xy*uS.x, 0., 0.)), n = projectionMatrix*(m + vec4(0., 0., min(.1, -m.z*.4), 0.)); gl_Position = vec4(q.xy, n.z/n.w*q.w, q.w); }',
     fragmentShader: /* glsl */`varying vec2 vP; uniform vec2 uS; uniform float uA, uLum, uT; void main(){ float d = length(vP), R = uS.x/uS.y, e = max(fwidth(d), .02); vec3 col = vec3(0.); float a = 0.;
@@ -33,25 +34,24 @@ export class Orb {
   }
   /** G. `from`: the first one comes out of there, see game.orbit() */
   cast(from) {
-    const G = this.game, p = G.player, A = G.audio; if (this.on && !from) { this.on = false; this.#keep(); this.stop(); [12, 7, 0].forEach((s, i) => A.tone({ f: 440 * 2 ** (s / 12), t: 0.5, g: 0.028, delay: i * 0.07, wet: 1, a: 0.03 })); G.particles.sparkle(this.pos, 6, this.#hue(1.6), 0.25); return; }
+    const G = this.game, L = this.level, p = G.player, A = G.audio; if (this.on && !from) { this.on = false; this.#keep(); this.stop(); [12, 7, 0].forEach((s, i) => A.tone({ f: 440 * 2 ** (s / 12), t: 0.5, g: 0.028, delay: i * 0.07, wet: 1, a: 0.03 })); G.particles.sparkle(this.pos, 6, this.#hue(1.6), 0.25); return; }
     if (this.#out(p) && !from) return; this.on = true; this.#keep(); this.a = p.yaw + 0.6; this.up = 0; this.look = from ? 3 : 1.6; if (from) { this.o.set(from.x, from.y, from.z).sub(p.pos); this.slow = 2.2; } else { this.o.set(Math.sin(p.yaw) * 0.42, 0.34, Math.cos(p.yaw) * 0.42); if (!p.host && p.grounded) p.swat(); }
-    this.t = 0; this.k = Math.max(this.k, 0.01); this.fresh = false; this.was.copy(p.pos); [0, 7, 12, 16].forEach((s, i) => A.tone({ f: 440 * 2 ** (s / 12), t: 0.9 + i * 0.12, g: 0.03, delay: i * 0.09, wet: 1, a: 0.05 })); A.hiss({ f0: 1400, f1: 4200, t: 0.5, g: 0.012, q: 1.2, wet: 1 }); G.particles.sparkle(tmp.copy(p.pos).add(this.o), 10, this.#hue(1.8), 0.35);
+    this.t = 0; this.k = Math.max(this.k, 0.01); this.fresh = false; this.was.copy(p.pos); if (L.wisp) { L.wisp.begin(p); this.o.subVectors(L.wisp.p, p.pos); } [0, 7, 12, 16].forEach((s, i) => A.tone({ f: 440 * 2 ** (s / 12), t: 0.9 + i * 0.12, g: 0.03, delay: i * 0.09, wet: 1, a: 0.05 })); A.hiss({ f0: 1400, f1: 4200, t: 0.5, g: 0.012, q: 1.2, wet: 1 }); G.particles.sparkle(tmp.copy(p.pos).add(this.o), 10, this.#hue(1.8), 0.35);
   }
   /** It stays on when she goes somewhere else, and until the next visit */
   #keep() { this.game.settings.orb = this.on; this.game.save(); }
   #hue(k) { const x = k / (this.ex || 1); return [WARM[0] * x, WARM[1] * x, WARM[2] * x * 0.8]; }
   /** Where it would be in the way, or would show nothing: while a scene has the picture to itself, in between two places, outside in the shuttle, under water, and in the white. `noOrb`: a level says so itself */
-  #out(p) { /* `orb` on whoever holds her: it is needed there, see levels/market/under/painting.js */ const G = this.game, L = this.level; return (G.state !== 'play' && G.state !== 'dialog') || G.scene !== L.scene || L.noOrb || L.id === 'reverie' || L.id === 'space' || !!L.corn?.white.on || !!(p.host?.view && !p.host.orb) || G.hud.dark; }
+  #out(p) { /* `orb` on whoever holds her: it is needed there, see levels/market/under/painting.js */ const G = this.game, L = this.level; return (G.state !== 'play' && G.state !== 'dialog') || G.scene !== L.scene || L.noOrb || L.id === 'reverie' || (L.id === 'space' && !L.wisp) || !!L.corn?.white.on || !!(p.host?.view && !p.host.orb) || G.hud.dark; }
 
   update(dt) {
     if (!this.on && !(this.k > 0)) return; const G = this.game, L = this.level, p = G.player, M = this.mesh.material.uniforms, show = this.on && !this.#out(p); if (dt <= 0) return;
-    if (show && this.fresh) { this.fresh = false; this.o.set(0, 0.4, 0); this.v.set(0, 0, 0); this.lag.set(0, 0, 0); this.sy = 0; } if (!show && this.now) this.stop(); this.k = clamp(this.k + (show ? dt / 0.6 : -dt / 0.4)); this.t += dt;
+    if (show && this.fresh) { this.fresh = false; this.o.set(0, 0.4, 0); this.v.set(0, 0, 0); this.lag.set(0, 0, 0); this.sy = 0; L.wisp?.begin(p); } if (!show && this.now) this.stop(); this.k = clamp(this.k + (show ? dt / 0.6 : -dt / 0.4)); this.t += dt;
     if (this.k <= 0) { this.fresh = true; this.mesh.visible = false; LAMP.uLamp.value.w = 0; this.was.copy(p.pos); return; }
     // How she moves. If she is suddenly somewhere else, so is the orb
     tmp.subVectors(p.pos, this.was); this.was.copy(p.pos); if (tmp.lengthSq() < 16) { this.sy = clamp(this.sy - tmp.y, -0.45, 0.45); tmp.divideScalar(dt).setY(0); this.v.lerp(tmp, 1 - Math.exp(-8 * dt)); } this.sy = damp(this.sy, 0, 9, dt);
     const s = this.v.length(), back = Math.min(0.42, s * 0.05); this.lag.lerp(tmp.copy(this.v).multiplyScalar(s > 0.01 ? -back / s : 0), 1 - Math.exp(-5 * dt)); this.slow = Math.max(0, (this.slow || 0) - dt);
-    this.#plays(dt, p); this.#round(dt, p); const lead = this.lead, rate = this.slow > 0 ? 1.6 : lead ? this.rate || 9 : 6; want.copy(this.w || (this.w = new V())); if (lead) want.subVectors(lead, p.pos); this.o.lerp(want, 1 - Math.exp(-rate * dt));
-    const P = this.pos.copy(p.pos).add(this.o); if (!lead) { P.add(this.lag); P.y += this.sy; } this.#keepOut(dt, p, P);
+    const P = this.pos, own = L.wisp; if (own) { if (show) own.move(dt, P); this.o.subVectors(P, p.pos); } else this.#along(dt, p, P);
 
     // How it looks. The picture is exposed quite differently from place to place, and it should always look the same
     const ex = (this.ex = damp(this.ex ?? G.renderer.toneMappingExposure, G.renderer.toneMappingExposure, 4, dt)), k = smooth(0, 1, this.k), c = G.camera.position.distanceTo(P), near = smooth(0.28, 0.75, c), pulse = 1 + 0.035 * Math.sin(this.t * 2.3) + 0.02 * Math.sin(this.t * 5.1); this.big = damp(this.big, this.grow, 6, dt);
@@ -59,10 +59,15 @@ export class Orb {
     if ((this.spark = (this.spark || 0) - dt) < 0 && k > 0.9 && near > 0.5) { this.spark = s > 3 ? 0.05 : 0.16; const r = () => Math.random() - 0.5, h = this.#hue(1.3); G.particles.emit({ x: P.x + r() * 0.07, y: P.y + r() * 0.07, z: P.z + r() * 0.07, vx: r() * 0.12, vy: -0.05 + r() * 0.12, vz: r() * 0.12, life: 0.5 + Math.random() * 0.6, size: 0.014, r: h[0], gr: h[1], b: h[2], a: 0.7 }); }
 
     // And what it does to everything else
-    if ((this.peek = (this.peek || 0) - dt) < 0) { this.peek = 0.3; this.roof = L.id !== 'planet' && L.physics.ceiling(p.pos.x, p.pos.z, p.pos.y + 0.6) < p.pos.y + 9; } const inn = Math.max(this.roof ? 1 : 0, smooth(0, 0.6, L.indoors?.(p.pos) || 0)), open = L.id === 'planet' ? lerp(1, 0.3, L.air?.day ?? 0) : DAY[L.id] ?? 1; this.day = damp(this.day, lerp(open, 1, inn), 2, dt); if (this.look > 0) { this.look -= dt; if (!p.gaze || p.gaze === this.see) p.gaze = this.look > 0 ? this.see : null; } this.see.copy(P);
-    const U = LAMP.uLamp.value; if (L.orb?.(P, k, WARM) === true || !lamp.on) { U.w = 0; return; } U.set(P.x, P.y, P.z, REACH * (0.5 + 0.5 * k)); const l = ((G.settings.quality === 'low' ? 0.4 : 0.85) /* where nothing is really dark, less is enough */ * k * pulse * this.day) / ex ** 0.9; LAMP.uLampC.value.set(WARM[0] * l, WARM[1] * l * 0.94, WARM[2] * l * 0.9); this.#feel(P);
+    if ((this.peek = (this.peek || 0) - dt) < 0) { this.peek = 0.3; this.roof = L.id !== 'planet' && !own && L.physics.ceiling(p.pos.x, p.pos.z, p.pos.y + 0.6) < p.pos.y + 9; } const inn = Math.max(this.roof ? 1 : 0, smooth(0, 0.6, L.indoors?.(p.pos) || 0)), open = own ? own.day : L.id === 'planet' ? lerp(1, 0.3, L.air?.day ?? 0) : DAY[L.id] ?? 1; this.day = damp(this.day, lerp(open, 1, inn), 2, dt); if (this.look > 0) { this.look -= dt; if (!p.gaze || p.gaze === this.see) p.gaze = this.look > 0 ? this.see : null; } this.see.copy(P);
+    const U = LAMP.uLamp.value; if (L.orb?.(P, k, WARM) === true || !lamp.on) { U.w = 0; return; } U.set(P.x, P.y, P.z, REACH * (0.5 + 0.5 * k)); const l = ((G.settings.quality === 'low' ? 0.4 : 0.85) /* where nothing is really dark, less is enough */ * k * pulse * this.day) / ex ** 0.9; LAMP.uLampC.value.set(WARM[0] * l, WARM[1] * l * 0.94, WARM[2] * l * 0.9); if (!own) this.#feel(P); else if (this.felt !== own) { this.felt = own; this.far.fill(REACH); lamp.walls.fill(255); LAMP.uLampW.value.needsUpdate = true; }
   }
 
+  /** On her way: around her, or wherever it is led to */
+  #along(dt, p, P) {
+    this.#plays(dt, p); this.#round(dt, p); const lead = this.lead, rate = this.slow > 0 ? 1.6 : lead ? this.rate || 9 : 6; want.copy(this.w || (this.w = new V())); if (lead) want.subVectors(lead, p.pos); this.o.lerp(want, 1 - Math.exp(-rate * dt));
+    P.copy(p.pos).add(this.o); if (!lead) { P.add(this.lag); P.y += this.sy; } this.#keepOut(dt, p, P);
+  }
   /** Is it free from her in this direction, at this height, and how far? */
   #free(p, a, h, max) {
     const ph = this.level.physics, W = this.game.rig.walls, { x, y, z } = p.pos, s = Math.sin(a), c = Math.cos(a); let r = max; for (let d = 0.16; d < max; d += 0.1) if (ph.solid(x + s * d, y + h, z + c * d, 0.07, true)) { r = d - 0.05; break; } return W ? Math.min(r, W.ray(x, y + h, z, s, 0, c, max) - 0.06) : r;

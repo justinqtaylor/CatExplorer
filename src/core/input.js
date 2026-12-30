@@ -40,16 +40,16 @@ export class Input {
 
   poll(dt) {
     const m = this.move; m.x = (this.is('right') ? 1 : 0) - (this.is('left') ? 1 : 0); m.y = (this.is('up') ? 1 : 0) - (this.is('down') ? 1 : 0);
-    const g = [...(navigator.getGamepads?.() || [])].find((p) => p?.connected && p.mapping === 'standard');
+    const now = {}, g = [...(navigator.getGamepads?.() || [])].find((p) => p?.connected && p.mapping === 'standard');
     if (g) {
-      const dz = (v) => (Math.abs(v) < 0.16 ? 0 : v); m.x += dz(g.axes[0]); m.y -= dz(g.axes[1]);
+      this.gamepad = true; const dz = (v) => (Math.abs(v) < 0.16 ? 0 : v); m.x += dz(g.axes[0]); m.y -= dz(g.axes[1]);
       this.lookX += dz(g.axes[2]) * dt * 1100; this.lookY += dz(g.axes[3]) * dt * 750;
       const B = { 0: 'jump', 2: 'act', 7: 'act', 1: 'stalk', 6: 'stalk', 5: 'sprint', 10: 'sprint', 3: 'meow', 4: 'sense', 11: 'spell', 8: 'journal', 9: 'pause', 12: 'map', 13: 'quests', ...(!this.paging && { 14: 'orb' }) };
-      const now = {}; for (const b in B) now[B[b]] ||= g.buttons[b]?.pressed;
-      for (const a in now) { if (now[a] && !this.pad[a]) { this.pads.push(a); if (this.enabled || a === 'pause') this.pressed.add(a); this.held.add(a); } else if (!now[a] && this.pad[a]) this.held.delete(a); }
+      for (const b in B) now[B[b]] ||= g.buttons[b]?.pressed;
       const turn = (g.buttons[15]?.pressed ? 1 : 0) - (g.buttons[14]?.pressed ? 1 : 0); if (this.paging && turn && turn !== this.turned) this.leaf = turn; this.turned = turn;
-      this.pad = now; this.gamepad = true;
     }
+    /* also what is not there any more: a gamepad that has been unplugged or has gone to sleep, or a button that does something else while the list is open */
+    for (const a of new Set([...Object.keys(this.pad), ...Object.keys(now)])) { if (now[a] && !this.pad[a]) { this.pads.push(a); if (this.enabled || a === 'pause') this.pressed.add(a); this.held.add(a); } else if (!now[a] && this.pad[a]) this.held.delete(a); } this.pad = now;
     const l = Math.hypot(m.x, m.y); if (l > 1) { m.x /= l; m.y /= l; }
   }
   endFrame() { this.pressed.clear(); this.pads.length = 0; this.lookX = this.lookY = this.zoom = this.leaf = 0; }

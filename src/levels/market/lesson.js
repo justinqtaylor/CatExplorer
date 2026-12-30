@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { clamp, damp, smooth } from '../../core/util.js';
 import { spot } from './stalls.js';
+import { OpenBook } from './under/book.js';
 
 // The lesson. In the old rooms under the honey lies a spellbook with a ball of yarn on the front, and nobody there can tell what it is for. The old woman who knits can: once her three balls are back in the basket and the cat has the book with her, she wants to see it.
 // She opens it, there is one page left that can be read, and whoever puts a paw on it has the spell: entities/thread.js. She can walk away at any moment, the book stays hers, and it can be shown again.
@@ -33,7 +34,7 @@ export class Lesson {
 
   /** The book and the light are made when she comes near for the first time, and shown to the graphics card before they are needed */
   async #make() {
-    if (this.asked) return; this.asked = true; const [{ OpenBook }, { makeBall, makeGlow }] = await Promise.all([import('./under/book.js'), import('../../entities/thread.js')]), g = new THREE.Group(), B = new OpenBook(); g.add(B.group); g.position.copy(this.at); g.rotation.y = this.yaw; this.ball = makeBall(0.8); this.halo = makeGlow(0.65); const lights = new THREE.Group(); lights.add(this.ball, this.halo);
+    if (this.asked) return; this.asked = true; const { makeBall, makeGlow } = await import('../../entities/thread.js'), g = new THREE.Group(), B = new OpenBook(); g.add(B.group); g.position.copy(this.at); g.rotation.y = this.yaw; this.ball = makeBall(0.8); this.halo = makeGlow(0.65); const lights = new THREE.Group(); lights.add(this.ball, this.halo);
     g.traverse((o) => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; } }); const G = this.game, r = G.renderer, S = this.level.scene, old = r.getRenderTarget(); for (const o of [g, lights]) { if (G.composer) r.setRenderTarget(G.composer.renderTarget1); const ready = r.compileAsync(o, G.camera, S).catch(() => {}); r.setRenderTarget(old); await ready; } this.lights = lights; this.group = g; g.visible = lights.visible = false; S.add(g, lights); this.book = B;
   }
 

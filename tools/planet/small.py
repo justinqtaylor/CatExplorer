@@ -190,6 +190,80 @@ class Digger:
     def flow(s, p, part): k = np.tile([0., -.22, -1.], (len(p), 1)); k = mix(k, [0, -1, -.3], step(.20, .13, p[:, 1])); k = mix(k, [0, .10, -1], step(.30, .36, p[:, 2])); return k
 
 
+class Wanderer:
+    """Walks around the whole world in small herds, taller than any of the others. High in the shoulders and low behind like a giraffe, the soft feet of a camel, the drooping lip of a tapir. Along the neck and the back stand two rows of leaves, which open in the sun and close at night. Sculpted half as large."""
+    NAME = 'wanderer'; SCALE = .5; VOXEL = .0082; BOX = (0, -.02, -.80), (.36, 2.26, 1.26); TRIS = (5200, 1050); SOFT = .055; SMOOTH = 7; FIXED = {}; IRIS = (.110, .050, .018)
+    EYE = np.array([.0625, 2.088, .950]); EYE_R = .0205; LOOK = unit((1, .02, .38)); TIP = np.array([0, 1.905, 1.125])
+    ARM, ELBOW, WRIST, FET = np.array([.130, 1.000, .300]), np.array([.150, .800, .200]), np.array([.150, .420, .235]), np.array([.150, .085, .225])
+    HIP, STIFLE, HOCK, HEEL = np.array([.120, 1.000, -.360]), np.array([.160, .800, -.220]), np.array([.150, .450, -.430]), np.array([.150, .085, -.360])
+    BONES = {'body': [None, [0, 1.020, -.280]], 'chest': ['body', [0, 1.080, .100]], 'neck': ['chest', [0, 1.210, .420]], 'neck2': ['neck', [0, 1.470, .640]], 'neck3': ['neck2', [0, 1.770, .790]], 'head': ['neck3', [0, 2.070, .860]], 'lip': ['head', [0, 1.975, 1.085]], 'tail': ['body', [0, 1.090, -.590]], 'tail2': ['tail', [0, .880, -.680]],
+        'el': ['head', [.046, 2.130, .845]], 'er': ['head', [-.046, 2.130, .845]], **bones2('es0', .012, 1.940, .795, 'neck3'), **bones2('es', .012, 1.650, .672, 'neck2'), **bones2('es3', .014, 1.450, .525, 'neck'), **bones2('es1', .018, 1.350, .240, 'chest'), **bones2('es2', .018, 1.215, -.260, 'body'),
+        **bones2('b', *HIP, 'body'), **bones2('b1', *STIFLE, 'b'), **bones2('b2', *HOCK, 'b1'), **bones2('b3', *HEEL, 'b2'), **bones2('f', *ARM, 'chest'), **bones2('f1', *ELBOW, 'f'), **bones2('f2', *WRIST, 'f1'), **bones2('f3', *FET, 'f2')}
+    REACH = [('body', (0, .990, -.42), (0, .990, -.12), .20), ('chest', (0, 1.02, .10), (0, 1.10, .32), .22), ('neck', (0, 1.26, .460), (0, 1.42, .600), .115), ('neck2', (0, 1.52, .665), (0, 1.72, .765), .080), ('neck3', (0, 1.82, .802), (0, 2.02, .850), .068), ('head', (0, 2.10, .890), (0, 1.990, 1.050), .062), ('lip', (0, 1.950, 1.105), (0, 1.910, 1.115), .034),
+        ('tail', (0, 1.06, -.610), (0, .920, -.672), .035), ('tail2', (0, .85, -.682), (0, .700, -.690), .022),
+        ('bl', (.118, .980, -.345), (.150, .850, -.255), .115), ('bl1', (.158, .760, -.240), (.150, .500, -.400), .055), ('bl2', (.150, .410, -.424), (.150, .130, -.368), .032), ('bl3', (.150, .050, -.360), (.150, .030, -.250), .045),
+        ('fl', (.132, .980, .285), (.148, .840, .220), .080), ('fl1', (.150, .760, .204), (.150, .465, .231), .045), ('fl2', (.150, .380, .234), (.150, .130, .226), .032), ('fl3', (.150, .050, .225), (.150, .030, .335), .045)]
+
+    def build(s):
+        c = Clay(); b = c.blob
+        # Deep in the chest, high in the shoulders, and from there the back falls away
+        b((0, .985, .150), (0, 1.020, .330), .260, .225, flat=(1, 0, 0), q=.78, k=.11); b((0, 1.140, .060), (0, 1.225, .320), .140, .140, flat=(1, 0, 0), q=.66, k=.11); b((0, .965, -.300), (0, .970, .110), .212, .240, flat=(1, 0, 0), q=.90, k=.12); b((0, 1.005, -.430), (0, 1.030, -.240), .178, .180, flat=(1, 0, 0), q=.92, k=.10)
+        N = spline([(0, 1.090, .290), (0, 1.215, .425), (0, 1.470, .640), (0, 1.770, .790), (0, 2.000, .848), (0, 2.085, .868)], 13); R = np.interp(np.linspace(0, 1, 13), [0, .2, .4, .6, .8, 1], [.215, .168, .106, .080, .066, .064])
+        for i in range(12): b(tuple(N[i]), tuple(N[i + 1]), R[i], R[i + 1], flat=(1, 0, 0), q=.80, k=.045)
+        b((0, 1.050, .520), (0, 1.500, .738), .090, .030, flat=(1, 0, 0), q=.30, k=.06)  # loose skin under the neck
+        # Head: long and narrow, with a lip that hangs over the mouth
+        b((0, 2.096, .866), (0, 2.078, .955), .078, .064, flat=(1, 0, 0), q=.95, k=.04); b((.028, 2.045, .895), (.022, 2.012, .980), .054, .040, k=.04); b((0, 2.055, .955), (0, 1.988, 1.055), .054, .049, k=.04); b((0, 1.992, 1.045), (0, 1.955, 1.092), .052, .049, flat=(0, 1, 0), q=.94, k=.035); b((.014, 1.950, 1.092), (.010, 1.912, 1.108), .036, .029, k=.024); b((0, 2.000, .955), (0, 1.912, 1.055), .040, .033, k=.020)
+        b((.047, 2.120, .925), (.054, 2.108, .968), .021, .013, k=.024); b((0, 2.130, .900), (0, 2.095, .990), .034, .018, k=.03); b(tuple(s.EYE + s.LOOK * .0065), None, .0212, k=.009, cut=True)
+        c.stroke([(.018, 1.982, 1.140), (.030, 1.970, 1.132), (.034, 1.955, 1.120)], .0090, -.0110); c.stroke([(.004, 1.896, 1.092), (.030, 1.916, 1.070), (.042, 1.945, 1.020), (.048, 1.970, .985)], .0060, -.0070)
+        # Front legs: long and straight, a flat shoulder, a broad knee
+        b((.090, 1.130, .240), (.135, .930, .262), .125, .090, flat=(1, 0, 0), q=.66, k=.09); b((.135, .940, .255), tuple(s.ELBOW), .084, .064, k=.06); b(tuple(s.ELBOW), tuple(s.WRIST), .062, .035, k=.04); b((.150, .442, .241), (.150, .400, .240), .042, .038, k=.028); b(tuple(s.WRIST), tuple(s.FET), .0325, .0285, k=.02); b((.150, .098, .219), None, .0375, k=.024)
+        # Hind legs
+        b((.100, 1.015, -.365), (.148, .830, -.250), .155, .096, flat=(1, 0, 0), q=.66, k=.09); b(tuple(s.STIFLE), tuple(s.HOCK), .086, .038, k=.05); b((.150, .480, -.446), (.150, .425, -.436), .038, .035, k=.028); b(tuple(s.HOCK), tuple(s.HEEL), .0335, .0290, k=.02); b((.150, .098, -.364), None, .0375, k=.024)
+        for z in (s.FET[2], s.HEEL[2]):
+            b((.150, .056, z - .005), (.150, .042, z + .060), .049, .052, flat=(0, 1, 0), q=.62, k=.028)
+            for q in (-1, 1): b((.150 + q * .029, .038, z + .050), (.150 + q * .037, .028, z + .118), .037, .029, flat=(0, 1, 0), q=.82, k=.012); b((.150 + q * .037, .030, z + .122), (.150 + q * .039, .020, z + .148), .0195, .0120, k=.006)
+        T = spline([(0, 1.090, -.560), (0, 1.020, -.635), (0, .880, -.680), (0, .690, -.690)], 7)
+        for i in range(6): b(tuple(T[i]), tuple(T[i + 1]), .046 - .005 * i, .041 - .005 * i, k=.02)
+        b((.150, -.40, -.5), (.150, -.40, .5), .4105, flat=(0, 1, 0), q=.98, k=.006, cut=True); return c
+
+    @staticmethod
+    def rig_more(p, w):
+        """The skull is of one piece: only right behind it the neck bends, and only the lip moves in front."""
+        N = list(Wanderer.BONES); y, z = p[:, 1], p[:, 2]; s = (y - 2.07) * -.529 + (z - .86) * .849 + np.maximum(0, y - 2.10) * .5; k = step(-.012, .040, s) * step(1.83, 1.88, y) * step(.80, .86, z); l = step(.200, .262, s); h = np.zeros_like(w); h[:, N.index('head')] = 1 - l; h[:, N.index('lip')] = l; return w * (1 - k)[:, None] + h * k[:, None]
+
+    def dense(s, p): return np.clip(np.maximum.reduce([step(.085, .025, np.linalg.norm(p - s.EYE, axis=1)), .62 * step(1.98, 2.03, p[:, 1] + (p[:, 2] - .85) * .5), .50 * step(.13, .09, p[:, 1]), .30 * step(.07, .03, np.abs(p[:, 1] - .435)), .22 * step(.72, .6, p[:, 1]), .52 * step(.82, .90, p[:, 1]) * step(1.24, 1.16, p[:, 1]) * step(.36, .28, p[:, 2]) * step(-.58, -.50, p[:, 2]) * step(.06, .10, np.abs(p[:, 0]))]), 0, 1)
+
+    # The leaves: [ahead, up, how long, how wide, how far they lean back, which bone]
+    SAIL = [(.815, 2.000, .150, .042, .60, 'es0'), (.775, 1.880, .205, .056, .72, 'es0'), (.715, 1.735, .265, .072, .78, 'es'), (.630, 1.575, .325, .086, .74, 'es'), (.525, 1.450, .390, .100, .58, 'es3'), (.400, 1.385, .455, .114, .42, 'es1'), (.265, 1.360, .500, .124, .32, 'es1'), (.125, 1.320, .505, .126, .28, 'es1'), (-.020, 1.265, .465, .118, .32, 'es2'), (-.165, 1.220, .405, .106, .42, 'es2'), (-.300, 1.195, .335, .092, .54, 'es2'), (-.425, 1.180, .265, .074, .70, 'es2')]
+    def parts(s, lv, pack):
+        m, n = (8, 5) if not lv else (4, 3); o = []; W = lambda w: [(0, .16 * w), (.12, .50 * w), (.34, .96 * w), (.48, w), (.68, .84 * w), (.86, .46 * w), (.95, .20 * w), (1, .03 * w)]; rnd = np.random.default_rng(8)
+        for i, (z, y, L, w, back, bone) in enumerate(s.SAIL):
+            e = rnd.normal(size=5); L *= 1 + .07 * e[0]; back += .07 * e[1]; w *= 1 + .06 * e[2]; bend = 1 + .35 * e[3]
+            p = settle(np.array([[.014, y, z]]), pack, 14)[0]; p[0] = max(p[0], .010); out = .50 + .05 * e[4]; d = unit([np.sin(out), np.cos(out), -back]); c = lambda t: p - d * .014 + d * L * t + np.array([.16 * L * t * t * bend, -.17 * L * t ** 2.4 * bend, -.20 * L * t * t])
+            face = unit([-np.cos(out), np.sin(out), .16 + .10 * e[1]]); w = w * (1.12 if lv else 1); P, F, I = leaf([c(t) for t in (0, .25, .5, .75, 1)], W(w), [(0, .008), (.15, .012), (.5, .30 * w), (.85, .16 * w), (1, .003)], [face, unit(face + [0, .25, 0])], .0055, m, n); I = I * [1 - .16 * lv, 1 - .3 * lv, 1]; o.append(('plume', s.side(bone), P, F, I))
+        for i, (a, L) in enumerate(((.10, .215), (.55, .180))):
+            d = unit([np.sin(a), -1, -.10]); p = np.array([.004, .745 - .03 * i, -.690]); c = lambda t: p + d * L * t; P, F, I = leaf([c(t) for t in (0, .35, .7, 1)], W(.036 if not lv else .046), [(0, .006), (.5, .010), (1, .002)], [(.3, 0, 1)] * 2, .005, 6 if not lv else 3, n); o.append(('plume', 'tail2', P, F, I))
+        P, F, I = leaf([(.044, 2.128, .846), (.086, 2.150, .826), (.140, 2.148, .796), (.186, 2.118, .770)], [(0, .012), (.15, .024), (.45, .036), (.75, .028), (.93, .011), (1, .002)], [(0, .015), (.3, .016), (.8, .007), (1, .001)], [(.15, -.35, 1), (.2, -.5, .8)], .007, 10 if not lv else 5, 7 if not lv else 3); o.append(('ear', 'el', P, F, I)); return o
+    side = staticmethod(lambda b: b[0] + 'l' + b[1:])
+
+    def paint(s, p, n, part, info, own):
+        y, z = p[:, 1], p[:, 2]; x = np.abs(p[:, 0]); body = part == ''; a, b, c = fbm(p * 5 + 2, 3), fbm(p * 15 + 8, 3), fbm(p * 46, 2); ink, sand, cream, rust, moss = [np.array(v) for v in ((.062, .046, .044), (.365, .240, .145), (.640, .560, .440), (.330, .150, .075), (.130, .170, .050))]
+        neck = step(.40, .56, z + (y - 1.2) * .5) * (y > 1.05); head = step(.03, .06, (z - .86) * .62 + (2.06 - y) * -.10 + .05) * (y > 1.80) * (z > .80); leg = step(.80, .66, y)
+        col = mix(np.tile(sand, (len(p), 1)), rust * 1.05, np.clip(.32 + a * .8 + b * .5, 0, 1)); col = mix(col, ink * 1.5, step(.30, .95, n[:, 1] + a * .3) * .45 * (y > 1.0) * (1 - head))
+        belly = np.clip(step(-.10, -.70, n[:, 1] + a * .25) * (y > .70) + step(.35, .80, n[:, 2] + b * .3) * neck * (1 - head), 0, 1); col = mix(col, cream, belly * .80)
+        # (the thin pale bars across the flanks are drawn by the game, see uBars in small.js)
+        # The legs are pale, with dark knees and a dark line down the front
+        col = mix(col, cream * np.array([.92, .88, .82]), leg * body * .85); joint = np.maximum(step(.085, .035, np.abs(y - .425)), step(.165, .120, y)); col = mix(col, ink * 1.25, joint * leg * body * .85); col = mix(col, ink * 1.4, leg * step(.45, .9, n[:, 2] + b * .3) * step(.75, .60, y) * .55 * body)
+        # Head: a dark mask, a pale brow and a pale nose
+        hd = head * body; col = mix(col, ink * 1.35, hd * step(.30, .8, n[:, 1] * .6 + n[:, 2] * .6 + a * .3) * .75); e = np.linalg.norm(p - s.EYE, axis=1) / s.EYE_R; col = mix(col, cream, hd * near(p, (.052, 2.128, .905), (.050, 2.112, .985), .008, .022) * .9); col = mix(col, sand * 1.25, hd * step(1.030, 1.090, z - (y - 1.98) * .4 + b * .02) * .75); col = mix(col, cream, hd * near(p, (.060, 2.040, .905), (.040, 2.000, 1.000), .012, .036) * .7); col = mix(col, ink * .8, step(1.50, 1.12, e) * body); lipc = np.clip(near(p, (.012, 1.915, 1.115), (0, 1.900, 1.095), .016, .040) + near(p, (.026, 1.972, 1.140), (.034, 1.955, 1.124), .006, .020), 0, 1) * body; col = mix(col, np.array([.180, .100, .090]), lipc * .75)
+        nail = step(.128, .134, np.where(z > 0, z - s.FET[2], z - s.HEEL[2])) * (y < .06) * body; pad = step(.070, .045, y) * body; col = mix(col, np.array([.150, .098, .080]), pad * .7); col = mix(col, np.array([.120, .090, .078]), nail)
+        t, u, side = info.T; pl = part == 'plume'; rib = np.abs(u); f = mix(np.tile(moss * .75, (len(p), 1)), moss * 1.9, step(.05, .60, t + own * .12)); f = mix(f, np.array([.420, .330, .110]), step(.55, .95, t + .10 * rib) * .75); f = mix(f, rust * 1.15, np.maximum(step(.90, 1.0, t), step(.80, 1.0, rib) * step(.30, .7, t)) * .85); vein = step(.24, .08, np.abs((t * 9 + rib * 2.2) % 1 - .5)) * step(.98, .5, rib); f = mix(f, moss * .55, vein * .45); f = mix(f, cream * .8, step(.16, .02, rib) * step(1, .6, t) * .55); f = mix(f, f * .70, side * .5); col = np.where(pl[:, None], f, col)
+        ea = part == 'ear'; k2 = mix(np.tile(moss * 1.5, (len(p), 1)), np.array([.44, .23, .16]), side * step(1.02, .62, rib)); k2 = mix(k2, ink, step(.72, .95, t) * .75); col = np.where(ea[:, None], k2, col)
+        l = np.where(body, 1.15, 0.); l = l * (1 - .55 * head) * (1 - .45 * leg) * (1 - .9 * pad) * (1 - lipc); l = l + 1.5 * body * step(.10, .30, n[:, 2]) * step(.055, .02, x) * neck * (1 - head) * (y < 1.75); l *= step(1.05, 1.7, e); l[~body] = 0; return np.clip(col, .004, 1), l, np.where(pl, .62, np.where(ea, .85, 0.))
+
+    def flow(s, p, part): k = np.tile([0., -.45, -.9], (len(p), 1)); k = mix(k, [0, -1, -.25], step(.95, .80, p[:, 1])); k = mix(k, [0, -.85, -.5], step(1.2, 1.4, p[:, 1])); k = mix(k, [0, .10, -1], (p[:, 2] > .86) * step(1.96, 2.02, p[:, 1])); return k
+
+
 def make(P, K):
     s = K(); c = s.build(); X, Q, pack = mesh(c, *s.BOX, s.VOXEL); Q = Q[(X[Q][:, :, 0] > -.3 * s.VOXEL).all(1)]; X[np.abs(X[:, 0]) < .3 * s.VOXEL, 0] = 0; X, Q = biggest(X, Q); F0 = tri(Q); names = list(s.BONES)
     for lv in (0, 1):
@@ -199,7 +273,7 @@ def make(P, K):
         # An eye: a ball with a dark middle and a colored ring, that looks out to the side
         p, f, _ = ball(s.EYE - s.LOOK * .0015, s.EYE_R, 9 if not lv else 5, 14 if not lv else 6, s.LOOK); a = np.repeat(np.linspace(0, np.pi, 9 if not lv else 5), 14 if not lv else 6); FF.append(tri(outward(p, f)) + sum(map(len, PP))); PP.append(p); part += ['eye'] * len(p); bone += ['head'] * len(p); info.append(np.c_[a, a * 0, a * 0]); own.append(a * 0)
         p, f = np.concatenate(PP), np.concatenate(FF); part = np.array(part); info = np.concatenate(info); own = np.concatenate(own); area = np.linalg.norm(np.cross(p[f[:, 1]] - p[f[:, 0]], p[f[:, 2]] - p[f[:, 0]]), axis=1); f = f[area > 1e-10]; N = smooth_normals(p, f); m = (p[:, 0] < 1e-6) & (part == ''); N[m, 0] = 0; N = unit_rows(N)
-        w, other = rig(p, f, (part != '').astype(int), type('A', (), dict(BONES=s.BONES, REACH=s.REACH, SOFT=s.SOFT, SMOOTH=s.SMOOTH, FIXED=s.FIXED)))
+        w, other = rig(p, f, (part != '').astype(int), type('A', (), dict(BONES=s.BONES, REACH=s.REACH, SOFT=s.SOFT, SMOOTH=s.SMOOTH, FIXED=s.FIXED, **({'rig_more': staticmethod(s.rig_more)} if hasattr(s, 'rig_more') else {}))))
         for i in np.nonzero(part != '')[0]:
             w[i] = 0; w[i, names.index(bone[i])] = 1
             if part[i] == 'plume' and getattr(s, 'TRAIL', 0): t = .75 * step(.05, .6, info[i, 0]); w[i, names.index('tail')] = max(w[i, names.index('tail')], t); w[i, names.index('body')] = 1 - w[i, names.index('tail')]
@@ -212,4 +286,4 @@ def unit_rows(v): return v / (np.linalg.norm(v, axis=1, keepdims=True) + 1e-12)
 
 
 if __name__ == '__main__':
-    P = Pack(); [make(P, K) for K in (Wader, Hopper, Digger) if len(sys.argv) < 3 or K.NAME in sys.argv[2:]]; P.write(f'{sys.argv[1]}/planet_small.bin')
+    P = Pack(); [make(P, K) for K in (Wader, Hopper, Digger, Wanderer) if len(sys.argv) < 3 or K.NAME in sys.argv[2:]]; P.write(f'{sys.argv[1]}/planet_small.bin')

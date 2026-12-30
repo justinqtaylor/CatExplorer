@@ -17,6 +17,7 @@ export const KEEPSAKES = {
   letter: { name: 'A letter from Urs', about: 'It came through the ring of ice to Salt Cay' },
   glass: { name: 'Blue sea glass', about: 'The sea took a long time over it' },
   straw: { name: 'A straw hat', about: 'Plaited in the South District, out of strips you caught' },
+  cap: { name: 'A tweed cap', about: 'From the hay in the barn. It has two holes, just right for your ears' },
   pearl: { name: 'A pink pearl', about: 'Rolled out of an old conch' },
   crystal: { name: 'A salt crystal', about: 'Press M near a donkey. They can smell it' },
   six: { name: 'The double six', about: 'It fell out of a drum. Somebody is one domino short' },
@@ -24,6 +25,7 @@ export const KEEPSAKES = {
   tuft: { name: 'A tuft of fur', about: 'Cream and gray. You haven’t met anybody with fur like that', plain: true }, // from the small world outside, levels/planet/yarn.js
   bubble: { name: 'An air bubble maker', about: 'Puts a bubble of air around you that you can breathe in. For spacewalks, and anywhere else without air' }, // from outside that ship; with it, src/levels/beach/dive opens
   cog: { name: 'A small cogwheel', about: 'On a piece of blue tape. One part left over', plain: true }, // from the ship as well, its picture is in levels/ship/song.js
+  ribbon: { name: 'The blue ribbon', about: 'For the long round, on the back of a baby donkey', plain: true },
   tag: { name: 'A luggage tag', about: 'From Grand Turk to Salt Cay, once round the island' },
   dollar: { name: 'A sand dollar', about: 'All in one piece. Dug out of the sand', hung: 'With five little teeth inside. It hangs on one of the four strings beside Mr. Lightbourne\u2019s chair, and it is still yours', plain: true },
   conch: { name: 'A queen conch shell', about: 'You can hear the sea in it', hung: 'Nobody ate this one. It hangs on one of the four strings beside Mr. Lightbourne\u2019s chair, and it is still yours', plain: true },

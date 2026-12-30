@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { Mirror } from './mirror.js';
 import { KEEPSAKES } from './pockets.js';
+import { makeCap } from '../entities/cap.js';
 import { makeStraw } from '../entities/strawhat.js';
 import { makeClip, makeCollar, makeHat, makeScarf } from '../entities/worn.js';
 
@@ -14,6 +15,7 @@ import { makeClip, makeCollar, makeHat, makeScarf } from '../entities/worn.js';
 export const WORN = {
   hat: { make: makeHat, at: 'head' },
   straw: { make: makeStraw, at: 'head' },
+  cap: { make: makeCap, at: 'head' },
   scarf: { make: makeScarf },
   collar: { make: makeCollar },
   earclip: { make: makeClip },

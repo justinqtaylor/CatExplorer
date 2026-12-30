@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Kit, boxGeo } from '../../world/kit.js';
 import { rng, fbm, lerp, smooth, TAU } from '../../core/util.js';
-import { quiltTexture, wickerTexture, rugTexture, paintingTexture, drumTexture, ginghamTexture, plateTexture, softDot } from '../../world/textures.js';
+import { quiltTexture, wickerTexture, rugTexture, paintingTexture, calendarTexture, drumTexture, ginghamTexture, plateTexture, softDot } from '../../world/textures.js';
 import { PLACES, YARD_Y } from './layout.js';
 import { triPrism, barrel, addShafts } from './build.js';
 
@@ -137,7 +137,8 @@ function room(level, k, M) {
   for (const x of [-2.3, 0.5]) { k.box(M.woodIn, 0.2, 0.2, iz * 2 + 0.1, x, H.tieY - 0.2, 0); k.box(M.woodIn, 0.13, H.beamY - 0.2 - H.tieY, 0.13, x, H.tieY, 0, { tag: 'nocam' }); }
   k.box(M.woodIn, 9.4, 0.2, 0.24, 0.35, H.beamY - 0.2, 0, art); H.topBeam = k.solid(9.4, 0.26, 0.35, 0, H.beamY, H.beamY - 0.2); for (const x of [-2.3, 0.5, 3.2]) k.box(M.woodIn, 0.09, 4.76 - H.beamY, 0.09, x, H.beamY, 0, art);
 
-  // On the walls: painting, drum, St Brigid's cross, onions, curtains
+  // On the walls: painting, calendar, drum, St Brigid's cross, onions, curtains
+  k.box(M.card, 0.17, 0.25, 0.008, -3.78, 1.58, -iz + 0.006, art); k.box(M.cream, 0.128, 0.17, 0.02, -3.78, 1.6, -iz + 0.02, art); k.add(M.calendar, new THREE.PlaneGeometry(0.128, 0.17), -3.78, 1.685, -iz + 0.0312);
   for (const [w, h, y, x] of [[0.8, 0.06, 1.58, 0], [0.8, 0.06, 2.04, 0], [0.06, 0.4, 1.64, -0.37], [0.06, 0.4, 1.64, 0.37]]) k.box(M.brass, w, h, 0.04, -3.05 + x, y, -iz + 0.02, art); k.add(M.painting, new THREE.PlaneGeometry(0.7, 0.42), -3.05, 1.84, -iz + 0.026);
   const bz = -0.75, by = 2.12; k.add(M.wood, new THREE.CylinderGeometry(0.26, 0.26, 0.09, 36, 1, true), bz, by + 0.16, -iz + 0.06, Math.PI / 2); k.add(M.drum, new THREE.CircleGeometry(0.255, 36), bz, by + 0.16, -iz + 0.108); k.add(M.brass, new THREE.TorusGeometry(0.262, 0.008, 6, 36), bz, by + 0.16, -iz + 0.1);
   for (let a = 0; a < 4; a++) { const c = Math.cos(a * Math.PI / 2), s = Math.sin(a * Math.PI / 2); for (let i = 0; i < 4; i++) { const o = (i - 1.5) * 0.017, l = 0.17; k.beam(M.hayIn, [0.4 + s * o + c * 0.02, 2.36 + c * o + s * 0.02, iz - 0.03], [0.4 + s * o + c * l, 2.36 + c * o + s * l, iz - 0.03], 0.013); } k.add(M.hayIn, boxGeo(0.03, 0.08, 0.03), 0.4 + c * 0.15, 2.36 + s * 0.15, iz - 0.035, 0, 0, a * Math.PI / 2); } k.add(M.hayIn, boxGeo(0.09, 0.09, 0.03), 0.4, 2.36, iz - 0.035, 0, 0, 0.785);
@@ -197,7 +198,7 @@ export function houseMaterials(M, S, env, std, inside, detail) {
   Object.assign(M, {
     plasterIn: inside(std({ ...S.plaster, color: 0xfff1d8 }), 0.42), thatchIn: inside(std({ ...S.thatch, color: 0x8d7a60, roughness: 1, side: THREE.DoubleSide }), 0.22), flag: inside(std({ ...S.flag, color: 0xfff0dc }), 0.36), weaveMaps: S.weave,
     soot: std({ color: 0x0b0908, roughness: 1, envMap: env, envMapIntensity: 0.05 }), turf: detail(inside(std({ color: 0x3a2416, roughness: 1 })), { scale: 5, amount: 0.6, relief: 5 }), brass: detail(inside(std({ color: 0xc79a45, roughness: 0.34, metalness: 0.9 }), 0.8), { scale: 3, amount: 0.25, relief: 0.2 }),
-    green: paint(0x4f7a68, 0.4), greenHi: paint(0x6d9a86, 0.4), quilt: img(quiltTexture(), { roughness: 1, normalMap: S.weave.normalMap }), rug: img(rugTexture(), { roughness: 1, alphaTest: 0.5 }), painting: img(paintingTexture(), { roughness: 0.5 }), drum: img(drumTexture(), { roughness: 0.6 }), gingham: img(ginghamTexture('#a8323a'), { roughness: 1, side: THREE.DoubleSide }), curtain: inside(std({ map: ginghamTexture('#4a7fae'), roughness: 1, side: THREE.DoubleSide }), 0.7),
+    green: paint(0x4f7a68, 0.4), greenHi: paint(0x6d9a86, 0.4), quilt: img(quiltTexture(), { roughness: 1, normalMap: S.weave.normalMap }), rug: img(rugTexture(), { roughness: 1, alphaTest: 0.5 }), painting: img(paintingTexture(), { roughness: 0.5 }), calendar: img(calendarTexture(), { roughness: 1 }), drum: img(drumTexture(), { roughness: 0.6 }), gingham: img(ginghamTexture('#a8323a'), { roughness: 1, side: THREE.DoubleSide }), curtain: inside(std({ map: ginghamTexture('#4a7fae'), roughness: 1, side: THREE.DoubleSide }), 0.7),
     wicker: (() => { const t = wickerTexture(); return inside(std({ map: t, bumpMap: t, bumpScale: 1.6, roughness: 0.85, side: THREE.DoubleSide }), 0.5); })(), seat: cloth(0x9c3a34, S.weave.map), sack: cloth(0xbfa06c, S.weave.map),
     cream: cloth(0xf3e7cc, S.knit.map), wool: cloth(0x5f86a8, S.knit.map), onion: inside(std({ color: 0xb8763a, roughness: 0.45 }), 0.5), china: inside(std({ color: 0xf4f1e8, roughness: 0.18 }), 0.7), plate: img(plateTexture(), { roughness: 0.16 }),
     key: inside(std({ color: 0xffc24a, roughness: 0.24, metalness: 1, emissive: 0x6a3c00, emissiveIntensity: 0.5 }), 1.4), knitPiece: cloth(0x5f86a8, S.knit.map), sleeve: cloth(0x4f7350, S.knit.map, 0.4), dress: vc(S.weave.map), shawl: vc(S.knit.map),

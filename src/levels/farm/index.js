@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Physics } from '../../core/physics.js';
-import { rng, clamp, damp, dampAngle, lerp, noise2, smooth, TAU } from '../../core/util.js';
+import { rng, clamp, damp, dampAngle, lerp, noise2, smooth, TAU, each } from '../../core/util.js';
 import { aim } from '../../core/aim.js';
 import { Terrain } from '../../world/terrain.js';
 import { makeSky, skyEnvironment, makeRainbow } from '../../world/sky.js';
@@ -28,6 +28,8 @@ import { Puffins } from './puffins.js';
 import { FARM_NAPS, farmNaps } from './beds.js';
 import { napActivity } from '../naps.js';
 import { hidden } from './hidden.js';
+import { Loft } from './loft.js';
+import { RIVER, river } from './river/index.js';
 import { bring } from '../corn/has.js';
 
 const FOG = 0.0021;
@@ -49,7 +51,7 @@ export class FarmLevel {
       { id: 'shelves', name: 'Things on shelves', hint: 'Nudge the crockery until gravity takes over', cap: 18, behind: 'house' },
       { id: 'high', name: 'High places', hint: 'Beams, rafters, ridges and dressers', cap: 16 }, { id: 'dog', name: 'The dog\u2019s tail', hint: 'Find the dog asleep, then pounce', cap: 16 },
       { id: 'tower', name: 'The round tower', hint: '', cap: 15 }, { id: 'rats', name: 'Rats', hint: 'In the tower. Worth more than mice', cap: 36, behind: 'tower' },
-      { id: 'puffins', name: 'Puffins', hint: 'On the cliff by the sea, between the round tower and the cows', cap: 20 }, { id: 'babies', name: 'Baby animals', hint: 'Stand still and let them come to you', cap: 20 }, { id: 'friend', name: 'A nap together', hint: 'In the round white bed, out in the sun', cap: 8 }, napActivity(FARM_NAPS),
+      { id: 'puffins', name: 'Puffins', hint: 'On the cliff by the sea, between the round tower and the cows', cap: 20 }, { id: 'babies', name: 'Baby animals', hint: 'Stand still and let them come to you', cap: 20 }, { id: 'friend', name: 'A nap together', hint: 'In the round white bed, out in the sun', cap: 8 }, { ...RIVER }, napActivity(FARM_NAPS),
     ];
   }
 
@@ -72,7 +74,7 @@ export class FarmLevel {
     this.lamp = new THREE.PointLight(0xffa858, 9, 11, 1.7); this.lampOn = 'barn'; this.lamp.position.copy(this.lampAt.barn); scene.add(this.lamp); this.room = { house: 0, tower: 0, barn: 0 }; const circle = buildCircle(this, M);
 
     await step(0.52);
-    buildPlants(this, M, q);
+    this.leaves = buildPlants(this, M, q).mats;
     this.grass = [makeGrass({ count: 190000, tile: 30, width: 0.0098 }), makeGrass({ count: 130000, tile: 118, width: 0.02, segments: 2, inner: 15 })]; this.grassCount = this.grass.map((g) => g.geometry.instanceCount); scene.add(...this.grass); this.setQuality(q);
 
     await step(0.7);
@@ -80,8 +82,8 @@ export class FarmLevel {
     this.rainbow = makeRainbow(); this.#placeRainbow(circle.pos); scene.add(this.rainbow);
     this.#livestock();
     this.toys = [Toys.Mice, Toys.Rope, Toys.Hay, Toys.Butterflies, Toys.Yarn, Toys.Sheep, Toys.Fish, Toys.Pots, Toys.Scratch, Toys.Box, Toys.Nap, Toys.Crows, House.Doors, House.Lap, House.Shelves, House.Heights, House.DogTail, House.Tower, Toys.Rats, Babies, Puffins].map((T) => new T(this)); this.journal();
-    { const c = this.cottage, at = c.world(3.3, 0, 4.3); at.y = this.physics.ground(at.x, at.z, 1e4).y; this.friend = new Friend(this, at, c.yaw + 0.5); this.toys.push(this.friend, (this.visits = new Visits(this, () => import('./visitors.js')))); this.toys.push((this.naps = farmNaps(this)), new Spelled(this, 'orb', () => ({ x: riverX(PLACES.pondZ), y: 0, z: PLACES.pondZ }), 26, () => import('./pond.js'))); }
-    this.#scarecrow(M); this.#ribbons(); await bring(this, () => import('./corn.js'));
+    { const c = this.cottage, at = c.world(3.3, 0, 4.3); at.y = this.physics.ground(at.x, at.z, 1e4).y; this.friend = new Friend(this, at, c.yaw + 0.5); this.toys.push(this.friend, (this.visits = new Visits(this, () => import('./visitors.js')))); this.toys.push((this.naps = farmNaps(this)), new Spelled(this, 'orb', () => ({ x: riverX(PLACES.pondZ), y: 0, z: PLACES.pondZ }), 26, () => import('./pond.js')), new Spelled(this, 'thread', () => this.lap.pos, 9, () => import('./wool.js'), () => game.pockets.has('thread') || game.noted('sp_wool'))); }
+    this.toys.push(new Loft(this), ...river(this)); this.#scarecrow(M); this.#ribbons(); await bring(this, () => import('./corn.js'));
     await step(0.9);
   }
 
@@ -150,7 +152,7 @@ export class FarmLevel {
     // Snap the shadow frustum to whole texels so shadows do not shimmer while walking
     const f = this.sun.target.position, px = 76 / this.sun.shadow.mapSize.x; cam.getWorldDirection(this.fd ||= new THREE.Vector3()); f.set(p.pos.x + this.fd.x * 14, p.pos.y, p.pos.z + this.fd.z * 14); if (this.game.state === 'title') f.set(0, YARD_Y, -8);
     this.sm ||= new THREE.Matrix4().lookAt(this.sunDir, new THREE.Vector3(), new THREE.Vector3(0, 1, 0)); this.si ||= this.sm.clone().invert(); f.applyMatrix4(this.si); f.x = Math.round(f.x / px) * px; f.y = Math.round(f.y / px) * px; f.applyMatrix4(this.sm); this.sun.position.copy(f).addScaledVector(this.sunDir, 110);
-    this.grass.forEach((g) => g.follow(cam)); this.#light(dt, t, p); this.toys.forEach((k) => k.update(dt)); this.#animals(dt, t, p); this.#air(dt, p);
+    this.grass.forEach((g) => g.follow(cam)); this.#light(dt, t, p); each(this.toys, dt); this.#animals(dt, t, p); this.#air(dt, p);
     const full = this.game.fulfillment / this.game.goal; this.rainbow.material.uniforms.uAmount.value = damp(this.rainbow.material.uniforms.uAmount.value, this.portal.isOpen ? 0.55 : 0.06 + full * 0.2, 0.8, dt);
     return this.portal.update(dt, p);
   }

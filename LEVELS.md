@@ -18,6 +18,19 @@ Each new level should add one twist to that loop.
 
 The order of the two remaining ideas is not decided. A level that is being built goes into `DRAFTS` in `src/levels/index.js`: it opens on your own computer only, and is not part of the website.
 
+## The eleven years
+
+Wherever the portals take the cat, something has stood still for exactly eleven years, and it starts to move again when she comes. That is a quiet clue to what her journey is for. **Every level mentions it once, and nobody ever says that there is a pattern.** What happened eleven years ago is open. The number is never used for anything else, neither for years nor for minutes or counts (the eleven minutes in Level 5 are older than this rule and stay).
+
+| Level | Where |
+|---|---|
+| 1 | Only the number, no words: the tear-off calendar on the wall of the cottage, left of the painting, still says April 11 |
+| 2 | Urs went up for one summer, eleven summers ago. He carves the cat for eleven years, and then he goes home |
+| 3 | Mr. Lightbourne's brother moved away eleven years ago, and nobody has sat on the crate beside him since |
+| 4 | Baba Reghina and Bade Ion have not spoken for eleven years, because of a ram. The cat takes him the mitten |
+| 5 | The ship left Earth eleven years ago, to the day. Dario has not said a word about his question since then |
+| 6 to 10 | One place each |
+
 ## The ideas (from Justin)
 
 ### The Cat Colony

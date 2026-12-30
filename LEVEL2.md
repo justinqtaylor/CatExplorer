@@ -38,14 +38,14 @@ He speaks English with bits of Swiss German, and the odd word of French, Italian
 **One thing opens a visit.** Either the next scene, or something the cat has found, or an everyday greeting, never two of them. If there is both a scene and a find, they take turns. A cat that was carried in from a storm hears about that and nothing else, and the story waits for the next visit.
 
 1. **Stranger.** He is carving by the stove. A cat? At two thousand metres? He talks to it as if it were a hiker who took a wrong turn, and puts down milk he was going to put down anyway. No lap. "Now I must carve. Go and look at the mountain. The door knows you now."
-2. **The knees.** "You came back. People say they will, and then it is eleven years." The cat may sit on his knees. He coaxes it until it has done so once, and never again after that. Then he asks for two things: show me what you find, and sit on my bench once.
+2. **The knees.** "You came back. People say they will, and then they do not." The cat may sit on his knees. He coaxes it until it has done so once, and never again after that. Then he asks for two things: show me what you find, and sit on my bench once.
 3. **Why he is here.** *Needs the bench with the view*, on the way to the Tooth. He built it to look at the railway. Twenty years of train timetables, a train to the last stop, one summer that became eleven years, and a sister, Vreni, who still puts a plate on the table for him at Christmas.
 4. **The ears.** He cannot finish the carving, because he had no cat to look at. The cat sits still in front of him for nine seconds, while he looks up, cuts, and looks up again. "It is a surprise, and you have a very honest face."
 5. **Yours now.** *Needs four finds that he has talked about.* He holds out a small wooden cat with the player's own markings. "It was always going to be a cat. I only did not know which one." It goes into the cat's pocket. And he has decided: "You never knock, and you are never on time. You just come in, and I am glad. Perhaps my sister is like me. So this year I go down." He will write, and put the letter through the ring of ice.
 
 **The letter** lies on the ground outside the old stone doorway on Salt Cay from then on. See [LEVEL3.md](LEVEL3.md). When the cat has read it, he has one more thing to say about it.
 
-**The second carving.** Nothing tells the player to go on visiting him, except the line "He is carving again" in the list. If the cat does, the next piece of wood gets a little further each time: a block, a fox on four legs, a fox with a tail. On the fourth visit it is finished, and he gives it away: "The cat has taken me eleven years. The fox was quicker. I had somebody to show it to." It is a find of its own (`fox`) and an achievement. How far he has got is remembered between sessions.
+**The second carving.** Nothing tells the player to go on visiting him, except the line "He is carving again" in the list. If the cat does, the next piece of wood gets a little further each time: a block, a fox on four legs, a fox with a tail. On the fourth visit it is finished, and he gives it away: "The cat took me a long time. The fox was quicker. I had somebody to show it to." It is a find of its own (`fox`) and an achievement. How far he has got is remembered between sessions.
 
 **What the cat brings with it.** Finds wait in a queue, in the order they were found, and he talks about two at most on one visit. The rest are still there next time, and on another day. Each is told once, in one or two lines:
 
@@ -64,7 +64,7 @@ He speaks English with bits of Swiss German, and the odd word of French, Italian
 
 1. He changes the subject. "That reminds me of something. No. It does not."
 2. At the railway he was never late. "You should know this about me."
-3. Vreni writes: come down. He writes: next year. It has worked eleven times.
+3. Vreni writes: come down. He writes: next year. It works every time.
 4. He is not here for the quiet any more. He is here because he is late. "What does one say at the door?"
 
 The third and fourth wait until he has told why he is here, and so do the finds that go with them. The number of finds the last scene needs is the number of `steps` in `lines.js`.
@@ -74,6 +74,8 @@ The third and fourth wait until he has told why he is here, and so do the finds 
 **The rest of the time** he says little: the greeting, and one more line on a visit. Greetings are said once and never again, not on another day either. When they are used up, he just looks up. He notices if the cat sat out a storm somewhere else ("I rang the bell, and then I counted the minutes"). When the portal opens, the wait between visits is 8 seconds, and he says a proper goodbye, once, when his story is told. It is worth 18 points in all, and the level can be finished without it.
 
 **Shadows on the wall (surprise, no hint anywhere).** Whoever comes back with the orb from Level 5 and stands about in the hut with it: once he has finished whatever he had to say, he borrows its light and makes a hare, a bird and a fox with his hands on the wall over the bench. She can go after them, they always get away, and after three tries each the next one comes. 4 points, once. He does it again after a while. `src/levels/alps/shadows.js`, his hands are `hare`, `bird` and `fox` in `src/entities/hermit.js`.
+
+**One behind the other (surprise, no hint anywhere).** An honorary penguin who casts the thread from Level 4 near the chicks in the ice hall: the five run after the ball, take the thread in their beaks and follow her in a row, on foot if she creeps and on their bellies if she runs. The camera stays further back for as long. If she goes down the ice, they come down behind her, chase the ball once around her at the bottom, and Bernadette says something about it. 4 points, once. T again, or out of the hall, and they let go. `src/levels/alps/row.js`; `colony.row` in `colony.js` is where it takes over the chicks.
 
 **He remembers.** How far the story has got, which finds he has talked about, and which lines he has used, is kept like the cat's own finds, so it goes on where it was on another day. "Give everything back" in the pause menu also makes him forget, and the story starts again.
 

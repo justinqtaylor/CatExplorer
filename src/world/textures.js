@@ -91,6 +91,13 @@ export const rugTexture = () => canvas(1024, 1024, (g) => {
   for (let r = 494, i = 0; r > 4; r -= 19, i++) { const c = cols[(i * 3 + (i >> 2)) % cols.length], n = Math.max(6, Math.round((r * TAU) / 21)); for (let k = 0; k < n; k++) { const a = ((k + (i % 2) * 0.5) / n) * TAU; g.save(); g.rotate(a); g.translate(r - 8, 0); g.rotate(k % 2 ? 0.55 : -0.55); g.fillStyle = c; g.beginPath(); g.ellipse(0, 0, 9, 14.5, 0, 0, TAU); g.fill(); g.fillStyle = `rgba(${R() < 0.5 ? '255,240,210' : '0,0,0'},${R.range(0.04, 0.2)})`; g.beginPath(); g.ellipse(-2, 0, 5, 12, 0, 0, TAU); g.fill(); g.strokeStyle = 'rgba(15,8,5,.55)'; g.lineWidth = 1.6; g.beginPath(); g.ellipse(0, 0, 9, 14.5, 0, 0, TAU); g.stroke(); g.restore(); } }
 });
 
+/** A tear-off calendar, yellowed: nobody has torn off a page for a long time */
+export const calendarTexture = () => canvas(192, 256, (g, W, H) => {
+  g.fillStyle = '#e6d8b4'; g.fillRect(0, 0, W, H); const v = g.createRadialGradient(W / 2, H / 2, 40, W / 2, H / 2, 170); v.addColorStop(0, 'rgba(150,110,50,0)'); v.addColorStop(1, 'rgba(120,80,30,.42)'); g.fillStyle = v; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#7a2f26'; g.fillRect(0, 0, W, 34); g.fillStyle = '#e6d8b4'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '600 22px Georgia, serif'; g.fillText('APRIL', W / 2, 18); g.fillStyle = '#4a3a2a'; g.font = '700 118px Georgia, serif'; g.fillText('11', W / 2, 132); g.font = 'italic 24px Georgia, serif'; g.fillText('Saturday', W / 2, 222);
+  g.strokeStyle = 'rgba(90,60,30,.4)'; g.beginPath(); g.moveTo(24, 198); g.lineTo(W - 24, 198); g.stroke();
+});
+
 /** Little oil painting of sea cliffs. */
 export const paintingTexture = () => canvas(512, 344, (g, W, H) => {
   const R = rng(14), sky = g.createLinearGradient(0, 0, 0, H * 0.56); [[0, '#5f86a4'], [0.55, '#b9c7c0'], [1, '#f3d9a4']].forEach(([k, c]) => sky.addColorStop(k, c)); g.fillStyle = sky; g.fillRect(0, 0, W, H);

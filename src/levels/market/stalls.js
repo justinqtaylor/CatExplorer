@@ -71,12 +71,14 @@ export class Stall extends Toy {
   doing() {} away() { return true; } start() {} more() { return [this.pick('back')]; }
   /** The usual way to a stall: hop there, or bring what is wanted. `takes` is the thing, `note` says that it has been brought */
   target(p) { const R = this.range || 1.8, E = this.level.errand, g = !!this.takes && E.has === this.takes; if (this.rest > 0 || p.pos.distanceTo(this.seat) > R) return null; return { pos: this.seat, label: g ? `Give ${this.known ? this.me.name : this.me.whom} ${E.things[this.takes].what}` : !this.known ? this.me.come : (this.full && this.me.visit) || this.me.sit, range: R, weight: g ? -0.6 : 0.1, act: () => { this.given = g; if (g) E.give(); this.sit(p); } }; }
+  /** Something that has happened since, told once */
+  get news() { const G = this.game, n = this.me.news, key = 'news_' + this.who; if (!n || !G.noted(n[0]) || G.noted(key)) return []; G.note(key); return [n[1]]; }
   /** What Sense says about them */
   get sign() { return this.name + (this.level.quests?.free(this.id) ? ' could use some help' : ''); }
   markers() { return [{ pos: this.head, label: this.sign }]; }
   greet() {
-    const G = this.game, me = this.me, hello = this.known ? [] : me.first, L = []; this.idle_ = false; if (this.given) { this.given = false; this.glad = 7; if (!G.noted(this.note)) { G.note(this.note); this.level.errand.earn(5, me.thanks, this.head); } L.push(me.gift[0], ...hello, ...me.gift.slice(1)); this.begin(L, () => { this.idle_ = true; G.hud.hint(me.next, 5); }); return; } if (this.full) { this.farewell(hello); return; }
-    const how = this.shown ? [] : me.how, q = this.wish; this.shown = true; L.push(...hello, ...(hello.length || how.length ? [] : this.more()), ...how, ...(q ? [q] : [])); this.begin(L, () => this.#on());
+    const G = this.game, me = this.me, hello = this.known ? [] : me.first, L = []; this.idle_ = false; if (this.given) { this.given = false; this.glad = 7; if (!G.noted(this.note)) { G.note(this.note); this.level.errand.earn(5, me.thanks, this.head); } L.push(me.gift[0], ...hello, ...me.gift.slice(1)); this.begin(L, () => { this.idle_ = true; G.hud.hint(me.next, 5); }); return; } if (this.full) { this.farewell([...hello, ...this.news]); return; }
+    const how = this.shown ? [] : me.how, q = this.wish; this.shown = true; L.push(...hello, ...this.news, ...(hello.length || how.length ? [] : this.more()), ...how, ...(q ? [q] : [])); this.begin(L, () => this.#on());
   }
   /** On with it, unless she has said not now: then she just sits there, and a click brings them back to it */
   #on(f = () => this.start()) { if (this.level.quests?.free(this.id)) this.idle_ = true; else f(); }
@@ -149,7 +151,7 @@ export class Wheel extends Stall {
   #store(list, old) { const o = Wheelhead.plate(list), M = this.level.world.mark.rack, i = this.shelf.length % 3; if (this.shelf.length >= 3) this.level.scene.remove(this.shelf[this.shelf.length - 3]); o.position.copy(spot(M, -0.1 + i * 0.1, 0.118, -0.02 + i * 0.05)); o.rotation.set(1.22, M.yaw, 0, 'YXZ'); this.level.scene.add(o); this.shelf.push(o); if (!old) this.game.audio.thud(); }
   update(dt) {
     super.update(dt); const p = this.cat, w = this.wheel, near = p.pos.distanceTo(this.head) < 14; if (!near) return; const on = p.host === this && !!this.prints; this.flat = damp(this.flat, on ? 1 : 0, on ? 2.6 : 1.1, dt); if (on && this.flat > 0.985) this.flat = 1;
-    this.spin = damp(this.spin, p.host === this && !on ? 0 : on ? 1.05 + Math.min(this.done, 3) * 0.28 : 3.1, 1.6, dt); if (this.smear > 0) { this.smear -= dt; if (this.redo && this.smear < 0.45) { this.redo = false; w.redraw(this.prints); } }
+    this.spin = damp(this.spin, p.host === this && !on ? 0 : on ? 1.05 + Math.min(this.done, 3) * 0.28 : 3.1, 1.6, dt); if (this.smear > 0) { this.smear -= dt; if (this.redo && this.smear < 0.45) { this.redo = false; w.redraw(this.prints || []); /* she may have hopped off by now */ } }
     if (this.lift > 0) { this.lift += dt; if (this.lift > 1.5 && this.kept) { this.#store(this.kept); this.kept = null; w.clear(); this.flat = 0.75; } if (this.lift > 2.4) this.lift = 0; } w.update(dt, this.spin, this.flat, this.level.time); if (this.nut) this.man.palm('L', this.nut.position, 0.09, 0.035);
   }
 }

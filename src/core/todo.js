@@ -7,7 +7,7 @@ const GROUPS = {
   farm: [
     ['The cottage', 'yarn:toy pots:toy nap:nap dog:animal doors:house friend:nap lap:nap shelves:toy'],
     ['The barn and the yard', 'mice:animal rope:toy hay:toy box:toy scratch:toy high:high babies:animal naps:nap'],
-    ['Out in the fields', 'butterflies:animal sheep:ride fish:animal crows:animal'],
+    ['Out in the fields', 'butterflies:animal sheep:ride river:toy fish:animal crows:animal'],
     ['By the sea', 'tower:high rats:animal puffins:animal'],
   ],
   alps: [
@@ -26,7 +26,7 @@ const GROUPS = {
     ['Balfour Town and the dock', 'bell:sound rooster:animal divers:person reef:food reefporch:high ajar:house chips:food boat:water cricket:toy evening:sound', [[95, 5], [-60, -45], [-96, 34], [180, 200]]],
     ['The White House and the school', 'salt:house sill:nap piano:sound rocker:ride chest:find high:high raker:house school:house', [[-860, 20], [-650, 0], [-531, 24]]],
     ['Pirates Hideaway', 'yard:find pool:water screen:look spices:toy fan:ride mirror:look carvings:toy store:food weaver:person', [[-1467, 130], [-1292, 372]]],
-    ['The airport', 'groceries:person runway:animal flight:ride bag:nap counter:toy scale:toy truck:house', [[480, 995], [677, 1283]]],
+    ['The airport', 'groceries:person runway:animal longround:ride flight:ride bag:nap counter:toy scale:toy truck:house', [[480, 995], [677, 1283]]],
     ['The power station and the south', 'sailcart:ride warm:nap spot:nap conchs:toy spit:water ray:animal flamingos:animal', [[-1795, 150], [-1991, 8], [-1599, 902], [-3100, 330]]],
     ['Little Bluff and the north', 'anole:animal bucket:food sloop:water kite:toy turks:toy foal:animal lookout:high marks:look blowhole:water', [[540, -40], [142, 1885], [640, 2050], [1985, 2972]]],
     ['Beaches and salt ponds', 'glass:find dig:find hermits:animal crabs:animal pools:water turtle:animal whale:look shore:find ponds:water waders:animal crystals:find'],

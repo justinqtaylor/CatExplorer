@@ -69,3 +69,7 @@ export function distToPath(px, pz, pts) {
   for (let i = 1; i < pts.length; i++) d = Math.min(d, distToSegment(px, pz, pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1]));
   return d;
 }
+
+/** Moves everything in a list on by one moment. If one of them fails, the others still go on, and the console says once what it was. */
+const failed = new Set();
+export function each(list, dt) { for (const k of list) { try { k.update(dt); } catch (e) { if (!failed.has(e.message)) { failed.add(e.message); console.error(e); } } } }

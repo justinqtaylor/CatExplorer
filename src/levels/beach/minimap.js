@@ -39,6 +39,8 @@ export class MiniMap {
     stroke(C.shelf, 300, this.shore); stroke(C.shoal, 90, this.shore); fill(C.land, this.land); g.save(); g.clip(this.land); stroke(C.sand, 44, this.shore); g.restore();
     fill(C.salt, this.salt); for (const [half, p] of this.banks) stroke(C.land, half * 2, p); stroke(C.wall, Math.max(1.3, 0.7 * px), this.dams); stroke('#a59a86', Math.max(5, 1.5 * px), this.mole); stroke('#a59a86', Math.max(4, 1.5 * px), this.dock);
     stroke(C.sand, Math.max(2, 0.8 * px), this.tracks); stroke(C.line, Math.max(4.6, 2.2 * px) + 1.4 * px, this.roads); stroke(C.road, Math.max(4.6, 2.2 * px), this.roads); g.lineCap = 'butt'; stroke('#8c8880', 22, this.runway); for (const [c, p] of this.houses) { fill(c, p); if (k > 0.5 * r) stroke(C.line, 0.9 * px, p); } const pool = this.level.pool; if (pool) fill('#46bcd6', (this.basin ||= line(new Path2D(), pool.outline, true)));
+    // The long round, while she is at it, see wide/round.js
+    const way = this.level.course; if (way) { const p = (this.course ||= line(new Path2D(), way, true)); stroke('rgba(255,250,236,.8)', Math.max(2, 4.4 * px), p); g.setLineDash([7 * px, 5 * px]); stroke('#2f6ea8', Math.max(1, 2.2 * px), p); g.setLineDash([]); }
     // The lines she has found from the three walls, see wide/marks.js
     const found = this.level.bearings; if (found?.length) { g.lineCap = 'round'; const p = new Path2D(); for (const l of found) line(p, l); stroke('rgba(255,250,236,.85)', Math.max(2, 5 * px), p); g.setLineDash([9 * px, 7 * px]); stroke('#b8391f', Math.max(1, 2.4 * px), p); g.setLineDash([]); } g.restore();
   }

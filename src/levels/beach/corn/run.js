@@ -12,7 +12,7 @@ const DEEP = 2.42, OUT = 92, HIGH = { cart: 0.2, mill: 0.2, cannon: 0.45, light:
 const BULK = { donkey: [0.36, [0.36, -0.06, -0.46]], cow: [0.50, [0.45, -0.1, -0.65]], calf: [0.32, [0.22, -0.26]], foal: [0.24, [0.22, -0.2]] };
 
 export class Runner extends Any {
-  constructor(level) { super(level); this.sure = 0.7; }
+  constructor(level) { super(level); this.sure = 0.7; this.hug = 0; }
   water(x, z) { return brineAt(x, z) > -1 ? SEA + POND : outAt(x, z) < -25 ? -99 : SEA + this.level.tide.y; }
   /** How high the water stands there right now, with its waves. k: how much of them. */
   top(x, z, k = 1) { const w = this.water(x, z); if (w < 0 || k <= 0 || brineAt(x, z) > -1) return w; const T = this.level.tide; return w + (T.surf(x, z, this.level.heightAt(x, z) - SEA) - T.y) * k; }
@@ -20,6 +20,7 @@ export class Runner extends Any {
   bears(x, z) { if (brineAt(x, z) > -1) return true; const u = outAt(x, z); return u > -25 && u < OUT && inLand(x, z, 10) && this.level.heightAt(x, z) > SEA - DEEP; }
   past(x, z, d) { return outAt(x, z) > d; }
   flies() { return true; }
+  covers() { return false; }
   /** May it set a hoof there? Not out over deep water, not up a wall of rock, not under a roof, and not into the cave. */
   may(a, x, z, swim) {
     const L = this.level, ph = L.physics, H = L.heightAt, y = a.pos.y; if (a.inside) return true; if (!inLand(x, z, 6)) { a.edge = 0.3; return false; }

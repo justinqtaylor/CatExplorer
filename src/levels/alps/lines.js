@@ -22,7 +22,7 @@ export const LINES = {
 
   // The first thing he says in the second chapter and in the fourth. The others open with their own first line
   greet: {
-    2: L('You came back. People say they will, and then it is eleven years.'),
+    2: L('You came back. People say they will, and then they do not.'),
     4: L('Good that you are here. I need a cat for a moment. Do not ask what for.'),
   },
   // The last thing he says on a visit. Then he wants to be left alone for a while
@@ -54,7 +54,7 @@ export const LINES = {
   steps: [
     [L('That reminds me of something. No. It does not. How is the snow outside?')],
     [L('At the railway I was never late. Not one minute, in twenty years. You should know this about me.')],
-    [L('Every Christmas Vreni writes: come down. And I write: next year. It has worked eleven times.')],
+    [L('Every Christmas Vreni writes: come down. And I write: next year. It works every time.')],
     [
       L('Now I tell you something. I came up here for the quiet. But now I only stay because I am so late.'),
       L('Eleven years late. What does one say at the door? There is no timetable for this.'),
@@ -63,7 +63,7 @@ export const LINES = {
   // Fourth chapter: the cat sits still and he looks at its ears
   ask: [L('Here, in front of me, please. It takes one minute.'), L('The place in front of me is still free. One minute, no more.')],
   pose: {
-    sit: L('Like that. Now be a statue. A warm one.'), half: L('So that is how an ear goes. For eleven years I have only guessed.'),
+    sit: L('Like that. Now be a statue. A warm one.'), half: L('So that is how an ear goes. Until now I have only guessed.'),
     moved: L('You moved. No matter. The wood has time. Sit again, please.'), done: L('There. Thank you. You can be a cat again.'),
   },
   // Last chapter. He holds out the carving at the third line, and gives it away after it
@@ -87,7 +87,7 @@ export const LINES = {
     ],
     key: [
       L('A gold key. I had one too, for a flat in Zürich, with a view of a wall.'),
-      L('This door has no lock. In eleven years, you are the first who has noticed.'),
+      L('This door has no lock. You are the first who has noticed.'),
     ],
     scarf: [L('You still wear the scarf. My sister knitted it. She believes I am three metres tall.')],
     card: [
@@ -174,7 +174,7 @@ export const LINES = {
   // And the visit on which it is finished. He holds it out at the third line
   fox: [
     L('Good that you come. It is finished. I have been sitting next to it since this morning.'),
-    L('The cat has taken me eleven years. The fox was quicker, because I had somebody to show it to.'),
+    L('The cat took me a long time. The fox was quicker, because I had somebody to show it to.'),
     L('There was a fox at my station. Every night the last train, and never a ticket.'),
   ],
   foxed: [
@@ -187,7 +187,7 @@ export const LINES = {
   ],
   // The cat walks in
   startled: [
-    L('Eleven years, and nobody knocks. Then a cat. Who also does not knock.'),
+    L('Nobody ever knocks up here. Then a cat comes. Who also does not knock.'),
     L('A Büsi. A cat, up here! I must sit down. I am already sitting.', 'Büsi'),
     L('Exgüsi, sorry, I have forgotten how one talks to a visitor.', 'Exgüsi'),
     L('Allegra! Grüezi! Hello! One of these must be correct for a cat.', 'Allegra', 'Grüezi'),
@@ -307,7 +307,7 @@ export const LINES = {
   beard: [
     L('That is not a mouse. That is my face.'),
     L('Yes, it is attached. Thank you for checking.'),
-    L('Eleven years I have grown this. Leave me the other half.'),
+    L('It took me years to grow this. Leave me the other half.'),
     L('There was some cheese in there. Now there is not.'),
   ],
   // Carving, and muttering to himself
