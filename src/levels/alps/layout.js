@@ -12,6 +12,17 @@ export const PLACES = {
   tooth: { x: 76, z: -78 }, shelter: { x: 60.5, z: -73.5, yaw: 0.5 }, bench: { x: 38, z: -63, yaw: 0.25 },
   wood: { x: -75, z: 62, rx: 36, rz: 26 }, glade: { x: -79, z: 65, r: 8.5 }, hollow: { x: -66.5, z: 74 }, den: { x: -101.5, z: 49.5, yaw: 0.55 },
 };
+/** A rock that stands by itself in the south, with walls all round. The ground is warm up there, see warm.js. r: how far its top is level. */
+export const WARM = { x: 60, z: 97, r: 7, y: HUT_Y - 6.4 };
+/** How far x, z is from the middle of it. */
+export const warmAt = (x, z) => Math.hypot(x - WARM.x, z - WARM.z);
+/** It is not round: how much farther out it reaches in the direction a, in metres. */
+export const warmOut = (a) => 0.77 * Math.sin(a * 2 + 0.9) + 0.56 * Math.sin(a * 3 - 0.6) + 0.25 * Math.sin(a * 5 + 2);
+/** The spring on it: x and z from the middle, and how far the edge of the water is from its own middle, in the direction a. */
+export const POOL = [-1.75, -1.55], shore = (a) => 1.02 + 0.17 * Math.sin(a * 2 + 0.5) + 0.09 * Math.sin(a * 3 + 1.2);
+/** Its level top, in one long soft wave. Round the spring it is flat. */
+export const warmTop = (x, z) => { const a = x - WARM.x - POOL[0], b = z - WARM.z - POOL[1]; return lerp(warmWave(WARM.x + POOL[0], WARM.z + POOL[1]), warmWave(x, z), smooth(0.35, 1.7, Math.hypot(a, b) - shore(Math.atan2(b, a)))); };
+const warmWave = (x, z) => WARM.y + 0.11 * Math.sin((x - WARM.x) * 0.45 + 0.6) + 0.09 * Math.sin((z - WARM.z) * 0.52 + 1.9);
 /** How far above the hut the foot of the rock tower stands. */
 export const TOOTH_UP = 23;
 
@@ -96,7 +107,7 @@ export const ROCKS = (() => {
   const beside = (x, z, s) => distToPath(x, z, PISTE) > 6 + s && PATHS.every((p) => distToPath(x, z, p) > 2 + s) && POWDER.every((p) => Math.hypot(x - p.x, z - p.z) > p.r + s + 1) && Math.hypot(x - PLACES.shelter.x, z - PLACES.shelter.z) > 5;
   // They lie together: under the outcrops, and in loose groups
   for (let i = 0; i < 2600 && list.length < 74; i++) { const c = R() < 0.5 ? CRAGS[Math.floor(R() * CRAGS.length)] : null, a = R() * TAU, r = c ? c.s * R.range(0.6, 1.25) : 0, x = c ? c.x + Math.cos(a) * r : R.range(-112, 112), z = c ? c.z + Math.sin(a) * r : R.range(-94, 94), s = R() < 0.25 ? R.range(1.2, 2.3) : R.range(0.35, 1.1); if (Math.hypot(x, z) > 119 || quiet(x, z) || !(c ? beside(x, z, s) : free(x, z, s))) continue; if (list.some((b) => Math.hypot(b.x - x, b.z - z) < (b.s + s) * 0.62)) continue; list.push({ x, z, s, ry: R() * TAU }); }
-  return list;
+  return list.filter((b) => warmAt(b.x, b.z) > 14);
 })();
 
 /** Which way the wind blows here, nearly always. */
@@ -146,6 +157,8 @@ export function height(x, z) {
   if (R < 130 && x > 60) for (const k of KICKS) { const s = Math.sin(k.yaw), c = Math.cos(k.yaw), u = (x - k.x) * s + (z - k.z) * c, v = Math.abs((x - k.x) * c - (z - k.z) * s); if (v < 4 && u > -6 && u < 3) h += 1.05 * smooth(-5.5, 0, u) * smooth(2.4, 0.2, u) * smooth(3.8, 1.8, v); }
   if (R < 130) h -= 0.16 * PATHS.reduce((m, q) => Math.max(m, 1 - smooth(0.4, 1.7, distToPath(x, z, q))), 0) * flat;
   const k = blob(x, z, PLACES.lake); if (k < 1.9) h = lerp(LAKE_Y, h, smooth(1.0, 1.75, k + (noise2(x * 0.09 + 4, z * 0.09) - 0.5) * 0.2));
+  // The rock with the warm top. Its walls are the shape in nature.js, the ground only fills it
+  const w = warmAt(x, z); if (w < 9.5) { const r = 5.9 + warmOut(Math.atan2(z - WARM.z, x - WARM.x)); h = Math.max(h, lerp(warmTop(x, z), h, smooth(r - 0.2, r + 0.8, w))); }
   if (R > 330) h = Math.max(h, HUT_Y - 150 + massif(x, z));
   return h;
 }

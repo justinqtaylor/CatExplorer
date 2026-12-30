@@ -133,7 +133,7 @@ It is worth up to 26 points of the 150 that open the portal, and the level can b
 | Outside | The sledge: down the slope and across the lake. A and D steer, Space jumps off, and rocks do not move | Yes |
 | Outside | Frozen washing: five stiff pieces to knock soft again. The next storm freezes them | Yes |
 | Outside | An ermine in a white coat: it looks out of eight holes and is always a little faster, and then it dances | Yes |
-| Outside | Marmots that pop up and whistle | Later |
+| Outside | The warm rock in the south: a spring on top, green in December, three marmots who are awake, and a rock crystal. Only the donkeycorn can jump that high, and nothing in the game says so | Yes |
 | Wood | The fox, her den and her pup | Yes |
 | Rocks | The Tooth: up the ledges to the summit book, and an ibex | Yes |
 | Secret | The penguins under the snow: the slide, the card, the sardine, a hello to each of them | Yes |

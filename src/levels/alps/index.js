@@ -10,7 +10,7 @@ import { scatter, scatterTiled } from '../../world/plants.js';
 import { Portal } from '../../world/portal.js';
 import { makeBird } from '../../entities/animals.js';
 import { makeMaterials } from '../farm/build.js';
-import { SIZE, BOUND, HUT_Y, TOOTH_UP, PLACES, PATHS, FOXWAY, ROCKS, free, quiet, scour, height, cover, lakeAt, powderAt } from './layout.js';
+import { SIZE, BOUND, HUT_Y, TOOTH_UP, PLACES, PATHS, FOXWAY, ROCKS, free, quiet, scour, height, cover, lakeAt, powderAt, warmAt } from './layout.js';
 import { air, snowMaterial, Trail, makeAlpineSky, makeCloudSea } from './snow.js';
 import { AirPass } from './air.js';
 import { Weather, Warmth } from './weather.js';
@@ -25,6 +25,7 @@ import { Horn } from './horn.js';
 import { Peep } from './ermine.js';
 import { Wood } from './wood.js';
 import { Tooth } from './tooth.js';
+import { Warm } from './warm.js';
 import { GOLDEN, SUMMIT } from './songs.js';
 import { Secrets } from './secrets.js';
 import { hidden } from './hidden.js';
@@ -81,7 +82,7 @@ export class AlpsLevel {
     await step(0.16); const paths = PATHS;
     this.terrain = new Terrain({ size: SIZE, height, cover, paths, material: (near) => snowMaterial(near), hole: CUT, farGrid: q === 'low' ? 240 : 400, sun: this.sunDir }); scene.add(this.terrain.group); this.clouds = makeCloudSea(); scene.add(this.clouds);
     // Paws sink in: a little everywhere, a lot in the hollows, not at all on ice
-    const T = this.terrain, N = T.N, W = (this.walk = new Float32Array(N * N)); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = i - T.half, z = j - T.half; W[j * N + i] = T.H[j * N + i] - (0.035 + 0.17 * powderAt(x, z)) * (1 - lakeAt(x, z)); }
+    const T = this.terrain, N = T.N, W = (this.walk = new Float32Array(N * N)); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = i - T.half, z = j - T.half; W[j * N + i] = T.H[j * N + i] - (warmAt(x, z) < 8 ? -0.03 : (0.035 + 0.17 * powderAt(x, z)) * (1 - lakeAt(x, z))); }
     this.heightAt = (x, z) => Math.max(T.heightAt(x, z, W), this.hut?.drift ? this.hut.drift(x, z) - 0.035 : -Infinity); this.surfaceAt = (x, z) => Math.max(T.heightAt(x, z), this.hut?.drift ? this.hut.drift(x, z) : -Infinity); this.physics = new Physics(this.heightAt); this.trail = new Trail(game.renderer, q === 'low' ? 2048 : 4096); this.weather = new Weather(this);
 
     await step(0.36); const M = (this.M = makeMaterials(S, this.env)), P = PLACES.hut; this.snowMat = detail(new THREE.MeshStandardMaterial({ color: 0xdfe6f0, roughness: 0.95 }), { scale: 1.1, amount: 0.12, relief: 5 });
@@ -92,7 +93,7 @@ export class AlpsLevel {
     await step(0.5); this.#nature(q);
     await step(0.72); this.#ring(); this.warmth = new Warmth(this);
     this.choughs = Array.from({ length: 8 }, (_, i) => { const b = makeBird(false); b.o = i * 1.9; b.pos = new THREE.Vector3(); b.group.scale.setScalar(0.8); b.group.traverse((o) => { o.castShadow = false; }); scene.add(b.group); return b; }); this.flown = 0;
-    this.toys = [Urs, Toys.Door, Toys.Bells, Toys.Icicles, Toys.Powder, Toys.Snowball, Toys.Slide, Toys.Tracks, Toys.Shake, Belly].map((K) => new K(this, this.snowMat)); this.toys.push(this.urs.milk, this.urs.model, new Colony(this), new Secrets(this), (this.wood = new Wood(this)), new Tooth(this), (this.horn = new Horn(this)), new Washing(this), new Sledge(this), new Peep(this, this.snowMat), new Cuckoo(this), new Cheese(this), new Crockery(this), (this.friend = new Friend(this, this.hut.world(-0.05, 0.215, -2.05), 0.2 + PLACES.hut.yaw)), (this.visits = new Visits(this, () => import('./visitors.js')))); this.toys.push((this.naps = alpsNaps(this)), new Spelled(this, 'orb', () => this.urs.pos, 9, () => import('./shadows.js')), new Spelled(this, 'thread', () => (this.colony.stage >= 5 && this.colony.near ? this.cat.pos : null), 1, () => import('./row.js'), () => this.game.pockets.has('thread'))); this.door = this.toys[1];
+    this.toys = [Urs, Toys.Door, Toys.Bells, Toys.Icicles, Toys.Powder, Toys.Snowball, Toys.Slide, Toys.Tracks, Toys.Shake, Belly].map((K) => new K(this, this.snowMat)); this.toys.push(this.urs.milk, this.urs.model, new Colony(this), new Secrets(this), (this.wood = new Wood(this)), new Tooth(this), (this.warm = new Warm(this)), (this.horn = new Horn(this)), new Washing(this), new Sledge(this), new Peep(this, this.snowMat), new Cuckoo(this), new Cheese(this), new Crockery(this), (this.friend = new Friend(this, this.hut.world(-0.05, 0.215, -2.05), 0.2 + PLACES.hut.yaw)), (this.visits = new Visits(this, () => import('./visitors.js')))); this.toys.push((this.naps = alpsNaps(this)), new Spelled(this, 'orb', () => this.urs.pos, 9, () => import('./shadows.js')), new Spelled(this, 'thread', () => (this.colony.stage >= 5 && this.colony.near ? this.cat.pos : null), 1, () => import('./row.js'), () => this.game.pockets.has('thread'))); this.door = this.toys[1];
     this.weather.when('warning', () => { this.game.audio.caw(); }); this.weather.when('storm', () => { if (!this.found.hut && this.cave.k < 0.5) this.game.hud.banner('Snowstorm', 'Find shelter', 'There is a light on the mountain', 4.5); }); this.weather.when('clearing', () => { this.game.audio.gain(3); if (this.cave.k < 0.5) this.game.hud.hint('The storm has blown itself out. Fresh snow, everywhere', 5); });
     // For testing: N skips to the next kind of weather, P goes to the one place from which the cave can be seen, U lets the man's next chapter begin without the wait, and without the bench or the finds it needs
     if (import.meta.env.DEV) addEventListener('keydown', (e) => { if (e.code === 'KeyO' && game.level === this && game.state === 'play' && !this.cat.host) { this.cat.spawn({ x: DOOR.x - 13, z: DOOR.z - 0.3, yaw: Math.PI / 2 }); game.rig.snap(this.cat); } if (e.code === 'KeyN' && game.level === this && game.state === 'play') { this.weather.held = false; this.weather.next(); game.hud.hint(`Testing: weather is now "${this.weather.phase}"`, 2.5); } if (e.code === 'KeyU' && game.level === this && game.state === 'play') { this.urs.out = 99; this.urs.far = this.urs.skip = true; this.urs.turn = false; game.hud.hint('Testing: go in, and his next chapter begins', 2.5); } });
@@ -114,11 +115,11 @@ export class AlpsLevel {
     // The old wood: close together, except where the fox goes
     const W = PLACES.wood, old = []; for (let i = 0; i < 5000 && old.length < 98; i++) { const a = R() * TAU, r = Math.sqrt(R()), x = W.x + Math.cos(a) * r * W.rx, z = W.z + Math.sin(a) * r * W.rz; if (Math.hypot(x, z) > 121 || PATHS.some((p) => distToPath(x, z, p) < 1.7) || distToPath(x, z, FOXWAY) < 1.6 || [[PLACES.glade, 8.4], [PLACES.hollow, 3.6], [{ x: -62, z: 55.4 }, 2.6], [{ x: -86.4, z: 60.2 }, 3.2], [PLACES.den, 5.2], ...ROCKS.map((b) => [b, b.s * 0.7 + 0.8])].some(([p, d]) => Math.hypot(x - p.x, z - p.z) < d) || [...near, ...old].some((t) => Math.hypot(t.x - x, t.z - z) < 2.7)) continue; old.push({ x, z, k: 4 + (old.length % 3) }); }
     const kinds = [spruce(1, { h: 9.5 }), spruce(2, { h: 7.5 }), spruce(3, { h: 11 }), pine(4, { h: 7 }), midSpruce(1, { h: 10 }), midSpruce(2, { h: 12.5 }), midSpruce(3, { h: 7 })], sets = kinds.map(() => []); this.lowTrees = [];
-    [...near, ...old].forEach((t, i) => { const high = H(t.x, t.z) > HUT_Y + 14, k = t.k ?? (high || i % 9 === 5 ? 3 : i % 3), s = R.range(0.8, 1.15) * (i < 6 ? 1.05 : 1), K = kinds[k]; t.y = H(t.x, t.z) - 0.12; t.s = s; t.ry = R() * TAU; if (quiet(t.x, t.z)) return; sets[k].push(t); ph.addCylinder({ x: t.x, z: t.z, r: K.r * s, top: t.y + K.top * s * 0.8, bottom: t.y - 1, tag: 'trunk' }); if (k !== 3) this.lowTrees.push({ x: t.x, y: t.y, z: t.z, r: K.r * s, skirt: K.skirt * s * 0.92 }); });
+    [...near, ...old].forEach((t, i) => { const high = H(t.x, t.z) > HUT_Y + 14, k = t.k ?? (high || i % 9 === 5 ? 3 : i % 3), s = R.range(0.8, 1.15) * (i < 6 ? 1.05 : 1), K = kinds[k]; t.y = H(t.x, t.z) - 0.12; t.s = s; t.ry = R() * TAU; if (quiet(t.x, t.z) || warmAt(t.x, t.z) < 15) return; sets[k].push(t); ph.addCylinder({ x: t.x, z: t.z, r: K.r * s, top: t.y + K.top * s * 0.8, bottom: t.y - 1, tag: 'trunk' }); if (k !== 3) this.lowTrees.push({ x: t.x, y: t.y, z: t.z, r: K.r * s, skirt: K.skirt * s * 0.92 }); });
     this.woods = kinds.flatMap((K, k) => ['wood', 'needles', 'snow'].map((n) => { const g = scatterTiled(K[n], M[n], sets[k], 60, { cast: true, receive: true }); scene.add(g); return g; }));
     // Forest on the far slopes, down to where the cloud begins
-    const far = []; for (let i = 0; i < 60000 && far.length < (q === 'low' ? 2200 : 5200); i++) { const a = R() * TAU, r = 118 + 480 * R() ** 1.4, x = Math.cos(a) * r, z = Math.sin(a) * r, y = height(x, z); if (y < 66 || y > 196 || Math.hypot(height(x + 3, z) - y, height(x, z + 3) - y) > 3.6 || noise2(x * 0.012 + 3, z * 0.012 + 8) < 0.47) continue; far.push({ x, y: y - 0.3, z, s: R.range(0.75, 1.35), ry: R() * TAU }); }
-    const put = (geo, mat, list, tile, o) => { const g = scatterTiled(geo, mat, list, tile, o); scene.add(g); this.woods.push(g); }, third = (list, k, n = 3) => list.filter((_, i) => i % n === k); for (const k of [0, 1, 2]) put(farTree(k + 1), M.far, third(far.filter((t) => Math.hypot(t.x, t.z) > 152), k), 200, { cast: false, receive: false });
+    const far = []; for (let i = 0; i < 60000 && far.length < (q === 'low' ? 2200 : 5200); i++) { const a = R() * TAU, r = 118 + 480 * R() ** 1.4, x = Math.cos(a) * r, z = Math.sin(a) * r, y = height(x, z); if (y < 66 || y > 196 || Math.hypot(height(x + 3, z) - y, height(x, z + 3) - y) > 3.6 || noise2(x * 0.012 + 3, z * 0.012 + 8) < 0.47 || warmAt(x, z) < 16) continue; far.push({ x, y: y - 0.3, z, s: R.range(0.75, 1.35), ry: R() * TAU }); }
+    const put = (geo, mat, list, tile, o) => { const g = scatterTiled(geo, mat, list.filter((t) => warmAt(t.x, t.z) > 10.5), tile, o); scene.add(g); this.woods.push(g); }, third = (list, k, n = 3) => list.filter((_, i) => i % n === k); for (const k of [0, 1, 2]) put(farTree(k + 1), M.far, third(far.filter((t) => Math.hypot(t.x, t.z) > 152), k), 200, { cast: false, receive: false });
     // Just past the edge they are seen from close by
     const edge = far.filter((t) => Math.hypot(t.x, t.z) <= 152); for (const k of [0, 1, 2]) for (const n of ['wood', 'needles', 'snow']) put(kinds[4 + k][n], M[n], third(edge, k).map((t) => ({ ...t, s: t.s * [0.85, 0.75, 1.1][k] })), 60, { cast: false, receive: true });
 
@@ -147,7 +148,7 @@ export class AlpsLevel {
   /** Everything that cannot be seen from the hall under the snow. */
   outdoors() { return [this.terrain.group, this.clouds, ...this.woods]; }
   grip(p) { return lakeAt(p.x, p.z) > 0.55 ? 0.1 : 1; }
-  footing(p) { return lakeAt(p.x, p.z) > 0.55 ? 'ice' : 'snow'; }
+  footing(p) { return lakeAt(p.x, p.z) > 0.55 ? 'ice' : this.warm.on(p) ? 'grass' : 'snow'; }
   /** If the cat is under the snow, the picture goes white for a moment while the camera passes through the roof, both ways. */
   openPortal() { this.portal.open(); if (this.urs.part) this.later(16, () => { if (!this.game.past.has('bye')) this.game.hud.hint('There is still a light in the hut. Somebody may want to say goodbye', 6); }); if (this.cave.k < 0.5) return; const H = this.game.hud; for (const [t, on] of [[0, true], [0.7, false], [5.1, true], [6.7, false]]) if (t) this.later(t, () => H.fade(on, '#dfe9f5')); else H.fade(on, '#dfe9f5'); }
   bestTarget(p) {

@@ -7,7 +7,7 @@
 const MEANS = {
   Allegra: 'hello (Romansh)', Büsi: 'kitty, cat (Swiss German)', Chrüsimüsi: 'a big mess (Swiss German)', Chum: 'come (Swiss German)', 'En Guete': 'enjoy your meal (Swiss German)',
   'Es bitzeli': 'a little bit (Swiss German)', Füchsli: 'little fox (Swiss German)', Drächli: 'little dragon (Swiss German)', Exgüsi: 'sorry, excuse me (Swiss German)', Glöggli: 'little bell (Swiss German)', Gmüetlich: 'cosy (Swiss German)', Grüezi: 'hello, good day (Swiss German)',
-  Hopp: 'quick, off you go (Swiss German)', Lueg: 'look (Swiss German)', Mungg: 'marmot (Swiss German)', Nidel: 'cream (Swiss German)', 'Piano, piano': 'slowly, gently (Swiss Italian)', Trychel: 'a big cowbell of hammered metal (Swiss German)',
+  Hopp: 'quick, off you go (Swiss German)', Lueg: 'look (Swiss German)', Mungg: 'marmot (Swiss German)', Strahl: 'a rock crystal (Swiss German)', Nidel: 'cream (Swiss German)', 'Piano, piano': 'slowly, gently (Swiss Italian)', Trychel: 'a big cowbell of hammered metal (Swiss German)',
   'Uf Widerluege': 'goodbye, until we see each other again (Swiss German)', 'bun di': 'good morning (Romansh)', giat: 'cat (Romansh)', gäll: 'right? (Swiss German)', Gäll: 'right? (Swiss German)', 'Ça joue': 'all is well (Swiss French)',
 };
 /** One line, and the words in it that need explaining. */
@@ -110,6 +110,10 @@ export const LINES = {
     anole: [
       L('There is a dragon on your back. A small one. Grüezi, Drächli.', 'Grüezi', 'Drächli'),
       L('Look, it was almost black when it came in, and by the stove it turns light again. In April I am the same.'),
+    ],
+    quartz: [
+      L('A Strahl, clear as water. My grandfather climbed for these every summer. In his whole life he found four.', 'Strahl'),
+      L('It is still warm. And you smell of Mungg. But the Mungg sleeps until April. I must think about this.', 'Mungg'),
     ],
     pin: [
       L('You were on the Tooth? Without a rope? I signed that book once, too.'),

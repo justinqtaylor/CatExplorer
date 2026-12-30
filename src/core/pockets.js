@@ -11,6 +11,7 @@ export const KEEPSAKES = {
   anole: { name: 'A silver key anole', about: 'Rides on your back. Press M and it opens its throat fan' },
   kevin: { name: 'Kevin', about: 'Runs circles around you. Press M and he answers' },
   pin: { name: 'Summit pin', about: 'The Tooth, 2,158 metres' },
+  quartz: { name: 'A rock crystal', about: 'You can see your paw through it' }, // from the warm rock in the Alps
   sock: { name: 'A grey sock', about: 'Still smells of squirrel. Somebody must have the other one' },
   wood: { name: 'A wooden cat', about: 'Carved by Urs. The ears took eleven years' },
   fox: { name: 'A wooden fox', about: 'Also by Urs. It looks as if it is stepping onto a train' },
