@@ -22,7 +22,7 @@ class Thing {
 
 export class Things {
   constructor(level) { this.level = level; this.group = new THREE.Group(); this.kinds = {}; this.list = []; this.bins = new Map(); this.back = false; this.from = new V(0, 0, 9e9); this.places = []; this.shut = []; }
-  /** `parts`: what it is made of, each { near, far, mat, solid }, and `least` if there is even less of it to be drawn far away: two lists of triangles, some and very few. `reach`: up to how many times its own size away it is drawn with all its triangles. */
+  /** `parts`: what it is made of, each { near, far, mat, solid }, and `least` if there is even less of it to be drawn far away: two lists of triangles, some and very few, or two shapes. `reach`: up to how many times its own size away it is drawn with all its triangles. */
   kind(name, parts, { fine = 1, reach = 14, ...o } = {}) {
     let r = 0; const g = new THREE.Group(), stone = new THREE.MeshStandardMaterial(); for (const p of parts) { p.near.computeBoundingSphere(); const s = p.near.boundingSphere; r = Math.max(r, s.radius + s.center.length()); if (p.solid !== false) { const m = new THREE.Mesh(p.wall || p.near, stone); m.scale.setScalar(fine); g.add(m); } }
     const A = Math.ceil(r * fine) + 1; return (this.kinds[name] = { name, parts, r, fine, reach, walls: g.children.length ? new Walls({ scene: g, terrain: {} }, { x0: -A, z0: -A, w: 2 * A, d: 2 * A }) : null, all: [], ...o });
@@ -33,7 +33,7 @@ export class Things {
   clear(d, m) { const near = (t) => t.dir.distanceTo(d) * R < m + t.r * 0.6; for (const k of Object.values(this.kinds)) k.all = k.all.filter((t) => !near(t)); this.list = this.list.filter((t) => !near(t)); }
   /** After everything has been put down. */
   settle() {
-    for (const k of Object.values(this.kinds)) { const n = k.all.length; k.sets = (k.parts.some((p) => p.least) ? [0, 1, 2, 3] : [0, 1]).map((far) => ({ n: 0, meshes: k.parts.map((p) => { const g = far > 1 ? twin(p.far, p.least?.[far - 2] || p.far.index) : (far && p.far) || p.near.clone(), m = new THREE.InstancedMesh(g, p.mat, n); g.setAttribute('shade', new THREE.InstancedBufferAttribute(new Float32Array(n * 2), 2)); m.castShadow = p.cast !== false; m.receiveShadow = true; m.frustumCulled = false; m.matrixAutoUpdate = false; m.count = 0; /* the first ones in the list throw shadows (see `update`), the others are only drawn */ m.onBeforeShadow = () => { m.count = m.cast; }; m.onAfterShadow = () => { m.count = m.drawn; }; this.group.add(m); return m; }) })); }
+    for (const k of Object.values(this.kinds)) { const n = k.all.length; k.sets = (k.parts.some((p) => p.least) ? [0, 1, 2, 3] : [0, 1]).map((far) => ({ n: 0, meshes: k.parts.map((p) => { const e = far > 1 && p.least?.[far - 2], g = far > 1 ? (e?.isBufferGeometry ? e : twin(p.far, e || p.far.index)) : (far && p.far) || p.near.clone(), m = new THREE.InstancedMesh(g, p.mat, n); g.setAttribute('shade', new THREE.InstancedBufferAttribute(new Float32Array(n * 2), 2)); m.castShadow = p.cast !== false; m.receiveShadow = true; m.frustumCulled = false; m.matrixAutoUpdate = false; m.count = 0; /* the first ones in the list throw shadows (see `update`), the others are only drawn */ m.onBeforeShadow = () => { m.count = m.cast; }; m.onAfterShadow = () => { m.count = m.drawn; }; this.group.add(m); return m; }) })); /* leaves close by throw the shadow of the simpler ones */ for (const [i, p] of k.parts.entries()) if (p.solid === false && p.far && p.cast !== false) { const near = k.sets[0].meshes[i], m = new THREE.InstancedMesh(twin(p.far, p.far.index), p.mat, 1); m.instanceMatrix = near.instanceMatrix; near.castShadow = false; m.castShadow = true; m.frustumCulled = m.matrixAutoUpdate = false; m.count = 0; m.onBeforeShadow = () => { m.count = near.cast; }; m.onAfterShadow = () => { m.count = 0; }; this.group.add(m); (k.dark ||= []).push(m); } }
     for (const t of this.list) this.#bin(t);
   }
   #bin(t) {
@@ -56,7 +56,7 @@ export class Things {
   update(eye) {
     if (eye.distanceToSquared(this.from) < 6) return; this.from.copy(eye); const r = eye.length(), c0 = Math.acos(Math.min(1, (R - 1.1) / r)), near = this.low ? 0.33 : 1, air = this.level.air, sun = air.e < -0.055 ? BIG : SUN, wide = air.w * 1.42 + 4, p = this.level.cat.pos, cat = this.level.frame.ball(p.x, p.y, p.z, a);
     for (const k of Object.values(this.kinds)) { for (const s of k.sets) s.n = 0; for (const t of k.all) { t.on = 0; const w = Math.acos(Math.max(-1, Math.min(1, t.dir.dot(eye) / r))); if (w > c0 + Math.acos((R - 1.1) / (t.p.length() + t.r)) + (t.r + 4) / R) continue; /* 2 if its shadow falls on the ground around her */ const v = b.subVectors(t.p, cat), s = v.dot(sun); t.on = s > -wide && v.lengthSq() - s * s < (wide + t.r) ** 2 ? 2 : 1; }
-      for (const on of [2, 1]) { for (const t of k.all) { if (t.on !== on) continue; const m = t.p.distanceTo(eye) - t.r, S = k.sets[m < (k.reach * t.size + 6) * near ? 0 : !k.sets[2] ? 1 : this.low ? (m > LEAST ? 3 : 1) : m > LAST ? 3 : m > MIDDLE ? 2 : 1], i = S.n++; for (const m of S.meshes) { m.setMatrixAt(i, t.matrix); m.geometry.attributes.shade.setXY(i, t.shade[0], t.shade[1]); } } if (on === 2) for (const s of k.sets) for (const m of s.meshes) m.cast = s.n; }
+      for (const on of [2, 1]) { for (const t of k.all) { if (t.on !== on) continue; const m = t.p.distanceTo(eye) - t.r, S = k.sets[m < (k.reach * t.size + 6) * near ? 0 : !k.sets[2] ? 1 : this.low ? (m > LEAST ? 3 : 1) : m > LAST ? 3 : m > MIDDLE ? 2 : 1], i = S.n++; for (const m of S.meshes) { m.setMatrixAt(i, t.matrix); m.geometry.attributes.shade.setXY(i, t.shade[0], t.shade[1]); } } if (on === 2) for (const s of k.sets) for (const m of s.meshes) m.cast = s.n; } if (k.dark) for (const m of k.dark) m.visible = k.sets[0].meshes[0].cast > 0 && !k.hidden;
       for (const { n, meshes } of k.sets) for (const m of meshes) { m.count = m.drawn = n; m.visible = n > 0 && !k.hidden; if (n) m.instanceMatrix.needsUpdate = m.geometry.attributes.shade.needsUpdate = true; } }
   }
 }
@@ -64,9 +64,16 @@ export class Things {
 // ---- Shapes ----
 /** The same corners, but other triangles between them. */
 const twin = (g, index) => { const o = new THREE.BufferGeometry(); for (const n in g.attributes) o.setAttribute(n, g.attributes[n]); o.setIndex(index); return o; };
+/** Which corners belong to one piece: gives back a function that names the piece of a corner. */
+function pieces(g) { const I = g.index.array, up = Array.from({ length: g.attributes.position.count }, (_, i) => i), top = (i) => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; }; for (let i = 0; i < I.length; i += 3) { const t = top(I[i]); up[top(I[i + 1])] = t; up[top(I[i + 2])] = t; } return top; }
+/** Only every n-th leaf of a crown, and that one larger, so that the crown stays as dense from afar. */
+export function sparse(g, n, k = Math.sqrt(n) * 0.95) {
+  const top = pieces(g), I = g.index.array, P = g.attributes.position, S = new Map(), out = []; for (let i = 0; i < P.count; i++) { const t = top(i), s = S.get(t) || S.set(t, { i: S.size, n: 0, c: new V() }).get(t); s.n++; s.c.add(a.fromBufferAttribute(P, i)); } for (let i = 0; i < I.length; i += 3) if (S.get(top(I[i])).i % n === 0) out.push(I[i], I[i + 1], I[i + 2]);
+  const o = twin(g, new THREE.BufferAttribute(new Uint16Array(out), 1)), q = new Float32Array(P.count * 3); for (let i = 0; i < P.count; i++) { const s = S.get(top(i)); a.fromBufferAttribute(P, i); b.copy(s.c).divideScalar(s.n); a.sub(b).multiplyScalar(k).add(b).toArray(q, i * 3); } o.setAttribute('position', new THREE.BufferAttribute(q, 3)); return o;
+}
 /** Of a tree only the triangles of what is thicker than `d`. Every branch is a piece of its own, and from far away the thin ones are hardly as wide as a pixel. */
 export function bare(g, d) {
-  const P = g.attributes.position, I = g.index.array, up = Array.from({ length: P.count }, (_, i) => i), top = (i) => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; }, S = new Map(), out = [], n = new V(); for (let i = 0; i < I.length; i += 3) { const t = top(I[i]); up[top(I[i + 1])] = t; up[top(I[i + 2])] = t; }
+  const P = g.attributes.position, I = g.index.array, top = pieces(g), S = new Map(), out = [], n = new V();
   for (let i = 0; i < I.length; i += 3) { const t = top(I[i]), s = S.get(t) || S.set(t, { area: 0, box: new THREE.Box3() }).get(t); for (let j = 0; j < 3; j++) s.box.expandByPoint([a, b, n][j].fromBufferAttribute(P, I[i + j])); s.area += b.sub(a).cross(n.sub(a)).length() / 2; }
   for (let i = 0; i < I.length; i += 3) { const s = S.get(top(I[i])); if (s.area / (Math.PI * s.box.getSize(a).length()) > d) out.push(I[i], I[i + 1], I[i + 2]); } return new THREE.BufferAttribute(new Uint16Array(out), 1);
 }

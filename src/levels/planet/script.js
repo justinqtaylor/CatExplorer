@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { damp, lerp, rng, smooth } from '../../core/util.js';
 import { Toy } from '../toy.js';
-import { DEN } from './ball.js';
 import { SILENT, groundAt } from './cave.js';
 import { toGroup } from './cavebake.js';
 import { GLSL_GLOWS, glows } from './crystals.js';

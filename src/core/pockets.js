@@ -31,7 +31,7 @@ export const KEEPSAKES = {
   neck: { name: 'The neck of an old bottle', about: 'With the stopper still in it', plain: true },
   earclip: { name: 'A silver ear clip', about: 'From behind the stones, fetched by a lizard', plain: true },
   spellbook: { name: 'An old spellbook', about: 'From the old rooms under the honey. There is a ball of yarn on the front', plain: true },
-  thread: { name: 'The thread', about: 'A spell. Press T, and a ball of yarn leads you to something new', plain: true },
+  thread: { name: 'The thread', about: 'A spell. Press T, and a ball of yarn leads you to something new. It knows secrets as well', plain: true },
   orb: { name: 'The orb', about: 'A spell. Press G, and a ball of light goes around you. Press G again, and it goes out', plain: true }, // from the caverns of the small world, levels/planet
 };
 /** What the man in the hut remembers: how far his story has got, how far his second carving, and which finds he has already talked about. See urs.js. */

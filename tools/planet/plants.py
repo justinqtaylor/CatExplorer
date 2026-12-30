@@ -38,6 +38,14 @@ class Far(Mesh):
         m = len(C) // 2; bent = len(C) > 2 and np.linalg.norm(C[m] - (C[0] + C[-1]) / 2 * 1.) > .14 * d and np.linalg.norm(np.cross(C[m] - C[0], C[-1] - C[0])) / d > .10 * d
         if bent: return super().blade(C[[0, m, -1]], [a * 1.33, a * 1.33, 0] if w[-1] == 0 else a, S, 0, own, along, flex)
         return super().blade(C[[0, -1]], [2 * a, 0] if w[-1] == 0 else [a * .7, a * 1.3] if w[-1] > w[0] else a, S, 0, own, along, flex)
+class Least(Far):
+    """And for where one plant is only a few pixels: a third or a quarter of the leaves, as much wider. Stems stay"""
+    def __init__(self, skip): super().__init__(); self.skip = skip; self.i = {}
+    def blade(self, C, w, S, fold=0., own=.5, along=(0, 1), flex=(0, 0), puff=None):
+        if along == (3, 3): return self
+        C = np.asarray(C, float); w = np.broadcast_to(w, (len(C),)).astype(float); stem = w.max() < .0036 and along[0] == 0 and along[1] <= .5; k = 'stem' if stem else 'petal' if along[0] >= 1 else 'leaf'; i = self.i[k] = self.i.get(k, -1) + 1
+        if stem: return Mesh.blade(self, C[[0, -1]], [w.max() * 2.4, w.max() * 1.2], S, 0, own, along, flex) if i % 2 == 0 else self
+        return super().blade(C, w * self.skip ** .85, S, 0, own, along, flex) if i % self.skip == 0 else self
 def pack(P, name, lv, wood, leaf, reach=2.2, count=26, soft=.8, both=.6, **info):
     """Works out together how open both parts are, and writes them down. `both`: a leaf gets this much of what its better side gets"""
     parts = [m.done() for m in (wood, leaf) if m and m.L]; o = 0; T = []
@@ -48,14 +56,14 @@ def pack(P, name, lv, wood, leaf, reach=2.2, count=26, soft=.8, both=.6, **info)
         if k == 'leaf': b = shade(m.p, -m.n, t, reach, 14, 0., soft, p); q = np.maximum(q, b * both)
         m.tone[:, 0] = q; o += len(m.p); m.tone[:, 1] = (m.tone[:, 1] + 1) / 4 if k == 'leaf' else m.tone[:, 1]; P.add(f'{name}_{k}', lv, m.p, m.n, m.t, m.uv if k == 'leaf' else None, m.tone, **info)
 
-def grow(M, root, tips, r1, m, wander=.12, rnd=None, up=.35, seed=0, along=(0, .5), power=.5, flex=0.):
-    """Branches that fork again and again until every tip has its own. The thicker, the more tips one carries"""
+def grow(M, root, tips, r1, m, wander=.12, rnd=None, up=.35, seed=0, along=(0, .5), power=.5, flex=0., first=.22):
+    """Branches that fork again and again until every tip has its own. The thicker, the more tips one carries. `first`: how much wider the first one starts, 0 if it grows out of a trunk of the same width"""
     r = rnd or rng(seed)
     def go(a, da, ix, lv):
         n = len(ix); c = tips[ix].mean(0); far = np.linalg.norm(c - a)
         if n == 1: b = tips[ix[0]]
         else: b = a + (c - a) * (.42 + .16 * r.random()); b[1] = a[1] + (c[1] - a[1]) * (.40 + up * r.random() * .6)
-        b = b + r.normal(size=3) * wander * far * .3 * (n > 1); k = max(3, int(np.linalg.norm(b - a) / .22) if m > 6 else 3); k = min(k, 7); C = bend(a, a + da * far * .22, b - (c - b) * .16, b, k); w0, w1 = r1 * n ** power, r1 * (max(1, n * .55)) ** power; M.tube(C, np.linspace(w0, w1, k) * (1 + .22 * np.exp(-((np.linspace(0, 1, k) - .0) / .18) ** 2)), m if n > 3 else max(3, m - 3), r.random(), along, flex)
+        b = b + r.normal(size=3) * wander * far * .3 * (n > 1); k = max(3, int(np.linalg.norm(b - a) / .22) if m > 6 else 3); k = min(k, 7); C = bend(a, a + da * far * .22, b - (c - b) * .16, b, k); w0, w1 = r1 * n ** power, r1 * (max(1, n * .55)) ** power; M.tube(C, np.linspace(w0, w1, k) * (1 + (.22 if lv else first) * np.exp(-((np.linspace(0, 1, k) - .0) / .18) ** 2)), m if n > 3 else max(3, m - 3), r.random(), along, flex)
         if n == 1: return
         x = tips[ix] - b; w = np.linalg.eigh(np.cov(x[:, [0, 2]].T) if n > 2 else np.eye(2) * 1e-6 + np.outer(x[0, [0, 2]] - x[1, [0, 2]], x[0, [0, 2]] - x[1, [0, 2]]))[1][:, -1]; s = x[:, [0, 2]] @ w; o = np.argsort(s); h = max(1, min(n - 1, int(round(n * (.38 + .24 * r.random()))))); d = unit(C[-1] - C[-2]); go(b, d, ix[o[:h]], lv + 1); go(b, d, ix[o[h:]], lv + 1)
     go(np.asarray(root, float), UP, np.arange(len(tips)), 0)
@@ -85,8 +93,8 @@ def sunleaf(v, lv):
 def parasol(v, lv):
     r = rng(80 + v); W, L = Mesh(), Mesh(); H, wide, n = [(5.0, 3.5, 74), (6.6, 4.3, 104), (3.7, 2.6, 44)][v]; s = scatter(n, wide, r); d = np.hypot(*s.T) / wide; y = H + .75 * (1 - d ** 2) + r.normal(size=n) * .10
     if v == 1: low = s[:, 0] * .7 + s[:, 1] * .7 > wide * .38; y = np.where(low, y - 1.55, y); s = s * np.where(low, 1.14, 1)[:, None]
-    tips = np.c_[s[:, 0], y, s[:, 1]]; f = H * [.42, .36, .40][v]; t = np.linspace(0, 1, 15 if not lv else 6); lean_ = r.normal(size=2) * .35; C = np.c_[lean_[0] * t ** 2, -.4 + (f + .4) * t, lean_[1] * t ** 2]; w = [.50, .58, .46][v]; k1 = [.050, .046, .054][v]; end = k1 * n ** .5 * 1.20; W.tube(C, (w * (.95 + .62 * np.sin(np.pi * np.clip(t * 1.10, 0, 1) ** .72) + .25 * np.exp(-(t / .06) ** 2))) * (1 - smooth(.45, 1, t)) + end * smooth(.45, 1, t), 18 if not lv else 8, .5, (0, .3)); W.L[-1] = (W.L[-1][0] + normals(*W.L[-1][:2]) * (noise(W.L[-1][0] * [1.6, 5., 1.6] + v) * .045)[:, None], *W.L[-1][1:])
-    grow(W, C[-1] - UP * .03, tips, k1, 9 if not lv else 3, .16, r, .4)
+    tips = np.c_[s[:, 0], y, s[:, 1]]; f = H * [.42, .36, .40][v]; t = np.linspace(0, 1, 15 if not lv else 6); lean_ = r.normal(size=2) * .35; C = np.c_[lean_[0] * t ** 2, -.4 + (f + .4) * t, lean_[1] * t ** 2]; w = [.50, .58, .46][v]; k1 = [.050, .046, .054][v]; end = k1 * n ** .5 * 1.01; W.tube(C, (w * (.95 + .62 * np.sin(np.pi * np.clip(t * 1.10, 0, 1) ** .72) + .25 * np.exp(-(t / .06) ** 2))) * (1 - smooth(.45, 1, t)) + end * smooth(.45, 1, t), 18 if not lv else 8, .5, (0, .3)); W.L[-1] = (W.L[-1][0] + normals(*W.L[-1][:2]) * (noise(W.L[-1][0] * [1.6, 5., 1.6] + v) * .045)[:, None], *W.L[-1][1:])
+    grow(W, C[-1] - unit(C[-1] - C[-2]) * .26, tips, k1, 9 if not lv else 3, .16, r, .4, first=0)
     for i, p in enumerate(tips):
         own = r.random(); m = 21 if not lv else 9; mid = np.array([p[0] * .4, H - 1.6, p[2] * .4])
         for k in range(m):
@@ -94,7 +102,7 @@ def parasol(v, lv):
     return W, L
 # ---- Evening: roots like stilts, and a curtain of catkins that hangs down to the water ----
 def stilt(v, lv):
-    r = rng(120 + v); W, L = Mesh(), Mesh(); H, wide, n, base = [(6.4, 3.5, 40, 1.9), (4.9, 2.7, 28, 1.5), (7.8, 3.1, 36, 2.6)][v]; s = scatter(n, wide, r); d = np.hypot(*s.T) / wide; tips = np.c_[s[:, 0], H + 1.0 * (1 - d ** 1.6) - .5 * d ** 3 + r.normal(size=n) * .15, s[:, 1]]; l = r.normal(size=2) * .5; C = bend(np.array([0, base * .72, 0.]), np.array([l[0] * .5, base * 1.2, l[1] * .5]), np.array([-l[0] * .4, H * .5, -l[1] * .4]), np.array([l[0] * .5, H * .62, l[1] * .5]), 10 if not lv else 4); W.tube(C, np.linspace(.24, .17, len(C)), 10 if not lv else 5, .5, (.2, .4)); grow(W, C[-1], tips, .031, 6 if not lv else 3, .30, r, .5, along=(.4, .7))
+    r = rng(120 + v); W, L = Mesh(), Mesh(); H, wide, n, base = [(6.4, 3.5, 40, 1.9), (4.9, 2.7, 28, 1.5), (7.8, 3.1, 36, 2.6)][v]; s = scatter(n, wide, r); d = np.hypot(*s.T) / wide; tips = np.c_[s[:, 0], H + 1.0 * (1 - d ** 1.6) - .5 * d ** 3 + r.normal(size=n) * .15, s[:, 1]]; l = r.normal(size=2) * .5; C = bend(np.array([0, base * .72, 0.]), np.array([l[0] * .5, base * 1.2, l[1] * .5]), np.array([-l[0] * .4, H * .5, -l[1] * .4]), np.array([l[0] * .5, H * .62, l[1] * .5]), 10 if not lv else 4); W.tube(C, np.linspace(.24, .031 * n ** .5 * 1.01, len(C)), 10 if not lv else 5, .5, (.2, .4)); grow(W, C[-1] - unit(C[-1] - C[-2]) * .15, tips, .031, 6 if not lv else 3, .30, r, .5, along=(.4, .7), first=0)
     m = [12, 9, 14][v]
     for i in range(m): # the roots
         a = i / m * TAU + r.normal() * .22; q = .75 + r.random() * .9; h = base * (.70 + r.random() * .62); o = np.array([np.sin(a), 0, np.cos(a)]); b = np.array([np.interp(h, C[:, 1], C[:, 0]), h, np.interp(h, C[:, 1], C[:, 2])]); e = o * base * q * .72 - UP * 1.25; K = bend(b, b + o * base * q * .38 + UP * .10, o * base * q * .70 + UP * h * .45, e, 11 if not lv else 5); W.tube(K, np.linspace(.10, .050, len(K)) * (.75 + r.random() * .5), 6 if not lv else 3, r.random(), (0, .2))
@@ -167,7 +175,7 @@ def cushion(v, lv):
 
 # ---- Small ones, drawn by the thousand (src/levels/planet/meadow.js) ----
 def small(name, far=False):
-    r = rng(sum(map(ord, name))); L = Far() if far else Mesh(); ring = lambda a: np.array([np.sin(a), 0, np.cos(a)]); side = lambda a: [np.cos(a), 0, -np.sin(a)]
+    r = rng(sum(map(ord, name))); L = Least(far) if far > 1 else Far() if far else Mesh(); ring = lambda a: np.array([np.sin(a), 0, np.cos(a)]); side = lambda a: [np.cos(a), 0, -np.sin(a)]
     if name == 'grass':
         for i in range(13): a = i * GOLD; h = .07 + r.random() ** 1.4 * .19; o = ring(a); m = 4 if h > .15 else 3; t = np.linspace(0, 1, m)[:, None]; b = .25 + .75 * r.random(); L.blade(o * (.008 + .060 * r.random()) + o * h * b * t ** 1.8 + UP * h * (t - .28 * b * t ** 2.6), np.array([.0026, .0026, .0019, 0] if m > 3 else [.0024, .0022, 0]), side(a), 0, r.random(), (0, 1), (0, 1))
     if name == 'moss': # soft low stems, the fur of the ground
@@ -201,17 +209,34 @@ def small(name, far=False):
             a = i * GOLD; H = .30 + r.random() * .22; o = ring(a); t = np.linspace(0, 1, 4)[:, None]; C = o * .02 + o * H * .22 * t ** 2 + UP * H * t; L.blade(C, .0018, side(a), 0, r.random(), (0, .5), (0, .7)); d = unit(C[-1] - C[-2])
             for k in range(0, 23, 2 if far else 1): q = k / 23; c = C[-1] + d * .20 * (q - .45); g = unit(d * (.8 + q) + ring(k * GOLD) * .42 - UP * .1); s = .070 * np.sin(np.pi * (q * .85 + .12)) + .018; t = np.linspace(0, 1, 2)[:, None]; L.blade(c + g * s * t, [.0018, 0.], np.cross(g, UP) + ring(k) * .4, 0, r.random(), (1., 2.), (.7, 1))
             if far: r.random(11) # as many numbers as the near one uses, so that both look alike
+    if name == 'straw': # tall dry grass in one tuft, some of it with an ear, as on a steppe in late summer
+        for i in range(21):
+            a = i * GOLD; q = np.sqrt((i + .5) / 21); h = (.62 - .30 * q) * (.75 + .5 * r.random()); o = ring(a); t = np.linspace(0, 1, 4)[:, None]; b = .10 + .75 * q * r.random(); C = o * .045 * q + o * h * b * t ** 2.2 + UP * h * (t - .30 * b * t ** 3); L.blade(C, np.array([.0030, .0034, .0026, 0]), side(a + r.random()), 0, r.random(), (0, 1), (0, 1))
+            if i % 3 == 0:
+                d = unit(C[-1] - C[-2])
+                for k in range(4): L.blade(C[-1] + d * (.020 * k - .045) + np.outer([0, 1], d + ring(a + k * 2.4) * .45) * .042, [.0062, 0.], np.cross(d, ring(a + k * 2.4)) + [1e-3, 0, 0], 0, r.random(), (1., 2.), (.9, 1))
+    if name == 'thorn': # a ball of thorns with small leaves deep inside, as goats leave it on dry mountains
+        for i in range(46):
+            q = (i + .5) / 46; e = np.arccos(1 - q * .96); a = i * GOLD; d = ring(a) * np.sin(e) + UP * np.cos(e) * .78; s = .135 * (.82 + .34 * r.random()); L.blade(np.outer([.30, 1.], d) * s, [.0044, 0.], np.cross(d, ring(a + 1.)) + [1e-3, 0, 0], 0, r.random(), (.35, 1), (0, 0), (np.zeros(3), .7))
+            if i % 2 == 0: L.blade(np.outer([.42, .78], d) * s + np.outer([0, .012], ring(a + 1.6)), [.0075, .0060], np.cross(d, UP) + [1e-3, 0, 0], 0, r.random(), (0, .4), (0, 0), (np.zeros(3), .8))
+        for i in range(5): a = i * 2.1 + .4; d = unit(ring(a) * (.35 + .5 * r.random()) + UP * .8); [L.blade(d * .118 + np.outer([0, 1], unit(ring(a + k * 2.09) + d * .5)) * .014, [.0020, .0066], np.cross(d, ring(a + k * 2.09)) + [1e-3, 0, 0], 0, r.random(), (1., 2.), (0, 0)) for k in range(3)]
+    if name == 'whisk': # jointed stems with a ring of needles at every joint, which is how the oldest plants on wet ground look
+        for i in range(4):
+            a = i * GOLD + .3; H = (.52, .40, .31, .20)[i]; o = ring(a); t = np.linspace(0, 1, 4)[:, None]; f = lambda t: o * (.012 + .030 * (i > 0)) + o * H * .10 * t ** 2 + UP * H * t; L.blade(f(t), np.array([.0050, .0046, .0038, .0016]), side(a), 0, .5, (0, .8), (0, .6)); n = (6, 5, 4, 3)[i]
+            for j in range(n):
+                u = (j + 1.1) / (n + .6); c = f(u); s = .105 * (1.05 - u) * (.6 + .4 * H / .52) + .016
+                for k in range(8): b = k * TAU / 8 + j * .4; d = ring(b) * .86 + UP * (.42 + .25 * u); L.blade(c + np.outer([0, 1], d) * s, [.0030, 0.], side(b), 0, r.random(), (.25 + .4 * u, 1), (.2, .8))
     if name == 'fern':
         for i in range(8): a = i * GOLD; e = .95 - .07 * i; o = ring(a); frond(L, o * .02, o * np.cos(e) + UP * np.sin(e), .62 + .22 * r.random(), 9 if far else 17, r, .42, .15, r.random(), (.1, 1), None, 2, .4); far and r.normal(size=8)
     if name == 'pebble':
         from shapes import ball, fewer
-        p, t = ball(2); p = p * (1 + fbm(p * 1.3 + 4, 2) * .42)[:, None] * [1.0, .62, .82]; p, t = fewer(p, t, 18 if far else 44); L.add(p, t, p[:, :2], .5, .5, 0.)
+        p, t = ball(2); p = p * (1 + fbm(p * 1.3 + 4, 2) * .42)[:, None] * [1.0, .62, .82]; p, t = fewer(p, t, 8 if far > 1 else 18 if far else 44); L.add(p, t, p[:, :2], .5, .5, 0.)
     return L
 def main(out):
     P = Pack()
     for name, f, n in (('sunleaf', sunleaf, 3), ('parasol', parasol, 3), ('stilt', stilt, 3), ('reeds', reeds, 3), ('pad', pad, 3), ('tier', tier, 3), ('spire', spire, 3), ('cushion', cushion, 3)):
         for v in range(n):
             for lv in (0, 1): W, L = f(v, lv); pack(P, f'{name}{v}', lv, W, L, reach=dict(cushion=.8, pad=.5, reeds=1.2, spire=.9).get(name, 2.4), count=24)
-    for name in ('grass', 'moss', 'carpet', 'cup', 'star', 'bell', 'cotton', 'rosette', 'plume', 'fern', 'pebble'): [pack(P, name, int(far), None, small(name, far), reach=.12 if name != 'fern' else .4, count=20) for far in (False, True)]
+    for name in ('grass', 'moss', 'carpet', 'cup', 'star', 'bell', 'cotton', 'rosette', 'plume', 'fern', 'pebble', 'straw', 'thorn', 'whisk'): [pack(P, name, lv, None, small(name, (0, 2 if name in ('straw', 'thorn', 'whisk') else 1, dict(plume=5, cotton=4, fern=3, star=3, bell=3, grass=3, moss=3, straw=4, thorn=4, whisk=4).get(name, 2))[lv]), reach=.12 if name != 'fern' else .4, count=20) for lv in (0, 1, 2)]
     P.write(f'{out}/planet_plants.bin')
 if __name__ == '__main__': main(sys.argv[1])

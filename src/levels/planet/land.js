@@ -9,7 +9,7 @@ import { HOLE, MOUTHS } from './cave.js';
 // The ground and the water, in squares of 32 by 32 meters. A square is drawn when it can be seen over the curve of the ball, and further away with a sixteenth of its triangles.
 // Every square hangs down a little at its edges, so that no gap opens between a fine one and a plain one.
 
-const C = 32, M = N / C, Q = C + 3, V = THREE.Vector3, tmp = new V(), up = new V(), seen = new THREE.Frustum(), m4 = new THREE.Matrix4();
+const C = 32, M = N / C, Q = C + 3, V = THREE.Vector3, tmp = new V(), up = new V(), seen = new THREE.Frustum(), spot = new THREE.Sphere(new V(), 3), m4 = new THREE.Matrix4();
 
 export class Land {
   constructor(level) { this.level = level; this.group = new THREE.Group(); this.seas = []; this.list = []; }
@@ -42,5 +42,5 @@ export class Land {
     this.wait = (this.wait ?? 0) - 1; if (!near.length) this.sea = false; else if (this.wait <= 0) { this.sea = this.glimpse(eye, near); this.wait = this.sea ? 40 : 6; }
   }
   /** Is there a line from the eye to any water that no hill crosses? What it mirrors is only drawn then, see mirror.js. */
-  glimpse({ x, y, z }, list) { for (const { wet: L } of list) for (let i = 0; i < L.length; i += 3) { let free = true; for (let t = 0.12; t < 0.99 && free; t += 0.12) { const X = x + (L[i] - x) * t, Y = y + (L[i + 1] - y) * t, Z = z + (L[i + 2] - z) * t; free = Math.sqrt(X * X + Y * Y + Z * Z) - R > heightTo(X, Y, Z) - 0.12; } if (free) return true; } return false; }
+  glimpse({ x, y, z }, list) { for (const { wet: L } of list) for (let i = 0; i < L.length; i += 3) { spot.center.set(L[i], L[i + 1], L[i + 2]); if (!seen.intersectsSphere(spot)) continue; /* in the picture, or almost */ let free = true; for (let t = 0.12; t < 0.99 && free; t += 0.12) { const X = x + (L[i] - x) * t, Y = y + (L[i + 1] - y) * t, Z = z + (L[i + 2] - z) * t; free = Math.sqrt(X * X + Y * Y + Z * Z) - R > heightTo(X, Y, Z) - 0.12; } if (free) return true; } return false; }
 }

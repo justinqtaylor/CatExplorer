@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { MOUTH, N, R, SIDES, TAN, W, at as place, heightTo, heights, noise3, onDen } from './ball.js';
 import { SUN, hour, regions } from './hours.js';
+import { dunesAt, riverAt } from './forms.js';
 
 // What grows where, and what the hills do to the light. Worked out once for every meter of the ball, when the level is loaded: the star never moves, so a shadow of a hill is there for good.
 // Four numbers for each point: how thickly it is grown over, how many flowers there are, how much of the star it sees, how much of the sky.
@@ -8,7 +9,7 @@ import { SUN, hour, regions } from './hours.js';
 export const cover = new Uint8Array(6 * W * W * 4);
 const V = THREE.Vector3, d = new V(), a = new V(), b = new V(), clamp = (v) => Math.max(0, Math.min(1, v)), step = (p, q, x) => { const t = clamp((x - p) / (q - p)); return t * t * (3 - 2 * t); }, o = {};
 /** How thickly a place is grown over, by its region: bare and warm at noon, soft everywhere else. */
-const LUSH = { noon: 0.60, morning: 0.88, dawn: 0.80, evening: 0.62, night: 0.84 }, BLOOM = { noon: 0.70, morning: 0.74, dawn: 0.50, evening: 0.46, night: 0.48 };
+const LUSH = { noon: 0.46, morning: 0.88, dawn: 0.80, evening: 0.62, night: 0.84 }, BLOOM = { noon: 0.34, morning: 0.74, dawn: 0.50, evening: 0.46, night: 0.48 };
 /** Wide beds of flowers, so that whoever goes straight ahead sees some in every region: where, and how many meters around. */
 const BEDS = [[30, 13, 15], [66, -16, 19], [112, 22, 17], [205, -16, 20], [262, 18, 22], [330, 34, 16], [408, -14, 21], [520, 18, 20], [596, -20, 18], [716, 22, 18], [770, -18, 17], [880, 16, 20], [1010, 20, 18], [1080, -22, 20], [1180, -14, 19], [1240, 24, 18], [1340, 20, 20], [1400, -18, 22], [1480, 10, 20], [1535, -14, 18], [-14, -22, 13]].map(([a, l, r]) => [place(a, l), r]);
 const DIRS = Array.from({ length: 6 }, (_, i) => [Math.cos(i * 1.0472), Math.sin(i * 1.0472)]);
@@ -21,11 +22,12 @@ export function survey2(s) {
     a.set(d.y, d.z, -d.x).cross(d).normalize(); b.crossVectors(d, a); for (const [c, q] of DIRS) for (const w of [5, 15]) { const f = w / R, g = heightTo(d.x + (a.x * c + b.x * q) * f, d.y + (a.y * c + b.y * q) * f, d.z + (a.z * c + b.z * q) * f); sky += Math.max(0, (g - h) / w); } lit[k] = sun; lit[k + 1] = 1 - clamp(sky / 12 * 1.9);
   }
   for (let j = 0, k = base; j < W; j++) for (let i = 0; i < W; i++, k++) {
-    at(i, j); const { x, y, z } = d, h = heights[k], wide = noise3(x * 5.3 + 2, y * 5.3, z * 5.3), mid = noise3(x * 19, y * 19 + 5, z * 19), fine = noise3(x * 61, y * 61, z * 61 + 9), r = regions(hour(d) + wide * 14, o); let l = 0, f = 0; for (const q in LUSH) { l += LUSH[q] * r[q]; f += BLOOM[q] * r[q]; }
+    at(i, j); const { x, y, z } = d, h = heights[k], wide = noise3(x * 5.3 + 2, y * 5.3, z * 5.3), mid = noise3(x * 19, y * 19 + 5, z * 19), fine = noise3(x * 61, y * 61, z * 61 + 9), r = regions(hour(d) + wide * 14, o); let l = 0, f = 0, g0 = 1; for (const q in LUSH) { l += LUSH[q] * r[q]; f += BLOOM[q] * r[q]; }
     const low = step(9, 1.5, h) * 0.22 - step(12, 20, h) * 0.35, soft = clamp(step(-0.42, 0.42, (l - 0.5) * 1.5 + low + wide * 0.75 + mid * 0.7 + fine * 0.35)) * step(0.16, 0.75, h + fine * 0.35), bloom = step(0.02, 0.34, noise3(x * 11 + 7, y * 11, z * 11) * 0.8 + noise3(x * 37, y * 37 + 3, z * 37) * 0.55 + (f - 0.5) * 0.7 + bed(d, mid) * 0.9) * step(0.30, 0.65, soft) * step(0.5, 1.4, h);
     /* bare rock and gravel right in front of the way into the mountain */ const g = onDen(x, y, z), bare = g ? 1 - step(3.4, 1.6, Math.abs(g.z - MOUTH.z)) * step(MOUTH.x - 3.4, MOUTH.x - 2, g.x) * step(MOUTH.x + 6, MOUTH.x + 1.5, g.x) - step(13, 9, Math.abs(g.z - MOUTH.z)) * step(1.9, 0.9, Math.abs(g.x - MOUTH.x + 0.8)) * 0.8 : 1;
+    /* nothing in the sand and in the dry river, but the banks are green */ if (r.noon > 0.02) { const e = riverAt(x, y, z), s = dunesAt(x, y, z), water = step(1.5, 0.5, h); g0 = 1 - r.noon * Math.max(s * (1 - water * 0.8), e * (1 - water) * 0.9); }
     const p = i / 2, q = j / 2, i0 = Math.min(half - 2, p | 0), j0 = Math.min(half - 2, q | 0), fx = p - i0, fy = q - j0, c = (j0 * half + i0) * 2, mix = (m) => (lit[c + m] * (1 - fx) + lit[c + 2 + m] * fx) * (1 - fy) + (lit[c + half * 2 + m] * (1 - fx) + lit[c + half * 2 + 2 + m] * fx) * fy;
-    cover[k * 4] = soft * Math.max(0, bare) * 255; cover[k * 4 + 1] = bloom * Math.max(0, bare) * 255; cover[k * 4 + 2] = mix(0) * 255; cover[k * 4 + 3] = mix(1) * 255;
+    cover[k * 4] = soft * Math.max(0, bare) * g0 * 255; cover[k * 4 + 1] = bloom * Math.max(0, bare) * g0 * 255; cover[k * 4 + 2] = mix(0) * 255; cover[k * 4 + 3] = mix(1) * 255;
   }
 }
 /** One of the four numbers at a place, 0 to 1: `k` 0 grown over, 1 flowers, 2 star, 3 sky. */

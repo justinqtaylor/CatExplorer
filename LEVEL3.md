@@ -201,6 +201,14 @@ Between the town, the airport and the two ends of the island there was a lot of 
 
 The code is in `src/levels/beach/open/`, one file each. The two small birds are `src/entities/nestbirds.js`. All of it sleeps when she is far away. It is made behind the loading screen, and the first picture shows every material once (`src/levels/beach/ahead.js`): one that the graphics card does not know yet would stop everything for a tenth of a second or more, just when she gallops up to it.
 
+## What Kevin digs up
+
+Only for somebody who comes back from the Christmas market with Kevin. When she comes near the dune between the beach and the ruined stone doorway he stops, smells the air, runs ahead and barks until she follows. He digs, hits something hard, and then the dune gives way: a hollow that she can walk down into, with a leaning, broken ring of dark stones in it. Touched, it answers once with everything it has (15 points), and later one sign at a time. The place stays open for good, with or without him.
+
+Nobody says what it is, there is no mark, no entry and no achievement. Mr. Lightbourne has one line about the hole. It is one of the signs that the portals are older than the cat's journey, like the hidden ring and what lies in the caverns of the small world.
+
+The code is in `src/levels/beach/dug/`: `dug.js` is the place, `kevin.js` what he does (it goes through `levels/visits.js`), `pit.js` the hollow in the ground, `stone.js` the ring, `grains.js` the sand that flies and rises, `sound.js` what is heard, `place.js` where it lies. It is only loaded for players who have Kevin or the note `dug`. Notes: `dug` (open), `dugring` (the first answer), `r_dug` (his line).
+
 ## The ring in the brush
 A secret, in `src/levels/beach/corn/`. Nothing in the game may mention it before she has found it: no label, no mark, no quest, no remark. All there is is a steady low thrum that begins 300 m away and gets louder on the way there (`sound.js`), and in the list of achievements an entry that reads `???`.
 - `place.js` has the spot, the small clearing it stands in, and the low bushes along its edge. The workers read it too, so there is no three.js in there.

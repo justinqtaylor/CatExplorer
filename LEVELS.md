@@ -50,7 +50,7 @@ A lava level where you have to traverse treacherous terrain.
 2. Add it to `LEVELS` in `src/levels/index.js`, with a picture of 640 by 400. The portal of the level before leads to it, and it shows up in the list of levels behind a padlock until somebody has walked through.
 3. Keep an unfinished level out of `LEVELS` on `main`: whatever is in that list goes to the website with the next push.
 
-Ready to reuse: `game.found({ icon, title, text })` shows the big "You found…" card, `game.keep(id)` puts one of the things in `src/core/pockets.js` in the cat's pocket for good, `hud.timer(...)` shows a countdown, and `hud.say(who, text)` opens the speech box. An activity with `behind: 'house'` stays hidden in the list until that place is found. `src/levels/toy.js` has the base class for toys and for laps. The gold collar carries over to every later level.
+Ready to reuse: `game.found({ icon, title, text })` shows the big "You found…" card, `game.keep(id)` puts one of the things in `src/core/pockets.js` in the cat's pocket for good, `hud.timer(...)` shows a countdown, and `hud.say(who, text)` opens the speech box. An activity with `behind: 'house'` stays hidden in the list until that place is found. What is not in the list at all can go into the level's `hidden.js`: then the thread leads close to it (see the top of `src/entities/thread.js`). `src/levels/toy.js` has the base class for toys and for laps. The gold collar carries over to every later level.
 
 ## Songs
 

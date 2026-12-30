@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { clamp, damp, lerp, smooth } from '../../core/util.js';
-import { shared } from '../../world/materials.js';
 import { DEN, R, W, apart, heightTo, heights } from './ball.js';
 import { BEAMS, GRID, MOUTHS, POOLS, ROOMS, Rock, SILENT, TONE, groundAt, inPool, landAt } from './cave.js';
 import { bites, direct, soft, toGroup } from './cavebake.js';

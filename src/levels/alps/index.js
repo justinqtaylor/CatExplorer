@@ -27,6 +27,7 @@ import { Wood } from './wood.js';
 import { Tooth } from './tooth.js';
 import { GOLDEN, SUMMIT } from './songs.js';
 import { Secrets } from './secrets.js';
+import { hidden } from './hidden.js';
 import { Friend } from '../friend.js';
 import { napActivity } from '../naps.js';
 import { ALPS_NAPS, alpsNaps } from './beds.js';
@@ -60,6 +61,8 @@ export class AlpsLevel {
   }
 
   get cat() { return this.game.player; }
+  /** Its secrets, for the spell with the ball of yarn (entities/thread.js) */
+  hidden() { return hidden(this); }
   /** Do something in a while, in game time. */
   later(secs, f) { this.timers.push({ t: secs, f }); }
   local(kit, p) { const x = p.x - kit.o.x, z = p.z - kit.o.z, c = Math.cos(kit.yaw), s = Math.sin(kit.yaw); return { x: x * c - z * s, y: p.y - kit.o.y, z: x * s + z * c }; }

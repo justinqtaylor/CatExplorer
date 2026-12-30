@@ -71,6 +71,7 @@ const MADE = [
   GLADE, // see corn/
   // Open ground far from everything, for what lives there, see open/. No plants grow on it, or not many
   ...[['turtles', 982, 698, 4.5], ['leastN', 1212, 1155, 7], ['ploverN', 1412, 1500, 5], ['barrelN', 1812, 2392, 4], ['barrelE', -652, 1566, 4], ['ploverS', -2625, 492, 5], ['leastS', -850, 768, 7], ['crabsE', 37, 934, 5], ['crabsS', -1287, 812, 5], ['leaf0', 1350, 2250, 3.4], ['leaf1', 590, 540, 3.4], ['leaf2', 37, 1400, 3.4], ['dust0', 925, 1162, 4.2], ['dust1', 800, 1640, 4.2], ['dust2', -2262, 237, 4.2]].map(([id, x, z, r]) => ({ id, x, z, yaw: 0, hw: r, hd: r, flat: false })),
+  { id: 'dug', beside: true, x: -146.6, z: -2.4, yaw: 0, hw: 6.4, hd: 5.4, flat: false }, // bare sand on top of the dune, see dug/
   { id: 'hauled', beside: true, x: 34.7, z: 6.5, yaw: 1.47, hw: 1.0, hd: 2.4, flat: false }, // the blue boat on the sand: no bush through its planks
   { id: 'napneedles', beside: true, x: -2940.2, z: 252.2, yaw: 0, hw: 1.2, hd: 1.2, flat: false }, { id: 'napweed', beside: true, x: 143.4, z: 1896.2, yaw: 0, hw: 1.2, hd: 1.2, flat: false }, { id: 'napgrass', beside: true, x: 1981.3, z: 2945.6, yaw: 0, hw: 1.1, hd: 1.1, flat: false }, // where nothing else may grow, see beds.js
   field('airport', 62.6, 79.4, 26.5, 17), // terminal, fire truck, generator. The apron lies between them and the runway

@@ -34,6 +34,7 @@ const REMARKS = [
   ['r_anole', (G) => G.pockets.has('anole'), 'There have always been anoles on my porch, and not one of them ever let me get near it. And now one comes along sitting on a cat.'],
   ['r_tag', (G) => G.pockets.has('tag'), 'So that was you with the bag. A man came by on the cart with all his shopping, and he told everybody on the road about it.'],
   ['r_crystal', (G) => G.pockets.has('crystal'), 'So the salt still grows, even with nobody raking it. Show that to a donkey some time.'],
+  ['r_dug', (G) => G.noted('dugring'), 'My neighbor told me about the hole in the dune, so I went to have a look. The stone was warm. I must have walked over it a thousand times.'],
 ];
 /** The next of those lines, or nothing. */
 export function remark(G) { const r = REMARKS.find(([k, when]) => !G.noted(k) && when(G)); if (!r) return null; G.note(r[0]); return r[2]; }

@@ -361,6 +361,19 @@ A small white ring with a green light on it that drifts below the large round wi
 
 The card, the quest and the pockets say that it is for spacewalks and for anywhere else without air. Nobody mentions water, the island or the dive shop. That is for her to think of.
 
+### Reasons to leave the shuttle, begun on 2026-12-29
+
+Places around the ship that are too small for the shuttle and its two arms. Everything about them is in `src/levels/space/outside/`, one file for each, and `index.js` there puts them into the list. None of it is needed for the case, the letters or the portal.
+
+**How it hangs together.** Each place puts what she can do there into `level.outside` (see `walk.js`), its walls into `level.solids`, and its quest into `level.log`. All of their lamps share one light, the one of the beam, because nobody needs the beam while she's outside (`Outside.lamp`). The shapes are in `tools/space/outside.py`; `SET=outside` in front of `build.py` writes them to `src/levels/space/data/outside.bin`, which only holds shapes and uses the surfaces of `space.bin`.
+
+**1. Three frozen outlets** (`vents.js`, 15 points). Eleven quiet seconds after she's back in the seat with the bubble maker, Tomek calls: the ship gets rid of her extra heat through three outlets behind the white tanks, they've frozen shut, and it's too warm in the cabins. She parks below the tanks, goes up between two of them and bats the ice off, two or three times for each outlet. An orange pipe leads from one to the next, behind the tanks. With the third one the pressure comes back: all three blow, and the cloud carries her out backwards into the sun while she looks back at the ship. Tomek thanks her, and somebody from the galley asks whether the oven can go on again. From then on a thin wisp comes out of each outlet.
+
+- She can leave at any time. What's open stays open (`o_ice0`, `o_ice1`, `o_ice2`), also after a reload.
+- The lumps she knocks off drift about for a while and slowly get smaller until they're gone. The beam leaves them alone, because otherwise they'd take the click for "Go outside".
+- The crystals and the dust (`crystals.js`) read the shadow of the ship, so the cloud lights up where it leaves it.
+- **To look at it:** open `/?level=space`, type `game.keep('bubble'); for (const n of ['dish', 'dish_free', 'o_out', 'o_bub', 'o_ice_ask']) game.note(n)` in the console and reload. With `o_ice0` and `o_ice1` as well only the last outlet is left.
+
 ### Out on the dive boat, built on 2026-12-28
 
 This part plays on Salt Cay, not on the ship. It is described here because it only opens with something that she brings back from out there, and so it goes on the website together with the ship and not before. The shop, the man, his boat at the dock and Willy's Place are in the public level already. There he says that he would love to take her out, and that he has nothing that lets a cat breathe under water. That is all anybody gets to read.

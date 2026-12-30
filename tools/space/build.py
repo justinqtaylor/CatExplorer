@@ -1,10 +1,11 @@
 # blender-python build.py <game> [samples] [only,these]: what is outside the Kittiwake. Builds it, works out how much of the sky every corner sees, and writes src/levels/space/data/space.bin
+# With SET=outside it does the same with the parts in outside.py, which belong to what she does out there without the shuttle, and writes outside.bin. The ship herself stands around them while the light is worked out, but is not written again.
 # The surfaces and the labels are those of the ship (tools/ship/skins.py): `cells.json` in the pack of that tool says where the labels are.
 import sys, os, json, gzip, struct, time, numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, HERE + '/../ship']; GAME = sys.argv[1]; SPP = int(sys.argv[2]) if len(sys.argv) > 2 else 64; ONLY = sys.argv[3].split(',') if len(sys.argv) > 3 else None; PACK = os.environ['PACK']
-import kit; kit.CELL.update(json.load(open(PACK + '/cells.json'))); import boat, hull, bits
+import kit; kit.CELL.update(json.load(open(PACK + '/cells.json'))); import boat, hull, bits, importlib; SET = os.environ.get('SET'); X = SET and importlib.import_module(SET)
 t0 = time.time(); say = lambda *a: print(round(time.time() - t0), *a, flush=True)
-PARTS = [boat.inside(), boat.outside(), boat.bar(1.32, .088, 'upper', 1), boat.bar(1.28, .072, 'lower', 2), boat.hand(), boat.finger(False), boat.finger(True), *hull.ship(), hull.dish(), *bits.all_()]
+PARTS = [boat.inside(), boat.outside(), boat.bar(1.32, .088, 'upper', 1), boat.bar(1.28, .072, 'lower', 2), boat.hand(), boat.finger(False), boat.finger(True), *hull.ship(), hull.dish(), *bits.all_()] if not X else [*[a for a in hull.ship() if a.name in X.AROUND], *X.all_()]
 G = {}
 for A in PARTS:
     for g in (A.room, A.goods, A.ink):
@@ -23,11 +24,11 @@ def mesh(d, up=0.):
     m = D.meshes.new('m'); p = d['p'] + d['n'] * up; m.from_pydata(p[:, [0, 2, 1]] * [1, -1, 1], [], d['tri']); m.materials.append(mat); m.normals_split_custom_set_from_vertices(d['n'][:, [0, 2, 1]] * [1, -1, 1]); o = D.objects.new('o', m); C.scene.collection.objects.link(o); return o
 def sky(o):
     bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); C.view_layer.objects.active = o; c = o.data.color_attributes.new('lit', 'FLOAT_COLOR', 'POINT'); o.data.color_attributes.active_color = c; bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, target='VERTEX_COLORS'); a = np.empty(len(o.data.vertices) * 4, np.float32); c.data.foreach_get('color', a); return np.clip(a.reshape(-1, 4)[:, 0] / 1.0, 0, 1)
-TOGETHER = [('body', 'bow', 'below')]; done = set(); OLD = {}; AO = PACK + '/../../space_ao.npz'
+TOGETHER = X.TOGETHER if X else [('body', 'bow', 'below')]; BACK = X.AROUND if X else (); done = set(BACK); OLD = {}; AO = os.environ.get('AO') or PACK + '/../../space_ao.npz'
 if os.path.exists(AO): OLD = dict(np.load(AO))
 def job(names):
     if ONLY and not set(names) & set(ONLY): return
-    clear(); objs = {(n, k): mesh(G[n][k], .004 if k == 'ink' else 0.) for n in names for k in G[n]}
+    clear(); [mesh(G[n][k]) for n in BACK for k in G[n] if k != 'ink' and names[0] in TOGETHER[0]]; objs = {(n, k): mesh(G[n][k], .004 if k == 'ink' else 0.) for n in names for k in G[n]}
     for (n, k), o in objs.items(): k == 'ink' and [setattr(o, v, False) for v in ('visible_diffuse', 'visible_glossy', 'visible_transmission', 'visible_shadow')]
     for (n, k), o in objs.items(): OLD[f'{n}_{k}'] = sky(o).astype(np.float16); say(n, k, OLD[f'{n}_{k}'].mean().round(3))
 for t in TOGETHER: job(t); done |= set(t)
@@ -37,7 +38,7 @@ np.savez(AO, **OLD)
 out = bytearray(); head = dict(parts={}, uv=4096)
 def enc(a, T): a = np.ascontiguousarray(np.asarray(a), dtype=T).reshape(len(a), -1); o = len(out); b = a.view(np.uint8).reshape(len(a), a.shape[1], a.itemsize).transpose(1, 2, 0).tobytes(); out.extend(b); return [o, len(a), a.shape[1], np.dtype(T).name]
 for n, q in G.items():
-    for k, d in q.items():
+    for k, d in (() if n in BACK else q.items()):
         ao = OLD.get(f'{n}_{k}'); ao = np.full(len(d['p']), .8) if ao is None or len(ao) != len(d['p']) else ao; p, T = d['p'], d['tri']; f = np.full(len(p), -1); u, i = np.unique(T.ravel(), return_index=True); order = u[np.argsort(i)]; f[order] = np.arange(len(order)); lo, hi = p.min(0) - .001, p.max(0) + .001
         head['parts'].setdefault(n, {})[k] = dict(lo=lo.round(5).tolist(), size=(hi - lo).round(5).tolist(), pos=enc(np.round((p[order] - lo) / (hi - lo) * 65535), np.uint16), nor=enc(np.round(d['n'][order] * 127), np.int8), uv=enc(np.round(d['uv'][order] * 4096), np.int32), tint=enc(np.c_[np.round(np.sqrt(np.clip(d['tint'][order], 0, 1)) * 255), d['layer'][order]], np.uint8), more=enc(np.round(np.clip(np.c_[d['gloss'][order], d['snow'][order], ao[order], d['emit'][order]], 0, 1) * 255), np.uint8), index=enc(f[T].reshape(-1, 1), np.uint32))
-head['stack'] = {k: v for k, v in json.load(open(PACK + '/stack.json')).items()}; j = json.dumps(head, separators=(',', ':')).encode(); j += b' ' * (-len(j) % 4); z = gzip.compress(struct.pack('<I', len(j)) + j + bytes(out), 6, mtime=0); os.makedirs(GAME + '/src/levels/space/data', exist_ok=True); open(GAME + '/src/levels/space/data/space.bin', 'wb').write(z); say('space.bin', round(len(z) / 1e6, 2), 'MB')
+head['stack'] = {k: v for k, v in json.load(open(PACK + '/stack.json')).items()}; j = json.dumps(head, separators=(',', ':')).encode(); j += b' ' * (-len(j) % 4); z = gzip.compress(struct.pack('<I', len(j)) + j + bytes(out), 6, mtime=0); os.makedirs(GAME + '/src/levels/space/data', exist_ok=True); open(GAME + '/src/levels/space/data/' + (SET or 'space') + '.bin', 'wb').write(z); say(SET or 'space', round(len(z) / 1e6, 2), 'MB')

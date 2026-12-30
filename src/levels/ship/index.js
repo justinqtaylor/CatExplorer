@@ -52,6 +52,7 @@ import { Out } from './out.js';
 import { Company } from './company.js';
 import { shipNaps } from './beds.js';
 import { Mitten } from './mitten.js';
+import { hidden } from './hidden.js';
 import { AWAY, GOAL } from './goal.js';
 
 /** How many seconds ahead the view looks for something that it has to rise over */
@@ -82,6 +83,8 @@ export class ShipLevel {
     this.groups = [['The cargo hold and the shaft', 'boxes:toy lint:sound dot:toy'], ['The commons', 'water:water mugs:toy dinner:food juno:person matti:person chess:toy phone:sound chains:toy logbook:look'], ['The bridge', 'hold:person keys:sound'], ['The garden', 'garden:house hana:animal fish:animal tree:high dig:find birds:sound'], ['Juno’s questions', 'case:find when:look how:look why:look table:person']];
   }
   get cat() { return this.game.player; }
+  /** Its secrets, for the spell with the ball of yarn (entities/thread.js) */
+  hidden() { return hidden(this); }
   later(secs, f) { this.timers.push({ t: secs, f }); }
   /** Where to go for something: straight to it, or if it is on another deck, first to the open hatch and from there to the lift */
   lead(pos, label) {

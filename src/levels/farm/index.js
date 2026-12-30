@@ -26,6 +26,7 @@ import { Visits } from '../visits.js';
 import { Puffins } from './puffins.js';
 import { FARM_NAPS, farmNaps } from './beds.js';
 import { napActivity } from '../naps.js';
+import { hidden } from './hidden.js';
 
 const FOG = 0.0021;
 
@@ -119,6 +120,8 @@ export class FarmLevel {
     const pts = this.fairyTips.filter((p) => p.y < this.heightAt(p.x, p.z) + 3.4 && Math.hypot(p.x - PLACES.fairyTree.x, p.z - PLACES.fairyTree.z) > 1.1), n = 60, m = new THREE.InstancedMesh(geo, mat, n), o = new THREE.Object3D(); for (let i = 0; i < n; i++) { const p = R.pick(pts); o.position.set(p.x + R.range(-0.3, 0.3), p.y - 0.45, p.z + R.range(-0.3, 0.3)); o.rotation.y = R() * TAU; o.scale.setScalar(R.range(0.7, 1.3)); o.updateMatrix(); m.setMatrixAt(i, o.matrix); m.setColorAt(i, new THREE.Color(R.pick(cols))); } m.castShadow = true; m.computeBoundingSphere(); this.scene.add(m);
   }
 
+  /** Its secrets, for the spell with the ball of yarn (entities/thread.js) */
+  hidden() { return hidden(this); }
   /** A world position in the coordinates of one of the buildings. */
   local(kit, p) { const x = p.x - kit.o.x, z = p.z - kit.o.z, c = Math.cos(kit.yaw), s = Math.sin(kit.yaw); return { x: x * c - z * s, y: p.y - kit.o.y, z: x * s + z * c }; }
   /** How far inside each building a point is, from 0 at the door to 1. */

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { lerp, rng, smooth } from '../../core/util.js';
+import { form } from './forms.js';
 
 // The ball itself: how big it is, how high the ground is anywhere on it, and what "here" means on something round.
 //
@@ -74,11 +75,11 @@ function scarp(x, z, h) {
 const LAKES = [[at(660, 14), 60], [at(210, -170), 38], [at(1190, -150), 60], [at(860, 210), 52]], FLATS = [[at(0, 0), 11, 5.2], [LANDING, 11, 5.2], [at(152, -24), 9, 5.5], [at(478, -24), 12, 6], [at(806, 26), 12, 4], [at(968, -26), 8, 4.5], [at(1130, 22), 7, 6.5], [at(1290, -26), 14, 3.6], [at(1445, 24), 7, 5]];
 /** Where a direction of length 1 lies on the map of the hollow, if it is close to the way in, or nothing. */
 const den = { x: 0, z: 0 }; export function onDen(x, y, z) { const { ex, ez, d } = DEN, a = x * ex.x + y * ex.y + z * ex.z, c = x * ez.x + y * ez.y + z * ez.z; if (a < 0.04 || a > 0.2 || Math.abs(c) > 0.07 || d.z * z < 0) return null; den.x = R * Math.asin(a); den.z = R * Math.asin(c); return den; }
+/** The wide shape of the land, with long valleys that wind around the whole ball. */
+const broad = (x, y, z) => 4.6 + 9 * noise3(x * 1.9 + 3.1, y * 1.9, z * 1.9) + 5 * noise3(x * 4.3, y * 4.3 + 7.7, z * 4.3) - 4.6 * smooth(0.24, 0, Math.abs(noise3(x * 1.5 + 11, y * 1.5 + 5, z * 1.5)));
 /** How high the ground is in the direction x, y, z from the middle (of length 1), in meters over the water, which lies at R. Below 0 it is under water. Slow and exact, and it needs nothing prepared: `Land` keeps it on a grid. */
 export function shape(x, y, z) {
-  let h = 4.6 + 9 * noise3(x * 1.9 + 3.1, y * 1.9, z * 1.9) + 5 * noise3(x * 4.3, y * 4.3 + 7.7, z * 4.3) + 1.7 * noise3(x * 10.7, y * 10.7, z * 10.7 + 2.2) + 0.42 * noise3(x * 31, y * 31, z * 31) + 0.12 * noise3(x * 83, y * 83, z * 83);
-  // Long valleys that wind around the whole ball
-  h -= 4.6 * smooth(0.24, 0, Math.abs(noise3(x * 1.5 + 11, y * 1.5 + 5, z * 1.5))); const far = (d) => { const c = d.x * x + d.y * y + d.z * z; return c < 0.8 ? 999 : R * Math.acos(Math.min(1, c)); };
+  let h = form(x, y, z, broad(x, y, z), 1.7 * noise3(x * 10.7, y * 10.7, z * 10.7 + 2.2), 0.42 * noise3(x * 31, y * 31, z * 31) + 0.12 * noise3(x * 83, y * 83, z * 83), broad); const far = (d) => { const c = d.x * x + d.y * y + d.z * z; return c < 0.8 ? 999 : R * Math.acos(Math.min(1, c)); };
   { const s = far(PEAK.d); if (s < PEAK.r) { const t = 1 - s / PEAK.r, k = t * t * (3 - 2 * t); h = lerp(h, 5 + PEAK.h * Math.pow(t, 1.25) + 5 * noise3(x * 13, y * 13, z * 13) * t * (1 - t) * 2.4, k); } }
   { const m = onDen(x, y, z); if (m) h = scarp(m.x, m.z, h); }
   for (const [d, r] of LAKES) { const s = far(d) + 14 * noise3(x * 7, y * 7 + 3, z * 7); if (s < r * 1.7) h = Math.min(h, lerp(-2.2, Math.max(h, 1.5), smooth(r * 0.62, r * 1.7, s))); }

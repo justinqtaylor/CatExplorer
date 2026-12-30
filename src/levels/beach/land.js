@@ -96,6 +96,7 @@ export class Land {
 
   /** Height of the ground, exactly as it is drawn, whether that piece is there or not. */
   heightAt(x, z) {
+    const pit = this.pit; if (pit && x > pit.x0 && x < pit.x1 && z > pit.z0 && z < pit.z1) return pit.heightAt(x, z); // dug out later, see dug/pit.js
     const i = Math.floor(x / T), j = Math.floor(z / T), t = this.at(i, j), u = x - i * T, v = z - j * T, p = u | 0, q = v | 0, a = u - p, b = v - q; if (t) { const H = t.H, k = q * N + p; return a + b <= 1 ? H[k] + (H[k + 1] - H[k]) * a + (H[k + N] - H[k]) * b : H[k + N + 1] + (H[k + N] - H[k + N + 1]) * (1 - a) + (H[k + 1] - H[k + N + 1]) * (1 - b); }
     const X = i * T + p, Z = j * T + q, h1 = height(X + 1, Z), h2 = height(X, Z + 1); if (a + b <= 1) { const h = height(X, Z); return h + (h1 - h) * a + (h2 - h) * b; } const h = height(X + 1, Z + 1); return h + (h2 - h) * (1 - a) + (h1 - h) * (1 - b);
   }

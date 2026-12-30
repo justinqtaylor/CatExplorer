@@ -149,7 +149,7 @@ export class Story extends Toy {
   opens() { const L = this.level; this.portal.open(); this.since = 0; L.log.ended(ID); }
   /** Is she through? The portal thinks in her own world, so it gets told where it is there. `center` is only for the mark and for the view: around the curve, if it is far away */
   #gate(dt) {
-    const P = this.portal, F = this.level.frame, G = this.game; if (!P.isOpen) return false; F.here(v.copy(this.gate).applyMatrix4(this.group.matrix), P.pos); F.hereWay(this.ahead, w); const l = Math.hypot(w.x, w.z) || 1; P.nx = w.x / l; P.nz = w.z / l; const far = apart(this.level.top, this.peak); if (G.state === 'cutscene' || far < 24) P.center.copy(P.pos).setY(P.pos.y + 1.4); else this.level.compass.at(w.copy(this.peak).multiplyScalar(this.mid.length() + 1.4), 'portal', P.center); return !this.level.cavern.k && P.update(dt, this.cat) && far < 6;
+    const P = this.portal, F = this.level.frame, G = this.game; if (!P.isOpen) return false; F.here(v.copy(this.gate).applyMatrix4(this.group.matrix), P.pos); F.hereWay(this.ahead, w); const l = Math.hypot(w.x, w.z) || 1; P.nx = w.x / l; P.nz = w.z / l; const far = apart(this.level.top, this.peak); if (G.state === 'cutscene' || (far < 24 && !this.level.cavern.in)) P.center.copy(P.pos).setY(P.pos.y + 1.4); else this.level.compass.at(w.copy(this.peak).multiplyScalar(this.mid.length() + 1.4), 'portal', P.center); const through = P.update(dt, this.cat); return through && far < 6 && !this.level.cavern.k; /* not from below, inside the mountain */
   }
   /** She has gone through, and the card was closed with "Stay here": she is back in front of the stone. The portal stands beside her, so the view is free, and straight ahead is not into it again */
   #stays() { const L = this.level, p = this.cat, M = this.group.matrix; if (p.host) p.release(); L.frame.here(v.set(...STAY).applyMatrix4(M), v); p.pos.set(v.x, L.physics.ground(v.x, v.z, 1e4).y, v.z); p.vel.set(0, 0, 0); L.frame.hereWay(w.setFromMatrixColumn(M, 0), w); p.yaw = Math.atan2(w.x, w.z); p.sync(0); this.game.rig.snap(p); }
@@ -188,7 +188,7 @@ export class Story extends Toy {
 
   /** The cutscene of the portal. If she is somewhere else on the ball, the camera would fly right through it: then it gets dark for a moment, and one looks at the stone from beside it */
   film(camera) {
-    const G = this.game, t = G.state === 'cutscene' ? G.cut.t : -1; if (t < 0) { if (this.away) { this.away = false; if (this.dark) G.hud.fade((this.dark = false), '#0a0c12'); } return; } if (t < 0.05) this.away = apart(this.level.top, this.peak) > 30; if (!this.away) return; const dark = t < 1 || t > 5.65; if (dark !== !!this.dark) G.hud.fade((this.dark = dark), '#0a0c12');
+    const G = this.game, t = G.state === 'cutscene' ? G.cut.t : -1; if (t < 0) { if (this.away) { this.away = false; if (this.dark) G.hud.fade((this.dark = false), '#0a0c12'); } return; } if (t < 0.05) this.away = apart(this.level.top, this.peak) > 30 || this.level.cavern.in; /* or under it, inside the mountain */ if (!this.away) return; const dark = t < 1 || t > 5.65; if (dark !== !!this.dark) G.hud.fade((this.dark = dark), '#0a0c12');
     if (t < 1 || t > 6.4) { camera.position.copy(G.cut.from); camera.up.set(0, 1, 0); camera.lookAt(G.cut.look); return; } const k = smooth(1, 6.6, t), F = this.level.frame; F.here(v.set(4.6 - k * 1.2, 1.9, 8.6 - k * 1.4).applyMatrix4(this.group.matrix), camera.position); F.here(w.set(0, 1.35, 0).applyMatrix4(this.group.matrix), w); F.hereWay(this.peak, camera.up); camera.lookAt(w); camera.up.set(0, 1, 0);
   }
 }

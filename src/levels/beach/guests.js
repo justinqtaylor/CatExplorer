@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { clamp, lerp } from '../../core/util.js';
 import { flap, grumble, huff, sniffs, whimper, woof } from '../../entities/kevinMoves.js';
 import { HIGH, LOW, SEA, brineAt, outAt } from './layout.js';
+import { digs, hears } from './dug/kevin.js';
 import { shade } from './shade.js';
 
 // What friends from later levels find on Salt Cay. How it works is in levels/visits.js.
@@ -64,4 +65,4 @@ const seaside = {
   },
 };
 
-export const VISITS = [seaside, shade];
+export const VISITS = [digs, hears, seaside, shade];

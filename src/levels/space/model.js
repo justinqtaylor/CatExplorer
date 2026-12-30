@@ -32,9 +32,9 @@ function skin(ink, lit, glow) {
       .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= vMore.z; reflectedLight.indirectSpecular *= clamp(vMore.z*vMore.z*1.2, 0., 1.);');
   }; m.customProgramCacheKey = () => 'space' + (ink ? 'i' : ''); return m;
 }
-/** Fetches everything. `make(name)`: a new body made of one of the parts, or null */
-export async function fetchModels(renderer, fine) {
-  const { head, get } = await unpack(FILE), [color, relief] = await stack(head.stack, fine ? 1024 : 512, renderer); LOOK.uTc.value = color; LOOK.uTn.value = relief; head.stack.mean.forEach((m, i) => LOOK.uMean.value[i].fromArray(m)); const geo = {}, mats = {};
+/** Fetches everything. `make(name)`: a new body made of one of the parts, or null. `more`: another file with shapes that use the same surfaces, once those are here */
+export async function fetchModels(renderer, fine, more) {
+  const { head, get } = await unpack(more || FILE); if (!more) { const [color, relief] = await stack(head.stack, fine ? 1024 : 512, renderer); LOOK.uTc.value = color; LOOK.uTn.value = relief; head.stack.mean.forEach((m, i) => LOOK.uMean.value[i].fromArray(m)); } const geo = {}, mats = {};
   const shape = (p) => {
     const a = get(p.pos), n = a.length / 3, pos = new Float32Array(n * 3); for (let i = 0; i < pos.length; i++) pos[i] = p.lo[i % 3] + (a[i] / 65535) * p.size[i % 3]; const N = get(p.nor), nor = new Int8Array(n * 4); for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) nor[i * 4 + c] = N[i * 3 + c]; const index = get(p.index), g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true)); g.setAttribute('uv', new THREE.BufferAttribute(Float32Array.from(get(p.uv), (v) => v / head.uv), 2)); g.setAttribute('tint', new THREE.BufferAttribute(get(p.tint), 4, true)); g.setAttribute('more', new THREE.BufferAttribute(get(p.more), 4, true)); g.setIndex(new THREE.BufferAttribute(n < 65536 ? Uint16Array.from(index) : index, 1)); g.computeBoundingSphere(); g.computeBoundingBox(); return g;
