@@ -9,6 +9,7 @@ import { Mirror } from './mirror.js';
 import { KEEPSAKES } from './pockets.js';
 import { makeCap } from '../entities/cap.js';
 import { makeStraw } from '../entities/strawhat.js';
+import { makeWreath } from '../entities/wreath.js';
 import { makeClip, makeCollar, makeHat, makeScarf } from '../entities/worn.js';
 
 /** `make` builds it to measure for one cat. `at`: of the things with the same place, she can only wear one at a time. */
@@ -16,6 +17,7 @@ export const WORN = {
   hat: { make: makeHat, at: 'head' },
   straw: { make: makeStraw, at: 'head' },
   cap: { make: makeCap, at: 'head' },
+  wreath: { make: makeWreath, at: 'head' },
   scarf: { make: makeScarf },
   collar: { make: makeCollar },
   earclip: { make: makeClip },

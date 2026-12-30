@@ -20,6 +20,11 @@ export const PLACES = {
   bridgeZ: 8, pondZ: 48,
 };
 
+/** A rock that stands in the sea in front of the cliffs, south of the round tower, green on top. r: how far it is flat. No cat can jump that far by herself, see stack.js. */
+export const STACK = { x: -148, z: 98, r: 8.2, y: 15.4 };
+/** What is left of the land in between: needles in the water, too steep and too thin to stand on. x, z, r, how high. */
+const NEEDLES = [[-157, 112.5, 2.6, 8.4], [-133.5, 108.5, 1.8, 3.6], [-161, 90, 1.7, 2.6]];
+
 export const riverX = (z) => 66 + 9 * Math.sin(z * 0.028) + 5 * Math.sin(z * 0.061 + 1);
 export const riverW = (z) => 3.4 + 8.5 * Math.exp(-(((z - PLACES.pondZ) / 15) ** 2)) + smooth(170, 500, Math.abs(z)) * 20;
 export const coastX = (z) => -128 + 11 * Math.sin(z * 0.021) + 6 * Math.sin(z * 0.053 + 2) + smooth(200, 900, Math.abs(z)) * 60;
@@ -61,6 +66,8 @@ export function height(x, z) {
   // Sea cliffs
   const c = coastX(z) + (noise2(x * 0.16 + 90, z * 0.16 + 90) - 0.5) * 6;
   h = lerp(h, -7 - (fbm(x * 0.1 + 50, z * 0.1 + 50, 2)) * 2, smooth(0, 8, c - x));
+  const q = Math.hypot(x - STACK.x, z - STACK.z); if (q < 19) { const a = Math.atan2(z - STACK.z, x - STACK.x), e = STACK.r + 0.9 * Math.sin(a * 2 + 0.6) + 0.8 * Math.sin(a * 3 + 1) + 0.6 * Math.sin(a * 5 + 2) + (noise2(x * 0.7 + 50, z * 0.7) - 0.5) * 1.6, steep = 3.4 + 2.2 * (0.5 + 0.5 * Math.sin(a + 2.4)) + 1.0 * Math.sin(a * 4), top = STACK.y + 0.9 * Math.cos(Math.min(1, q / 11) * 2.2) + (noise2(x * 0.5 + 9, z * 0.5) - 0.5) * 0.35; const u = clamp((q - e) / Math.max(2.4, steep)), step = 0.16 * Math.sin(u * 14 + a * 2) * smooth(0, 0.15, u) * smooth(1, 0.8, u); h = Math.max(h, lerp(top, -8, smooth(0, 1, clamp(u + step * 0.6)))); }
+  for (const [px, pz, r, y] of NEEDLES) { const n = Math.hypot(x - px, z - pz) + (noise2(x * 0.8 + 7, z * 0.8) - 0.5) * 1.8; if (n < r + 5) h = Math.max(h, lerp(y, -8, smooth(r * 0.3, r + 3, n))); }
   return h;
 }
 

@@ -18,6 +18,7 @@ export const KEEPSAKES = {
   glass: { name: 'Blue sea glass', about: 'The sea took a long time over it' },
   straw: { name: 'A straw hat', about: 'Plaited in the South District, out of strips you caught' },
   cap: { name: 'A tweed cap', about: 'From the hay in the barn. It has two holes, just right for your ears' },
+  wreath: { name: 'A wreath of sea pinks', about: 'It was lying beside the old bell' },
   pearl: { name: 'A pink pearl', about: 'Rolled out of an old conch' },
   crystal: { name: 'A salt crystal', about: 'Press M near a donkey. They can smell it' },
   six: { name: 'The double six', about: 'It fell out of a drum. Somebody is one domino short' },

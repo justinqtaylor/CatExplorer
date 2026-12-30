@@ -11,6 +11,8 @@ import { PLACES } from './layout.js';
 // One of them fishes. It comes in from the sea with its bill full, lands badly, and loses a fish.
 
 const V = THREE.Vector3, tmp = new V(), tm2 = new V(), PI = Math.PI, rnd = (a, b) => a + (b - a) * Math.random(), flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), HOME = PLACES.puffins, FISHER = 6;
+/** Colors a shape, by how high up each point is */
+const PAINT = (q, f) => { const p = q.attributes.position, a = new Float32Array(p.count * 3), c = new THREE.Color(); for (let i = 0; i < p.count; i++) { c.set(f(p.getY(i), i)); a.set([c.r, c.g, c.b], i * 3); } q.setAttribute('color', new THREE.BufferAttribute(a, 3)); return q; };
 /** The way out of burrow i, as x and z */
 const out = (b) => [Math.sin(b[2]), Math.cos(b[2])];
 
@@ -32,12 +34,18 @@ function buildBurrows(level) {
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals(); const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: THREE.DoubleSide })); m.castShadow = m.receiveShadow = true; level.scene.add(m);
   // Thrift: round pink heads over a cushion of thin leaves
-  const paint = (q, f) => { const p = q.attributes.position, a = new Float32Array(p.count * 3), c = new THREE.Color(); for (let i = 0; i < p.count; i++) { c.set(f(p.getY(i), i)); a.set([c.r, c.g, c.b], i * 3); } q.setAttribute('color', new THREE.BufferAttribute(a, 3)); return q; }, parts = [], pinks = [0xe08fb4, 0xd878a4, 0xeaa6c4];
-  for (let i = 0; i < 26; i++) { const a = R() * TAU, r = Math.sqrt(R()) * 0.075, q = new THREE.ConeGeometry(0.0035, 0.07, 3, 1, true); q.translate(0, 0.03, 0); q.rotateZ(-0.7 * (r / 0.075)); q.rotateY(a); q.translate(Math.cos(a) * r, 0, -Math.sin(a) * r); parts.push(paint(q, (y) => (y > 0.02 ? 0x6f8f45 : 0x3d5a28))); }
-  for (let i = 0; i < 7; i++) { const a = i * 2.4, r = 0.018 + 0.011 * i * R(), h = 0.10 + 0.05 * R(), lean = r * 3, x = Math.cos(a), z = -Math.sin(a), st = new THREE.CylinderGeometry(0.0018, 0.0022, h, 4, 1, true); st.translate(0, h / 2, 0); st.rotateZ(-lean); st.rotateY(a); st.translate(x * r, 0, z * r); parts.push(paint(st, () => 0x6d7a48)); const hd = new THREE.SphereGeometry(0.0125, 9, 6), hp = hd.attributes.position; for (let k = 0; k < hp.count; k++) { const s = 1 + 0.22 * noise2(hp.getX(k) * 420 + i * 9, hp.getZ(k) * 420 + hp.getY(k) * 300); hp.setXYZ(k, hp.getX(k) * s, hp.getY(k) * s * 0.72, hp.getZ(k) * s); } const reach = r + Math.sin(lean) * h; hd.translate(x * reach, Math.cos(lean) * h, z * reach); parts.push(paint(hd, () => pinks[i % 3])); }
+  const paint = PAINT, parts = thrift(R);
   const blades = []; for (let i = 0; i < 9; i++) { const a = i * 2.4, r = 0.012 + 0.03 * R(), h = 0.07 + 0.07 * R(), q = new THREE.PlaneGeometry(0.010, h, 1, 3), qp = q.attributes.position, bow = 0.25 + 0.5 * R(); for (let k = 0; k < qp.count; k++) { const u = qp.getY(k) / h + 0.5; qp.setXYZ(k, qp.getX(k) * (1 - u * 0.85), u * h * (1 - bow * 0.3 * u), u * u * h * bow); } q.rotateY(a); q.translate(Math.sin(a) * r, 0, Math.cos(a) * r); q.computeVertexNormals(); const nn = q.attributes.normal; for (let k = 0; k < nn.count; k++) nn.setXYZ(k, nn.getX(k) * 0.3, 0.95, nn.getZ(k) * 0.3); blades.push(paint(q, (y) => (y < 0.02 ? 0x3e6420 : y < 0.06 ? 0x5d8a2e : 0x86a94a))); }
   const tuft = mergeGeometries(blades), T = []; for (const b of HOME.burrows) { const [sx, sz] = out(b); for (let i = 0; i < 190; i++) { const v = 0.06 + 0.86 * R(), [, d, w, h] = curve(HOOD, v), a = (0.5 + 0.5 * Math.sign(R() - 0.5) * R() ** 0.6) * PI, c = Math.cos(a) * w * (1 + 0.15 * smooth(0.12, 0.4, v)), x = b[0] + sx * d + sz * c, z = b[1] + sz * d - sx * c; T.push({ x, y: H(x, z) + Math.sin(a) * h - 0.035 * (1 - Math.sin(a)) - 0.006, z, s: R.range(0.6, 1.25), ry: R() * TAU, rx: 0, rz: 0 }); } } level.scene.add(scatter(tuft, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide }), T, { cast: false }));
   const cushion = mergeGeometries(parts), items = []; for (let i = 0; i < 260; i++) { const a = R() * TAU, r = 1.5 + Math.sqrt(R()) * 11, x = HOME.x + Math.cos(a) * r, z = HOME.z + Math.sin(a) * r * 1.25, near = Math.min(...HOME.burrows.map((b) => Math.hypot(x - b[0], z - b[1]))); if (near < 0.75 || H(x, z) < 12 || noise2(x * 0.45 + 30, z * 0.45) < 0.42 || Math.abs(H(x + 0.6, z) - H(x - 0.6, z)) > 0.9) continue; items.push({ x, y: H(x, z) - 0.005, z, s: R.range(0.8, 1.5), ry: R() * TAU, rx: 0, rz: 0 }); } level.scene.add(scatter(cushion, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide }), items, { cast: false }));
+}
+
+/** A cushion of thrift: thin leaves, and round pink heads over them. `R`: where its chance comes from */
+export function thrift(R) {
+  const paint = PAINT, parts = [], pinks = [0xe08fb4, 0xd878a4, 0xeaa6c4];
+  for (let i = 0; i < 26; i++) { const a = R() * TAU, r = Math.sqrt(R()) * 0.075, q = new THREE.ConeGeometry(0.0035, 0.07, 3, 1, true); q.translate(0, 0.03, 0); q.rotateZ(-0.7 * (r / 0.075)); q.rotateY(a); q.translate(Math.cos(a) * r, 0, -Math.sin(a) * r); parts.push(paint(q, (y) => (y > 0.02 ? 0x6f8f45 : 0x3d5a28))); }
+  for (let i = 0; i < 7; i++) { const a = i * 2.4, r = 0.018 + 0.011 * i * R(), h = 0.10 + 0.05 * R(), lean = r * 3, x = Math.cos(a), z = -Math.sin(a), st = new THREE.CylinderGeometry(0.0018, 0.0022, h, 4, 1, true); st.translate(0, h / 2, 0); st.rotateZ(-lean); st.rotateY(a); st.translate(x * r, 0, z * r); parts.push(paint(st, () => 0x6d7a48)); const hd = new THREE.SphereGeometry(0.0125, 9, 6), hp = hd.attributes.position; for (let k = 0; k < hp.count; k++) { const s = 1 + 0.22 * noise2(hp.getX(k) * 420 + i * 9, hp.getZ(k) * 420 + hp.getY(k) * 300); hp.setXYZ(k, hp.getX(k) * s, hp.getY(k) * s * 0.72, hp.getZ(k) * s); } const reach = r + Math.sin(lean) * h; hd.translate(x * reach, Math.cos(lean) * h, z * reach); parts.push(paint(hd, () => pinks[i % 3])); }
+  return parts;
 }
 
 export class Puffins extends Toy {

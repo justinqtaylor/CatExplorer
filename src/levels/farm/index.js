@@ -14,7 +14,7 @@ import { makeHen, makeBird } from '../../entities/animals.js';
 import { makeCow } from '../../entities/cattle.js';
 import { cowFriend, heed } from '../../entities/rub.js';
 import { Stance } from '../../entities/stance.js';
-import { SIZE, YARD_Y, BOUND, PLACES, PATHS, height, cover, riverX, riverW, coastX } from './layout.js';
+import { SIZE, YARD_Y, BOUND, PLACES, PATHS, STACK, height, cover, riverX, riverW, coastX } from './layout.js';
 import { makeMaterials, buildBarn, buildWalls, buildCircle, buildBridge, buildPlants } from './build.js';
 import { buildCottage, HOUSE, roofAt } from './cottage.js';
 import { buildTower, TOWER } from './tower.js';
@@ -31,6 +31,7 @@ import { hidden } from './hidden.js';
 import { Loft } from './loft.js';
 import { RIVER, river } from './river/index.js';
 import { bring } from '../corn/has.js';
+import { Stack } from './stack.js';
 
 const FOG = 0.0021;
 
@@ -83,9 +84,12 @@ export class FarmLevel {
     this.#livestock();
     this.toys = [Toys.Mice, Toys.Rope, Toys.Hay, Toys.Butterflies, Toys.Yarn, Toys.Sheep, Toys.Fish, Toys.Pots, Toys.Scratch, Toys.Box, Toys.Nap, Toys.Crows, House.Doors, House.Lap, House.Shelves, House.Heights, House.DogTail, House.Tower, Toys.Rats, Babies, Puffins].map((T) => new T(this)); this.journal();
     { const c = this.cottage, at = c.world(3.3, 0, 4.3); at.y = this.physics.ground(at.x, at.z, 1e4).y; this.friend = new Friend(this, at, c.yaw + 0.5); this.toys.push(this.friend, (this.visits = new Visits(this, () => import('./visitors.js')))); this.toys.push((this.naps = farmNaps(this)), new Spelled(this, 'orb', () => ({ x: riverX(PLACES.pondZ), y: 0, z: PLACES.pondZ }), 26, () => import('./pond.js')), new Spelled(this, 'thread', () => this.lap.pos, 9, () => import('./wool.js'), () => game.pockets.has('thread') || game.noted('sp_wool'))); }
-    this.toys.push(new Loft(this), ...river(this)); this.#scarecrow(M); this.#ribbons(); await bring(this, () => import('./corn.js'));
+    this.toys.push(new Loft(this), ...river(this), new Stack(this)); this.#scarecrow(M); this.#ribbons(); await bring(this, () => import('./corn.js'));
     await step(0.9);
   }
+
+  /** Where the level ends for her: a circle, and round the rock in the sea a bit more. */
+  hold(p) { const r = Math.hypot(p.x, p.z); if (r <= BOUND || Math.hypot(p.x - STACK.x, p.z - STACK.z) < 26) return false; p.x *= BOUND / r; p.z *= BOUND / r; return true; }
 
   /** Somebody has been chosen; the other cat goes to bed. */
   arrive(p, other, model) { this.friend.arrive(other, model); this.toys.find((t) => t.id === 'shelves').arrive(p); }
