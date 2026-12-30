@@ -18,11 +18,11 @@ const TUNES = {
     A: ['d2 f3 f3 | e3 d3 B2 | d2 f3 a3 | b6 z2 | a2 f3 f3 | e3 d3 e2 | f2 e3 c3 | d6 z2', 'D G D G D G A D'],
     B: ['b3 a3 f2 | a3 f3 d2 | e3 f3 g2 | f6 z2 | b3 a3 g2 | a3 f3 d2 | e3 d3 c2 | d6 z2', 'Bm D A D G D A D'] },
 };
-/** The running order. Long rests in between, because the sea is worth hearing too. */
+/** The running order, with a breath between two tunes: there is always some music. */
 const PROGRAMME = [
-  { t: 'kerb', p: 'A', lead: 'guitar' }, { t: 'kerb', p: 'A', lead: 'reed', saw: 0.6, drum: 0.6 }, { t: 'kerb', p: 'B', lead: 'reed', two: 1, saw: 1, drum: 1 }, { t: 'kerb', p: 'A', lead: 'reed', two: 1, saw: 0.8, drum: 0.8 }, { rest: 15 },
-  { t: 'ponds', p: 'A', lead: 'reed' }, { t: 'ponds', p: 'B', lead: 'reed', two: 1, drum: 0.6 }, { t: 'ponds', p: 'A', lead: 'guitar', saw: 0.5, drum: 0.6 }, { rest: 17 },
-  { t: 'lateShade', p: 'A', lead: 'guitar', drum: 0.6 }, { t: 'lateShade', p: 'A', lead: 'reed', saw: 0.7, drum: 0.8 }, { t: 'lateShade', p: 'B', lead: 'reed', two: 1, saw: 1, drum: 0.9 }, { t: 'lateShade', p: 'A', lead: 'reed', two: 1, saw: 0.5, drum: 0.6 }, { rest: 19 },
+  { t: 'kerb', p: 'A', lead: 'guitar' }, { t: 'kerb', p: 'A', lead: 'reed', saw: 0.6, drum: 0.6 }, { t: 'kerb', p: 'B', lead: 'reed', two: 1, saw: 1, drum: 1 }, { t: 'kerb', p: 'A', lead: 'reed', two: 1, saw: 0.8, drum: 0.8 }, { rest: 1.8 },
+  { t: 'ponds', p: 'A', lead: 'reed' }, { t: 'ponds', p: 'B', lead: 'reed', two: 1, drum: 0.6 }, { t: 'ponds', p: 'A', lead: 'guitar', saw: 0.5, drum: 0.6 }, { rest: 1.8 },
+  { t: 'lateShade', p: 'A', lead: 'guitar', drum: 0.6 }, { t: 'lateShade', p: 'A', lead: 'reed', saw: 0.7, drum: 0.8 }, { t: 'lateShade', p: 'B', lead: 'reed', two: 1, saw: 1, drum: 0.9 }, { t: 'lateShade', p: 'A', lead: 'reed', two: 1, saw: 0.5, drum: 0.6 }, { rest: 1.8 },
 ];
 const STEP = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 /** How long a quaver of each tune is, in seconds. */

@@ -16,6 +16,11 @@ const ARTISTS = {
 };
 /** [id of the level, its songs] */
 export const LISTS = [['farm', farm], ['alps', alps], ['beach', beach], ['beach', dive], ['market', market], ['ship', space], ['ship', planet]];
+/** What is heard while a level loads: the song it begins with, if it has one, and all there are */
+const FIRST = { farm: farm.MORNING, alps: alps.GOLDEN, market: market.SANTIVO, space: space.SUNNY, planet: planet.CRASH };
+/** For those without one, if no other has been playing before */
+const ELSE = { beach: alps.GOLDEN, reverie: market.SANTIVO, ship: space.SUNNY };
+export const opening = (id) => [FIRST[id], LISTS.flatMap(([, l]) => Object.values(l)), ELSE[id]];
 /** More works by others, in places that are a surprise: { SECRET, TEXT }. They are shown to those who have found the place */
 export const MORE = [under];
 

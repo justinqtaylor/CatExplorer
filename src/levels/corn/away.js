@@ -33,7 +33,7 @@ export class Guest extends Toy {
   }
   posts(level) { return [0.30, -0.02, -0.34].map((k) => Object.assign(level.physics.addCylinder({ x: 0, z: 0, r: 0.26, top: 0, bottom: 0, tag: 'nocam' }), { on: false, along: k })); }
   /** Its own song while she rides, and the songs of the level as before. */
-  #tune() { const L = this.level, S = L.songs || {}; L.songs = Object.assign(Object.create(S), { places: { ...S.places, ride: [STOMP] }, rests: { ...S.rests, ride: [3, 6] }, at: (p) => (p.host && p.host === this ? 'ride' : S.at ? S.at(p) : null) }); }
+  #tune() { const L = this.level, S = L.songs || {}; L.songs = Object.assign(Object.create(S), { places: { ...S.places, ride: [STOMP] }, at: (p) => (p.host && p.host === this ? 'ride' : S.at ? S.at(p) : null) }); }
   /** For the camera and those who go along: this one runs where the cat steers it. */
   get chase() { return !!this.rider && this.t > UP; }
   get air() { return !!this.rider?.up; }

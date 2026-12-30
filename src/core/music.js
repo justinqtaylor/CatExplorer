@@ -23,11 +23,11 @@ const TUNES = {
   },
 };
 
-/** The running order. `rest` leaves a few bars to the birds. */
+/** The running order. `rest`: a breath between two tunes, for there is always some music. */
 const PROGRAMME = [
-  { t: 'halfDoor', p: 'A', lead: 'harp' }, { t: 'halfDoor', p: 'A', lead: 'whistle', pad: 1 }, { t: 'halfDoor', p: 'B', lead: 'whistle', pad: 1, drum: 1, low: 1 }, { t: 'halfDoor', p: 'A', lead: 'harp', pad: 0.7, low: 1 }, { rest: 5 },
-  { t: 'napTime', p: 'A', lead: 'harp', pad: 0.6 }, { t: 'napTime', p: 'A', lead: 'whistle', pad: 1 }, { rest: 5 },
-  { t: 'turfSmoke', p: 'A', lead: 'harp', drum: 0.6 }, { t: 'turfSmoke', p: 'A', lead: 'whistle', pad: 0.8, drum: 1 }, { t: 'turfSmoke', p: 'B', lead: 'whistle', pad: 1, drum: 1, low: 1 }, { t: 'turfSmoke', p: 'A', lead: 'harp', pad: 0.8 }, { rest: 6 },
+  { t: 'halfDoor', p: 'A', lead: 'harp' }, { t: 'halfDoor', p: 'A', lead: 'whistle', pad: 1 }, { t: 'halfDoor', p: 'B', lead: 'whistle', pad: 1, drum: 1, low: 1 }, { t: 'halfDoor', p: 'A', lead: 'harp', pad: 0.7, low: 1 }, { rest: 0.8 },
+  { t: 'napTime', p: 'A', lead: 'harp', pad: 0.6 }, { t: 'napTime', p: 'A', lead: 'whistle', pad: 1 }, { rest: 0.8 },
+  { t: 'turfSmoke', p: 'A', lead: 'harp', drum: 0.6 }, { t: 'turfSmoke', p: 'A', lead: 'whistle', pad: 0.8, drum: 1 }, { t: 'turfSmoke', p: 'B', lead: 'whistle', pad: 1, drum: 1, low: 1 }, { t: 'turfSmoke', p: 'A', lead: 'harp', pad: 0.8 }, { rest: 0.8 },
 ];
 
 const STEP = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }, MAJOR = [0, 4, 7], MINOR = [0, 3, 7];

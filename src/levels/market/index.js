@@ -106,8 +106,8 @@ export class MarketLevel {
   #tone() { for (const k in COOL) this.game[k]?.group?.traverse((o) => { for (const m of [o.material].flat()) if (m?.color && !m.userData.toned) { m.userData.toned = true; m.color.multiply(COOL[k]); } }); }
   setQuality(q) { if (this.snow) this.snow.mesh.geometry.instanceCount = Math.round(this.snow.n * { high: 1, medium: 0.7, low: 0.4 }[q]); this.visitors?.set(q); this.sight = { high: 1, medium: 0.8, low: 0.6 }[q]; }
   indoors() { return this.tomb.below ? 1 : 0; }
-  /** Which songs belong here, see core/soundtrack.js. Under the ground there is none */
-  songs = { base: 'market', places: { market: [SANTIVO, CHILIS], tomb: [] }, at: () => (this.tomb?.below ? 'tomb' : 'market') };
+  /** Which songs belong here, see core/soundtrack.js. Under the ground the old tunes are heard */
+  songs = { base: 'market', places: { market: [SANTIVO, CHILIS] }, at: () => (this.tomb?.below ? null : 'market') };
   footing(p) { return this.tomb.below ? 'hard' : this.world.snowAt(p.x, p.z) > 0.02 ? 'snow' : 'hard'; }
   /** Keeps her inside the finished part */
   /** The slide of the children is ice, and a cat has next to no hold on it either */

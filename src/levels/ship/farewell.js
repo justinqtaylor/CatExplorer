@@ -172,7 +172,7 @@ export class Farewell extends Toy {
   /** Until she looks at the window. The girl calls her now and then, and after the last time it goes on without her */
   *#calls(list, text) { for (const [i, secs] of list.entries()) { let t = 0; yield (dt) => (t += dt) > secs || this.#looks(); if (this.#looks()) return; if (i < list.length - 1) yield this.#say('juno', text, 'cat'); } }
   *#tale() {
-    const D = this.level.drift, G = this.game, C = this.crew, M = C.matti, O = this.out, say = (...k) => this.#say(...k), there = () => !this.ways.matti, still = () => { if (G.audio.score) G.audio.score.still = true; };
+    const D = this.level.drift, G = this.game, C = this.crew, M = C.matti, O = this.out, say = (...k) => this.#say(...k), there = () => !this.ways.matti, still = () => { if (G.audio.score) G.audio.score.grave = true; };
     if (this.n < 2) {
       yield wait(0.7); yield say('table1', SAY.now, 'cat'); yield say('renzo', SAY.soup, 'matti'); yield say('matti', SAY.cold, 'renzo'); this.#walk('matti', WAYS.board, Math.atan2(-0.77, -0.46)); yield wait(1.6); yield say('rack', SAY.list, 'matti'); yield there; yield say('matti', SAY.pieces, 'chess'); yield say('chess', SAY.minute, 'matti'); yield wait(1.2);
       // Two notes, and they have not been expected. If she was somewhere else all the time, it comes once more
@@ -236,7 +236,7 @@ export class Farewell extends Toy {
   sits_(on) { if (on) this.#up(); else this.#empty(); }
   puts() { const j = this.crew.juno; this.level.scene.add(this.radio); this.radio.position.copy(j.f.world(v.set(-0.42, 0.016, 0.22))); this.radio.rotation.set(-PI / 2, 0, j.f.yaw + 0.5); }
   #up() { const c = this.crew.captain, k = this.chaired; if (!k) return; this.chair.removeFromParent(); this.chaired = null; for (const m of [c.chair, c.foot_, c.book, c.pen]) m.visible = true; c.f.sit = c.P.sit; c.f.back = null; c.put(k.x, k.z, k.yaw, 'bridge'); c.f.play('ease', true); c.down = false; c.last = c.late?.last; }
-  #end() { this.#back(); const D = this.level.drift, C = this.crew; this.level.parting = false; this.focus = null; this.now = null; for (const s of C.list) { s.mate = s.heeds = null; if (!this.on) s.sees = null; } D.t = Math.min(D.t, D.wait - 70); C.quiet = 5; this.#hush(1); this.level.later(25, () => { const m = this.game.audio.score; if (m) m.still = false; }); }
+  #end() { this.#back(); const D = this.level.drift, C = this.crew; this.level.parting = false; this.focus = null; this.now = null; for (const s of C.list) { s.mate = s.heeds = null; if (!this.on) s.sees = null; } D.t = Math.min(D.t, D.wait - 70); C.quiet = 5; this.#hush(1); this.level.later(25, () => { const m = this.game.audio.score; if (m) m.grave = false; }); }
 
   /** Whom they look at */
   #eyes() {

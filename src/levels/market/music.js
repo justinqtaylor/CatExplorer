@@ -12,7 +12,7 @@ const TUNES = {
   poarta: { beats: 8, quaver: 0.36, A: ['B2 B2 c2 d2 | c2 B2 A4 | B2 d2 e2 d2 | c3B B2 z2 | F2 F2 G2 A2 | B2 A2 G4 | F2 A2 G2 E2 | F3E D2 z2', 'Bm F#m G Bm D G Em D'], B: ['d4 c2 B2 | A2 B2 c4 | d4 c2 A2 | B6 z2', 'G D F#m Bm'] },
   acasa: { beats: 6, quaver: 0.44, A: ['D2 F2 A2 | B4 A2 | F2 A2 G2 | F4 z2 | E2 G2 B2 | A4 F2 | G2 F2 E2 | D4 z2', 'D G D Bm Em D A D'], B: ['A2 d2 d2 | c4 B2 | A2 B2 G2 | A4 z2 | B2 d2 c2 | B4 A2 | G2 E2 F2 | D4 z2', 'D A G D G Em A D'] }
 };
-const PLAN = [['ninge', 'A', 'nai', 0.7], ['ninge', 'A', 'str', 0.9], ['ninge', 'B', 'nai', 1], 5, ['acasa', 'A', 'str', 0.6], ['acasa', 'B', 'nai', 0.9], ['acasa', 'A', 'str', 1], 7, ['poarta', 'A', 'str', 0.7], ['poarta', 'B', 'nai', 1], ['poarta', 'A', 'nai', 0.9], ['poarta', 'B', 'str', 1], 8];
+const PLAN = [['ninge', 'A', 'nai', 0.7], ['ninge', 'A', 'str', 0.9], ['ninge', 'B', 'nai', 1], 1.5, ['acasa', 'A', 'str', 0.6], ['acasa', 'B', 'nai', 0.9], ['acasa', 'A', 'str', 1], 1.5, ['poarta', 'A', 'str', 0.7], ['poarta', 'B', 'nai', 1], ['poarta', 'A', 'nai', 0.9], ['poarta', 'B', 'str', 1], 1.5];
 const RUN = { 6: [[0, 0], [1, 2], [2, 1], [3, 3], [4, 2], [5, 1]], 8: [[0, 0], [1, 2], [2, 3], [3, 1], [4, 0], [5, 2], [6, 3], [7, 1]] };
 
 export class MarketMusic {

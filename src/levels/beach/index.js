@@ -163,7 +163,7 @@ export class BeachLevel {
   room(at) { let k = Math.max(this.town?.indoors?.(at) || 0, this.town?.house?.rooms?.indoors(at) || 0); for (const q of this.places) k = Math.max(k, q.indoors(at)); return k; }
   indoors(p) { return Math.max(this.cave.k, this.room(p.pos || p)); }
   /** Which song belongs here, see core/soundtrack.js: only one, for whoever she rides on. Everywhere else the tunes of the island are heard */
-  songs = { places: { ride: [STOMP] }, rests: { ride: [3, 6] }, at: (p) => (p.host && p.host === this.corn ? 'ride' : null) };
+  songs = { places: { ride: [STOMP] }, at: (p) => (p.host && p.host === this.corn ? 'ride' : null) };
   footing(p) { return (p?.surface && this.town?.footing?.(p)) || 'sand'; }
   openPortal() { this.portal.open(); }
   bestTarget(p) { return p.host ? null : aim(this, p); }

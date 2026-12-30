@@ -35,10 +35,10 @@ const HORN = hz(31), CALLS = {
 
 /** The running order, about nine minutes. Two leads take turns, phrase by phrase. The second time round the leads and calls change places. */
 const PROGRAMME = [
-  { call: 'morgen' }, { t: 'laendler', p: 'A', lead: ['zither'], pad: 0.55 }, { t: 'laendler', p: 'A', lead: ['hack'], pad: 0.8 }, { t: 'laendler', p: 'B', lead: ['hack'], pad: 1, under: 1 }, { rest: 7 },
-  { t: 'schneelicht', p: 'A', lead: ['box'], pad: 0.6 }, { t: 'schneelicht', p: 'A', lead: ['zither', 'box'], pad: 0.85 }, { rest: 8 },
-  { call: 'abend' }, { t: 'jodel', p: 'A', lead: ['reed'], pad: 0.8 }, { t: 'jodel', p: 'A', lead: ['hack', 'reed'], pad: 0.9, under: 1, horn: 1 }, { rest: 7 },
-  { t: 'laendler', p: 'B', lead: ['zither', 'hack'], pad: 0.7 }, { t: 'laendler', p: 'A', lead: ['box', 'hack'], pad: 1, under: 1 }, { rest: 10 },
+  { call: 'morgen' }, { t: 'laendler', p: 'A', lead: ['zither'], pad: 0.55 }, { t: 'laendler', p: 'A', lead: ['hack'], pad: 0.8 }, { t: 'laendler', p: 'B', lead: ['hack'], pad: 1, under: 1 }, { rest: 1.8 },
+  { t: 'schneelicht', p: 'A', lead: ['box'], pad: 0.6 }, { t: 'schneelicht', p: 'A', lead: ['zither', 'box'], pad: 0.85 }, { rest: 1.8 },
+  { call: 'abend' }, { t: 'jodel', p: 'A', lead: ['reed'], pad: 0.8 }, { t: 'jodel', p: 'A', lead: ['hack', 'reed'], pad: 0.9, under: 1, horn: 1 }, { rest: 1.8 },
+  { t: 'laendler', p: 'B', lead: ['zither', 'hack'], pad: 0.7 }, { t: 'laendler', p: 'A', lead: ['box', 'hack'], pad: 1, under: 1 }, { rest: 1.8 },
 ];
 
 /** Storm chords: low, open, B minor; the last holds a tritone. The fifth number is where the wind sings. */

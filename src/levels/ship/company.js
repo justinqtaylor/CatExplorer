@@ -201,7 +201,7 @@ export class Company extends Visits {
     // The pot is there as soon as nobody has looked for a moment
     if (up && !this.pot.visible && !this.now && G.noted('co_tea')) { this.brews = (this.brews || 0) + dt; if (this.brews > 6 && G.pup && (G.pup.unseen(POT) || p.pos.distanceTo(POT) > 7)) this.#pot(); }
     if (up && this.pot.visible && D.weight > 0.95 && Math.random() < dt * 14 && flat(p.pos, POT) < 12) { const q = this.pot.localToWorld(v.copy(this.pot.spout)); G.particles.emit({ x: q.x + rnd(-0.006, 0.006), y: q.y + 0.01, z: q.z + rnd(-0.006, 0.006), vx: rnd(-0.02, 0.02), vy: rnd(0.1, 0.17), vz: rnd(-0.02, 0.02), drag: 0.5, life: rnd(1.1, 1.9), size: 0.03, grow: 0.085, r: 0.8, gr: 0.78, b: 0.74, a: 0.2 }); }
-    if (up && G.noted('co_harp') && !this.play_ && !this.slide && !this.now) { this.rest -= dt; if (this.rest < 0 && this.seated && S.f.held.R && S.near < 13 && S.word <= 0 && !(S.gaze > 0) && !C.next && !C.busy && !C.list.some((s) => s.word > 0) && this.calm(34) && !G.audio.score?.still) this.#begin(); else if (this.rest < 0) this.rest = Math.max(this.rest, -1); }
+    if (up && G.noted('co_harp') && !this.play_ && !this.slide && !this.now) { this.rest -= dt; if (this.rest < 0 && this.seated && S.f.held.R && S.near < 13 && S.word <= 0 && !(S.gaze > 0) && !C.next && !C.busy && !C.list.some((s) => s.word > 0) && this.calm(34) && !G.audio.score?.still && !G.audio.score?.grave) this.#begin(); else if (this.rest < 0) this.rest = Math.max(this.rest, -1); }
     if (this.play_) for (const s of C.list) if (s.next < 3) s.next += dt; /* nobody begins to talk of nothing while he plays */
   }
 }

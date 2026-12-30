@@ -59,14 +59,14 @@ export class Band extends Spot {
   #sit(p) {
     const q = QUAVER[TUNES[this.n % TUNES.length]], A = this.game.audio; this.from = p.pos.clone(); this.t = 0; this.leave = 0; p.attach(this); const y = this.k.yaw; this.yaw = y + Math.PI; this.view = { yaw: y - 0.52, pitch: 0.3, dist: 3, look: this.k.world(0.04, DECK + 0.44, 0.1) }; A.stage(true);
     // They begin when the bar that is on its way is over
-    const quiet = A.score?.hold(this.T + 30) || 0; this.gig = { t: TUNES[this.n % TUNES.length], q, beat: 2 * q, zero: Math.max(this.T + 1.9, quiet + 0.4), bar: -1, total: COUNT + PART, good: 0, done: new Set(), fast: 0, last: -9 }; this.bars = []; this.chat.call(SAY.start[this.n % SAY.start.length]); this.n++;
+    const quiet = A.score?.hold(this.T + 3) || 0; this.gig = { t: TUNES[this.n % TUNES.length], q, beat: 2 * q, zero: Math.max(this.T + 1.9, quiet + 0.4), bar: -1, total: COUNT + PART, good: 0, done: new Set(), fast: 0, last: -9 }; this.bars = []; this.chat.call(SAY.start[this.n % SAY.start.length]); this.n++;
     if (this.told < 2) { this.told++; this.game.hud.hint('Click each time the ring closes on the drum', 7); }
   }
   /** Time on the band's own clock: that of the sound, if there is any, because that is what she hears. A pause in the game moves everything along. */
   #clock(dt) { const c = this.game.audio.ctx, t = c?.state === 'running' ? c.currentTime : this.T + dt, off = t - this.T - dt, g = this.gig; if (g && Math.abs(off) > 0.5) { g.zero += off; g.last += off; for (const b of this.bars) b.t0 += off; } this.T = t; this.late = c ? Math.min(0.25, c.outputLatency || c.baseLatency || 0) : 0; }
   /** Bars are handed to the music a little ahead of time. */
   #tune() {
-    const g = this.gig, M = this.game.audio.ctx ? this.game.audio.score : null; if (!g) return; M?.hold(this.T + 9); while (g.bar * 4 + COUNT < g.total && g.zero + (COUNT + g.bar * 4) * g.beat < this.T + 0.4) {
+    const g = this.gig, M = this.game.audio.ctx ? this.game.audio.score : null; if (!g) return; M?.hold(this.T + 3); while (g.bar * 4 + COUNT < g.total && g.zero + (COUNT + g.bar * 4) * g.beat < this.T + 0.4) {
       const b = g.bar++, t0 = g.zero + (COUNT + b * 4) * g.beat; if (b < 0) { this.bars.push({ S: { saw: 1 }, b, q: g.q, t0 }); if (M) for (let i = 0; i < 4; i++) M.rasp(i % 2, t0 + i * g.beat, 0.34); continue; }
       if (b === 7) { g.more = g.good >= ENOUGH; if (g.more) g.total += PART; } const S = { t: g.t, p: b < 8 ? 'A' : 'B', lead: 'reed', two: b > 3 ? 1 : 0, saw: b < 8 ? 0.85 : 1, box: 0.6, end: (b === 7 && !g.more) || b === 15 }; this.bars.push({ S, b, q: g.q, t0 }); M?.one(S, b % 8, t0);
     }
@@ -74,7 +74,7 @@ export class Band extends Spot {
   }
   /** The tune is over: thanks, and if something was inside the drum it falls out now. */
   #end() {
-    const g = this.gig, p = this.cat; this.gig = null; this.game.hud.timer(null); this.game.audio.score?.hold(this.T + 14); if (g.more) { this.#pay(4, 'The whole band'); this.game.particles.sparkle(this.head, 20); p.happy = 3; this.saws.wave = this.reeds.wave = 1; } this.after = { t: 0, six: this.rattles && (g.more || this.hits > 40), good: !!g.more };
+    const g = this.gig, p = this.cat; this.gig = null; this.game.hud.timer(null); this.game.audio.score?.hold(this.T + 3); if (g.more) { this.#pay(4, 'The whole band'); this.game.particles.sparkle(this.head, 20); p.happy = 3; this.saws.wave = this.reeds.wave = 1; } this.after = { t: 0, six: this.rattles && (g.more || this.hits > 40), good: !!g.more };
     if (!this.after.six) this.chat.call(g.more ? SAY.good[(this.n - 1) % SAY.good.length] : SAY.poor[(this.n - 1) % SAY.poor.length]);
   }
   #pay(n, label) { const k = Math.min(n, 12 - this.sum); if (k > 0) { this.sum += k; this.earn(k, label, this.head); } else this.game.audio.gain(2); }
@@ -87,7 +87,7 @@ export class Band extends Spot {
     }
     if (t > 0.5 && (input.hit('jump') || mv.mag > 0.5)) { if (g && g.good) this.chat.call(SAY.bye); return false; } return true;
   }
-  released(p) { const G = this.game; this.rest = 0.8; p.gaze = null; G.hud.timer(null); if (this.gig) G.audio.score?.hold(this.T + 10); this.gig = null; this.after = null; if (this.out === 1) { this.out = 0; this.six.visible = false; } G.audio.stage(false); }
+  released(p) { const G = this.game; this.rest = 0.8; p.gaze = null; G.hud.timer(null); if (this.gig) G.audio.score?.hold(this.T + 2); this.gig = null; this.after = null; if (this.out === 1) { this.out = 0; this.six.visible = false; } G.audio.stage(false); }
   #hit(p) {
     const G = this.game, A = G.audio, g = this.gig; this.hits++; p.swat(); this.beat = 1; const now = this.T - this.late, i = g ? Math.round((now - g.zero) / g.beat) : 0, rim = i % 2 !== 0; A.tone({ f: rim ? 150 : 112, f1: rim ? 104 : 74, t: 0.3, g: 0.34, type: 'triangle' }); A.tone({ f: rim ? 270 : 196, f1: 150, t: 0.12, g: 0.1 }); A.hiss({ f0: 900, f1: 300, t: 0.05, g: 0.13, q: 0.7 }); if (this.rattles) for (let n = 0; n < 3; n++) A.tone({ f: 2300 + Math.random() * 500, f1: 1800, t: 0.03, g: 0.05 - n * 0.012, type: 'triangle', delay: 0.05 + n * 0.045 });
     if (!g) return; const gap = now - g.last; g.last = now; if (gap < 0.22) { if (++g.fast === 5) G.hud.hint('Slower. One beat each time the ring closes', 4); return; } g.fast = 0; if (i < 0 || i >= g.total || g.done.has(i) || Math.abs(now - g.zero - i * g.beat) > Math.min(0.19, g.beat * 0.28)) return;

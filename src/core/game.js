@@ -6,6 +6,7 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { Input } from './input.js';
 import { Audio } from './audio.js';
+import { opening } from './credits.js';
 import { dedicate } from './dedication.js';
 import { Hud } from './hud.js';
 import { Menu, levelList } from './menu.js';
@@ -75,10 +76,10 @@ export class Game {
     return asked >= 0 ? asked : Math.max(0, at(this.settings.level));
   }
   /** Leaves for a level, or starts this one again. The page is loaded afresh, which is the only sure way to give all the memory of a level back. `fresh` forgets how far this level had got. */
-  go(id, fresh, veil = '1') { this.remember(); if (fresh) this.progress.forget(); this.leaving = true; if (!fresh && id !== this.level.id && (whole(id) === whole(this.level.id) || whole(id) !== id)) try { sessionStorage.setItem(THROUGH, veil); } catch { /* the title is shown in between */ } this.settings.level = id; this.save(); if (this.chosen) try { sessionStorage.setItem(GO, '1'); } catch { /* the same */ } this.input.unlock(); history.replaceState(null, '', import.meta.env.DEV && !LEVELS.some((l) => l.id === id) ? `?level=${id}` : location.pathname); location.reload(); } /* an unfinished level is only found by its address */
+  go(id, fresh, veil = '1') { this.audio.songs.leave(); this.remember(); if (fresh) this.progress.forget(); this.leaving = true; if (!fresh && id !== this.level.id && (whole(id) === whole(this.level.id) || whole(id) !== id)) try { sessionStorage.setItem(THROUGH, veil); } catch { /* the title is shown in between */ } this.settings.level = id; this.save(); if (this.chosen) try { sessionStorage.setItem(GO, '1'); } catch { /* the same */ } this.input.unlock(); history.replaceState(null, '', import.meta.env.DEV && !LEVELS.some((l) => l.id === id) ? `?level=${id}` : location.pathname); location.reload(); } /* an unfinished level is only found by its address */
 
   async load(index) {
-    const entry = ALL[index];
+    const entry = ALL[index]; this.audio.songs.carry(...opening(entry.id));
     this.state = 'loading'; this.levelIndex = index; this.fulfillment = 0; this.hud.set(0); this.hud.show(false); screen.className = 'title';
     screen.innerHTML = '<div><h1>CatExplorer</h1><div class="loading" style="margin-top:28px"><p>Preparing the journey…</p><div class="bar"><i></i></div></div></div>'; const bar = screen.querySelector('.bar i');
     const step = async (k) => { bar.style.width = k * 100 + '%'; await new Promise((ok) => setTimeout(ok, 30)); };
@@ -135,9 +136,9 @@ export class Game {
     if (!this.chosen) { this.#choose(); return; }
     this.reached.add(this.level.id); this.settings.level = this.level.id; this.save(); const veil = VEIL[this.through] || '#1b2917'; this.hud.fade(true, veil); setTimeout(() => { screen.innerHTML = ''; screen.className = ''; this.chooser = null; this.player.spawn(this.level.spawn); this.rig.snap(this.player); this.playT = 0; this.hud.show(true); this.hud.fade(false, veil); const go = () => { this.resume(); this.hud.banner(ALL[this.levelIndex].part || (this.through && this.progress.notes.has('arrived')) ? '' /* another place of the same level, not a new one */ : 'Level ' + (ALL.findIndex((l) => l.id === whole(this.level.id)) + 1), this.level.name, this.level.tagline, 4.5); this.audio.trill(); if (!this.level.portal?.elsewhere && (this.fulfillment >= this.goal || this.progress.notes.has('portal'))) { this.level.openPortal(); this.hud.hint('The portal is still open', 5); } if (this.through) { this.through = false; /* no browser takes the mouse, or plays a sound, before the first click on a page */ addEventListener('pointerdown', () => this.audio.ctx?.resume(), { once: true }); setTimeout(() => { if (!this.input.locked && this.state === 'play') this.hud.hint('Click once, and the mouse is yours again', 6); }, 1500); } }; go(); }, 700); this.input.lock();
   }
-  resume() { this.menu.close(); this.hud.wait(false); this.input.enabled = true; this.input.held.clear(); this.input.endFrame(); this.state = 'play'; this.buddies.settle(); this.audio.ctx?.resume(); this.input.lock(); if (this.swapped) { this.swapped = false; this.audio.meow(); this.particles.sparkle(this.player.pos.clone().setY(this.player.pos.y + 0.3), 16); this.player.happy = 2; } }
+  resume() { this.menu.close(); this.hud.wait(false); this.input.enabled = true; this.input.held.clear(); this.input.endFrame(); this.state = 'play'; this.buddies.settle(); this.audio.wake(); this.input.lock(); if (this.swapped) { this.swapped = false; this.audio.meow(); this.particles.sparkle(this.player.pos.clone().setY(this.player.pos.y + 0.3), 16); this.player.happy = 2; } }
   /** Stops the game and opens the menu, at one of its pages. See menu.js. */
-  pause(page, keyed) { this.state = 'pause'; this.input.enabled = false; this.input.unlock(); this.audio.ctx?.suspend(); this.hud.journal(false); this.hud.wait(true); this.remember(); this.menu.open(page, keyed); }
+  pause(page, keyed) { this.state = 'pause'; this.input.enabled = false; this.input.unlock(); this.audio.sleep(); this.hud.journal(false); this.hud.wait(true); this.remember(); this.menu.open(page, keyed); }
   /** Everything goes back: finds, achievements and points, in every level. */
   forget() { for (const k of [this.pockets, this.past, this.said, this.awards]) k.empty(); this.buddies.forget(); this.outfit.forget(); store('catexplorer_corn', ''); delete this.settings.quest; delete this.settings.orb; delete this.settings.quests; delete this.settings.aim; delete this.settings.best; this.save(); for (const l of [...ALL, { id: 'mosaic' }]) new Progress(l.id).forget(); this.go(this.level.id, true); }
 
@@ -211,7 +212,7 @@ export class Game {
   /** One tick of the whole game. Split out so tests can step time directly. */
   frame(dt, draw = true) {
     if (this.state === 'loading') return; const { input, player, level } = this; input.poll(dt); const H = this.hud; this.audio.songs.update(dt, { level, player, state: this.state, speaks: H.open || H.due > performance.now(), dark: H.dark && (this.state === 'play' || this.state === 'complete') }); if (this.state === 'play') { const p = input.pressed.has('pause') ? {} : level.pages?.find((k) => input.hit(k.id)); if (p) this.pause(p.id, !!p.id); } else if (this.state === 'pause') for (const a of input.pads) this.menu.pad(a);
-    if (this.state === 'pause') { input.endFrame(); if (draw) { (this.studio?.on ? this.studio : this.outfit.mirror).draw(dt); this.#render(); } return; }
+    if (this.state === 'pause') { this.audio.idle(); input.endFrame(); if (draw) { (this.studio?.on ? this.studio : this.outfit.mirror).draw(dt); this.#render(); } return; }
     if (this.state === 'play' && input.hit('snap')) this.snap.open(); if (this.state === 'snap') { this.snap.update(dt); this.audio.update(dt, { ...level.ambience(player), purr: 0, joy: this.fulfillment / this.goal }); input.endFrame(); if (draw) { this.#render(); this.snap.taken(); } return; }
     let entered = false;
     if (this.state === 'choose') { this.studio?.draw(dt); this.chooser.update(dt); level.update(dt); }

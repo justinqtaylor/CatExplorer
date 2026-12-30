@@ -205,7 +205,7 @@ export class Table extends PageScene {
     this.picks = false; this.#quiet(0.45); this.speaks = 'watch'; this.to = 'cat'; this.look(this.#shot('watch', 1.05)); yield wait(2.2); yield this.#lines(SAY.him); this.#quiet(1); this.#step(3, 1, 'She sat down in front of him', p.pos.clone().setY(p.pos.y + 0.4));
   }
   /** The rumble of the engines steps back, and no music begins */
-  #quiet(k) { this.farewell.hushes(k); const m = this.game.audio.score; if (m && k < 1) m.still = true; }
+  #quiet(k) { this.farewell.hushes(k); const m = this.game.audio.score; if (m && k < 1) m.grave = true; }
 
   // ---- one thing after the other
   /** The captain asks, the cat looks for the right thing and takes it */
@@ -249,7 +249,7 @@ export class Table extends PageScene {
     K.takes = aim().clone(); yield (dt) => { K.takes.lerp(aim(), 1 - Math.exp(-5 * dt)); return (t += dt) > 1.15; }; K.f.drop('R'); L.sound.tap(); this.wears(); t = 0; yield (dt) => (t += dt) > 0.7; K.takes = null; K.grip = false; yield wait(0.3); this.look(this.#from(at(MID, 1.32, 1.03), at(8.46, 0.06, 1.20), 0.80)); p.model.purr = 1; G.audio.trill(); yield wait(0.7); const mine = G.settings.quest === 'ship:table' || !L.log.followed; this.#step(7, 2, 'She belongs to the crew', p.pos.clone().setY(p.pos.y + 0.74)); L.log.ended('ship:table'); L.log.began('ship:tern'); if (mine) L.log.follow('ship:tern');
     const see = this.#from(at(MID, 1.55, 1.12), at(8.10, -0.45, 1.72), 1.35); yield this.#lines(SAY.now, { shots: { 0: null } }); yield this.#lines(SAY.crew, { shots: { 0: see, 1: null, 2: null } }); this.#music(); p.model.purr = 0; yield this.#lines(SAY.next, { shots: { 0: see, 1: null, 2: null, 3: null, 4: null }, last: 'Done' }); this.speaks = null; G.hud.hint('It doesn\u2019t have to be tonight. You can look around on board first, as long as you like', 6);
   }
-  #music() { this.farewell.hushes(1); this.level.later(6, () => { const m = this.game.audio.score; if (m) m.still = false; }); }
+  #music() { this.farewell.hushes(1); this.level.later(6, () => { const m = this.game.audio.score; if (m) m.grave = false; }); }
 
   /** She has got up. What was half done is as it was before */
   left(p) {
