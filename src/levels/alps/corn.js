@@ -16,7 +16,7 @@ class Snow extends Runner {
 }
 
 export default class Corn extends Guest {
-  constructor(level) { super(level, new Snow(level), { lum: 0.9 }); }
+  constructor(level) { super(level, new Snow(level), { lum: 0.9, over: 2.1, strong: 1.45 }); }
   grazes = false;
   get storm() { return this.level.weather.amount > 0.55; }
   get beds() { return this.storm; }

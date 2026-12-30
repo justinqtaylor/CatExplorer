@@ -1,6 +1,6 @@
 # CatExplorer: level roadmap
 
-There will be ten levels. Five are built, two have an idea, three are open. A level can have several places with a short loading pause in between, such as the ship, the space outside and the small world in Level 5. Those are places, not levels, and nothing in the game is called a chapter.
+There will be ten levels. Five are built, the sixth is decided, two have an idea, two are open. A level can have several places with a short loading pause in between, such as the ship, the space outside and the small world in Level 5. Those are places, not levels, and nothing in the game is called a chapter.
 
 Every level shares one loop: **find things to play with → fill the fulfillment meter → a portal opens → next level.**
 Each new level should add one twist to that loop.
@@ -12,9 +12,10 @@ Each new level should add one twist to that loop.
 | 3 | [Salt Cay](LEVEL3.md) | The tide: the sea comes and goes, and what it uncovers is only there for a while | Built |
 | 4 | [The Christmas Market](LEVEL4.md) | Favors: small things go from stall to stall in her mouth, and each leads to the next person | Built |
 | 5 | The Kittiwake, a ship in deep space ([plan](LEVEL5.md)) | Weight: every few minutes the engines rest, and everything floats, the cat too | Built |
+| 6 | Provincetown, Commercial and Bradford streets ([plan](LEVEL6.md)) | Not decided yet, proposal: fog that brings back the street of 1937 | Research |
 | – | The Cat Colony | Competition: other cats use up the toys | Idea |
 | – | The Lava Level | Traversal: the ground is the danger | Idea |
-| – | Three more | | Open |
+| – | Two more | | Open |
 
 The order of the two remaining ideas is not decided. A level that is being built goes into `DRAFTS` in `src/levels/index.js`: it opens on your own computer only, and is not part of the website.
 

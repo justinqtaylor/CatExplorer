@@ -23,11 +23,11 @@ const SIDES = [[1.57, 0], [-1.57, 0], [2.4, 0.4], [-2.4, 0.4], [0.8, 0.5], [-0.8
 
 export class Guest extends Toy {
   exit = ['Click', 'Get off']; white = { on: false };
-  /** `lum`: how bright its colors are beside what is round it. */
-  constructor(level, runner, { lum = 1 } = {}) {
+  /** `lum`: how bright its colors are beside what is round it. `over`: how much of the ground the trail behind it covers, more where that is bright, and `strong` how bright the trail is itself. */
+  constructor(level, runner, { lum = 1, over = 0.7, strong = lum } = {}) {
     super(level, 'corn'); level.corn = this; const G = this.game, s = level.scene; this.free = true; this.runner = runner; this.rest = this.t = this.still = 0; this.feet = new V(); this.from = new V(); this.group = new THREE.Group(); s.add(this.group);
     this.a = Object.assign(makeCorn(G.settings.quality === 'low'), { pos: new V(), back: new V(), vel: new V(), yaw: 0, v: 0, vy: 0, up: false, bend: 0, lean: 0, roll: 0, h: 0, held: 0, tried: 0, hops: 0, block: 0, deep: -9, spin: 0, look: 0, ears: 0, sniff: 0, t: 20, wait: 0, skip: 0 }); this.group.add(this.a.group);
-    this.trail = new Trail(s, lum); this.glow = new Glow(s, lum); this.sounds = new Sounds(G); this.meet = true; this.#tune();
+    this.trail = new Trail(s, lum); this.trail.from = runner.easy * 0.5; this.trail.full = runner.easy * 1.1; this.trail.most = 0.46; this.trail.life = 1.5; this.trail.soft = 0.16; this.trail.u.uOver.value = over; this.trail.u.uLum.value = strong; /* it is slower here than on the island, and the colors have to come all the same */ this.glow = new Glow(s, lum); this.sounds = new Sounds(G); this.meet = true; this.#tune();
     // What she and the others bump into while it stands
     this.solid = this.posts(level);
   }

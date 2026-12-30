@@ -1,0 +1,78 @@
+import * as THREE from 'three';
+import { Physics } from '../../core/physics.js';
+import { clamp, distToPath, each, rng, smooth } from '../../core/util.js';
+import { aim } from '../../core/aim.js';
+import { makeSky, skyEnvironment, GLSL_SKY } from '../../world/sky.js';
+import { makeNoiseTexture } from '../../world/synth.js';
+import { shared, FOG_COLOR, swayMaterial } from '../../world/materials.js';
+import { LEAVES, leafMaterial, scatter, treeGeometry } from '../../world/plants.js';
+import { Portal } from '../../world/portal.js';
+import { Music } from '../../core/music.js';
+import { groundMaterial } from './matter.js';
+import { buildHouses } from './houses.js';
+import TOWN from './data/town.json';
+import groundUrl from './data/ground.bin?url';
+import waysUrl from './data/ways.png';
+
+const FOG = 0.0016, SEA = 0.2, [RX, RZ, RW, RD] = TOWN.rect, N = RW / 2 + 1, D = RD / 2 + 1;
+
+/** Level 6, being built: Provincetown, Commercial and Bradford streets, true to scale. See LEVEL6.md. */
+export class TownLevel {
+  constructor(game) {
+    this.game = game; this.name = 'Provincetown'; this.tagline = 'Commercial Street, Massachusetts'; this.scene = new THREE.Scene(); this.time = 0; this.shared = shared; this.goal = 200; this.found = {}; this.beacon = null; this.score = Music; this.toys = []; this.timers = []; this.dust = [0.5, 0.45, 0.38];
+    this.spawn = { x: 47, z: 17, yaw: -2.3 }; this.activities = []; this.text = { lead: 'You are a cat in Provincetown, at the very tip of Cape Cod.', portal: '', time: 'Time in Provincetown', stay: 'Stay in Provincetown', far: 'There is nothing for a cat over there. The street is behind you.' };
+  }
+  later(secs, f) { this.timers.push({ t: secs, f }); }
+  async build(step) {
+    const { game, scene } = this, r = game.renderer; await step(0.05); shared.uNoise.value = makeNoiseTexture(r); shared.uSun.value.set(0.45, 0.62, 0.52).normalize(); this.sunDir = shared.uSun.value;
+    scene.fog = new THREE.FogExp2(FOG_COLOR, FOG); this.sky = makeSky(); scene.add(this.sky); this.env = skyEnvironment(r, this.sky); scene.environment = this.env; scene.environmentIntensity = 0.7;
+    this.sun = new THREE.DirectionalLight(0xfff0d6, 3.5); this.sun.castShadow = true; Object.assign(this.sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 260 }); this.sun.shadow.normalBias = 0.04; this.sun.shadow.radius = 2; scene.add(this.sun, this.sun.target, new THREE.HemisphereLight(0xfff4e4, 0xa08c70, 0.55)); this.setQuality(game.settings.quality);
+    const [bin, ways] = await Promise.all([fetch(groundUrl).then((q) => q.arrayBuffer()), new THREE.TextureLoader().loadAsync(waysUrl)]); ways.flipY = false; ways.anisotropy = 8; this.H = Float32Array.from(new Int16Array(bin), (v) => v / 100); await step(0.3);
+    this.heightAt = this.height = (x, z) => { const u = clamp((x - RX) / 2, 0, N - 1.001), v = clamp((z - RZ) / 2, 0, D - 1.001), i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * N + i, H = this.H; return a + b <= 1 ? H[k] + (H[k + 1] - H[k]) * a + (H[k + N] - H[k]) * b : H[k + N + 1] + (H[k + N] - H[k + N + 1]) * (1 - a) + (H[k + 1] - H[k + N + 1]) * (1 - b); };
+    this.terrain = { group: this.#ground(ways), heightAt: this.heightAt, coverAt: (x, z, k) => (k === 2 ? 1 : 0), normalAt: (x, z, out = new THREE.Vector3()) => { const e = 0.6, h = this.heightAt; return out.set(h(x - e, z) - h(x + e, z), 2 * e, h(x, z - e) - h(x, z + e)).normalize(); } }; scene.add(this.terrain.group);
+    this.physics = new Physics(this.heightAt); await step(0.4); buildHouses(this, TOWN); await step(0.7); this.#trees(); this.#sea(); await step(0.85); this.portal = new Portal(game, scene, { pos: new THREE.Vector3(30, this.heightAt(30, 12), 12) }); this.paths = TOWN.streets.map((s) => s.line); await step(0.95);
+  }
+  #ground(ways) {
+    const g = new THREE.Group(), mat = groundMaterial(ways, TOWN.rect), H = this.H, C = 40, pos = new Float32Array(N * D * 3), nor = new Float32Array(N * D * 3); for (let j = 0; j < D; j++) for (let i = 0; i < N; i++) { const k = j * N + i, a = H[j * N + Math.max(0, i - 1)] - H[j * N + Math.min(N - 1, i + 1)], b = H[Math.max(0, j - 1) * N + i] - H[Math.min(D - 1, j + 1) * N + i], l = 1 / Math.hypot(a, 4, b); pos.set([RX + i * 2, H[k], RZ + j * 2], k * 3); nor.set([a * l, 4 * l, b * l], k * 3); }
+    const P = new THREE.BufferAttribute(pos, 3), Q = new THREE.BufferAttribute(nor, 3); for (let cj = 0; cj < D - 1; cj += C) for (let ci = 0; ci < N - 1; ci += C) { const ix = [], box = new THREE.Box3(); for (let j = cj; j < Math.min(D - 1, cj + C); j++) for (let i = ci; i < Math.min(N - 1, ci + C); i++) { const a = j * N + i, b = a + N; ix.push(a, b, a + 1, a + 1, b, b + 1); box.expandByPoint(new THREE.Vector3(RX + i * 2, H[a], RZ + j * 2)); } const geo = new THREE.BufferGeometry(); geo.setAttribute('position', P); geo.setAttribute('normal', Q); geo.setIndex(ix); geo.boundingSphere = box.getBoundingSphere(new THREE.Sphere()); geo.boundingSphere.radius += 3; const m = new THREE.Mesh(geo, mat); m.receiveShadow = true; g.add(m); } return g;
+  }
+  /** The trees stand where the laser scan saw them, each as high as it was */
+  #trees() {
+    const L = LEAVES(), wood = new THREE.MeshStandardMaterial({ color: 0x5b4f43, roughness: 1 }), R = rng(5), big = [], small = []; for (const [x, z, h, r] of TOWN.trees) { const y = this.heightAt(x, z); if (y < 1.4) continue; const it = { x, y, z, s: h / 8, ry: R() * 6.28, sx: clamp((r * 1.5) / (h / 8) / 3.4, 0.55, 1.25), sz: 0, color: new THREE.Color().setHSL(0, 0, R.range(0.72, 1)) }; it.sz = it.sx; (R() < 0.5 ? big : small).push(it); if (r > 1) this.physics.addCylinder({ x, z, r: 0.16 * it.s, top: y + h * 0.5, bottom: y - 0.3, tag: 'trunk' }); }
+    // Close by a full crown, farther off one of a few large leaves; squares of 45 m change from one to the other
+    this.woods = []; const S = 45; [[big, 3, L.oak, 'townOak'], [small, 8, L.ash, 'townAsh']].forEach(([list, seed, tex, key]) => {
+      const near = treeGeometry(seed, { h: 8, r: 0.2, depth: 3, leafSize: 1.25, cards: 4, first: 0.3 }), far = treeGeometry(seed, { h: 8, r: 0.2, depth: 2, leafSize: 2.7, cards: 2, first: 0.36 }), leaf = leafMaterial(tex, key), tiles = new Map(); for (const q of list) { const k = Math.floor(q.x / S) + ',' + Math.floor(q.z / S); if (!tiles.has(k)) tiles.set(k, []); tiles.get(k).push(q); }
+      for (const [k, l] of tiles) { const [a, b] = k.split(',').map(Number), plain = l.map((q) => ({ ...q, color: null })), sets = [near, far].map((g, i) => [scatter(g.wood, wood, plain, { cast: !i }), scatter(g.leaf, leaf, l, { cast: true })]); this.scene.add(...sets.flat()); this.woods.push({ x: (a + 0.5) * S, z: (b + 0.5) * S, sets }); }
+    }); this.#crowns(this.spawn);
+  }
+  /** Which trees are drawn in full */
+  #crowns(at) { for (const w of this.woods) { const near = Math.hypot(w.x - at.x, w.z - at.z) < 58; w.sets[0].forEach((m) => (m.visible = near)); w.sets[1].forEach((m) => (m.visible = !near)); } }
+  #sea() {
+    const F = new Uint16Array(N * D), half = THREE.DataUtils.toHalfFloat; for (let i = 0; i < F.length; i++) F[i] = half(this.H[i]); const t = new THREE.DataTexture(F, N, D, THREE.RedFormat, THREE.HalfFloatType); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true;
+    const mat = new THREE.ShaderMaterial({ transparent: true, uniforms: { uTime: shared.uTime, uSun: shared.uSun, uNoise: shared.uNoise, uFog: { value: FOG_COLOR }, uFogD: { value: FOG }, uH: { value: t }, uRect: { value: new THREE.Vector4(...TOWN.rect) } }, vertexShader: 'varying vec3 vW; void main(){ vec4 w = modelMatrix*vec4(position,1.); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }',
+      fragmentShader: `varying vec3 vW; uniform float uTime; uniform float uFogD; uniform sampler2D uNoise; uniform sampler2D uH; uniform vec4 uRect; ${GLSL_SKY}
+        void main(){ vec2 p = vW.xz, u = (p-uRect.xy)/uRect.zw; bool inn = all(greaterThan(u, vec2(0.))) && all(lessThan(u, vec2(1.))); if (!inn && (p.x < uRect.x + uRect.z*.45 && p.y < uRect.y + uRect.w*.6)) discard; float depth = inn ? vW.y - texture2D(uH, u).r : 5.; if (depth < -.05) discard;
+          vec3 V = cameraPosition - vW; float dist = length(V); V /= dist; vec2 fl = vec2(.25,-.12)*uTime; vec2 n = texture2D(uNoise, p*.07 - fl*.07).rg + texture2D(uNoise, mat2(.42,-.91,.91,.42)*p*.19 + fl*.11).rg - 1.; n += (texture2D(uNoise, mat2(.83,.56,-.56,.83)*p*.55 - fl*.3).rg - .5)*.6;
+          vec3 Nn = normalize(vec3(n.x, 1./mix(.16,.05,smoothstep(30.,400.,dist)), n.y)); float fres = .025 + .975*pow(clamp(1.-dot(Nn,V),0.,1.),5.); vec3 R = reflect(-V,Nn); R.y = abs(R.y); vec3 refl = skyBase(R)*.92 + vec3(1.,.85,.6)*pow(max(dot(R,uSun),0.),500.)*12.;
+          vec3 body = mix(vec3(.10,.16,.13), vec3(.018,.075,.085), smoothstep(0.,3.2,depth)), col = mix(body, refl, fres); float wash = smoothstep(.5,0.,depth)*smoothstep(.45,.75, texture2D(uNoise,p*.6+uTime*.03).g*.7 + (sin(depth*14.-uTime*1.4)*.5+.5)*.4); col = mix(col, vec3(.9,.93,.92), wash*.7);
+          float f = 1.-exp(-uFogD*uFogD*dist*dist); gl_FragColor = vec4(mix(col,uFog,f), max(mix(smoothstep(-.05,1.6,depth)*.9+.06, 1., max(fres,wash*.8)), f*step(1.,depth))); }` });
+    const g = new THREE.PlaneGeometry(5000, 5000); g.rotateX(-Math.PI / 2); const m = new THREE.Mesh(g, mat); m.position.y = SEA; m.renderOrder = 2; this.scene.add((this.water = m));
+  }
+  arrive() {}
+  setQuality(q) { const size = { high: 4096, medium: 2048, low: 1024 }[q], sh = this.sun.shadow; if (sh.mapSize.x !== size) { sh.mapSize.set(size, size); sh.bias = -0.5 / size; sh.map?.dispose(); sh.map = null; } }
+  indoors() { return 0; }
+  footing(p) { return p.y < 2 ? 'grass' : 'hard'; }
+  /** She stays near one of the two streets, and out of the harbor */
+  hold(p) {
+    const far = Math.min(...this.paths.map((l) => distToPath(p.x, p.z, l))), wet = this.heightAt(p.x, p.z) < SEA - 0.25 && p.y < SEA + 0.6, out = p.x < RX + 30 || p.x > RX + RW - 30 || p.z < RZ + 30 || p.z > RZ + RD - 30, pier = p.x > 180 && p.z > -40 && p.y > 1; if ((far < 75 || pier) && !wet && !out) { (this.last ||= new THREE.Vector3()).copy(p); return false; } if (this.last) { p.x = this.last.x; p.z = this.last.z; } return !wet;
+  }
+  openPortal() { this.portal.open(); }
+  bestTarget(p) { return p.host ? null : aim(this, p); }
+  update(dt) {
+    this.time += dt; const p = this.game.player, cam = this.game.camera; shared.uTime.value = this.time; shared.uCat.value.copy(p.pos); for (const k of this.timers) if ((k.t -= dt) <= 0) { k.done = true; k.f(); } if (this.timers.some((k) => k.done)) this.timers = this.timers.filter((k) => !k.done);
+    const f = this.sun.target.position, px = 90 / this.sun.shadow.mapSize.x; cam.getWorldDirection(this.fd ||= new THREE.Vector3()); f.set(p.pos.x + this.fd.x * 20, p.pos.y, p.pos.z + this.fd.z * 20); if (this.game.state === 'title') f.set(30, 4, 10); this.sm ||= new THREE.Matrix4().lookAt(this.sunDir, new THREE.Vector3(), new THREE.Vector3(0, 1, 0)); this.si ||= this.sm.clone().invert(); f.applyMatrix4(this.si); f.x = Math.round(f.x / px) * px; f.y = Math.round(f.y / px) * px; f.applyMatrix4(this.sm); this.sun.position.copy(f).addScaledVector(this.sunDir, 130);
+    this.frame = (this.frame || 0) + 1; if (this.frame % 12 === 0) this.#crowns(cam.position); each(this.toys, dt); this.game.renderer.toneMappingExposure = 0.8; return this.portal.update(dt, p);
+  }
+  ambience(p) { return { sea: smooth(3.2, 1.2, this.heightAt(p.pos.x, p.pos.z)) * 0.8 + 0.1, stream: 0, height: clamp((p.pos.y - 7) / 14), indoor: 0, clock: 0, fire: 0 }; }
+  titleCamera(cam, t) { const a = -0.8 + Math.sin(t * 0.05) * 0.25; cam.position.set(60 + Math.cos(a) * 26, 13 + Math.sin(t * 0.08), 30 + Math.sin(a) * -12); cam.lookAt(18, 8, -4); }
+}

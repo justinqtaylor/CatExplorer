@@ -29,7 +29,8 @@ const PARTS = [
 // They are loaded by their address rather than by name, so that the website build does not even look at them:
 //   const draft = (path) => import(/* @vite-ignore */ path);
 //   export const DRAFTS = import.meta.env.DEV ? [{ id: 'lava', name: 'The Lava Level', picture: '/src/levels/lava/lava.jpg', create: async (game) => new (await draft('/src/levels/lava/index.js')).LavaLevel(game) }] : [];
-export const DRAFTS = [];
+const draft = (path) => import(/* @vite-ignore */ path);
+export const DRAFTS = import.meta.env.DEV ? [{ id: 'town', name: 'Provincetown', picture: farm, create: async (game) => new (await draft('/src/levels/town/index.js')).TownLevel(game) }] : [];
 export const ALL = [...LEVELS, ...PARTS, ...DRAFTS];
 
 // Shown to whoever finishes the last level.
