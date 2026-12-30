@@ -1,5 +1,7 @@
 /** How much the meter of Level 5 holds. It is one meter for the ship, for what is outside and for the small world, and it is more than the ship alone can give: the portal stands on the small world, and nowhere else.
  *  Everything on board together has to stay below 390 points: Tabby gets a quarter more for everything, and must not fill it there either. */
 export const GOAL = 500;
+/** What is done outside and on the small world counts this much more: whoever only follows the story gets there with two or three other things, and doesn't have to go looking for every last one. */
+export const FARTHER = 1.5;
 /** What it says on board and outside when the meter is full: where the portal is. The small world is not mentioned before she has found it. */
 export const AWAY = (game) => (game.noted('o_world') ? 'The portal is on the small world, at its highest place' : 'The portal won\u2019t open here. It has to be farther out');

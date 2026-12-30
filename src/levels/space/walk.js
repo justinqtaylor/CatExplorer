@@ -52,15 +52,18 @@ export class Walk extends Toy {
     this.#dark(() => { this.#make(); const p = G.player, B = this.float, R = G.rig; this.on = true; this.t = 0; F.vel.set(0, 0, 0); B.put(T.world(DOOR, w), Math.atan2(F.pos.x - w.x, F.pos.z - w.z) + 2.2, 0.12); T.world(v.set(DOOR.x + 1, DOOR.y, DOOR.z), v).sub(w); B.v.copy(v).multiplyScalar(0.7); this.bubble.mesh.visible = true; p.model.group.visible = true; p.attach(this); this.was = R.update; R.update = (dt, input, q, ph, set) => { if (p.host === this) B.film(dt, input, set, { most: [1.8, 9] }); }; L.bestTarget = () => this.target; T.inside.visible = false; T.outside.visible = true; });
   }
   /** Back into the seat, however she comes to be there */
-  #in() { if (!this.on) return; const L = this.level, G = this.game, F = L.flight; this.on = false; this.home = this.target = null; delete L.bestTarget; if (this.was) G.rig.update = this.was; F.held = null; this.bubble.mesh.visible = false; const g = G.player.model.group; g.rotation.order = 'YXZ'; g.rotation.set(0, 0, 0); G.camera.near = 0.05; F.fresh = true; this.calm = -1.5; if (G.state === 'play') G.player.attach(F); }
+  #in() { if (!this.on) return; this.does = null; const L = this.level, G = this.game, F = L.flight; this.on = false; this.home = this.target = null; delete L.bestTarget; if (this.was) G.rig.update = this.was; F.held = null; this.bubble.mesh.visible = false; const g = G.player.model.group; g.rotation.order = 'YXZ'; g.rotation.set(0, 0, 0); G.camera.near = 0.05; F.fresh = true; this.calm = -1.5; if (G.state === 'play') G.player.attach(F); }
   released() { this.#in(); }
   control(dt, p, input) {
     const F = this.float, L = this.level; if (this.busy) { F.steer(dt, STILL); F.dress(p); return true; }
+    /* something she does out here can take over for as long as it gives back true: walk.does = (dt, p, input) => true */ if (this.does) { if (this.does(dt, p, input)) { F.dress(p); return true; } this.does = null; }
     if (input.hit('act')) { if (this.target) this.target.act(); else if (!this.home) this.home = { t: 0 }; else this.home = null; }
     // On her way back the bubble goes by itself, round the boat and to its side. Any key of hers stops it
     if (this.home) { const m = input.move, H = this.home; H.t += dt; if (H.t > 0.4 && Math.hypot(m.x, m.y) > 0.3) this.home = null; else { L.tern.world(DOOR, w).sub(F.c); const l = w.length(); if (l < 0.9 || H.t > 25) { this.game.audio.whump(0.4); this.#dark(() => this.#in()); } n.copy(w).divideScalar(l || 1).multiplyScalar(clamp(l * 0.9, 1, 5.5)); F.v.lerp(n, 1 - Math.exp(-2.4 * dt)); F.steer(dt, { move: STILL.move, is: () => false }); F.dress(p); return true; } }
     F.steer(dt, input); F.dress(p); input.asked = !this.target; return true;
   }
+  /** Things to do out here without the shuttle put themselves into level.outside: { pos, r, on(), label(), act(walk) }. The nearest one within its reach r counts */
+  #nearest() { let best = null, bd = 1e9; for (const o of this.level.outside) { const d = this.float.c.distanceTo(o.pos); if (d < o.r && d < bd && o.on()) { bd = d; best = o; } } return best && { pos: best.pos, label: best.label(), act: () => best.act(this) }; }
   #window() { return (this.pane ||= this.level.toys.find((k) => k instanceof AtTheWindow)); }
   update(dt) {
     const L = this.level, G = this.game, F = L.flight, k = this.k; this.t += dt; this.#ask(dt);
@@ -71,7 +74,7 @@ export class Walk extends Toy {
     // Whatever drifts in her way is pushed along, and gives her a small push back
     for (const o of L.adrift.list) { if (o.stuck || o.held) continue; v.copy(o.pos).sub(B.c); const m = v.length(), over = B.size + o.r - m; if (over <= 0 || m < 1e-3) continue; v.divideScalar(m); const into = B.v.dot(v) - o.vel.dot(v); if (into > 0) { w.copy(B.c).addScaledVector(v, B.size); L.adrift.hit(o, w, n.copy(v).multiplyScalar(into * 0.8 * Math.min(1, o.heavy))); B.v.addScaledVector(v, -into * clamp(o.heavy / 3, 0.05, 0.9)); B.jolt = 1.2; G.audio.tone({ f: 240, f1: 130, t: 0.14, g: 0.04, wet: 0.3 }); if (!this.pushed) { this.pushed = true; this.earn(3, 'It drifts away', o.pos); } } o.pos.addScaledVector(v, over * 0.5); }
     if (this.t > 7 && !this.paid) { this.paid = true; this.earn(6, 'Stars all around', B.c); }
-    const W = this.#window(); this.target = !this.busy && W && B.c.distanceTo(W.pos) < 3 && !this.waved ? { pos: W.pos, label: 'Tap on the glass', act: () => { this.waved = true; G.player.swat(); for (const s of [0, 0.22]) L.later(s, () => G.audio.tick(1)); L.later(0.9, () => { W.hi = 5; this.earn(5, 'She waves back', W.pos); }); L.later(6, () => { this.waved = false; }); } } : null;
+    const W = this.#window(); this.target = !this.busy && W && B.c.distanceTo(W.pos) < 3 && !this.waved ? { pos: W.pos, label: 'Tap on the glass', act: () => { this.waved = true; G.player.swat(); for (const s of [0, 0.22]) L.later(s, () => G.audio.tick(1)); L.later(0.9, () => { W.hi = 5; this.earn(5, 'She waves back', W.pos); }); L.later(6, () => { this.waved = false; }); } } : this.busy || this.does ? null : this.#nearest();
   }
   markers() { return []; }
 }

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { GLSL_LAMP, knows } from '../../world/lamp.js';
 import { LIGHT, RAIL, GLSL_HERE, GLSL_STAR, GLSL_WAY } from './light.js';
 
 // How the ship is drawn. The light on every wall and every bag is already known, so this only has to know what things are made of: a layer of the picture stack, a tint, how much it shines, and how far its paint is gone.
@@ -58,6 +59,9 @@ precision highp sampler2DArray; uniform sampler2DArray uTc, uTn; uniform vec3 uM
 #elif !defined(MOVES)
   varying vec2 vU1; uniform sampler2D uLight, uDayMap;
 #endif
+#ifdef LAMP
+  ${GLSL_LAMP}
+#endif
 #ifdef DAY
   uniform vec3 uDay;
   #ifdef DOTS
@@ -110,9 +114,15 @@ void main(){
   vec4 w = wayAt(vP + N*.22); float wl = length(w.xyz); l *= clamp(max(1. + dot(w.xyz, n), .45)/max(1. + dot(w.xyz, N), .45), .3, 2.); l *= pow(standIn(vP, N, w.xyz/max(wl, 1e-4), min(wl/2., 1.)), 1.7);
   { vec4 s; float q = starAt(vP, s); if (q + s.w > 0.) l += vec3(1., .97, .92)*(q*max(dot(n, uStar.xyz), 0.)*smoothstep(-.05, .1, dot(N, uStar.xyz)) + s.w*(.12 + max(dot(n, s.xyz), 0.))*clamp(open*5., .25, 1.)); }
   #endif
+  #ifdef LAMP
+    l += lampAt(vP, n); // the orb, see entities/orb.js
+  #endif
   float nv = clamp(dot(n, v), .02, 1.); vec3 f0 = mix(vec3(.04), al, metal); vec4 e = ro*vec4(-1., -.0275, -.572, .022) + vec4(1., .0425, 1.04, -.04); float a004 = min(e.x*e.x, exp2(-9.28*nv))*e.x + e.y; vec2 ab = vec2(-1.04, 1.04)*a004 + e.zw;
   vec3 m = vLay == 2 ? normalize(N + (n - N)*.35) : n; // brushed metal would sparkle
   vec3 col = al*l*(1. - metal) + room(vP, reflect(-v, m), vLay == 2 ? max(ro, .34) : ro)*(f0*ab.x + ab.y)*clamp(open*5., .02, 1.15)*uMain;
+  #ifdef LAMP
+    col += lampShine(vP, m, v, ro, f0);
+  #endif
   #ifdef OUT
     col += (f0*ab.x + ab.y)*pow(max(dot(reflect(-v, m), uFrom), 0.), mix(220., 14., ro))*mix(9., 1., ro)*step(.001, sun);
   #endif
@@ -136,6 +146,6 @@ export const QUIET = { value: new THREE.Color() };
 /** A material for one part of the ship as it is seen from one of the places where a picture of the room was taken */
 export function material(part, probe, solid = ONE, from) { // from: it is outside, and that is where the sun stands
   const moves = part.kind === 'loose', ink = part.ink || part.kind === 'ink', defines = moves ? { MOVES: 1 } : { KLIT: part.K.toFixed(4), KRAIL: part.Kr.toFixed(4) }; if (!part.map && !moves) defines.DOTS = 1; if (part.deep) defines.DEEP = 1; if (part.Kd) defines.DAY = part.Kd.toFixed(4); if (ink) defines.INK = 1; if (from) defines.OUT = 1; if (part.kind === 'lens') defines.LENS = 1;
-  const m = new THREE.ShaderMaterial({ defines, uniforms: { ...LIGHT, ...RAIL, ...LOOK, uLo: { value: new THREE.Vector3(...part.lo) }, uSize: { value: new THREE.Vector3(...part.size) }, uLight: { value: part.map || null }, uDayMap: { value: part.day || null }, uCube: probe.cube, uCubeK: probe.k, uSolid: solid, uProbe: { value: probe.at }, uRoom: { value: probe.room } }, vertexShader: VS, fragmentShader: FS }); if (ink) { m.transparent = true; m.depthWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -1; } if (part.deep) m.uniforms.uRail = QUIET; if (from) m.uniforms.uFrom = from; if (solid !== ONE) Object.assign(m, { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor }); /* as in figure.js, or the first time that somebody becomes see-through the picture would stand still for a moment */ return m;
+  const m = new THREE.ShaderMaterial({ defines, uniforms: { ...LIGHT, ...RAIL, ...LOOK, uLo: { value: new THREE.Vector3(...part.lo) }, uSize: { value: new THREE.Vector3(...part.size) }, uLight: { value: part.map || null }, uDayMap: { value: part.day || null }, uCube: probe.cube, uCubeK: probe.k, uSolid: solid, uProbe: { value: probe.at }, uRoom: { value: probe.room } }, vertexShader: VS, fragmentShader: FS }); if (ink) { m.transparent = true; m.depthWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -1; } if (part.deep) m.uniforms.uRail = QUIET; if (from) m.uniforms.uFrom = from; if (solid !== ONE) Object.assign(m, { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor }); /* as in figure.js, or the first time that somebody becomes see-through the picture would stand still for a moment */ return knows(m);
 }
 export function dress(W) { LOOK.uTc.value = W.color; LOOK.uTn.value = W.relief; W.mean.forEach((m, i) => LOOK.uMean.value[i].fromArray(m)); }

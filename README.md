@@ -17,7 +17,7 @@ npm start
 
 It needs Node 18 or newer, and a browser with hardware acceleration. `npm run build` writes a static site to `dist/` that any web host can serve.
 
-To go straight to Level 2, 3, 4 or 5 while testing, double-click `Play Level 2 (testing).bat` and so on. Level 5 is still being built and is not part of the website. For everybody else a level opens once they have walked through the portal in the one before it.
+To go straight to Level 2, 3, 4 or 5 while testing, double-click `Play Level 2 (testing).bat` and so on. For everybody else a level opens once they have walked through the portal in the one before it.
 
 ## Publishing
 

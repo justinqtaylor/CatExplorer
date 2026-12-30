@@ -3,6 +3,7 @@ import farm from './farm/farm.jpg';
 import alps from './alps/alps.jpg';
 import beach from './beach/beach.jpg';
 import market from './market/market.jpg';
+import ship from './ship/ship.jpg';
 
 // Levels in play order. The portal at the end of each one leads to the next entry, and a player can pick any
 // level that he or she has reached. `picture` is for the list of levels: a view from inside the level, 640 by 400.
@@ -14,19 +15,22 @@ export const LEVELS = [
   { id: 'alps', name: 'The Mountain Hut', picture: alps, create: async (game) => new (await import('./alps/index.js')).AlpsLevel(game) },
   { id: 'beach', name: 'Salt Cay', picture: beach, photo: true, create: async (game) => new (await import('./beach/index.js')).BeachLevel(game) },
   { id: 'market', name: 'The Christmas Market', picture: market, photo: true, scans: () => import('./market/look.js'), create: async (game) => new (await import('./market/index.js')).MarketLevel(game) },
+  { id: 'ship', by: 'reverie', name: 'The Kittiwake', picture: ship, photo: true, scans: () => import('./ship/look.js'), create: async (game) => new (await import('./ship/index.js')).ShipLevel(game) },
+];
+
+// Places that belong to a level: `part` says whose points and notes they share. They are not in the list of levels. `by`, up there, is the one that lies on the way to a level
+const PARTS = [
+  { id: 'reverie', part: 'ship', name: 'Somewhere in between', picture: ship, photo: true, scans: () => import('./reverie/look.js'), create: async (game) => new (await import('./reverie/index.js')).ReverieLevel(game) },
+  { id: 'space', part: 'ship', name: 'Outside the Kittiwake', picture: ship, photo: true, scans: () => import('./space/look.js'), create: async (game) => new (await import('./space/index.js')).SpaceLevel(game) },
+  { id: 'planet', part: 'ship', name: 'A small world', picture: ship, photo: true, scans: () => import('./planet/look.js'), create: async (game) => new (await import('./planet/index.js')).PlanetLevel(game) },
 ];
 
 // Levels that are still being built. Only the development server opens them, by address (/?level=lava), and players never see them.
 // They are loaded by their address rather than by name, so that the website build does not even look at them:
 //   const draft = (path) => import(/* @vite-ignore */ path);
 //   export const DRAFTS = import.meta.env.DEV ? [{ id: 'lava', name: 'The Lava Level', picture: '/src/levels/lava/lava.jpg', create: async (game) => new (await draft('/src/levels/lava/index.js')).LavaLevel(game) }] : [];
-const draft = (path) => import(/* @vite-ignore */ path);
-export const DRAFTS = import.meta.env.DEV ? [{ id: 'ship', by: 'reverie', name: 'The Kittiwake', picture: '/src/levels/ship/ship.jpg', photo: true, scans: () => draft('/src/levels/ship/look.js'), create: async (game) => new (await draft('/src/levels/ship/index.js')).ShipLevel(game) },
-  /* what she thinks on the way there (`by` in the line above), and two more places that belong to the ship: `part` says whose points and notes they share */
-  { id: 'reverie', part: 'ship', name: 'Somewhere in between', picture: '/src/levels/ship/ship.jpg', photo: true, scans: () => draft('/src/levels/reverie/look.js'), create: async (game) => new (await draft('/src/levels/reverie/index.js')).ReverieLevel(game) },
-  { id: 'space', part: 'ship', name: 'Outside the Kittiwake', picture: '/src/levels/ship/ship.jpg', photo: true, scans: () => draft('/src/levels/space/look.js'), create: async (game) => new (await draft('/src/levels/space/index.js')).SpaceLevel(game) },
-  { id: 'planet', part: 'ship', name: 'A small world', picture: '/src/levels/ship/ship.jpg', photo: true, scans: () => draft('/src/levels/planet/look.js'), create: async (game) => new (await draft('/src/levels/planet/index.js')).PlanetLevel(game) }] : [];
-export const ALL = [...LEVELS, ...DRAFTS];
+export const DRAFTS = [];
+export const ALL = [...LEVELS, ...PARTS, ...DRAFTS];
 
 // Shown to whoever finishes the last level.
 export const UPCOMING = [

@@ -1,6 +1,5 @@
 import { shared } from '../world/materials.js';
 
-const draft = (path) => import(/* @vite-ignore */ path); // only used by what is not on the website yet
 
 // The buddies: everybody the cat has won over for good, and who of them comes along today. She chooses on the pause screen, and the choice is kept with the other settings.
 // Two can come along at a time. Whoever is called third takes the place of the one who has been along the longest. What two of them do with each other is in entities/pairs.js.
@@ -18,7 +17,7 @@ export const BUDDIES = {
   pup: { name: 'The fox pup', line: 'From the den in the old wood', load: async () => (await import('../entities/pup.js')).Pup, needs: { hunt: 'Bring the pup along for this. Press Esc' } },
   anole: { name: 'The silver key anole', line: 'From the big stone on Little Bluff', load: async () => (await import('../entities/anole.js')).Anole },
   kevin: { name: 'Kevin', line: 'From under a table at the market', load: async () => (await import('../entities/kevinBuddy.js')).Kevin },
-  ...(import.meta.env.DEV && { robot: { name: 'Lint', line: 'From behind the air vent on the Kittiwake', load: async () => { const m = await draft('/src/levels/ship/robot.js'); await m.load(); return m.Robot; } } }), // like the DRAFTS in levels/index.js: the ship is not on the website yet
+  robot: { name: 'Lint', line: 'From behind the air vent on the Kittiwake', load: async () => { const m = await import('../levels/ship/robot.js'); await m.load(); return m.Robot; } },
 };
 /** How many can come along at the same time. */
 export const MOST = 2;

@@ -214,6 +214,14 @@ function rail(s, dt, n, f) {
 }
 const P5 = v(0, -0.6, -0.4), NOBODY = [];
 
+/** She rubs against the legs of whoever has met her (entities/rub.js): those who stand, and the one on the sofa. Not at the tables, where nobody would see her, and never while somebody is in a scene, under way or without weight */
+const legsOf = (s) => {
+  const f = s.f, leg = (n, r) => { const k = f.joint(n + '_Calf', v()), o = f.joint(n + '_Foot', a); return { x: (k.x + o.x) / 2, y: s.floor, z: (k.z + o.z) / 2, r }; };
+  return { legs: () => { if (s.deck !== deckAt(s.level.cat.pos.y + 0.3).key) return NOBODY; const L = leg('L', 0.08), R = leg('R', 0.08); if (f.sit == null) return [L, R]; return [{ x: (L.x + R.x) / 2, y: s.floor, z: (L.z + R.z) / 2, r: 0.12, side: f.yaw }]; },
+    on: () => s.met && s.said > 0 && !s.away && !s.role && !s.talks && !s.way && !(s.v > 0) && !(s.turns > 0) && !s.float && s.level.drift.phase === 'way' && (f.sit == null || s.who === 'sofa'),
+    like: () => { s.gaze = Math.max(s.gaze, 0.6); s.turns = 0; for (const k of ['rest', 'left']) if (s[k] != null) s[k] = Math.max(s[k], 3); /* nobody walks away meanwhile */ } };
+};
+
 export class Crew {
   constructor(level) { this.level = level; this.list = []; this.quiet = 0; this.faces = {}; this.walker = null; this.fr = new THREE.Frustum(); this.ball = new THREE.Sphere(); }
   async load() { const { level } = this, r = level.game.renderer, all = Object.keys(PLACE).filter((k) => LIVE.includes(PLACE[k].deck)); await Promise.all(all.map((w) => fetchFigure(w, r, !level.photo))); for (const w of all) this.list.push((this[w] = new Soul(this, w))); for (const s of this.list) { s.update(0.02); s.f.update(0.02, 0); } this.dark = new Dark(level.scene, this.list.length + 2); this.hair = new Hair(this); tuck(this.captain.f.S); gather(this.juno.f.S); }
@@ -247,7 +255,7 @@ export class Crew {
   update(dt) {
     this.#pals(dt); this.#told(dt); this.hair?.update(dt, 1 - this.level.drift.weight); const { level, list } = this, cam = level.game.camera, up = floorAt(cam.position.y); this.quiet -= dt; if (this.next && (this.next.t -= dt) <= 0) { const k = this.next; this.next = null; if (!level.game.hud.open && k.who.near < 8 && !this.busy) { this.quiet = k.who.say(k.text) + 6; } } this.fr.setFromProjectionMatrix(M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
     const B = level.cat.model.bones, seen3 = (this.cat3 ||= [v(), v(), v()]); if (B) ['head', 'chest', 'hips'].forEach((n, i) => seen3[i].setFromMatrixPosition(B[n].matrixWorld));
-    this.dark.start(); for (const s of list) { if (s.away) continue; const f = s.f, on = level.picture.from ? s.deck === level.picture.from : Math.abs(cam.position.y - s.floor - 1.5) < 4; if (s.deck !== up && !s.P.walks) { s.word = Math.max(0, s.word - dt); /* a sentence ends even if she has left in the middle of it, or the portal would wait for it */ f.group.visible = false; continue; } s.way = 0; s.update(dt); f.group.visible = on; const d = f.pos.distanceTo(cam.position); this.ball.center.copy(f.pos).setY(f.pos.y + f.rise + 0.9); this.ball.radius = 1.25; const seen = on && this.fr.intersectsSphere(this.ball); f.low(d > (level.photo ? 9 : 5)); s.skip = (s.skip || 0) + dt; s.gone = (s.gone || 0) + s.way; if (seen || (on && d < 3) || s.skip > 0.25) { f.update(Math.min(s.skip, 0.25), s.gone); s.skip = s.gone = 0; } if (on) { this.dark.add(s); f.veil(dt, cam.position, level.cat.host?.soul === s || level.cat.host?.cast?.includes(s) ? NOBODY : seen3); /* whoever she talks to is always there */ } }
+    this.dark.start(); for (const s of list) { if (!s.legs) (level.friends ||= []).push((s.legs = legsOf(s))); if (s.away) continue; const f = s.f, on = level.picture.from ? s.deck === level.picture.from : Math.abs(cam.position.y - s.floor - 1.5) < 4; if (s.deck !== up && !s.P.walks) { s.word = Math.max(0, s.word - dt); /* a sentence ends even if she has left in the middle of it, or the portal would wait for it */ f.group.visible = false; continue; } s.way = 0; s.update(dt); f.group.visible = on; const d = f.pos.distanceTo(cam.position); this.ball.center.copy(f.pos).setY(f.pos.y + f.rise + 0.9); this.ball.radius = 1.25; const seen = on && this.fr.intersectsSphere(this.ball); f.low(d > (level.photo ? 9 : 5)); s.skip = (s.skip || 0) + dt; s.gone = (s.gone || 0) + s.way; if (seen || (on && d < 3) || s.skip > 0.25) { f.update(Math.min(s.skip, 0.25), s.gone); s.skip = s.gone = 0; } if (on) { this.dark.add(s); f.veil(dt, cam.position, level.cat.host?.soul === s || level.cat.host?.cast?.includes(s) ? NOBODY : seen3); /* whoever she talks to is always there */ } }
     this.dark.end();
   }
 }

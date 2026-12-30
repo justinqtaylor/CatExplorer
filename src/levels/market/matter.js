@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { GLSL_LAMP, knows } from '../../world/lamp.js';
 import { LIGHT, GLSL_WAY } from './light.js';
 
 // How the market is drawn. Its light is already known for every wall and every plate, so this only has to know what things are made of: scanned surfaces, a tint, how much they shine, and the snow that lies on them.
@@ -6,6 +7,9 @@ import { LIGHT, GLSL_WAY } from './light.js';
 export const LOOK = { uTc: { value: null }, uTn: { value: null }, uMean: { value: Array.from({ length: 29 }, () => new THREE.Vector3(1, 1, 1)) }, uCube: { value: null }, uCubeK: { value: 0 }, uMirror: { value: null }, uMirrorK: { value: 0 }, uPx: { value: new THREE.Vector2(1, 1) }, uTime: { value: 0 }, uEmit: { value: 1 }, uSee: { value: new THREE.Vector3() }, uIce: { value: new THREE.Vector4(0, 0, 1, 0) }, uIceW: { value: 0 } };
 const HEAD = /* glsl */`
 precision highp sampler2DArray; uniform sampler2DArray uTc, uTn; uniform vec3 uMean[29]; uniform samplerCube uCube; uniform float uCubeK, uTime, uEmit; varying vec3 vP; ${GLSL_WAY}
+#ifdef LAMP
+${GLSL_LAMP}
+#endif
 mat3 frameOf(vec3 N, vec3 p, vec2 u){ vec3 a = dFdx(p), b = dFdy(p); vec2 c = dFdx(u), d = dFdy(u); vec3 x = cross(b, N), y = cross(N, a), T = x*c.x + y*d.x, B = x*c.y + y*d.y; float k = inversesqrt(max(max(dot(T,T), dot(B,B)), 1e-20)); return mat3(T*k, B*k, N); }
 float hash(vec2 p){ vec3 q = fract(mod(p, 4096.).xyx*vec3(.1031, .1030, .0973)); q += dot(q, q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(hash(i), hash(i+vec2(1,0)), f.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), f.x), f.y); }
@@ -98,10 +102,16 @@ void main(){
   #endif
   vec4 w = wayAt(vP + N*.22); float wl = length(w.xyz), m = min(wl/2.6, 1.); vec3 way = w.xyz/max(wl, 1e-4);
   l *= clamp((1. + dot(w.xyz, n))/max(1. + dot(w.xyz, N), .45), .25, 2.2); l *= standIn(vP, N, way, m); l += glowAt(vP, n);
+  #ifdef LAMP
+    l += lampAt(vP, n); // the orb, see entities/orb.js
+  #endif
   vec3 f0 = vec3(.04); float metal = 0.; if (vLay == 15) { metal = gloss*.6; } if (vLay == 21) { metal = .42; } if (vLay == 19 && gloss > .9) metal = .55; f0 = mix(f0, al*1.2 + .03, metal);
   vec3 col = al*l*(1.-metal*.6); float lum = dot(l, vec3(.3,.6,.1));
   if (gloss > .02) col += shine(n, v, way, m, l, ro, f0, clamp(lum*4. + metal, 0., 1.))*(1.-cover);
   if (cover > .004 || vLay == 2) { float k = vLay == 2 ? 1. : cover; vec3 s = snowy(l, n, v, way, m, 1.); if (vLay != 2) col = mix(col, s, k); else col = s*vTint/.8*(c.rgb/uMean[2]); }
+  #ifdef LAMP
+    if (gloss > .02) col += lampShine(vP, n, v, ro, f0)*(1. - cover);
+  #endif
   col += al*vMore.z*vMore.z*EMK*uEmit;
   #ifdef LEAF
     gl_FragColor = vec4(hazed(col, dist), a);
@@ -154,6 +164,9 @@ void main(){
   float sl = (1.-k)*(1. - ice)*clamp(wet*1.4 - .2, 0., 1.)*smoothstep(.46, .62, noise(g*.62 + 3.)*.50 + noise(g*2.7)*.30 + noise(g*9.1)*.20 + cover*.45 - h*.17 - tr*.10);
   vec3 l = texture(uLight, vU1).rgb; l *= l*KLIT; vec4 w = wayAt(vP + vec3(0., .25, 0.)); float wl = length(w.xyz), m = min(wl/2.6, 1.); vec3 way = w.xyz/max(wl, 1e-4), nn = normalize(mix(n, ns, max(k, sl*.8)));
   l *= clamp((1. + dot(w.xyz, nn))/max(1. + dot(w.xyz, N), .5), .3, 2.); l *= mix(.55 + .45*h, 1., max(k, max(water, ice))); l *= standIn(vP, N, way, m); l += glowAt(vP, nn);
+  #ifdef LAMP
+    l += lampAt(vP, nn);
+  #endif
   vec3 col = al*l; vec3 snow = snowy(l, ns, v, way, m, 1.-old)*mix(vec3(1.), sc*vec3(.60,.565,.53), old)*hole*(1.-.34*tr*smoothstep(.15, .6, cover));
   float nv = clamp(dot(n, v), 0., 1.), F = .025 + .975*pow(1.-nv, 5.)*(1.-ro*.75); vec3 far = shine(n, v, way, m, l, ro, vec3(.03), clamp(dot(l, vec3(3.)), 0., 1.));
   if (uMirrorK > .5) { vec2 q = gl_FragCoord.xy/uPx; vec4 vn = viewMatrix*vec4(n.x-N.x, 0., n.z-N.z, 0.); q += vec2(vn.x, vn.y)*vec2(.10, .20)*mix(1., .55, water)*min(1., 3./dist); q.x = 1.-q.x; vec3 a = vec3(0.); float blur = 1.4 + ro*5., up = exp2(blur)*.95/float(textureSize(uMirror, 0).y); for (int i = -4; i < 5; i++) { float e = float(i)/2.6; a += textureLod(uMirror, q + vec2(0., float(i)*up), blur).rgb*exp(-e*e)*.2175; } // wet stones draw every lamp out into a streak, so the samples have to touch each other
@@ -163,7 +176,7 @@ void main(){
 /** A material for one part of the world: d.dots says that its light sits in its corners, d.leaf that its pictures have holes */
 export function material(part, W, { deep = false } = {}) {
   const dots = !part.map, ground = !!part.flat, leaf = /^(green|farf)/.test(part.name), defines = { KLIT: part.K.toFixed(4), UVK: W.uvk.toFixed(1), EMK: W.emk.toFixed(1) }; if (dots) defines.DOTS = 1; if (ground) defines.GROUND = 1; if (leaf) { defines.LEAF = 1; defines.SWAY = 1; } if (deep) defines.DEEP = 1; if (part.name === 'house' || part.name === 'far') defines.WALLS = 1; if (part.tracks) defines.TRACKS = 1;
-  const m = new THREE.ShaderMaterial({ defines, uniforms: { ...LIGHT, ...LOOK, uTracks: { value: part.tracks || null }, uLight: { value: part.map } }, vertexShader: VS, fragmentShader: ground ? GROUND : FS, side: leaf ? THREE.DoubleSide : THREE.FrontSide }); if (leaf) m.alphaToCoverage = true; return m;
+  const m = new THREE.ShaderMaterial({ defines, uniforms: { ...LIGHT, ...LOOK, uTracks: { value: part.tracks || null }, uLight: { value: part.map } }, vertexShader: VS, fragmentShader: ground ? GROUND : FS, side: leaf ? THREE.DoubleSide : THREE.FrontSide }); if (leaf) m.alphaToCoverage = true; return knows(m);
 }
 export function dress(W) { LOOK.uTc.value = W.color; LOOK.uTn.value = W.relief; W.mean.forEach((m, i) => LOOK.uMean.value[i].fromArray(m)); }
 /** A thing that the cat can move, made of the same stuff as the market but lit by the grids: a standard material with one layer of the stack */

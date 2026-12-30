@@ -4,7 +4,7 @@ import { makeNoiseTexture } from '../../world/synth.js';
 import { Physics } from '../../core/physics.js';
 import { ShipMusic } from '../ship/music.js';
 import { SUNNY } from './songs.js';
-import { AWAY, GOAL } from '../ship/goal.js';
+import { AWAY, FARTHER, GOAL } from '../ship/goal.js';
 import P from './plan.json';
 import { PLANET, SUN, Sky } from './sky.js';
 import { far, kittiwake, on } from './hull.js';
@@ -26,8 +26,8 @@ const V = THREE.Vector3, v = new V();
 /** Level 5, outside: Tern 2, the Kittiwake, and whatever drifts around her. The points and the notes are those of the ship. See LEVEL5.md */
 export class SpaceLevel {
   constructor(game) {
-    this.game = game; this.name = 'Outside'; this.tagline = 'Tern 2, night watch on board'; this.scene = new THREE.Scene(); this.scene.background = new THREE.Color(0); this.time = 0; this.shared = shared; this.goal = GOAL; this.score = ShipMusic; this.found = {}; this.beacon = null; this.spawn = { x: 0, z: 0, yaw: 0 }; this.dust = [0.6, 0.6, 0.58]; this.timers = []; this.walled = { x0: -8, z0: -8, w: 16, d: 16 }; this.photo = space.photo = !!game.photo; this.solids = []; this.middle = new V(0, 5, 0); this.wide = 260; this.toys = [];
-    this.text = { lead: 'You are a cat in a very small shuttle, with a whole lot of nothing around it.', portal: '', time: 'Time outside', stay: 'Stay out here', far: '' }; this.spots = []; this.every = []; this.far = far; this.activities = LIST.map((a) => ({ ...a, got: 0 })); /* it stands on the small world, never out here */ const L = this; this.portal = { isOpen: false, get elsewhere() { return AWAY(game); }, amount: 0, center: new V(0, P.hull.y1 + 2.4, P.hull.r - 0.8), update() {}, open() {} };
+    this.game = game; this.name = 'Outside'; this.tagline = 'Tern 2, night watch on board'; this.scene = new THREE.Scene(); this.scene.background = new THREE.Color(0); this.time = 0; this.shared = shared; this.goal = GOAL; this.worth = FARTHER; this.score = ShipMusic; this.found = {}; this.beacon = null; this.spawn = { x: 0, z: 0, yaw: 0 }; this.dust = [0.6, 0.6, 0.58]; this.timers = []; this.walled = { x0: -8, z0: -8, w: 16, d: 16 }; this.photo = space.photo = !!game.photo; this.solids = []; this.middle = new V(0, 5, 0); this.wide = 260; this.toys = [];
+    this.text = { lead: 'You are a cat in a very small shuttle, with a whole lot of nothing around it.', portal: '', time: 'Time outside', stay: 'Stay out here', far: '' }; this.spots = []; /* what she can do out there without the shuttle, see walk.js */ this.outside = []; this.every = []; this.far = far; this.activities = LIST.map((a) => ({ ...a, got: 0 })); /* it stands on the small world, never out here */ const L = this; this.portal = { isOpen: false, get elsewhere() { return AWAY(game); }, amount: 0, center: new V(0, P.hull.y1 + 2.4, P.hull.r - 0.8), update() {}, open() {} };
   }
   get cat() { return this.game.player; }
   later(secs, f) { this.timers.push({ t: secs, f }); }

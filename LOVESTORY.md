@@ -22,8 +22,8 @@ The cat hears both sides. She is the only one who knows that both of them want t
 
 ## How it feels
 
-- **Nearness, not words.** What there is between them is in the distance: eight meters, then two, then an arm's length, then the width of a pencil, then a pane of glass, then nothing. Each chapter takes one step
-- **Looks.** Whenever one of them works, the other one looks over now and then, and looks away as soon as it is noticed. From the first chapter on this happens all the time, also when nothing else is going on, and more often from chapter to chapter
+- **Nearness, not words.** What there is between them is in the distance: eight meters, then two, then an arm's length, then the width of a pencil, then a pane of glass, then nothing. Each scene takes one step
+- **Looks.** Whenever one of them works, the other one looks over now and then, and looks away as soon as it is noticed. From the first scene on this happens all the time, also when nothing else is going on, and more often from scene to scene
 - **Silence.** The strongest moments have no line at all. Three or four seconds in which neither of them moves, no music, the camera close, the hum of the engines. Do not fill them
 - **They talk about tape, bags and soup, and mean something else.** Nobody explains what is meant
 - **Interrupted.** Up to the airlock something always comes between them: the intercom, the weight that comes back, Matti's empty place, their own fear
@@ -35,7 +35,7 @@ The cat hears both sides. She is the only one who knows that both of them want t
 
 It lies next to the case and never holds it up. Nobody has to play it.
 
-| | Chapter | From when |
+| | Scene | From when |
 |---|---|---|
 | 1 | One thing short | as soon as she has been upstairs, and has seen both of them |
 | 2 | Seventy-five seconds | some minutes after 1, the next time the engines rest while she is in the hold |
@@ -45,9 +45,9 @@ It lies next to the case and never holds it up. Nobody has to play it.
 | 6 | Ask me anyway | right after 5, without a break |
 | 7 | The song | some time after 6 |
 
-**Between the accident and the end of the case chapters 1 to 3 are not offered.** Whoever has not played them by then plays them afterwards; there is nothing in them that does not fit there. While another scene of the ship is going on (the case, the lint, dinner, the captain) none of this begins.
+**Between the accident and the end of the case scenes 1 to 3 are not offered.** Whoever has not played them by then plays them afterwards; there is nothing in them that does not fit there. While another scene of the ship is going on (the case, the lint, dinner, the captain) none of this begins.
 
-In the log it is one quest, **"Thirteen days"**, from Noor. It says in each chapter what comes next and where. Each chapter can be turned down, can be left at any time, and goes on from there.
+In the log it is one quest, **"Thirteen days"**, from Noor. It says in each scene what comes next and where. Each scene can be turned down, can be left at any time, and goes on from there.
 
 ## 1. One thing short
 
@@ -209,7 +209,7 @@ They get up. She brushes off her trousers.
 - If the strap is not there in time, he pushes the bags under her, no net is pulled tight.
 - He takes the strap from his workbench. After the catch it floats away behind them.
 - At the net he has one arm round her back, and her hand lies on his chest.
-- The oil is gone after this chapter, once nobody is looking.
+- The oil is gone after this scene, once nobody is looking.
 
 ## 3. Ask me again
 
@@ -337,7 +337,7 @@ He eats it all the same. At the rack she looks back over her shoulder, once, and
 
 **Built on 2026-12-29.** Different in the staging:
 
-- The chapter is there from the moment the three questions are open (`case_three`) until the captain calls everybody to the table. It isn't offered while Dario is needed for something else. Whoever misses it isn't told that there was anything.
+- The scene is there from the moment the three questions are open (`case_three`) until the captain calls everybody to the table. It isn't offered while Dario is needed for something else. Whoever misses it isn't told that there was anything.
 - They stand an arm's length apart. Her list hangs on the rack in the meantime.
 - Their hands lie next to each other on the bench, and the little fingers touch. Both look at the hands, not at each other.
 - The key is in his pocket. He takes it out, turns it, and puts it back.
@@ -401,8 +401,8 @@ She turns round to the airlock. Above the door the lamp goes from green to red.
 - He puts the helmet on once he is inside. She sees it through the open hatch, so that the check she asked for is really there.
 - He goes down on one knee for the key. If the player leaves, he stays there with it until she comes back.
 - From the bench one can't see the lamp over the airlock, the shaft is in the way. One hears the alarm from that side, Noor looks up and turns round.
-- What he says about the door belongs to the end of this chapter: he tells her over the intercom while she is still at the bench, and she runs.
-- The box isn't quite wound down when the alarm begins. That is where the last notes in the next chapter come from.
+- What he says about the door belongs to the end of this scene: he tells her over the intercom while she is still at the bench, and she runs.
+- The box isn't quite wound down when the alarm begins. That is where the last notes in the next scene come from.
 - From the moment she has the key in her hand it goes on without the cat, and the lines are said aloud. Before that it waits.
 
 ## 6. Ask me anyway
@@ -525,4 +525,4 @@ The song is over. *They kiss, and do not notice that the weight comes back.* Slo
 - **Dev only**, like the whole level
 - Nobody else on board comes between them, and nobody is made to look foolish. The girl is nine: she only sees them dance
 - The music of the ship is silent during all of these scenes (`audio.hark(0)`), so that the music box is the only music there is
-- The song is a new tune, slow and in three, in D like everything else. It is heard as three notes in chapter 3, as a whole in 5, its last few notes in 6, and in 7 the player plays it
+- The song is a new tune, slow and in three, in D like everything else. It is heard as three notes in scene 3, as a whole in 5, its last few notes in 6, and in 7 the player plays it

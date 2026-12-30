@@ -10,7 +10,7 @@ const place = (o) => ({ x: o.offsetLeft, y: o.offsetTop, w: o.offsetWidth / 2, h
 
 /** The key of a page that a level adds to the menu, see menu.js. */
 const pages = (level) => (level.pages || []).filter((p) => p.code).map((p) => [p.code.replace('Key', ''), p.name]);
-const spell = (level) => (level.game?.pockets?.has('thread') ? [['T', 'Cast the thread']] : []);
+const spell = (level, P = level.game?.pockets) => [...(P?.has('thread') ? [['T', 'Cast the thread']] : []), ...(P?.has('orb') ? [['G', 'Light the orb']] : [])];
 /** Some keys do something else in some places: `level.does`, as { sprint: 'Faster' } and so on */
 export const controls = (level, d = level.does || {}) => [['W A S D', d.move || 'Move'], ['Mouse', d.mouse || 'Look around (scroll to zoom)'], ['P', 'Take a picture'], ['Shift', d.sprint || 'Sprint'], ['Space', d.jump || 'Jump'], ['Click or E', d.act || 'Paw, pounce, play'], ['C or right click', d.stalk || 'Stalk quietly'], ['F', 'Sense nearby fun'], ['M', 'Meow'], ...spell(level), ...pages(level), ['Tab', 'List of things to play with'], ['Esc', 'Pause, or change cats']];
 

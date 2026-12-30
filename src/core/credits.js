@@ -3,6 +3,10 @@ import * as farm from '../levels/farm/songs.js';
 import * as alps from '../levels/alps/songs.js';
 import * as beach from '../levels/beach/songs.js';
 import * as market from '../levels/market/songs.js';
+import * as dive from '../levels/beach/dive/songs.js';
+import * as space from '../levels/space/songs.js';
+import * as planet from '../levels/planet/songs.js';
+import * as under from '../levels/beach/dive/sources.js';
 
 /** `text` stands under the name. What is not by a friend is from the Free Music Archive, and says under which license */
 const ARTISTS = {
@@ -11,12 +15,9 @@ const ARTISTS = {
   holizna: { name: 'HoliznaCC0', text: 'From the <a href="https://freemusicarchive.org/music/holiznacc0/">Free Music Archive</a>, given to everybody under <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a>' },
 };
 /** [id of the level, its songs] */
-export const LISTS = [['farm', farm], ['alps', alps], ['beach', beach], ['market', market]];
+export const LISTS = [['farm', farm], ['alps', alps], ['beach', beach], ['beach', dive], ['market', market], ['ship', space], ['ship', planet]];
 /** More works by others, in places that are a surprise: { SECRET, TEXT }. They are shown to those who have found the place */
-export const MORE = [];
-// Songs and works of what is still being built: only on the test server
-if (import.meta.env.DEV) import(/* @vite-ignore */ '/src/levels/beach/dive/sources.js').then((m) => MORE.push(m));
-if (import.meta.env.DEV) for (const [id, path] of [['beach', '/src/levels/beach/dive/songs.js'], ['ship', '/src/levels/space/songs.js'], ['ship', '/src/levels/planet/songs.js']]) import(/* @vite-ignore */ path).then((m) => LISTS.push([id, m]));
+export const MORE = [under];
 
 const sk = (id, name) => `<a href="https://sketchfab.com/3d-models/${id}">${name}</a>`;
 /** Everything else that somebody made and gave away. The full lists are in public/photo/things/LICENSE.txt, public/photo/people/LICENSE.txt and the folders called data */

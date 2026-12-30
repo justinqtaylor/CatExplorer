@@ -9,7 +9,7 @@ import { BIG, SUN } from './hours.js';
 // What stands around on the ball. There are a few kinds of things, each drawn many times over, and what is drawn is also what stops her: every kind keeps its triangles sorted (core/walls.js), and a question about a place in the world is turned into a question about a place on the thing.
 // So the camera, her paws and her shoulders all go by the same shape, whatever it is, and however the ball has rolled.
 
-const V = THREE.Vector3, a = new V(), b = new V(), Y = new V(0, 1, 0), CELL = 16, AROUND = 9.5, LEAST = 45, key = (x, y, z) => (Math.floor(x / CELL) + 32) * 4096 + (Math.floor(y / CELL) + 32) * 64 + Math.floor(z / CELL) + 32;
+const V = THREE.Vector3, a = new V(), b = new V(), Y = new V(0, 1, 0), CELL = 16, AROUND = 9.5, LEAST = 45, /* where the second and the last step down begin on a strong computer */ MIDDLE = 48, LAST = 84, key = (x, y, z) => (Math.floor(x / CELL) + 32) * 4096 + (Math.floor(y / CELL) + 32) * 64 + Math.floor(z / CELL) + 32;
 
 /** One thing that stands somewhere: `m` turns it, p is where it is on the ball, `size` how large it is, and s the same for its triangles, which are kept `fine` times as large as they are drawn. */
 class Thing {
@@ -22,7 +22,7 @@ class Thing {
 
 export class Things {
   constructor(level) { this.level = level; this.group = new THREE.Group(); this.kinds = {}; this.list = []; this.bins = new Map(); this.back = false; this.from = new V(0, 0, 9e9); this.places = []; this.shut = []; }
-  /** `parts`: what it is made of, each { near, far, mat, solid }, and `least` if there is even less of it to be drawn far away on a weak computer. `reach`: up to how many times its own size away it is drawn with all its triangles. */
+  /** `parts`: what it is made of, each { near, far, mat, solid }, and `least` if there is even less of it to be drawn far away: two lists of triangles, some and very few. `reach`: up to how many times its own size away it is drawn with all its triangles. */
   kind(name, parts, { fine = 1, reach = 14, ...o } = {}) {
     let r = 0; const g = new THREE.Group(), stone = new THREE.MeshStandardMaterial(); for (const p of parts) { p.near.computeBoundingSphere(); const s = p.near.boundingSphere; r = Math.max(r, s.radius + s.center.length()); if (p.solid !== false) { const m = new THREE.Mesh(p.wall || p.near, stone); m.scale.setScalar(fine); g.add(m); } }
     const A = Math.ceil(r * fine) + 1; return (this.kinds[name] = { name, parts, r, fine, reach, walls: g.children.length ? new Walls({ scene: g, terrain: {} }, { x0: -A, z0: -A, w: 2 * A, d: 2 * A }) : null, all: [], ...o });
@@ -33,7 +33,7 @@ export class Things {
   clear(d, m) { const near = (t) => t.dir.distanceTo(d) * R < m + t.r * 0.6; for (const k of Object.values(this.kinds)) k.all = k.all.filter((t) => !near(t)); this.list = this.list.filter((t) => !near(t)); }
   /** After everything has been put down. */
   settle() {
-    for (const k of Object.values(this.kinds)) { const n = k.all.length; k.sets = (k.parts.some((p) => p.least) ? [0, 1, 2] : [0, 1]).map((far) => ({ n: 0, meshes: k.parts.map((p) => { const g = far > 1 ? twin(p.far, p.least || p.far.index) : (far && p.far) || p.near.clone(), m = new THREE.InstancedMesh(g, p.mat, n); g.setAttribute('shade', new THREE.InstancedBufferAttribute(new Float32Array(n * 2), 2)); m.castShadow = p.cast !== false; m.receiveShadow = true; m.frustumCulled = false; m.matrixAutoUpdate = false; m.count = 0; /* the first ones in the list throw shadows (see `update`), the others are only drawn */ m.onBeforeShadow = () => { m.count = m.cast; }; m.onAfterShadow = () => { m.count = m.drawn; }; this.group.add(m); return m; }) })); }
+    for (const k of Object.values(this.kinds)) { const n = k.all.length; k.sets = (k.parts.some((p) => p.least) ? [0, 1, 2, 3] : [0, 1]).map((far) => ({ n: 0, meshes: k.parts.map((p) => { const g = far > 1 ? twin(p.far, p.least?.[far - 2] || p.far.index) : (far && p.far) || p.near.clone(), m = new THREE.InstancedMesh(g, p.mat, n); g.setAttribute('shade', new THREE.InstancedBufferAttribute(new Float32Array(n * 2), 2)); m.castShadow = p.cast !== false; m.receiveShadow = true; m.frustumCulled = false; m.matrixAutoUpdate = false; m.count = 0; /* the first ones in the list throw shadows (see `update`), the others are only drawn */ m.onBeforeShadow = () => { m.count = m.cast; }; m.onAfterShadow = () => { m.count = m.drawn; }; this.group.add(m); return m; }) })); }
     for (const t of this.list) this.#bin(t);
   }
   #bin(t) {
@@ -56,7 +56,7 @@ export class Things {
   update(eye) {
     if (eye.distanceToSquared(this.from) < 6) return; this.from.copy(eye); const r = eye.length(), c0 = Math.acos(Math.min(1, (R - 1.1) / r)), near = this.low ? 0.33 : 1, air = this.level.air, sun = air.e < -0.055 ? BIG : SUN, wide = air.w * 1.42 + 4, p = this.level.cat.pos, cat = this.level.frame.ball(p.x, p.y, p.z, a);
     for (const k of Object.values(this.kinds)) { for (const s of k.sets) s.n = 0; for (const t of k.all) { t.on = 0; const w = Math.acos(Math.max(-1, Math.min(1, t.dir.dot(eye) / r))); if (w > c0 + Math.acos((R - 1.1) / (t.p.length() + t.r)) + (t.r + 4) / R) continue; /* 2 if its shadow falls on the ground around her */ const v = b.subVectors(t.p, cat), s = v.dot(sun); t.on = s > -wide && v.lengthSq() - s * s < (wide + t.r) ** 2 ? 2 : 1; }
-      for (const on of [2, 1]) { for (const t of k.all) { if (t.on !== on) continue; const m = t.p.distanceTo(eye) - t.r, S = k.sets[m < (k.reach * t.size + 6) * near ? 0 : this.low && m > LEAST && k.sets[2] ? 2 : 1], i = S.n++; for (const m of S.meshes) { m.setMatrixAt(i, t.matrix); m.geometry.attributes.shade.setXY(i, t.shade[0], t.shade[1]); } } if (on === 2) for (const s of k.sets) for (const m of s.meshes) m.cast = s.n; }
+      for (const on of [2, 1]) { for (const t of k.all) { if (t.on !== on) continue; const m = t.p.distanceTo(eye) - t.r, S = k.sets[m < (k.reach * t.size + 6) * near ? 0 : !k.sets[2] ? 1 : this.low ? (m > LEAST ? 3 : 1) : m > LAST ? 3 : m > MIDDLE ? 2 : 1], i = S.n++; for (const m of S.meshes) { m.setMatrixAt(i, t.matrix); m.geometry.attributes.shade.setXY(i, t.shade[0], t.shade[1]); } } if (on === 2) for (const s of k.sets) for (const m of s.meshes) m.cast = s.n; }
       for (const { n, meshes } of k.sets) for (const m of meshes) { m.count = m.drawn = n; m.visible = n > 0 && !k.hidden; if (n) m.instanceMatrix.needsUpdate = m.geometry.attributes.shade.needsUpdate = true; } }
   }
 }

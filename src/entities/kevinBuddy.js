@@ -22,6 +22,8 @@ export class Kevin extends Follower {
   }
   /** Everything he does by himself is a job for roam(), and each has its own short program: act(dt) says how he looks, or nothing when it is over. */
   #go(kind, act, more = {}) { this.act = Object.assign(act, { kind, pace: 0.7, ...more }); this.out = 0; if (this.loose !== true) this.roam((dt) => this.#hub(dt), 9.5); }
+  /** Somebody else has an idea for him, as the orb does (orb.js): a program like his own. False if he is busy or afraid. */
+  plays(kind, act, more) { if (this.held || this.fear > 0 || this.gone > 0 || !this.group.visible || (this.job && (this.loose !== true || this.act))) return false; this.#go(kind, act, more); return true; }
   /** Has this been long enough ago? If so it counts from now. */
   #due(kind, secs) { if (this.time < (this.rests[kind] || 0)) return false; this.rests[kind] = this.time + secs * rnd(0.8, 1.3); return true; }
 

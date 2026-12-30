@@ -20,10 +20,10 @@ export const KEEPSAKES = {
   pearl: { name: 'A pink pearl', about: 'Rolled out of an old conch' },
   crystal: { name: 'A salt crystal', about: 'Press M near a donkey. They can smell it' },
   six: { name: 'The double six', about: 'It fell out of a drum. Somebody is one domino short' },
-  ...(import.meta.env.DEV && { robot: { name: 'Lint', about: 'It keeps the air ducts clean. Press M and it answers' } }), // from the ship, which is not on the website yet. Its picture is in levels/ship/robot.js
-  ...(import.meta.env.DEV && { tuft: { name: 'A tuft of fur', about: 'Cream and gray. You haven’t met anybody with fur like that', plain: true } }), // from the small world outside, levels/planet/yarn.js
-  ...(import.meta.env.DEV && { bubble: { name: 'An air bubble maker', about: 'Puts a bubble of air around you that you can breathe in. For spacewalks, and anywhere else without air' } }), // from outside that ship; with it, src/levels/beach/dive opens
-  ...(import.meta.env.DEV && { cog: { name: 'A small cogwheel', about: 'On a piece of blue tape. One part left over', plain: true } }), // from the ship as well, its picture is in levels/ship/song.js
+  robot: { name: 'Lint', about: 'It keeps the air ducts clean. Press M and it answers' }, // from the ship. Its picture is in levels/ship/robot.js
+  tuft: { name: 'A tuft of fur', about: 'Cream and gray. You haven’t met anybody with fur like that', plain: true }, // from the small world outside, levels/planet/yarn.js
+  bubble: { name: 'An air bubble maker', about: 'Puts a bubble of air around you that you can breathe in. For spacewalks, and anywhere else without air' }, // from outside that ship; with it, src/levels/beach/dive opens
+  cog: { name: 'A small cogwheel', about: 'On a piece of blue tape. One part left over', plain: true }, // from the ship as well, its picture is in levels/ship/song.js
   tag: { name: 'A luggage tag', about: 'From Grand Turk to Salt Cay, once round the island' },
   dollar: { name: 'A sand dollar', about: 'All in one piece. Dug out of the sand', plain: true },
   conch: { name: 'A queen conch shell', about: 'You can hear the sea in it', plain: true },
@@ -32,6 +32,7 @@ export const KEEPSAKES = {
   earclip: { name: 'A silver ear clip', about: 'From behind the stones, fetched by a lizard', plain: true },
   spellbook: { name: 'An old spellbook', about: 'From the old rooms under the honey. There is a ball of yarn on the front', plain: true },
   thread: { name: 'The thread', about: 'A spell. Press T, and a ball of yarn leads you to something new', plain: true },
+  orb: { name: 'The orb', about: 'A spell. Press G, and a ball of light goes around you. Press G again, and it goes out', plain: true }, // from the caverns of the small world, levels/planet
 };
 /** What the man in the hut remembers: how far his story has got, how far his second carving, and which finds he has already talked about. See urs.js. */
 export const CHAPTERS = ['met', 'knees', 'story', 'ears'], SECOND = ['block', 'legs', 'tail'];

@@ -1,6 +1,6 @@
 # Level 5: The Kittiwake
 
-**Status: being built.** It opens on your own computer only (`Play Level 5 (testing).bat`) and is not part of the website. Everything below is a plan and can still change.
+**Status: a first version is on the website.** It opens after the Christmas market. `Play Level 5 (testing).bat` goes straight to it on your own computer.
 
 The *Kittiwake* is a deep space exploration ship, named after a small seagull that spends its life far out over open water. She left Earth eleven years ago with 62 people on board. Since March she has been at the planet she was sent to, and in thirteen days everybody goes down there. Nobody on board has seen an animal since they left. Then a portal opens in the cargo hold, and a cat walks out of it.
 
@@ -158,7 +158,7 @@ Together with *Dinner for sixty-two* (24 points) and *An unfinished map* (12 poi
 
 - ★ **The arrival.** A portal opens in the middle of the hold and she walks out of it, a second and a half by herself, or less if somebody is already pressing a key. The camera stands from the first moment on where it is going to stay. It closes behind her. The woman at the rack and the man at the workbench turn round, and what they say to each other is the whole explanation: that is a cat, how does a cat get in here four light years away from the next one, somebody has to tell the others, they are up in the commons. Nobody waits for the end of it: she can leave in the middle, and then they stop. After that the log says *Upstairs*, with the way to the lift, and in the shaft what to do next, also while the engines rest and the lift stands still
 - ★ Renzo offers *Dinner for sixty-two*: three of his jars have floated off, and he cannot leave the pot. They have a loop of string round the neck, so she carries them in her mouth, one after the other: the beans from under the long table, the salt from the floor in front of the cabinet, the onions from the empty sofa next to the window. All three lie where she can simply walk up to them. A jar is always either where it was caught, in her mouth, or on the counter, so none can get lost, whatever the ship does. The reward: a bowl of the only thing on board that smells of fish. 24 points
-- ★ Juno reads out of her book how to meet a cat (*How to meet a cat*, 18 points). It is always the cat who goes on, with a click, and she can get up at any moment: a chapter that is not finished begins again the next time, and what is done stays done
+- ★ Juno reads out of her book how to meet a cat (*How to meet a cat*, 18 points). It is always the cat who goes on, with a click, and she can get up at any moment: a scene that is not finished begins again the next time, and what is done stays done
   1. She sits down, not too close, about two meters away. Juno does not look at her. She may stay or not. If she stays, both sit there quietly for a few seconds, and at the end Juno looks up for a moment. 4 points
   2. A little closer. Juno closes her eyes slowly and opens them again, and the cat does the same. 4 points
   3. Closer still. Juno holds out one finger, and the cat smells it. 4 points
@@ -184,13 +184,13 @@ In the log, as in the other levels. Each is offered, can be turned down, can be 
 
 ## The end
 
-The goal is 500 points (`GOAL` in `goal.js`). It is one meter for the ship, for what is outside and for the small world, and it is more than everything on board together (about 380).
+The goal is 500 points (`GOAL` in `goal.js`). It is one meter for the ship, for what is outside and for the small world, and it is more than everything on board together (about 380). What she does outside and on the small world counts one and a half times (`FARTHER` in `goal.js`, `level.worth`): whoever follows the story on board has about 200 points, the letters, Matti's things and the map bring about 170 more, and two or three other things fill the rest.
 
 **There is no portal on board.** It stands on the small world, at its highest place, so she needs the card and the shuttle first. If the meter is full before that, the game only says where the portal is not (`AWAY` in `goal.js`), and later where it is.
 
 ## The case, the shuttle and the small world
 
-*Decided on 2026-12-28, being built. The solution is in `MYSTERY.md`: do not open it if you want to play this without knowing.*
+*Decided on 2026-12-28, built. The solution is in `MYSTERY.md`: do not open it if you want to play this without knowing.*
 
 After the first hour on board the level becomes a **murder mystery**, a quiet one: nothing gruesome, no body, no violence. One of the crew takes *Tern 1* out to look at something that nobody else believes in, and far away from the ship there is a light without a sound. Everybody takes it for an accident. Juno does not.
 
@@ -308,7 +308,7 @@ Three lights are baked: the lamps, the small lamps along the handrails, and the 
 
 ### The robot behind the vent, the way to it is built
 
-*The chapter after the first part of the case, wished on 2026-12-28.*
+*The scene after the first part of the case, wished on 2026-12-28.*
 
 `robot.js` is the robot, `lint.js` the quest (*What rattles*, 20 points in four steps). Built: Dario asks her to listen with him, she finds out which vent it comes from, opens it, takes the empty battery out of a small machine and brings it to him, puts the charged one in, and it wakes up and goes with her. To look at it: `/?level=ship&story=` and then `rattles`, `listen`, `machine`, `empty`, `charged`, `lint` or `quiet`. Still a design are its scenes with the others and most of what follows here.
 
@@ -355,6 +355,12 @@ If she misses it, it falls when the weight comes back and lies there. In her mou
 
 `ship/nooks.js`: the small door at the top of the shaft (2 points, Lint alone), and what ticks behind the console on the bridge (1 point, Lint and the lizard, and 1 when the captain has it back). Scenes like those in `company.js`, on the same list. Both can still be seen after a reload.
 
+### The air bubble maker, built on 2026-12-29
+
+A small white ring with a green light on it that drifts below the large round window, level with the white tanks (`src/levels/space/walk.js`). When the letters from Earth are in, Noor asks for it over the radio: one of the air bubble makers is missing, Dario lost it on a spacewalk (note `o_bub`, quest `space:bubble`). Whoever takes it on board may keep it, a card says what it does, and from then on it is in the pockets (`bubble`). She can stop the shuttle anywhere and go outside in the bubble.
+
+The card, the quest and the pockets say that it is for spacewalks and for anywhere else without air. Nobody mentions water, the island or the dive shop. That is for her to think of.
+
 ### Out on the dive boat, built on 2026-12-28
 
 This part plays on Salt Cay, not on the ship. It is described here because it only opens with something that she brings back from out there, and so it goes on the website together with the ship and not before. The shop, the man, his boat at the dock and Willy's Place are in the public level already. There he says that he would love to take her out, and that he has nothing that lets a cat breathe under water. That is all anybody gets to read.
@@ -398,48 +404,48 @@ As in every level (`src/levels/naps.js`), there are places to lie down until she
 - **On the ship, eight** (`ship/beds.js`): the open box and the flat one up high in the hold, the nest in the apple tree, the captain's cushion, the bench under the round window, the blue sofa, the folded blanket on the warm cabinet on the bridge, and the bench under the big window. **No points for them**, because on board there must never be more than 390 (the goal is 500, and the portal is on the planet). Nobody asks her to lie down while the captain has a question, and not from the alarm until the engines run again.
 - **On the small world, six** (`planet/beds.js`): a fallen leaf near the shuttle, the flat grass where a large animal slept, a hollow in the moss beside the arch, a dry one of the warm stones, petals under the tall trees, and half a round stone. Two points each and four for the last one. They are things like the rocks, so she stands on what is drawn. The place where somebody else has lain (see the thread) is on no list: it is a surprise.
 
-### Thirteen days, all seven chapters built on 2026-12-29
+### Thirteen days, all seven scenes built on 2026-12-29
 
-The story of the two in the cargo hold. The whole script is in LOVESTORY.md, the code is in `love.js` (chapter 1 and everything that goes on between the chapters), `strap.js` (chapter 2), `again.js` (chapter 3), `soup.js` (chapter 4), `twenty.js` (chapters 5 and 6), `song.js` (chapter 7), `stays.js` (what stays afterwards) and `pair.js` (where the two of them stand, walk, reach and look, for all chapters). Addresses for testing: `?level=ship&story=love1` to `love7`, `love5b`, where he is in the airlock already and she has the key, and `love8`, where all of it is over.
+The story of the two in the cargo hold. The whole script is in LOVESTORY.md, the code is in `love.js` (scene 1 and everything that goes on between the scenes), `strap.js` (scene 2), `again.js` (scene 3), `soup.js` (scene 4), `twenty.js` (scenes 5 and 6), `song.js` (scene 7), `stays.js` (what stays afterwards) and `pair.js` (where the two of them stand, walk, reach and look, for all scenes). Addresses for testing: `?level=ship&story=love1` to `love7`, `love5b`, where he is in the airlock already and she has the key, and `love8`, where all of it is over.
 
-- Quest "Thirteen days", without points. It stays open between the chapters and says what comes next, or that there is nothing to do right now. It is finished with the cogwheel in chapter 7.
+- Quest "Thirteen days", without points. It stays open between the scenes and says what comes next, or that there is nothing to do right now. It is finished with the cogwheel in scene 7.
 - If another quest begins while this one has nothing to do, that one gets the marker and keeps it, also during its own scenes, where it has no place. `love.js` clears `log.back` for that.
 - It is offered once the cat has been on the bridge and has heard both of them talk, before the accident or after the case. In between it isn't. If the accident begins while she has the tape or the pencil in her mouth, it goes back to where it came from, and she gets the tape again after the case.
 - Notes: `lv_call`, `lv_yes`, `lv_tape`, `lv_pencil`, `lv1`. Every scene can be left with the space bar. If she leaves while his hand is at Noor's ear, the two of them finish the scene without her.
 - What stays: the smear of oil on Noor's right cheek (drawn in the shader of her head, not a texture), and the looks across the hold.
 - Both of them play a part (`acts`) while a scene lasts. What a hand does is given in the frame of the figure, and what touches her head in the frame of her head, so it follows when she moves.
 
-Chapter 2, `strap.js`:
+Scene 2, `strap.js`:
 
-- After chapter 1 she gets her ladder ready at the rack, about 20 seconds later and only while nobody is looking. Then it begins with the next rest of the engines, if the cat is in the cargo hold. The button next to the hatch asks for a rest. If the cat is carrying something, it doesn't begin, and the quest says why. Note: `lv2`.
+- After scene 1 she gets her ladder ready at the rack, about 20 seconds later and only while nobody is looking. Then it begins with the next rest of the engines, if the cat is in the cargo hold. The button next to the hatch asks for a rest. If the cat is carrying something, it doesn't begin, and the quest says why. Note: `lv2`.
 - Once she has the strap in her mouth the clock runs evenly slower, 23 seconds in all (`GRACE`), so that nobody has to hurry. It isn't mentioned anywhere, and the ring with the seconds goes away as soon as she has it.
 - Until Noor has the strap the player floats about freely and the lines go on by themselves. From then on it is a scene like all the others, with the space bar to leave.
 - Without the strap Dario pushes the bags under her before the weight comes back. She is fine, and it begins again with the next rest. This is also what happens if the player doesn't want to help.
 - If she leaves, the two of them finish it without her, wherever they are at that moment. If the accident begins meanwhile, `#stops` puts them back on the floor and at their places.
 - Their heads touch because the outlines of both faces were measured (`FACE`, `#touch`). If one of the heads is changed, measure them again.
 - Her ponytail floats in the shader (`floats`), only while there is no weight.
-- After chapter 1 the pencil sits 6 cm further back behind her ear (`wears`), or it would touch his face here. The oil goes away after chapter 2, once nobody is looking at her.
+- After scene 1 the pencil sits 6 cm further back behind her ear (`wears`), or it would touch his face here. The oil goes away after scene 2, once nobody is looking at her.
 
-Chapter 3, `again.js`:
+Scene 3, `again.js`:
 
-- About 20 seconds after chapter 2, and only while nobody is looking, Noor sits down on two bags next to the rack. The small parts cabinet and the boxes with the shiny lid appear at the end of the rack at the same time. All of it goes away again unseen after the chapter. If the engines rest meanwhile, the quest says to wait.
-- Notes: `lv_told`, `lv_box`, `lv_cog`, `lv3`. If she leaves in the middle, the two of them go on with the line where she left (`#tells`). If she leaves while the three notes play, the chapter counts as played.
+- About 20 seconds after scene 2, and only while nobody is looking, Noor sits down on two bags next to the rack. The small parts cabinet and the boxes with the shiny lid appear at the end of the rack at the same time. All of it goes away again unseen after the scene. If the engines rest meanwhile, the quest says to wait.
+- Notes: `lv_told`, `lv_box`, `lv_cog`, `lv3`. If she leaves in the middle, the two of them go on with the line where she left (`#tells`). If she leaves while the three notes play, the scene counts as played.
 - An invisible box lies on Noor's lap while the cat is there (`walls[3]`), because the cat's body follows the ground under it. When she hops down, Noor's own collider is off until the cat is clear of her.
 - The lid is a real mirror: a second camera behind it draws into a small picture (`draw`, called from `below` in index.js), only during that scene. The cat isn't drawn in it. The lid hangs too high for her, and her fur would be most of the work.
-- The music box has a cylinder, a comb and a crank that turn. The cogwheel sits on its axle after the scene. Three notes (`SONG`: A5, F sharp 6, E6), the start of the song for chapter 7.
+- The music box has a cylinder, a comb and a crank that turn. The cogwheel sits on its axle after the scene. Three notes (`SONG`: A5, F sharp 6, E6), the start of the song for scene 7.
 - If the accident begins meanwhile, `#stops` puts everything away and it goes on after the case where Dario asks for the cogwheel.
 - The bags on the floor, the ladder, the strap and its clip are loose pieces from `loose.py` in `ship.bin`.
 
-Chapter 4, `soup.js`:
+Scene 4, `soup.js`:
 
-- The only chapter in the middle of the case. It is open (`open`) from `case_three` until the captain calls everybody to the table, for whoever has played chapter 3 before the accident. Noor gets her bowl while nobody is looking, and her list hangs on the rack meanwhile. It waits while Dario is needed for *How?* or for what rattles, and it never makes them wait longer than 45 seconds.
-- Whoever has not seen it by the time the captain calls doesn't see it anymore, and the quest says nothing about it. After the case it goes on with chapter 5.
+- The only scene in the middle of the case. It is open (`open`) from `case_three` until the captain calls everybody to the table, for whoever has played scene 3 before the accident. Noor gets her bowl while nobody is looking, and her list hangs on the rack meanwhile. It waits while Dario is needed for *How?* or for what rattles, and it never makes them wait longer than 45 seconds.
+- Whoever has not seen it by the time the captain calls doesn't see it anymore, and the quest says nothing about it. After the case it goes on with scene 5.
 - Notes: `lv_soup` she has agreed to come along, `lv4` it is over. If she leaves during the talk, the two of them stand there and wait, and she hears the rest from that line on. After 45 seconds Noor takes the bowl back to the rack, and it can begin again from there. From the moment their fingers touch it goes on without the cat and counts as played.
 - If Dario is needed, if the engines rest or if everybody goes upstairs, `#stops` or `#returns` puts everything back where it belongs, unseen where possible.
 - The small drawer shuts almost flush now (`TILL`, `PULL` in again.js), so that the key fits into its lock. The key is in his pocket, a loose piece like the others (`key` in `loose.py`). The bowl, the soup and the spoon are the ones from dinner. The steam is a small plane with a shader and is gone 14 seconds after she has left him alone with it.
 - The camera in front of the bench stands between the bench and the board with the tools, 94 cm from the two of them, with a wider angle (`fov`). Two of the shots are only there so that it doesn't go through the board on its way.
 
-Chapters 5 and 6, `twenty.js`, with the suit and the room behind the vent in `suit.js`:
+Scenes 5 and 6, `twenty.js`, with the suit and the room behind the vent in `suit.js`:
 
 - Open (`open`) after `card` and once *What rattles* is finished (`lint.n` 7). `set` says where the two of them are (door, key, goes, gone, bench, runs, stuck, after), `stage` what the cat is in the middle of. Notes: `lv_key`, `lv5`, `lv6`. After a reload it goes on from the last of them.
 - The suit is a second picture for his clothes (`suits` in `tools/ship/people.py`, `bench_suit_c.avif`), with collar, pack and helmet as separate pieces that follow his spine and neck (`wear` in figure.js).
@@ -449,9 +455,9 @@ Chapters 5 and 6, `twenty.js`, with the suit and the room behind the vent in `su
 - During the kiss he comes as near as their mouths are (`#touches`), at most 6 cm to the side. Both look past each other at a fixed point, because he drifts away sideways if his eyes follow hers at that distance.
 - The rest of the engines waits while she is near and something goes on.
 
-Chapter 7, `song.js`:
+Scene 7, `song.js`:
 
-- Once the two of them are back at work after chapter 6, the quest steps back and another one gets the marker (`#backs`). They get everything ready after 75 seconds, 40 of them away from the hold, or after four minutes in any case, and only while nobody looks. Then Dario calls the cat over the intercom and the quest is back. After a reload they are ready at once.
+- Once the two of them are back at work after scene 6, the quest steps back and another one gets the marker (`#backs`). They get everything ready after 75 seconds, 40 of them away from the hold, or after four minutes in any case, and only while nobody looks. Then Dario calls the cat over the intercom and the quest is back. After a reload they are ready at once.
 - `set` says where it is (stage, song, gift, after), `stage` what goes on right now. Notes: `lv_song` they have danced to the end, `lv7` she has the cogwheel. After a reload it begins at the crank, or at the cogwheel.
 - One click turns the crank for 2.4 seconds, so single clicks on a trackpad are enough, and holding the button or E down works as well. The song runs as fast as the crank, and the steps belong to the song.
 - The song is 53 seconds long. The engines rest after its first third. If she turns slowly, the rest waits for the end of the song (`hold`), and Noor and Dario say why: Tomek is listening.
@@ -473,12 +479,23 @@ What stays, `stays.js`:
 - Tabby gets a quarter more for everything. So that she doesn't fill the meter on board either, everything on board together has to stay at or below 390 points.
 - Is there a moment when the engines stop and it was not planned?
 
-## When it goes on the website
+## The orb, built on 2026-12-29
 
-Until the user says so, none of this is on the website. Everything that keeps it out is listed here:
+The second spell, on G (on a gamepad: left on the cross). It is written on a wall in the caverns of the small world, and from then on it works in every level. A ball of light goes around her at the height of her shoulders, `src/entities/orb.js`. G again, and it goes out. It stays on when she goes to another level.
 
-- `src/levels/index.js`: `ship` (with `by: 'reverie'`), `reverie`, `space` and `planet` move from `DRAFTS` to `LEVELS`. There `draft('/src/...')` becomes `import('./...')`, and the pictures are imported like the others. `UPCOMING` loses what is there by then.
-- `import.meta.env.DEV` goes from the robot in `src/core/buddies.js`, from the robot and the bubble maker in `src/core/pockets.js`, and from the two lines about diving in `src/levels/beach/index.js`.
-- The pictures and shapes for diving are in `src/levels/beach/dive/data` (about 10 MB). They only become part of the website when the line above goes.
-- `src/levels/planet/survey.worker.js`: see that the build makes a file of it and that it starts under `/cat/`.
-- Every level is started once in the finished build, and the whole story is played through once.
+- **Where it goes.** 0.66 m around her, wider when she rides. It goes over whatever is in the way, above her back where there is a wall right beside her, and waits in front of her where there is no room for that either. It never touches the ceiling. It goes out by itself in scenes, in the reverie, outside in the shuttle, under water, in the white, and on everything with a view of its own, and comes back afterward. A level can say so itself with `noOrb`.
+- **Its light** is none of the lights of three.js and throws no shadow. `src/world/lamp.js` adds one small moving lamp to every material, worked out per pixel on top of the light the level has, saved or not. Walls hold it back: 64 times around it feels how far the next one is, and the shaders read that from a small picture. By day in the open only a third of it is left. Shaders only know of it if she has the orb when the level is loaded, so nothing changes for anybody else.
+- **The caverns** light themselves with it: `level.orb(pos, strength, color)` says true as long as they do.
+- **`game.orbit(from)`**: the first time it comes out of `from` and flies to her.
+- **Kevin** runs after it once in a while, jumps for it twice, sits down and is just as happy. **The fox pup** jumps up, is carried around her for about six seconds and jumps off. One or the other after 65 to 115 seconds of standing about or strolling, never while somebody is busy. For testing: `game.orb.play('kevin')`, `game.orb.play('pup')`.
+
+## On the website
+
+The ship is Level 5 for everybody who steps through the portal of the Christmas market. The reverie, the space outside and the small world belong to it (`PARTS` in `src/levels/index.js`), and `DRAFTS` is for the next unfinished level.
+
+- The robot, the bubble maker and diving at Salt Cay came with it. The game itself never hints at diving.
+- Only the test server has `window.game`, the cat of one's own (`src/studio`), KeyO in the Alps, KeyN on Salt Cay and `?all` in the reverie.
+- The songs and the makers of the diving models are on the Credits page. A song or model from somewhere she may not have found yet has a `SECRET`, and shows up after she has been there.
+- The portal on the small world shows the page about ideas, because Level 6 does not exist yet.
+- When a new version goes online while somebody plays, `vite:preloadError` in `src/main.js` saves and opens the same level again.
+- Before a release: start every level once in the finished build, on Low and in Photo, and play the whole story through once.

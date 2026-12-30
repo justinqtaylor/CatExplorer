@@ -33,7 +33,7 @@ vec4 tri(vec3 p, vec3 w){ return texture2D(uNoise, p.zy)*w.x + texture2D(uNoise,
  * The small ones need the define MANY: three.js tells only the first half of a shader that it draws many at once.
  * `uRoom` is a picture of the chamber all around, for what the faces mirror and let through (see `#views` in cavern.js). Inside it is dark and deep in color. Bright are the edges, whatever mirrors the light, and what the light shines through from behind. The foot is dull and dirty, like the crust it grows on.
  */
-export const crystalMaterial = () => new THREE.ShaderMaterial({ uniforms: { ...glows, uRing: { value: 0 }, uRoom: { value: null } }, fog: false,
+export const crystalMaterial = () => new THREE.ShaderMaterial({ uniforms: { ...glows, uRing: { value: 0 }, uRoom: { value: null }, uRoomK: { value: 1 } }, fog: false,
   vertexShader: `attribute vec2 edge; varying vec3 vP, vN, vL, vA; varying vec2 vE; varying float vS; varying vec4 vTone, vWay; varying vec3 vLight;
     #ifdef USE_INSTANCING
     attribute vec4 aTone, aWay; attribute vec3 aLight;
@@ -51,7 +51,8 @@ export const crystalMaterial = () => new THREE.ShaderMaterial({ uniforms: { ...g
     #ifndef MANY
     uniform float uGone; uniform vec3 uAxis;
     #endif
-    uniform samplerCube uRoom; vec3 room(vec3 d, float blur){ return textureLod(uRoom, d, blur).rgb; }
+    uniform samplerCube uRoom; uniform float uRoomK; vec3 room(vec3 d, float blur){ return textureLod(uRoom, d, blur).rgb*uRoomK; }
+    /* the two lights that move about (places 5 and 6): a face throws them back when it stands right, a little split into colors */ vec3 flash(vec3 r, vec3 n, float k){ vec3 c = vec3(0.); n *= uRoomK < .96 ? .085 : .035; for (int i = 5; i < 7; i++) { if (uGc[i].x + uGc[i].y < .004) continue; vec3 d = uGa[i].xyz - vP; float q = dot(d, d); d /= sqrt(q); c += uGc[i]/(1. + q*.16)*pow(max(vec3(dot(normalize(r + n), d), dot(r, d), dot(normalize(r - n), d)), 0.), vec3(k)); } return c; }
     /* light and dark by turns, by where a face sends the eye: a crystal among many sees mostly the others, and hardly two faces the same */ float play(vec3 d, float k){ return .5 + .5*sin(d.x*6.3 + d.y*4.1 + k)*sin(d.z*7.1 - d.x*3.7 + k*1.7); }
     void main(){
       /* right between the eye and the cat it is almost see-through, so the camera doesn't have to come closer */ if (uThin > .5) { float hash = fract(52.9829189*fract(dot(gl_FragCoord.xy, vec2(.06711056,.00583715))));
@@ -92,6 +93,11 @@ export const crystalMaterial = () => new THREE.ShaderMaterial({ uniforms: { ...g
       #ifdef MANY
       float foot = 1. - smoothstep(.05, .42, vE.y + s2*.30 + s*.12); c = mix(c, mix(vec3(.17,.14,.115), vec3(.08,.055,.036), smoothstep(-.12, .2, s2))*fall*(.10 + .26*lam), foot*.94); if (uWaveK > 0.) { float q = distance(vP, uWave.xyz) - uWave.w; c += vec3(.16,.34,.85)*uWaveK*exp(-q*q*(q > 0. ? 2.2 : .22))*(.12 + 1.2*cut*c1)*(1. - foot*.8); }
       #endif
+      if (uRoomK > .96) c += flash(r, n, 90.)*5. + flash(u, n, 40.)*(own*.7 + .3)*1.1; 
+      #ifdef MANY
+      else c = c*.8 + (flash(r, n, 60.)*8. + (flash(u, n, 10.)*own*(.10 + 2.6*cut*c1) + flash(t, n, 7.)*deep*(.10 + 1.8*c1*c2))*(1.2 - .5*f))*(1. - foot*.9);
+      #endif
+
       #ifndef MANY
       /* struck: the light goes up in it, brightest in the milky parts */ c += uRing*(vec3(.10,.30,.72)*(.10 + .50*veil + .22*lit1) + vec3(.30,.55,.85)*(.20*pow(1. - f, 2.)*uRing + .55*vE.x*uRing));
       #endif

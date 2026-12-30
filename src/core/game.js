@@ -81,9 +81,9 @@ export class Game {
     const step = async (k) => { bar.style.width = k * 100 + '%'; await new Promise((ok) => setTimeout(ok, 30)); };
     shared.low = this.settings.quality === 'low'; const cats = () => Object.fromEntries(Object.keys(CATS).map((look) => [look, this.#cat(look)])); /* they take over the light of the level when they are made, so never before it has been set up */
     if (entry.photo && (this.settings.photo ?? (this.settings.quality === 'high' && fast(chip(this.renderer))))) { try { const P = await (entry.scans ? entry.scans() : import('../photo/index.js')); if (P.able(this.renderer)) { await P.enter(this); this.photo = P; } } catch (e) { console.warn('Photo graphics could not be loaded', e); } }
-    this.progress = new Progress(entry.part || entry.id); this.level = await entry.create(this); this.level.log = new QuestLog(this.level); this.dedication = this.chosen ? null : await entry.dedication?.(); this.level.id = entry.id; this.hud.frame(this.level.frame || 'knot'); this.goal = this.level.goal || 100; this.level.activities.forEach((a) => { a.got = Math.min(a.cap, this.progress.got[a.id] || 0); a.closed = a.got >= a.cap; }); this.#grown(); this.fulfillment = Math.min(this.goal, this.progress.points); this.hud.set(this.fulfillment, this.goal); this.scene = this.level.scene; this.particles = new Particles(this.scene);
+    await this.#lamp(); this.progress = new Progress(entry.part || entry.id); this.level = await entry.create(this); this.level.log = new QuestLog(this.level); this.dedication = this.chosen ? null : await entry.dedication?.(); this.level.id = entry.id; this.hud.frame(this.level.frame || 'knot'); this.goal = this.level.goal || 100; this.level.activities.forEach((a) => { a.got = Math.min(a.cap, this.progress.got[a.id] || 0); a.closed = a.got >= a.cap; }); this.#grown(); this.fulfillment = Math.min(this.goal, this.progress.points); this.hud.set(this.fulfillment, this.goal); this.scene = this.level.scene; this.particles = new Particles(this.scene);
     this.cats = cats(); this.player = new Player(this, this.cats[this.who], ANY); this.pup = null; await this.level.build(step); this.level.pages = [new QuestPage(this.level), ...(this.level.pages || [])]; this.hud.keys(this.level); await this.buddies.load(); this.#be(this.who); this.player.spawn(this.level.spawn);
-    this.composer = null; this.applyQuality(); this.level.titleCamera(this.camera, 0); this.level.update(0.016); this.player.model.update(0.016, { pose: 'stand', speed: 0, grounded: true }); await step(0.93); this.rig.walls = wallsOf(this.level); this.level.tops = new Tops(this.rig.walls, this.level.rubble); await this.#warmUp(); this.#render();
+    this.composer = null; this.applyQuality(); this.level.titleCamera(this.camera, 0); this.level.update(0.016); this.player.model.update(0.016, { pose: 'stand', speed: 0, grounded: true }); await step(0.93); this.rig.walls = wallsOf(this.level); this.level.tops = new Tops(this.rig.walls, this.level.rubble); await this.#lamp(this.scene); await this.#warmUp(); this.#render();
   }
 
   #cat(look) { return new CatModel({ shells: { high: 14, medium: 9, low: 0 }[this.settings.quality], look }); }
@@ -128,13 +128,13 @@ export class Game {
   begin() {
     this.audio.start(this.level.score); if (this.dedication) { const d = this.dedication; this.dedication = null; dedicate(screen, d, () => this.begin()); return; }
     if (!this.chosen) { this.#choose(); return; }
-    this.reached.add(this.level.id); this.settings.level = this.level.id; this.save(); const veil = VEIL[this.through] || '#1b2917'; this.hud.fade(true, veil); setTimeout(() => { screen.innerHTML = ''; screen.className = ''; this.chooser = null; this.player.spawn(this.level.spawn); this.rig.snap(this.player); this.playT = 0; this.hud.show(true); this.hud.fade(false, veil); const go = () => { this.resume(); this.hud.banner('Level ' + (ALL.findIndex((l) => l.id === whole(this.level.id)) + 1), this.level.name, this.level.tagline, 4.5); this.audio.trill(); if (!this.level.portal?.elsewhere && (this.fulfillment >= this.goal || this.progress.notes.has('portal'))) { this.level.openPortal(); this.hud.hint('The portal is still open', 5); } if (this.through) { this.through = false; /* no browser takes the mouse, or plays a sound, before the first click on a page */ addEventListener('pointerdown', () => this.audio.ctx?.resume(), { once: true }); setTimeout(() => { if (!this.input.locked && this.state === 'play') this.hud.hint('Click once, and the mouse is yours again', 6); }, 1500); } }; go(); }, 700); this.input.lock();
+    this.reached.add(this.level.id); this.settings.level = this.level.id; this.save(); const veil = VEIL[this.through] || '#1b2917'; this.hud.fade(true, veil); setTimeout(() => { screen.innerHTML = ''; screen.className = ''; this.chooser = null; this.player.spawn(this.level.spawn); this.rig.snap(this.player); this.playT = 0; this.hud.show(true); this.hud.fade(false, veil); const go = () => { this.resume(); this.hud.banner(ALL[this.levelIndex].part || (this.through && this.progress.notes.has('arrived')) ? '' /* another place of the same level, not a new one */ : 'Level ' + (ALL.findIndex((l) => l.id === whole(this.level.id)) + 1), this.level.name, this.level.tagline, 4.5); this.audio.trill(); if (!this.level.portal?.elsewhere && (this.fulfillment >= this.goal || this.progress.notes.has('portal'))) { this.level.openPortal(); this.hud.hint('The portal is still open', 5); } if (this.through) { this.through = false; /* no browser takes the mouse, or plays a sound, before the first click on a page */ addEventListener('pointerdown', () => this.audio.ctx?.resume(), { once: true }); setTimeout(() => { if (!this.input.locked && this.state === 'play') this.hud.hint('Click once, and the mouse is yours again', 6); }, 1500); } }; go(); }, 700); this.input.lock();
   }
   resume() { this.menu.close(); this.hud.wait(false); this.input.enabled = true; this.input.held.clear(); this.input.endFrame(); this.state = 'play'; this.buddies.settle(); this.audio.ctx?.resume(); this.input.lock(); if (this.swapped) { this.swapped = false; this.audio.meow(); this.particles.sparkle(this.player.pos.clone().setY(this.player.pos.y + 0.3), 16); this.player.happy = 2; } }
   /** Stops the game and opens the menu, at one of its pages. See menu.js. */
   pause(page, keyed) { this.state = 'pause'; this.input.enabled = false; this.input.unlock(); this.audio.ctx?.suspend(); this.hud.journal(false); this.hud.wait(true); this.remember(); this.menu.open(page, keyed); }
   /** Everything goes back: finds, achievements and points, in every level. */
-  forget() { for (const k of [this.pockets, this.past, this.said, this.awards]) k.empty(); this.buddies.forget(); this.outfit.forget(); store('catexplorer_corn', ''); delete this.settings.quest; delete this.settings.quests; delete this.settings.aim; this.save(); for (const l of [...ALL, { id: 'mosaic' }]) new Progress(l.id).forget(); this.go(this.level.id, true); }
+  forget() { for (const k of [this.pockets, this.past, this.said, this.awards]) k.empty(); this.buddies.forget(); this.outfit.forget(); store('catexplorer_corn', ''); delete this.settings.quest; delete this.settings.orb; delete this.settings.quests; delete this.settings.aim; this.save(); for (const l of [...ALL, { id: 'mosaic' }]) new Progress(l.id).forget(); this.go(this.level.id, true); }
 
   /** To another part of the same level: the picture goes pale, the ground over there is made, and there she is. `s`: { x, z, yaw }. */
   async travel(s) {
@@ -145,7 +145,7 @@ export class Game {
   /** Called by toys. Returns the points actually earned. */
   fulfill(id, points, label, pos) {
     const a = this.level.activities.find((k) => k.id === id), got = Math.min(points, a.cap - a.got); if (got <= 0) { this.hud.goal(a); if (!a.told && !this.level.log.busy(a)) { a.told = true; this.hud.hint(`"${a.name}" is completed. Press F to find something new`, 4); } else this.hud.pop(0, label, pos); return 0; }
-    a.got += got; this.bonus += got * (this.player.gifts.joy - 1); const more = Math.floor(this.bonus + 1e-6); this.bonus -= more; this.hud.pop(got + more, label, pos); this.hud.goal(a); if (a.got >= a.cap) this.level.log.full(a); if (this.fulfillment >= this.goal) { this.remember(); return got; }
+    a.got += got; this.bonus += got * (this.player.gifts.joy * (this.level.worth || 1) - 1); const more = Math.floor(this.bonus + 1e-6); this.bonus -= more; this.hud.pop(got + more, label, pos); this.hud.goal(a); if (a.got >= a.cap) this.level.log.full(a); if (this.fulfillment >= this.goal) { this.remember(); return got; }
     this.fulfillment = Math.min(this.goal, this.fulfillment + got + more); this.hud.set(this.fulfillment, this.goal); this.hud.pulse(); this.audio.gain(Math.floor(this.fulfillment / 10)); this.remember(); if (this.fulfillment >= this.goal) this.#portal(); return got;
   }
   /** What the meter is for. Said once and never again, and not while she is in the middle of something: it would sound like a rule of that game. */
@@ -197,6 +197,12 @@ export class Game {
   /** The spell she has learned from the old woman at the market, see entities/thread.js. Nothing of it is loaded before it is cast for the first time. */
   async spell() { if (!this.pockets.has('thread')) return; if (!this.thread) { const { Thread } = await (this.spool ||= import('../entities/thread.js')); this.thread ||= new Thread(this); } this.thread.cast(); }
 
+  /** And the other one, from the small world: a ball of light that goes around her, see entities/orb.js. `from`: it comes out of there, the first time. */
+  async orbit(from) { if (!this.pockets.has('orb') || (!from && this.state !== 'play')) return; await this.#wisp(); this.orb.cast(from); }
+  async #wisp() { const { Orb } = await (this.wisp ||= import('../entities/orb.js')); this.orb ||= new Orb(this); }
+  /** The materials have to know of its light before they are made, see world/lamp.js. If it was on when she left, it is on again. */
+  async #lamp(built) { if (!this.pockets.has('orb') && ALL[this.levelIndex].id !== 'planet') return; (await import('../world/lamp.js')).light(built); if (built && this.settings.orb && this.pockets.has('orb')) { await this.#wisp(); this.orb.on = true; } }
+
   /** One tick of the whole game. Split out so tests can step time directly. */
   frame(dt, draw = true) {
     if (this.state === 'loading') return; const { input, player, level } = this; input.poll(dt); const H = this.hud; this.audio.songs.update(dt, { level, player, state: this.state, speaks: H.open || H.due > performance.now(), dark: H.dark && (this.state === 'play' || this.state === 'complete') }); if (this.state === 'play') { const p = input.pressed.has('pause') ? {} : level.pages?.find((k) => input.hit(k.id)); if (p) this.pause(p.id, !!p.id); } else if (this.state === 'pause') for (const a of input.pads) this.menu.pad(a);
@@ -209,7 +215,7 @@ export class Game {
       const target = this.state === 'play' ? level.bestTarget(player.rub?.stand || player) : null; // what she could do from where she stood, while she rubs against somebody's legs
       if (this.state === 'play') {
         this.playT += dt; if (this.playT > 16) this.hud.hideKeys(); this.#tab(dt); if (input.hit('act') && !player.host) { player.rub?.over(); if (!target) { player.stalking || player.speed > 5 ? player.lunge(null) : player.swat(); } else if (target.pounce) player.lunge(target.pos); else target.act(); }
-        if (input.hit('meow')) { this.audio.meow(); } if (input.hit('sense')) { this.hud.sense(); this.audio.trill(); } if (input.hit('spell')) this.spell();
+        if (input.hit('meow')) { this.audio.meow(); } if (input.hit('sense')) { this.hud.sense(); this.audio.trill(); } if (input.hit('spell')) this.spell(); if (input.hit('orb')) this.orbit();
         this.hud.prompt(target?.label); const L = player.model.lookT, at = target?.pos || player.gaze; if (at && Number.isFinite(at.x + at.y + at.z)) { /* a place without numbers would stay in her neck for good */ const dx = at.x - player.pos.x, dz = at.z - player.pos.z, a = Math.atan2(dx, dz) - player.yaw; L.yaw = Math.atan2(Math.sin(a), Math.cos(a)); L.pitch = -Math.atan2(at.y - player.pos.y - 0.5, Math.hypot(dx, dz)); if (Math.abs(L.yaw) > 2) L.yaw = 0; } else L.yaw = L.pitch = 0;
         if (this.pending > 0 && (this.pending -= dt) <= 0) this.#openPortal();
       }
@@ -222,7 +228,7 @@ export class Game {
       else this.rig.update(dt, input, player, level.physics, this.settings);
       level.log.update(dt); if (entered && this.state === 'play') this.complete(); this.hud.update(dt);
     }
-    this.thread?.update(dt); this.buddies.update(dt); this.#meter(dt); this.particles.update(dt); this.audio.update(dt, { ...level.ambience(player), purr: player.model.purr || (player.happy > 0 ? 0.35 : 0), joy: this.fulfillment / this.goal }); input.endFrame(); if (draw) this.#render(); if (this.state === 'play') this.#watch(dt);
+    this.thread?.update(dt); this.orb?.update(dt); this.buddies.update(dt); this.#meter(dt); this.particles.update(dt); this.audio.update(dt, { ...level.ambience(player), purr: player.model.purr || (player.happy > 0 ? 0.35 : 0), joy: this.fulfillment / this.goal }); input.endFrame(); if (draw) this.#render(); if (this.state === 'play') this.#watch(dt);
   }
   /** Step graphics down if this computer cannot keep up, unless the player chose a setting. */
 #watch(dt) {
