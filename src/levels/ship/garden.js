@@ -32,7 +32,7 @@ const free = (game) => game.noted('met_captain') || game.noted('hold_done');
 const card = () => ({ id: 'garden', name: 'The garden', hint: 'Look around in the garden. The lift stops there, one deck below the bridge', cap: 2, got: 0 });
 const all = () => [card(), CARD(), NINE(), NEST(), EMPTY(), MORNING()];
 export const cards = (game) => (free(game) ? all() : []);
-const SAY = { open: ['And I\u2019ve unlocked the garden for you. It\u2019s one deck down.', 'Hana looks after it. She likes company. She\u2019d never say so, so I\u2019m telling you.'], late: ['I\u2019ve unlocked the garden for you, too. It\u2019s one deck down.', 'Hana can\u2019t sleep either. She\u2019d like some company tonight.'] };
+const SAY = { open: ['And I\u2019ve unlocked the garden for you. It\u2019s one deck down.', 'Hana looks after it, and she likes company.'], late: ['I\u2019ve unlocked the garden for you, too. It\u2019s one deck down.', 'Hana can\u2019t sleep either. She\u2019d like some company tonight.'] };
 
 // ---- What stops her
 const TRUNK = { apple: APPLE, birch: [[0, 0, 0.08, 0.08, 0.5, 2.6, 'nocam'], [0.08, 0.04, 0.07, 0.07, 2.6, 5, 'nocam']], lemon: [[0, 0, 0.065, 0.065, 0.5, 1.2, 'nocam']] };

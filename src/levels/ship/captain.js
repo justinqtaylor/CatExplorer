@@ -16,20 +16,20 @@ const COUNT = 12, FAST = 0.44, WIDE = 0.58, SEEN = 0.55, HIGH = 1.75;
 /** Where her chair stands: for the first look, for the second, and at the end. And the cushion next to it */
 const RAIL = [0, -0.5, 0.42], MAT = [-0.44, 6.75];
 const SAY = {
-  tell: ['The log says there\u2019s an animal in the cargo hold. I\u2019ve been watching the hold on my screen for an hour, and it isn\u2019t there anymore.', 'Animals aren\u2019t allowed on the bridge. I made that rule myself. We only had fish back then, so it was easy.', 'Every night I turn around, look at the whole bridge, and sign that there\u2019s no animal here. And I never sign anything that isn\u2019t true.'],
+  tell: ['The log says there\u2019s an animal in the cargo hold. I\u2019ve been watching the hold on my screen for an hour, and it isn\u2019t there anymore.', 'Animals aren\u2019t allowed on the bridge. I made that rule myself, a long time ago.', 'Every night I turn around, look at the whole bridge, and sign that there\u2019s no animal here. And I never sign anything that isn\u2019t true.'],
   again: ['There you are. I haven\u2019t signed yet.'], ask: 'So it would help if I didn\u2019t see one.',
-  yes: ['Good. I\u2019m going to close my eyes now and count to twelve. Slowly.', 'You could hide behind something, or high up. I\u2019m too old to look up.'], no: ['Then I\u2019ll sign later. I\u2019m up here half the night anyway.'],
+  yes: ['Good. I\u2019m going to close my eyes now and count to twelve. Slowly.', 'You could hide behind something, or high up. I never look up there.'], no: ['Then I\u2019ll sign later. I\u2019m up here half the night anyway.'],
   found: ['I thought I saw an ear. Maybe it was only a shadow. I\u2019d better count again.', 'Something moved over there. I must be tired. I\u2019d better count again.', 'That looked like a tail. I\u2019d better count again, just to be sure I was wrong.'],
   tired: 'I keep seeing things. I\u2019ll do some writing first. Come back when you\u2019ve found a good place to hide.',
   first: 'Nothing. Now I\u2019ll look once more, the other way around, and this time I\u2019ll start where I didn\u2019t look very closely.', back: 'Nothing. Although it felt like something was right behind me. Once more, the other way around.', second: 'No animal. So I can sign.',
   stop: 'That\u2019s enough for now. I\u2019ll look again later.', drift: 'Hold on to something. I\u2019ll count again when the engines are back on.',
-  sign: ['Day 4018, bridge. Looked twice. No animal seen.', 'I\u2019ve signed that four thousand times, and this was the first time it was any fun.', 'My name is Adaeze Okoro. This is my ship, and you\u2019re welcome on it.'],
-  room: 'There\u2019s no rule about the place next to my chair. I\u2019ve checked.',
+  sign: ['Day 4018, bridge. Looked twice. No animal seen.', 'Signed. You can come out now.', 'My name is Adaeze Okoro. This is my ship, and you\u2019re welcome on it.'],
+  room: 'You can lie next to my chair, if you like. That\u2019s allowed.',
   rain: ['You\u2019re purring. That\u2019s just what the rain sounded like on my mother\u2019s tin roof.', 'I\u2019ve got an hour of that rain on tape, but I like this better.'],
   // On the evening after the light. She has always looked twice before that, because only then she says what she is called
-  late: ['You can stay. Officially there\u2019s no cat on this bridge.', 'Renzo\u2019s called me about dinner three times. I\u2019m not hungry.', 'I told everybody to stay together tonight. I suppose that goes for me, too.'],
+  late: ['You can stay up here as long as you like.', 'Renzo\u2019s called me about dinner three times. I\u2019m not hungry.', 'I told everybody to stay together tonight. I suppose that goes for me, too.'],
   signed: ['I looked around twice today, before all of this happened, and I didn\u2019t see an animal. I can still sign that.', 'There\u2019s another entry below it, the one about Tern 1. I haven\u2019t signed that one yet.', 'You\u2019re still welcome on this ship, of course.'],
-  after: ['You only weigh four kilos. The ship can manage that.', 'If you see the cook, tell him I know when dinner is.', 'I slept for six whole hours last night. That\u2019s a record.', 'Our planet still doesn\u2019t have a name. Any ideas?', 'You can stay. Officially you aren\u2019t here.'],
+  after: ['It\u2019s a quiet evening up here.', 'I should go down for dinner soon.', 'I slept well last night, for once.', 'Our planet still doesn\u2019t have a name. Any ideas?', 'There you are again. Come and lie down.'],
 };
 /** What the man on watch says to it, and he has seen where she was */
 const WATCH = { up: 'Nothing over here either, captain. But then, nobody ever looks on top of the rack.', chart: 'Nothing over here either, captain. Just the table with the charts.', desk: 'Nothing over here either, captain. Just the consoles.', window: 'Nothing over here either, captain. Just the window.', back: 'Nothing over here either, captain. I\u2019d have told you.', else: 'Nothing over here either, captain.' };

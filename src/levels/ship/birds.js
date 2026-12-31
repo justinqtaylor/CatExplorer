@@ -15,7 +15,7 @@ const BOX = at(0, 11.95, 0.80, 0.52), KEY = at(0, 11.96, 0.74, 0.60), SEAT = at(
 const WATCH = [at(0, 10.9, -0.9, 0), at(0, 10.7, 1.5, 0)], BY = at(0, 10.2, 0.2, 0);
 /** Where she looks while they sing: up into the trees, where at home somebody would be sitting */
 const EYES = [at(-1, 9.1, 0.95, 4.2), at(1, 8.55, -1.05, 2.6), at(-2, 8.7, 0.75, 3.6), at(0, 7, 0.4, 5.2), at(-1, 9.4, 0.2, 3.1)];
-const SAY = { over: ['That\u2019s a blackbird. One of them used to wake me up at four every morning, and I was always mad at it.', 'I hadn\u2019t played that recording in a long time. It\u2019s nicer when somebody listens with me.'], late: ['Thank you. I didn\u2019t think I could listen to that tonight.', 'It\u2019s still the same blackbird. He never learns any new songs.'] };
+const SAY = { over: ['That\u2019s a blackbird. There was one outside my window at home.', 'I hadn\u2019t played that recording in a long time. It\u2019s nicer when somebody listens with me.'], late: ['Thank you. I didn\u2019t think I could listen to that tonight.', 'That\u2019s the blackbird again. Leave it on, if you like.'] };
 export const CARD = () => ({ id: 'birds', name: 'Birdsong in the garden', hint: 'Turn on the little speaker. It\u2019s on the bench under the tall window in the garden', cap: 2, got: 0 });
 
 export class Birds extends Toy {

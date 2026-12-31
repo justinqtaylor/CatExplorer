@@ -19,7 +19,7 @@ export const APPLE = [...run(LOW[0], 0.115, 0.05), ...run(LOW[1], 0.102, 0.055),
 /** The parts of the low limbs where there is room for four paws */
 const HOLDS = LOW.flatMap((l, i) => run(l, [0.115, 0.102][i], [0.05, 0.055][i])).filter((o) => o[0] > 0.35 && o[0] < 1.45).map((o) => [o[0], o[5], o[1]]);
 /** Where a leap onto the low limbs ends, and from where the next one goes */
-const LIMB = [[0.85, 1.97, -0.42], [0.86, 2.08, 0.43]], SAY = { up: 'I saw you up there in my apple basket. I was going to pick some today, but they can wait until you\u2019re done.', late: 'You slept up in the tree, didn\u2019t you? Good. At least one of us did.' };
+const LIMB = [[0.85, 1.97, -0.42], [0.86, 2.08, 0.43]], SAY = { up: 'I saw you up there in my apple basket. I was going to pick some today, but they can wait until you\u2019re done.', late: 'You slept up in the tree, didn\u2019t you? Good.' };
 export const CARD = () => ({ id: 'tree', name: 'The basket in the apple tree', hint: 'Climb up to the basket in the apple tree. The tree\u2019s at the far end of the garden, past the birch. Jump onto its bed first, then onto a low limb, and go up from there', cap: 6, got: 0 });
 
 export class Tree extends Toy {

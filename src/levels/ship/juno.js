@@ -29,7 +29,7 @@ const SAY = {
   writes: ['You\u2019re warm. I\u2019m glad you\u2019re here tonight.', 'I\u2019ll write some more later.', 'Matti wanted to know what it\u2019s like on his small world. I want to know, too.', 'Please stay. You don\u2019t have to do anything.'],
 };
 /** What she says when the cat walks past, once the first line has been said */
-const MORE = [['I\u2019ve read this book thirty-one times.', 'You shouldn\u2019t stare at a cat. I\u2019m not staring.'], ['You have to come a little closer for chapter two. There\u2019s no hurry.'], ['I need one finger for chapter three. I\u2019ve washed it.'], ['Page forty is open. I\u2019m just saying.'], ['One of your hairs is on page forty. I\u2019m leaving it there.', 'The book doesn\u2019t say what comes after chapter four.', 'I told the captain that page forty belongs to you.']];
+const MORE = [['I\u2019ve read this book thirty-one times.', 'You shouldn\u2019t stare at a cat. I\u2019m not staring.'], ['You have to come a little closer for chapter two. There\u2019s no hurry.'], ['I need one finger for chapter three. I\u2019ve washed it.'], ['Page forty is open, if you want.'], ['One of your hairs is on page forty. I\u2019m leaving it there.', 'The book doesn\u2019t say what comes after chapter four.', 'I told the captain that page forty belongs to you.']];
 
 export class Juno extends Toy {
   constructor(level) {

@@ -13,7 +13,7 @@ import { Wisp } from './wisp.js';
 
 const V = THREE.Vector3, v = new V(), w = new V(), n = new V(), DOOR = new V(2.75, 0.55, 0.3), REACH = 34;
 /** What Noor says over the radio: when she asks for it, and when it is on board */
-const ASK = ['Tern 2, since you\u2019re already out there: one of our air bubble makers is missing.', 'Dario lost it on a spacewalk. It\u2019s a white ring with a green light on it, and it should still be close to the white tanks.'], THANKS = 'There it is! You can keep it. I\u2019ll put \u201ccat\u201d next to it on my list.';
+const ASK = ['Tern 2, since you\u2019re already out there: one of our air bubble makers is missing.', 'Dario lost it on a spacewalk. It\u2019s a white ring with a green light on it, and it should still be close to the white tanks.'], THANKS = 'There it is! You can keep it.';
 const CARD = { icon: 'bubble', title: 'You found an air bubble maker!', text: 'Switch it on, and it puts a bubble of air around you that you can breathe in. The crew uses it for spacewalks, and anywhere else where there\u2019s no air to breathe.' };
 const WALK = { id: 'walk', name: 'Out in the bubble', hint: 'Stop the shuttle where nothing\u2019s in front of it, and then go outside', cap: 14 };
 

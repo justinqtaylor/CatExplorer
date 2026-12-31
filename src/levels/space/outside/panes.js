@@ -32,7 +32,7 @@ export class Panes extends Toy {
     if (k.i === 0) { const c = met('captain', 'Captain Okoro', 'The captain'); return [2.4, [c, 'You scared me. Nobody\u2019s ever knocked on this window before.'], [c, 'It\u2019s good to see you out there. Be careful.'], ...late]; }
     if (k.i === 1) { const h = met('hana', 'Hana', 'The garden'); return [4.3, [h, 'Hello, you! Sorry about the glass. It\u2019s always fogged up in here.'], [h, 'Come and see me when you\u2019re back inside. The beans are up.'], ...late]; }
     if (k.i === 2) { const z = met('renzo', 'Renzo', 'The galley'); return [1.5, [z, 'Who\u2019s that? Oh. It\u2019s the cat.'], [z, 'I\u2019d let you in, but this window doesn\u2019t open.'], ...late]; }
-    return [2.2, ['The man with the mug', 'I finally went to bed, and now there\u2019s a cat at my window.'], ['The man with the mug', 'Good night, cat.'], () => { k.dark = true; }, ...late];
+    return [2.2, ['The man with the mug', 'There\u2019s a cat at my window!'], ['The man with the mug', 'Good night, cat.'], () => { k.dark = true; }, ...late];
   }
   #call(after) { this.asked = true; const G = this.game; return [['Juno', after ? 'Was that you? Everybody heard it! Can you knock on the other windows, too?' : this.o.walk?.on ? 'That was fun! Can you do that on the other windows, too? I\u2019ll tell everybody you\u2019re coming.' : 'It\u2019s Juno. When you\u2019re outside again, can you knock on the other windows, too? I\u2019ll tell everybody you\u2019re coming.'], WHERE, () => { this.named = true; }, LAST, () => { if (this.done) return; const had = this.n > 0; G.note('o_panes_ask'); if (!had) this.level.log.began('space:panes'); }]; }
   #ask(dt) {

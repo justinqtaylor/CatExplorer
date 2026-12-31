@@ -9,25 +9,25 @@ import { place } from './furnish.js';
 
 const V = THREE.Vector3, v = new V(), w = new V(), COUNT = ['No jar', 'One jar', 'Two jars', 'Three jars'];
 const JARS = [
-  { id: 'beans', piece: 'jarbeans', on: [1, 8.28, 1.32], y: 0, name: 'the beans', where: 'Under the long table next to the plants', short: 'under a long table', back: 'The beans! There are tooth marks in the string, but I won\u2019t say a word about that.' },
-  { id: 'salt', piece: 'jarsalt', on: [-1, 11.55, 1.9], y: 0, name: 'the salt', where: 'On the floor in front of the cabinet with the games, next to the round window', short: 'in front of the cabinet with the games', back: 'The salt! Everybody must\u2019ve walked right past it, and nobody told me.' },
-  { id: 'onion', piece: 'jaronion', on: [0, 11.12, 1.9], y: 0.42, name: 'the onions', where: 'On the empty sofa next to the round window', short: 'on the empty sofa', back: 'The onions! And not a single one fell out.' },
+  { id: 'beans', piece: 'jarbeans', on: [1, 8.28, 1.32], y: 0, name: 'the beans', where: 'Under the long table next to the plants', short: 'under a long table', back: 'The beans! Thank you.' },
+  { id: 'salt', piece: 'jarsalt', on: [-1, 11.55, 1.9], y: 0, name: 'the salt', where: 'On the floor in front of the cabinet with the games, next to the round window', short: 'in front of the cabinet with the games', back: 'The salt! I can\u2019t cook without that.' },
+  { id: 'onion', piece: 'jaronion', on: [0, 11.12, 1.9], y: 0.42, name: 'the onions', where: 'On the empty sofa next to the round window', short: 'on the empty sofa', back: 'The onions! And they\u2019re all still in there.' },
 ];
 const SAY = {
-  hello: ['So I didn\u2019t dream it. There really is a cat on my stool.', 'I\u2019m Renzo. I cook for sixty-two people, and not one of them has ever walked in here on four legs.'],
-  again: ['You\u2019re back. Good. I was starting to think I\u2019d made you up.'],
-  tell: ['I don\u2019t know what a cat wants on a spaceship, but you\u2019re just in time. My jars are gone.', 'Somebody left the cupboard open, and when the engines rested, three jars floated away: beans, salt and onions. I can\u2019t leave the pot, and with my back I can\u2019t crawl under tables.'],
-  ask: 'You\u2019re just the right size for looking under things. Will you find my jars for me?', yes: ['You look like you understood every word.', 'There\u2019s a loop of string around each jar. Bring them here to the counter, one at a time. No hurry, beans take three hours.'], no: ['Well, it was worth a try. If anybody asks why there\u2019s no dinner, I\u2019m sending them to you.'],
+  hello: ['So there really is a cat on board, and she\u2019s sitting on my stool.', 'I\u2019m Renzo. I cook for all sixty-two people on board.'],
+  again: ['You\u2019re back. Good.'],
+  tell: ['You\u2019re just in time. My jars are gone.', 'Somebody left the cupboard open, and when the engines rested, three jars floated away: beans, salt and onions. I can\u2019t leave the pot, and with my back I can\u2019t crawl under tables.'],
+  ask: 'You\u2019re just the right size for looking under things. Will you find my jars for me?', yes: ['Good. Thank you.', 'There\u2019s a loop of string around each jar. Bring them here to the counter, one at a time.'], no: ['All right. Come back if you change your mind.'],
   none: ['Nothing yet? They have to be somewhere on this ship.', 'One of them went under a table. The other two floated off toward the round window.'], some: (n) => (n === 1 ? 'There\u2019s one jar left to find.' : 'There are two jars left to find.'),
-  done: ['Beans, salt, onions. That\u2019s dinner for sixty-two people.', 'No, for sixty-three. Wait here.', 'This is the only thing on board that smells like fish. It\u2019s seaweed and yeast. Everybody else leaves it on the plate.'], bye: ['Everybody else tells me what\u2019s wrong with the soup. You just eat it.'],
-  after: ['It\u2019s dinner for sixty-three now. I\u2019ve changed it on my list.', 'It\u2019s bean soup again, but at least there\u2019s salt in it now.', 'Sit there as long as you want. You\u2019re not in my way, and I can\u2019t say that about many people.', 'If you see the captain, tell her dinner\u2019s at seven-thirty.'],
+  done: ['Beans, salt, onions. That\u2019s dinner for sixty-two people.', 'No, for sixty-three. Wait here.', 'This is the only thing on board that smells like fish. It\u2019s seaweed and yeast. Everybody else leaves it on the plate.'], bye: ['I\u2019m glad you like it.'],
+  after: ['It\u2019s dinner for sixty-three now. I\u2019ve changed it on my list.', 'It\u2019s bean soup again tonight.', 'Sit there as long as you want. You\u2019re not in my way.', 'If you see the captain, tell her dinner\u2019s at seven-thirty.'],
 };
 /** The same on the evening after the light. He cooks all the same, for one less */
 const LATE = {
   ...SAY, hello: ['There\u2019s a cat on my stool. Good. Stay there.', 'I\u2019m Renzo. I cook for everybody on board.'], again: ['You\u2019re back. Good. Sit down for a moment.'],
   tell: ['People still have to eat.', 'Before all of this happened, three jars floated out of my cupboard: beans, salt and onions. I can\u2019t leave the pot, and with my back I can\u2019t crawl under tables.'], ask: 'Will you find my jars for me?', yes: ['Thank you.', 'There\u2019s a loop of string around each jar. Bring them here to the counter, one at a time. There\u2019s no hurry.'], no: ['All right. Then I\u2019ll cook with what I\u2019ve got left. You know where to find me.'],
   none: ['One of them went under a table.', 'Two of them floated off toward the round window.'], done: ['Beans, salt, onions. That\u2019s dinner for sixty-two people.', 'No. For sixty-one.', 'Wait. This is for you. It\u2019s the only thing on board that smells like fish.'], bye: ['You just sit there and eat. That\u2019s the best thing anybody\u2019s done in here all day.', 'Thank you. If anybody asks, you got the same as everybody else.'],
-  after: ['Sit there as long as you want. You\u2019re not in my way, and I can\u2019t say that about many people.', 'I\u2019ve cooked too much. I\u2019m used to cooking for sixty-two.', 'I filled Matti\u2019s flask right to the top before he left.', 'If you see the captain, tell her I\u2019m keeping a plate warm for her.'],
+  after: ['Sit there as long as you want. You\u2019re not in my way.', 'I\u2019ve cooked too much. I\u2019m used to cooking for sixty-two.', 'I filled Matti\u2019s flask right to the top before he left.', 'If you see the captain, tell her I\u2019m keeping a plate warm for her.'],
   back: { beans: 'The beans. Thank you.', salt: 'The salt. Thank you.', onion: 'And the onions. Not a single one fell out.' },
 };
 

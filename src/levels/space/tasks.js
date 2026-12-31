@@ -58,7 +58,7 @@ export class Dish extends Toy {
   /** For a moment nothing. And then four years of letters */
   #found() {
     const L = this.level, G = this.game, A = G.audio; this.lock = 1; this.done = true; const y = this.yaw, p = this.pitch; let t = 0; L.each((dt) => { t += dt; const k = smooth(0, 0.9, t); this.#set(y + wrapAngle(this.home.yaw - y) * k, p + (this.home.pitch - p) * k); return t < 0.9; }); G.hud.timer(null); A.thud(); A.whump(0.5); G.note('dish'); L.log.ended('space:dish');
-    this.mail.start(3.4, () => { this.earn(20, 'Four years of letters', DISH); L.radio.say(['Noor', 'There\u2019s mail.'], ['Noor', 'There\u2019s so much mail. It won\u2019t stop coming.'], 0.8, ['Captain Okoro', 'This is the bridge. Whatever you\u2019re all doing, drop it and come to the commons.'], 1.6, ['Captain Okoro', 'Tern 2, they\u2019ve been sending us every single letter over and over, for years. And now they can get in.'], ['Captain Okoro', 'Thank you.']); });
+    this.mail.start(3.4, () => { this.earn(20, 'Four years of letters', DISH); L.radio.say(['Noor', 'There\u2019s mail.'], ['Noor', 'There\u2019s so much mail. It won\u2019t stop coming.'], 0.8, ['Captain Okoro', 'This is the bridge. Whatever you\u2019re all doing, drop it and come to the commons.'], 1.6, ['Captain Okoro', 'Tern 2, they\u2019ve been sending us every single letter over and over, for years. And now they can get in.'], 1.2, ['Juno', 'The dish can hear Matti\u2019s radio, too! The clicks are coming from his small light. Can you fly there?'], ['Captain Okoro', 'Thank you.']); });
     L.later(15, () => { if (this.holds) this.#leave(); });
   }
   /** The pencil circle from the round window. She remembers where it was */
@@ -92,7 +92,7 @@ const THINGS = [
 export class Lost extends Toy {
   constructor(level) {
     super(level, 'lost'); this.list = THINGS.map((t, i) => { const o = { ...t, in: this.game.noted('o_' + t.id) }; if (o.in) level.net.keep(level.make(t.part), i); else { const k = (o.k = level.adrift.add(level.make(t.part), { at: t.at.clone(), r: t.r, heavy: 0.4, how: 'take', wide: 2.5, name: t.name, long: 90 })); k.end = `Put ${t.name} into the net`; k.stow = () => this.#in(o, i); o.glow = new Glow(level.scene, GOLD, { r: 0.55, least: 0.012, k: 1 }); } return o; });
-    level.log.add({ id: 'space:lost', title: 'What Matti had with him', from: 'Ines', act: 'lost', about: 'Matti took three things along: his flask, his pencil, and the white king from the chessboard. They\u2019re still out there.', begun: () => true, done: () => this.over, count: () => [this.n, 3], next: () => this.list.find((o) => !o.in)?.where || '', marks: () => this.list.filter((o) => !o.in).map((o) => ({ x: o.k.pos.x, y: o.k.pos.y, z: o.k.pos.z, near: 5, label: o.where })) });
+    level.log.add({ id: 'space:lost', title: 'What Matti had with him', from: 'Ines', act: 'lost', about: 'Matti took three things along: his flask, his pencil, and the white king from the chessboard. They\u2019re still out there. He\u2019ll want them back.', begun: () => true, done: () => this.over, count: () => [this.n, 3], next: () => this.list.find((o) => !o.in)?.where || '', marks: () => this.list.filter((o) => !o.in).map((o) => ({ x: o.k.pos.x, y: o.k.pos.y, z: o.k.pos.z, near: 5, label: o.where })) });
   }
   get n() { return this.list.filter((o) => o.in).length; }
   get over() { return this.n > 2; }
@@ -110,7 +110,7 @@ export class AtTheWindow extends Toy {
   /** Off, on, off, on. And then the same comes back from the window */
   #lamp() {
     const L = this.level, T = L.tern, W = L.window, A = this.game.audio, on_ = (x) => { T.shine = x; A.tick(1); }; this.blink = true; W.waves = false; [0, 0.35, 0.7, 1.05].forEach((t, i) => L.later(t + 0.02, () => on_(i % 2)));
-    [2.3, 2.65, 3.0, 3.35].forEach((t, i) => L.later(t, () => { W.light = i % 2 ? 1 : 0.05; })); L.later(3.6, () => { W.waves = true; if (!this.made) { this.made = true; this.game.note('o_lamp'); this.earn(8, 'Juno\u2019s been standing there the whole time', this.pos); L.radio.say(0.5, ['Juno', 'You winked twice! That means \u201cI can see you.\u201d'], ['Juno', 'I just made that up. But let\u2019s keep it.']); } }); L.later(8, () => { W.waves = false; this.blink = false; });
+    [2.3, 2.65, 3.0, 3.35].forEach((t, i) => L.later(t, () => { W.light = i % 2 ? 1 : 0.05; })); L.later(3.6, () => { W.waves = true; if (!this.made) { this.made = true; this.game.note('o_lamp'); this.earn(8, 'Juno\u2019s been standing there the whole time', this.pos); L.radio.say(0.5, ['Juno', 'You winked twice! That means \u201cI can see you.\u201d'], ['Juno', 'Let\u2019s always do it like that.']); } }); L.later(8, () => { W.waves = false; this.blink = false; });
   }
   /** Once they know each other, she waves whenever the shuttle comes back to her */
   update(dt) { const W = this.level.window; if (!this.blink) { if (W.far > 24) this.left = true; else if (W.far < 13 && this.left) { this.left = false; if (this.made) this.hi = 2.6; } if (this.hi > 0) this.hi -= dt; W.waves = this.hi > 0; } W.update(dt); }

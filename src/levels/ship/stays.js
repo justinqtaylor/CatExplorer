@@ -23,11 +23,11 @@ const EAR = [0.0905, 0.004, -0.030], EAR_TURN = new Q().setFromUnitVectors(new V
 /** A pencil between thumb and finger: with its tip on the paper, and across the hand on the way to somebody's ear */
 const WRITES = [new V(0.030, -0.052, 0.112), new Q().setFromUnitVectors(new V(0, 0, 1), new V(-0.10, -0.80, 0.55).normalize())], TAKES = { R: [new V(0.028, -0.045, 0.118), turn(0, PI / 2, 0)], L: [new V(-0.028, -0.045, 0.118), turn(0, PI / 2, 0)] };
 
-const HIS = { more: ['I\u2019ve got Noor\u2019s pencil again. Don\u2019t tell her.', 'The music box runs fine without that cogwheel. I\u2019ve checked.', 'You can turn the music box whenever you like. It\u2019s next to the vise.', 'I\u2019ve written to my brother about Noor and me. He\u2019ll say he knew it all along.'], float: ['That wasn\u2019t us. This time they really are just resting.', 'Hang on to something. Not you, you\u2019re fine.'] };
+const HIS = { more: ['I\u2019ve got Noor\u2019s pencil again. Don\u2019t tell her.', 'The music box runs fine without that cogwheel.', 'You can turn the music box whenever you like. It\u2019s next to the vise.', 'I\u2019ve written to my brother about Noor and me.'], float: ['That wasn\u2019t us. This time they really are just resting.', 'Hang on to something.'] };
 /** While she sits next to him */
-const SIDE = { more: ['Don\u2019t mind us. We\u2019re working.', 'The music box runs fine without that cogwheel. I\u2019ve checked.', 'You can turn the music box whenever you like. It\u2019s next to the vise.'], float: HIS.float };
-const RACKS = { more: ['Dario\u2019s got my pencil. He thinks I haven\u2019t noticed.', 'I\u2019ve put a stool at his workbench. It\u2019s bolted to the floor, so it\u2019s on my list now.', 'Renzo wants to know who won that bet. I told him to ask the cat.'], float: ['I\u2019ll start counting again when the bags stop floating.'] };
-const STOOLS = { more: ['I can do my list just as well over here.', 'He hums when he works. He doesn\u2019t know it.', 'Watch my pencil for me, will you? It keeps disappearing.'], float: ['See? That\u2019s why it\u2019s bolted down.'] };
+const SIDE = { more: ['Don\u2019t mind us. We\u2019re working.', 'The music box runs fine without that cogwheel.', 'You can turn the music box whenever you like. It\u2019s next to the vise.'], float: HIS.float };
+const RACKS = { more: ['Dario\u2019s got my pencil. He thinks I haven\u2019t noticed.', 'I\u2019ve put a stool at his workbench. It\u2019s bolted to the floor.', 'Renzo still wants to know who won that bet.'], float: ['I\u2019ll start counting again when the bags stop floating.'] };
+const STOOLS = { more: ['I can do my list just as well over here.', 'He hums when he works.', 'Watch my pencil for me, will you? It keeps disappearing.'], float: ['See? That\u2019s why it\u2019s bolted down.'] };
 const ALL = 'Fifty-eight, fifty-nine, sixty. All there.';
 
 /** She sits on the stool, with her feet on the ring and her list on her knees. s.leans: how far she leans against him. s.writes: she has got her pencil */

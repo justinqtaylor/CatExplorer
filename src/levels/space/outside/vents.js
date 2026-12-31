@@ -79,7 +79,7 @@ export class Vents extends Toy {
     };
   }
   #thanks() {
-    const L = this.level, G = this.game; this.earn(6, 'Out into the sun', this.o.walk.float.c); G.audio.gain(5); L.log.ended('space:vents'); L.radio.say(1.6, ['Tomek', 'There it goes! All three of them. I can see it on the camera.'], ['Tomek', 'Thank you. It\u2019ll be a lot cooler in the cabins tonight.'], 1.2, [G.noted('din_done') || G.noted('met_renzo') ? 'Renzo' : 'The galley', 'Does that mean I can turn the oven on again?'], ['Tomek', 'Yes, Renzo. You can turn the oven on again.']);
+    const L = this.level, G = this.game; this.earn(6, 'Out into the sun', this.o.walk.float.c); G.audio.gain(5); L.log.ended('space:vents'); L.radio.say(1.6, ['Tomek', 'There it goes! All three of them. I can see it on the camera.'], ['Tomek', 'Thank you. It\u2019ll be a lot cooler in the cabins tonight.'], 1.2, [G.noted('din_done') || G.noted('met_renzo') ? 'Renzo' : 'The galley', 'Does that mean I can turn the oven on again?'], ['Tomek', 'Yes, you can.']);
   }
   #ask(dt) { const G = this.game, L = this.level; if (this.asked || this.done || G.noted('o_ice_ask') || !this.o.calm(dt, this, 11)) return; this.asked = true; L.radio.say(...ASK.map((t) => ['Tomek', t]), 0.3, () => { if (this.done) return; G.note('o_ice_ask'); L.log.began('space:vents'); }); }
   update(dt) {
