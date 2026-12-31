@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { shared, patch } from '../../world/materials.js';
 
-// Everything with writing on it, and the flags. All names here are made up; no real shop of the town is meant.
+// Everything with writing on it, and the flags. The names are made up (two real ones: see looks.js), and so are the performers on the posters.
 const WIDE = 4096, TALL = 2048, FONT = { serif: 'Georgia, serif', sans: '"Trebuchet MS", Verdana, sans-serif', heavy: '"Arial Black", Impact, sans-serif', slab: '"Courier New", Courier, monospace', plain: 'Arial, Helvetica, sans-serif' };
 const BOW = ['#d5322e', '#e98a2b', '#f0d34a', '#3c9a55', '#3459a5', '#7a3f8f'];
 
@@ -22,15 +22,28 @@ const COL = ['#c4513a', '#d9a431', '#2e7f86', '#e6dcc2', '#33406b', '#7f9a48', '
   },
 };
 
+// Posters for the shows in the cabaret: a face under a large wig. Name, title, background, wig, dress, shape of the wig
+const SHOWS = [['ANITA NAPP', 'Wide Awake', '#1c1730', '#f1c9df', '#e24a8c', 0], ['FLO TIDE', 'Coming In', '#0d4a5c', '#f0a02c', '#e9e2cf', 1], ['BAY WINDOW', 'Open Late', '#5d1230', '#f4efe4', '#d8b24a', 2], ['SANDY TOWELL', 'Shaken Out', '#e9b43c', '#7a2fa0', '#17837f', 3]];
+function show(g, w, h, i) {
+  const [name, title, bg, wig, dress, kind] = SHOWS[i], blob = (x, y, a, b = a, r = 0) => { g.beginPath(); g.ellipse(x * w, y * h, a * w, b * w, r, 0, 7); g.fill(); }, skin = ['#e9bb98', '#8d5a3c', '#f0cbb0', '#b57a54'][i], R = (n) => ((Math.sin(n * 12.9898 + i * 7.1) * 43758.5453) % 1 + 1) % 1; g.fillStyle = bg; g.fillRect(0, 0, w, h);
+  for (let k = 0; k < 24; k++) { g.save(); g.translate(w / 2, h * 0.4); g.rotate((k / 24) * 6.283); g.fillStyle = k % 2 ? '#ffffff14' : '#00000018'; g.beginPath(); g.moveTo(0, 0); g.lineTo(-w * 0.16, -h); g.lineTo(w * 0.16, -h); g.fill(); g.restore(); }
+  g.fillStyle = wig; if (kind === 0) for (let k = 0; k < 34; k++) { const a = (k / 34) * 6.28; blob(0.5 + Math.cos(a) * 0.23, 0.33 + Math.sin(a) * 0.14, 0.12); } else if (kind === 1) { for (let k = 0; k < 9; k++) for (const e of [-1, 1]) blob(0.5 + e * (0.17 + 0.05 * Math.sin(k)), 0.24 + k * 0.045, 0.11, 0.1); blob(0.5, 0.24, 0.24, 0.2); } else if (kind === 2) { blob(0.5, 0.2, 0.2, 0.33); for (let k = 0; k < 6; k++) blob(0.5 + Math.sin(k * 2) * 0.09, 0.06 + k * 0.03, 0.12, 0.08); } else { for (const e of [-1, 1]) blob(0.5 + e * 0.26, 0.27, 0.17, 0.2); blob(0.5, 0.27, 0.25, 0.22); }
+  g.globalAlpha = 0.28; g.lineWidth = w * 0.008; for (let k = 0; k < 40; k++) { g.strokeStyle = k % 2 ? '#fff' : '#000'; const a = R(k) * 6.28, d = 0.16 + R(k + 50) * 0.12; g.beginPath(); g.arc(w * (0.5 + Math.cos(a) * d), h * 0.3 + Math.sin(a) * d * w, w * 0.05, a, a + 1.7); g.stroke(); } g.globalAlpha = 1;
+  g.fillStyle = dress; blob(0.5, 0.72, 0.36, 0.3); g.fillStyle = skin; g.fillRect(w * 0.44, h * 0.44, w * 0.12, h * 0.1); blob(0.5, 0.57, 0.2, 0.09); blob(0.5, 0.37, 0.145, 0.185); for (let k = 0; k < 90; k++) { g.fillStyle = R(k + 9) < 0.5 ? '#ffffffaa' : '#00000030'; blob(0.5 + (R(k) - 0.5) * 0.6, 0.63 + R(k + 3) * 0.14, 0.006); }
+  for (const e of [-1, 1]) { const x = 0.5 + e * 0.062; g.fillStyle = [ '#5fb7e0', '#1f8f8a', '#c0458c', '#3d62c4'][i]; blob(x + e * 0.008, 0.342, 0.05, 0.036, e * -0.35); g.fillStyle = '#fff'; blob(x, 0.36, 0.034, 0.018); g.fillStyle = '#1a1412'; blob(x, 0.36, 0.014); g.strokeStyle = '#17110f'; g.lineWidth = w * 0.013; g.beginPath(); g.moveTo(w * (x - e * 0.036), h * 0.36); g.quadraticCurveTo(w * x, h * 0.343, w * (x + e * 0.058), h * 0.345); g.stroke(); g.lineWidth = w * 0.011; g.beginPath(); g.moveTo(w * (x - e * 0.03), h * 0.322); g.quadraticCurveTo(w * (x + e * 0.012), h * 0.296, w * (x + e * 0.056), h * 0.318); g.stroke(); g.fillStyle = '#e0607060'; blob(0.5 + e * 0.09, 0.395, 0.034); g.fillStyle = '#f4e3a0'; blob(0.5 + e * 0.155, 0.415, 0.017, 0.034); }
+  g.fillStyle = '#c21f3a'; blob(0.482, 0.427, 0.027, 0.014, -0.25); blob(0.518, 0.427, 0.027, 0.014, 0.25); blob(0.5, 0.435, 0.036, 0.015); g.strokeStyle = '#00000040'; g.lineWidth = w * 0.008; g.beginPath(); g.moveTo(w * 0.495, h * 0.365); g.lineTo(w * 0.487, h * 0.397); g.lineTo(w * 0.507, h * 0.4); g.stroke();
+  const put = (t, y, size, font, ink) => { g.font = font.replace('$', size * h); const k = Math.min(1, (w * 0.9) / g.measureText(t).width); g.font = font.replace('$', size * h * k); g.fillStyle = '#00000080'; g.fillText(t, w / 2 + 2, y * h + 2); g.fillStyle = ink; g.fillText(t, w / 2, y * h); }; g.textAlign = 'center'; g.textBaseline = 'middle'; const ink = kind === 3 ? '#fff6dc' : '#fbe9b0'; g.fillStyle = bg; g.fillRect(0, h * 0.77, w, h * 0.23); put(name, 0.825, 0.085, 'bold $px "Arial Black", Impact, sans-serif', ink); put(title, 0.893, 0.062, 'italic $px Georgia, serif', '#ffffff'); put('TONIGHT · 9 PM', 0.955, 0.036, 'bold $px Arial, sans-serif', ink);
+}
+
 export class Signs {
-  constructor() { this.can = document.createElement('canvas'); this.can.width = WIDE; this.can.height = TALL; this.g = this.can.getContext('2d'); this.g.fillStyle = '#ddd'; this.g.fillRect(0, 0, WIDE, TALL); this.x = this.y = this.h = 0; this.done = new Map(); this.quads = []; this.missing = 0; }
+  constructor() { this.can = document.createElement('canvas'); this.can.width = WIDE; this.can.height = TALL; this.g = this.can.getContext('2d'); this.g.fillStyle = '#ddd'; this.g.fillRect(0, 0, WIDE, TALL); this.y = 0; this.rows = new Map(); this.done = new Map(); this.quads = []; this.missing = 0; }
   #cell(key, w, h, paint) {
-    if (this.done.has(key)) return this.done.get(key); if (this.x + w > WIDE) { this.x = 0; this.y += this.h + 2; this.h = 0; } if (this.y + h > TALL) { this.missing++; return [0, 0, 0.01, 0.01]; }
-    const { g, x, y } = this; g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.translate(x, y); paint(g, w, h); g.restore(); this.x += w + 2; this.h = Math.max(this.h, h); const c = [(x + 1) / WIDE, 1 - (y + h - 1) / TALL, (x + w - 1) / WIDE, 1 - (y + 1) / TALL]; this.done.set(key, c); return c;
+    if (this.done.has(key)) return this.done.get(key); let row = this.rows.get(h); /* each height has rows of its own, so that a tall poster wastes no room */ if (!row || row.x + w > WIDE) { if (this.y + h > TALL) { this.missing++; return [0, 0, 0.01, 0.01]; } this.rows.set(h, (row = { x: 0, y: this.y })); this.y += h + 2; }
+    const { g } = this, { x, y } = row; g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.translate(x, y); paint(g, w, h); g.restore(); row.x += w + 2; const c = [(x + 1) / WIDE, 1 - (y + h - 1) / TALL, (x + w - 1) / WIDE, 1 - (y + 1) / TALL]; this.done.set(key, c); return c;
   }
   /** `text`: lines split by /. style: bg, ink, font, line (thin border), small (size of the later lines), art (a small drawing) */
   add(text, st, pts, aspect) {
-    const { bg = '#efe9da', ink = '#2a2622', font = 'serif', line = null, small = 0.5, art = null, spread = 0 } = st, tall = aspect < 1, wall = WALLS[art], h = wall ? 190 : tall ? 220 : aspect > 5 ? 72 : 112, w = Math.min(wall ? 1300 : 640, Math.round(h * aspect));
+    const { bg = '#efe9da', ink = '#2a2622', font = 'serif', line = null, small = 0.5, art = null, spread = 0 } = st, tall = aspect < 1, wall = WALLS[art] || (/^show/.test(art) ? (g, a, b) => show(g, a, b, +art[4]) : null), h = tall && wall ? 420 : wall ? 190 : tall ? 220 : aspect > 5 ? 72 : 112, w = Math.min(wall ? 1300 : 640, Math.round(h * aspect));
     const c = this.#cell([text, bg, ink, font, art, w, h].join('|'), w, h, (g) => {
       if (wall) return wall(g, w, h); g.fillStyle = bg; g.fillRect(0, 0, w, h); g.globalAlpha = 0.05; for (let i = 0; i < 60; i++) { g.fillStyle = i % 2 ? '#000' : '#fff'; g.fillRect(0, (i * 37) % h, w, 1 + (i % 3)); } g.globalAlpha = 1; if (line) { g.strokeStyle = line; g.lineWidth = 3; g.strokeRect(6, 6, w - 12, h - 12); }
       const L = text ? text.split('/') : [], sizes = L.map((_, i) => (i ? small : 1)), sum = sizes.reduce((a, b) => a + b, 0) || 1; let y0 = h * 0.1, room = h * 0.8; if (art) { const q = tall ? Math.min(w * 0.8, h * 0.5) : h * 0.72; g.save(); if (tall) { g.translate(w / 2, h * 0.32); y0 = h * 0.6; room = h * 0.33; } else g.translate(L.length ? h * 0.55 : w / 2, h / 2); g.scale(q / 100, q / 100); g.fillStyle = g.strokeStyle = ink; draw(g, art); g.restore(); }
@@ -51,7 +64,7 @@ export class Signs {
     const a = make(this.quads.map(([pts, c]) => ({ p: pts, u: [[c[0], c[1]], [c[2], c[1]], [c[2], c[3]], [c[0], c[3]]], i: [0, 1, 2, 0, 2, 3] })), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.55, side: THREE.DoubleSide })); if (a) a.receiveShadow = true;
     const wave = patch(new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9, side: THREE.DoubleSide }), { key: 'townFlag', uniforms: { uTime: shared.uTime }, vertHead: 'attribute vec4 aW; uniform float uTime;', vert: { begin_vertex: 'float fl = aW.w; transformed += vec3(aW.x, 0., aW.y)*fl*(sin(uTime*3.4 + aW.z + fl*4.)*.16 + sin(uTime*1.3 + aW.z*2.)*.12); transformed.y += fl*sin(uTime*2.6 + aW.z + fl*3.)*.05;' } });
     const b = make(flags.map((f, n) => { const c = cells[n], p = [], u = [], w = [], i = [], N = 6, [s, e] = f.pole, d = [e[0] - s[0], e[1] - s[1], e[2] - s[2]], L = Math.hypot(...d), q = f.h / L, top = e, low = [e[0] - d[0] * q, e[1] - d[1] * q, e[2] - d[2] * q], dir = f.fly || [Math.hypot(d[0], d[2]) ? d[0] / Math.hypot(d[0], d[2]) : 1, -0.75, Math.hypot(d[0], d[2]) ? d[2] / Math.hypot(d[0], d[2]) : 0], l = Math.hypot(dir[0], dir[2]) || 1, side = [-dir[2] / l, dir[0] / l]; for (let k = 0; k <= N; k++) { const t = k / N; for (const [o, v] of [[low, 0], [top, 1]]) { p.push([o[0] + dir[0] * f.w * t * 0.8, o[1] + dir[1] * f.w * t * (f.fly ? 1 : 0.7), o[2] + dir[2] * f.w * t * 0.8]); u.push([c[0] + (c[2] - c[0]) * t, v ? c[3] : c[1]]); w.push([side[0], side[1], n * 1.7, t]); } if (k < N) i.push(k * 2, k * 2 + 2, k * 2 + 3, k * 2, k * 2 + 3, k * 2 + 1); } return { p, u, w, i }; }), wave, true); if (b) { b.castShadow = true; b.frustumCulled = false; }
-    if (this.missing) console.warn('signs: no room for', this.missing);
+    this.full = this.y / TALL; if (this.missing) console.warn('signs: no room for', this.missing);
   }
 }
 

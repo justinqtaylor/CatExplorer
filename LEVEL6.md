@@ -74,7 +74,7 @@ None of this exists in the fog: in 1937 there is no lift, no pedicab and no Jake
 - **Surfaces** are photographed ones from Poly Haven and ambientCG, all CC0, packed by `tools/town/scans.py`; twigs with leaves by `tools/town/leaves.py`. They lie in `public/town`.
 - **Light** is traced once and stored: `tools/town/export.cjs`, then `tools/town/bake.py`. Do both again after moving houses or trees.
 - **Edges** of road, brick and paving come from `ways.png` through `tools/town/edges.py`. Run it again after changing that picture.
-- **Trees** (`trees.js`) are one group per shape, and the ones in sight are picked for every picture. Measured on an RTX 4090 at 1100 x 690: 2.1 ms a picture on High, 1.5 ms on Low.
+- **Trees** (`trees.js`) are one group per shape, and the ones in sight are picked for every picture. Measured on an RTX 4090 at 1100 x 690: about 2 ms a picture on High, 1 to 1.5 ms on Low.
 
 ## Order of work
 
