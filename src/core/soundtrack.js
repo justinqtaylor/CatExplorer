@@ -50,16 +50,24 @@ export class Soundtrack {
   /** She leaves for another level: the page is loaded afresh, so what is playing is written down */
   leave() { const d = this.now || this.decks.find((k) => k.song); if (d) this.last = { name: d.song.name, at: d.el.currentTime }; try { if (this.last) sessionStorage.setItem(KEEP, JSON.stringify(this.last)); } catch { /* then it is quiet while the level loads */ } }
   /** While a level loads: `first` is the song it begins with, and simply goes on when it is there. A level without one has the last song of the level before, from `all`. No browser plays anything before the first click on a page it does not know yet; then it begins with that click. */
-  carry(first, all, or) {
-    let was = null; try { was = JSON.parse(sessionStorage.getItem(KEEP)); } catch { /* none */ } const song = first || all.find((s) => s.name === was?.name) || or; if (!song) return; if (was?.name === song.name && Number.isFinite(was.at)) this.left.set(song, { at: was.at, t: this.t }); this.last = was;
-    this.load = { songs: { base: 'load', places: { load: [song] }, at: () => 'load' } }; this.unlock();
+  carry(first, all, or, Calm) {
+    let was = null; try { was = JSON.parse(sessionStorage.getItem(KEEP)); } catch { /* none */ } const song = first || all.find((s) => s.name === was?.name) || or; if (!song && Calm) try { sessionStorage.removeItem(KEEP); } catch { /* the same */ } if (!song && !Calm) return; if (!song) { this.load = { songs: { places: {}, at: () => null } }; this.unlock(); this.#calm(Calm); this.#beat(); return; } if (was?.name === song.name && Number.isFinite(was.at)) this.left.set(song, { at: was.at, t: this.t }); this.last = was;
+    this.load = { songs: { base: 'load', places: { load: [song] }, at: () => 'load' } }; this.unlock(); this.#beat();
+  }
+  #beat() {
     let t = performance.now(); this.beat = setInterval(() => { const n = performance.now(); this.update(Math.min(0.25, (n - t) / 1000), { level: this.load, state: 'loading' }); t = n; }, 80); /* the game itself does not run yet */
+  }
+  /** Chords instead of a song, until the level plays its own music */
+  #calm(Calm) {
+    const c = this.ctx, G = (v, to) => { const g = c.createGain(); g.gain.value = v; g.connect(to); return g; }, n = c.sampleRate * 3, room = c.createConvolver(), b = c.createBuffer(2, n, c.sampleRate); for (let k = 0; k < 2; k++) { const d = b.getChannelData(k); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.exp((-i / n) * 6); }
+    room.buffer = b; const all = G(0, this.wall), out = G(1, all); room.connect(G(0.5, all)); this.lull = { all, music: new Calm(c, out, room) };
   }
   /** With every picture, on the pause screen as well. `speaks`: somebody is talking. `dark`: the picture is fading out, she is about to be somewhere else */
   update(dt, { level, player, state, speaks, dark }) {
     const A = this.audio, S = level.songs, c = this.ctx; this.t += dt; if (this.beat && state !== 'loading') { clearInterval(this.beat); this.beat = 0; } const play = state === 'play' || state === 'dialog' || state === 'cutscene' || state === 'snap', on = !!S && A.music; this.places = S?.places;
     const at = !S ? null : play ? S.at(player) : state === 'pause' ? this.asked : S.base ?? this.asked; /* before it begins, the song from the loading screen stays */ if (at !== this.asked) { this.asked = at; this.since = 0; } else this.since += dt; if (at !== this.place && (this.place === undefined || this.since > (at === S?.base || at === null ? 2.6 : 1.1))) this.#go(at, S?.places || {});
     A.own = !!S && this.fails < 3 && ((this.place !== null && this.place !== undefined) || this.decks.some((k) => k.song && k.g > 0.4)); /* if the songs do not load, the old tunes are there again */ if (play && !this.plays && this.now?.el.paused) this.#play(this.now); /* somebody has stopped it with a key of the computer */ this.plays = play; if (!c || document.hidden) return;
+    if (this.lull) { const L = this.lull; if (play && !L.gone) { L.gone = this.t; L.music.end(); } else if (!L.gone && A.music && c.state === 'running') L.music.schedule(c.currentTime + 0.9); L.all.gain.setTargetAtTime(A.music && !L.gone ? 0.62 : 0, c.currentTime, L.gone ? 1.1 : 0.3); if (L.gone && this.t - L.gone > 7) { L.all.disconnect(); this.lull = null; } }
     const list = S?.places?.[this.place] || (this.place === 'load' ? this.load.songs.places.load : null), d = this.now; if (d && !on) { this.left.set(d.song, { at: d.el.currentTime, t: this.t }); d.to = 0; this.now = null; } else if (d) { if (d.el.currentTime >= d.song.end || d.el.ended) this.#ended(this.place); else if (d.el.error) { this.fails++; this.#ended(this.place, true); } } else if (on && list?.length && this.t > (this.rest[this.place] || 0) && this.decks.every((k) => k.g < 0.3)) this.#next(this.place, list);
     for (const k of this.decks) {
       if (!k.song) continue; const v = k.to > k.g ? 1 / (k.soft ? BACK : 0.25) : -1 / (k.done ? 0.5 : OUT); k.g = clamp(k.g + v * dt, Math.min(k.g, k.to), Math.max(k.g, k.to)); const g = Math.sin((k.g * Math.PI) / 2) ** (k.to ? 1 : 1.6) * k.level, f = k.to && !k.soft ? 20000 : 700 * 28 ** k.g; k.gain.gain.setTargetAtTime(g, c.currentTime, 0.03); k.air.frequency.setTargetAtTime(f, c.currentTime, 0.05); if (!k.to && k.g <= 0) { k.el.pause(); k.song = null; k.soft = true; }

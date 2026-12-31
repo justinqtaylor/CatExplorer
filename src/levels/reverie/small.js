@@ -4,12 +4,13 @@ import { patch } from '../../world/materials.js';
 import { noise2, smooth, TAU } from '../../core/util.js';
 import { CARD } from '../alps/card.js';
 import { U, VOID } from './void.js';
+import { LOOSE, scanned } from './loose.js';
 
-// The few small things she really has with her: they have come out of her pockets, and float slowly past. She can touch them.
+// The few small things she really has with her: they have come out of her pockets, and float slowly past. And all around her drifts what has come loose from the places she has been to, see loose.js. She can touch all of it.
 
 const V = THREE.Vector3, a = new V(), b = new V(), q = new THREE.Quaternion();
 /** Comes out of the white and goes back into it, like everything here. The light on it is that of the scene */
-function misty(m, hide, key) { return patch(m, { key: 'misty' + key, uniforms: { ...U, uHide: hide }, vertHead: 'varying vec3 vMist;', vert: { begin_vertex: 'vMist = (modelMatrix*vec4(position, 1.)).xyz;' }, fragHead: `varying vec3 vMist; uniform float uHide; ${VOID}`, frag: { opaque_fragment: 'gl_FragColor.rgb = mix(gl_FragColor.rgb, voidAt(normalize(vMist - cameraPosition)), uHide);' } }); }
+function misty(m, hide, key, fragReplace) { return patch(m, { fragReplace, key: 'misty' + key, uniforms: { ...U, uHide: hide }, vertHead: 'varying vec3 vMist;', vert: { begin_vertex: 'vMist = (modelMatrix*vec4(position, 1.)).xyz;' }, fragHead: `varying vec3 vMist; uniform float uHide; ${VOID}`, frag: { opaque_fragment: 'gl_FragColor.rgb = mix(gl_FragColor.rgb, voidAt(normalize(vMist - cameraPosition)), uHide);' } }); }
 
 const MAKE = {
   /** The gold collar from the tower, with its stones and the little bell */
@@ -41,17 +42,34 @@ export class Small {
   constructor(level) {
     this.level = level; const G = level.game; this.list = Object.keys(MAKE).filter((k) => level.all || (G.pockets.has(k) && !(k === 'collar' && G.outfit.on('collar')))).map((id, i) => { /* what she wears is on her, and not in the air */
       const hide = { value: 1 }, k = { id, hide, ...MAKE[id](hide), pos: new V(), v: new V(), spin: new V(), wait: 2.5 + i * 7, on: false, life: 0 }; k.mesh.position.set(0, 0.8, 0.6); /* the same as with the places: once while loading */ k.mesh.traverse((o) => { o.userData.noWall = true; o.castShadow = o.receiveShadow = true; }); k.mesh.quaternion.random(); level.scene.add(k.mesh); return k; });
+    this.loose = []; this.calls = []; const low = G.settings.quality === 'low';
+    for (const L of LOOSE) for (let i = 0; i < (low ? 1 : (L.n || 1) + 1); i++) this.loose.push({ from: L.from, L, hide: { value: 1 }, big: 1.35 + (i % 2) * 0.35, r: L.r * 1.5, hit: L.hit, pos: new V(), v: new V(), spin: new V(), on: false, life: 0, loose: true });
   }
+  /** Makes what is from these places. Only a few of them are scanned, and those come when they have come */
+  fill(been) {
+    const L = this.level, set = (k, mesh) => { k.mesh = mesh; mesh.traverse((o) => { o.userData.noWall = true; o.castShadow = o.receiveShadow = true; }); mesh.quaternion.random(); mesh.scale.setScalar(k.big); mesh.position.set(0, 0.8, 0.6); L.scene.add(mesh); if (L.begun) mesh.visible = false; }; this.loose = this.loose.filter((k) => been.includes(k.from));
+    for (const k of this.loose) { const m = (mat, key, more) => misty(mat, k.hide, key, more); if (k.L.make) set(k, k.L.make(m)); else this.calls.push(scanned(k.L.scan, m, L.game.renderer).then((o) => set(k, o)).catch(() => { k.never = true; })); }
+    this.list.push(...this.loose); this.loose.forEach((k, i) => this.#strew(k, i)); return Promise.all(this.calls);
+  }
+  /** Somewhere around her. The first ones in front of her, so that they are seen at once */
+  #strew(k, i = -1) { const F = this.level.float, R = Math.random, w = i < 0 ? R() * TAU : F.yaw + Math.PI + (i % 2 ? 1 : -1) * (0.25 + (i / this.loose.length) * 2.7), d = i < 0 ? 3.2 + R() * 2.2 : 1.3 + ((i * 0.618) % 1) * 3.6; k.pos.set(Math.sin(w) * d, -0.55 + R() * 1.75, Math.cos(w) * d).add(F.c); k.v.set(R() - 0.5, (R() - 0.5) * 0.5, R() - 0.5).setLength(0.05 + R() * 0.08); k.spin.set(R() - 0.5, R() - 0.5, R() - 0.5).multiplyScalar(0.8); k.life = i < 0 ? 0 : -0.1 * i; k.on = true; }
+  /** One of the loose ones: slowly on its way, and when it is far off it comes again from somewhere else */
+  #roam(k, dt, c, go) {
+    if (!k.mesh) return; const L = this.level; k.said = (k.said || 0) - dt; k.life += dt; const d = k.pos.distanceTo(c), near = k.pos.distanceTo(L.game.camera.position); if (go) k.v.addScaledVector(L.void.way, dt * (0.3 + go * 5)); else { const s = k.v.length(); if (s > 0.13) k.v.multiplyScalar(Math.exp(-dt * (s - 0.13) * 1.5)); k.v.y -= (k.pos.y - c.y - 0.3) * dt * 0.006; if (d < 0.34 + k.r && a.copy(k.pos).sub(c).dot(k.v) < 0) this.bat(k, c, 0.2); }
+    k.spin.multiplyScalar(Math.exp(-dt * 0.35 * Math.max(0, k.spin.length() - 0.4))); k.pos.addScaledVector(k.v, dt); this.#turn(k, dt); k.hide.value = 1 - smooth(0, 2.6, k.life) * (1 - smooth(4.6, 6.4, d)) * smooth(0.45, 0.95, near); k.mesh.visible = k.hide.value < 0.995; k.mesh.position.copy(k.pos); if (d > 6.6 && !go) this.#strew(k);
+  }
+  #turn(k, dt) { const w = k.spin.length(); if (w > 1e-3) k.mesh.quaternion.premultiply(q.setFromAxisAngle(b.copy(k.spin).divideScalar(w), w * dt)); }
   /** One of them comes, from the side, and will float past in front of her */
   #come(k) { const F = this.level.float, y = F.yaw, s = Math.random() < 0.5 ? -1 : 1, R = (n) => (Math.random() - 0.5) * n; k.on = true; k.life = 0; a.set(Math.cos(y), 0, -Math.sin(y)); b.set(-Math.sin(y), 0, -Math.cos(y)); k.pos.copy(F.c).addScaledVector(a, s * (2.3 + Math.random() * 0.5)).addScaledVector(b, 0.5 + R(1.2)); k.pos.y += 0.35 + R(0.7); k.v.copy(F.c).addScaledVector(b, -0.55 + R(0.2)).sub(k.pos); k.v.y += 0.2 + R(0.3); k.v.setLength(0.15); k.spin.set(R(0.7), R(0.7), R(0.7)); }
   /** The nearest one that she can reach, or that she can see */
-  near(c, far = 1.05) { let best = null, d = far; for (const k of this.list) if (k.on && k.hide.value < 0.5) { const l = k.pos.distanceTo(c); if (l < d) { d = l; best = k; } } return best; }
+  near(c, far = 1.05) { let best = null, d = far; for (const k of this.list) if (k.on && k.mesh && k.hide.value < 0.5) { const l = k.pos.distanceTo(c); if (l < d) { d = l; best = k; } } return best; }
   /** A soft push: it goes away from her, turns, and answers */
   bat(k, from, by = 0.5) { const G = this.level.game; a.copy(k.pos).sub(from).normalize(); k.v.addScaledVector(a, by); k.v.y += by * 0.15; k.spin.set((Math.random() - 0.5) * 6 * by, (Math.random() - 0.5) * 6 * by, (Math.random() - 0.5) * 6 * by); if (!(k.said > 0)) { k.said = 0.7; k.hit(G.audio); } this.level.void.puff(k.pos, 0.3); }
-  ready() { for (const k of this.list) k.mesh.visible = false; }
+  ready() { for (const k of this.list) if (k.mesh) k.mesh.visible = false; }
   update(dt) {
     if (!this.level.begun) return;
     const c = this.level.float.c, go = this.level.pull; for (const k of this.list) {
+      if (k.loose) { this.#roam(k, dt, c, go); continue; }
       k.said = (k.said || 0) - dt; if (!k.on) { if (!go && (k.wait -= dt) < 0) this.#come(k); continue; } k.life += dt; const d = k.pos.distanceTo(c); if (go) k.v.addScaledVector(this.level.void.way, dt * (0.4 + go * 5)); else { k.v.multiplyScalar(Math.exp(-dt * Math.max(0, k.v.length() - 0.16) * 1.6)); if (k.v.length() < 0.1) k.v.multiplyScalar(1 + dt); }
       a.copy(k.pos).sub(c); if (d < 0.40 + k.r && a.dot(k.v) < 0) this.bat(k, c, 0.22); k.spin.multiplyScalar(Math.exp(-dt * 0.35 * Math.max(0, k.spin.length() - 0.35))); k.pos.addScaledVector(k.v, dt); const w = k.spin.length(); if (w > 1e-3) k.mesh.quaternion.premultiply(q.setFromAxisAngle(b.copy(k.spin).divideScalar(w), w * dt));
       k.hide.value = 1 - smooth(0, 3, k.life) * (1 - smooth(2.7, 4.3, d)); k.mesh.visible = k.hide.value < 0.995; k.mesh.position.copy(k.pos); if (k.life > 6 && d > 4.4) { k.on = false; k.mesh.visible = false; k.wait = 5 + Math.random() * 6; }

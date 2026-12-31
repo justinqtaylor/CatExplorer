@@ -122,7 +122,7 @@ export class Hana extends Seat {
   #thanks() { if (!this.owes) return; this.owes = false; this.level.log.ended('ship:hana'); }
   gone() {
     const g = this.give, s = this.soul; this.give = null; s.tipAt = null; if (!this.over && (g?.on || this.where === 'leaf')) this.#count(); else if (g) this.where = 'head'; if (!this.owes) return;
-    let n = 0; const say = () => { if (!this.level.crew.free && n++ < 9) return this.level.later(1, say); this.level.crew.remark('hana', SAY.thanks); this.#thanks(); }; this.level.later(0.7, say); /* gone before she could say it */
+    let n = 0; const say = () => { if (!this.level.crew.free && n++ < 9) return this.level.later(1, say); this.level.crew.remark('hana', SAY.thanks, true); this.#thanks(); }; this.level.later(0.7, say); /* gone before she could say it */
   }
 
   // ---- The one that is missing

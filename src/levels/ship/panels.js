@@ -103,7 +103,7 @@ export class Panels {
   type(n, asks) {
     const x = this.pen; this.typing = n > 0; if (!this.note) return; if (n && !this.note.parent) { this.note.frustumCulled = false; this.note.userData.noWall = true; this.level.scene.add(this.note); } this.note.visible = this.typing; if (!n) return;
     x.save(); x.beginPath(); x.rect(0, 596, 512, 284); x.clip(); x.fillStyle = '#080503'; x.fillRect(0, 596, 512, 284); x.translate(0, 600); const T = 'hjjjjjjjjjjjjjjkkkkkkkkk;;;;;;;;m,,,,,'.slice(0, n); say(x, '> ' + T.slice(0, 24), 22, 34, AMBER, 30, 'left', MONO, 700); say(x, T.slice(24), 58, 72, AMBER, 30, 'left', MONO, 700);
-    if (asks) ['WINDOW: FILM 1 OF 1', 'WEATHER, 52 MINUTES', 'LAST SHOWN: DAY 731'].forEach((t, i) => say(x, t, 22, 130 + i * 40, i ? AMBER2 : AMBER, 28)); x.restore(); this.face.needsUpdate = true;
+    if (asks) ['WINDOW: FILM', 'WEATHER, 52 MINUTES', 'LAST SHOWN: DAY 731'].forEach((t, i) => say(x, t, 22, 130 + i * 40, i ? AMBER2 : AMBER, 28)); x.restore(); this.face.needsUpdate = true;
   }
   /** What somebody has written on it last, k letters of it, line by line (why.js) */
   mail(list, k) {

@@ -53,9 +53,9 @@ const path = () => new URL(import.meta.env.BASE_URL, location.href).pathname.rep
 // Safari throws away cookies written by a page after seven days, so there is a second copy of everything in the browser's storage
 /** Both copies of a short text: [from the cookie, from the storage]. */
 export function recall(name) { const c = document.cookie.split('; ').find((k) => k.startsWith(name + '=')); let kept; try { kept = localStorage.getItem(name); } catch { /* storage is switched off */ } return [c?.slice(name.length + 1) || '', kept || '']; }
-/** Writes both. An empty text removes them. A browser refuses a cookie of more than 4096 letters without a word, and the old one would stay and count: so a long text is only kept in the storage */
+/** Writes both. An empty text removes them. A browser refuses a cookie of more than 4096 letters without a word, and the old one would stay and count: so a long text is only kept in the storage. The cookies of all levels travel together with every request, and that has a limit as well: so not much in each */
 export function store(name, text) {
-  const fits = text && name.length + text.length < 3800; document.cookie = `${name}=${fits ? text : ''}; Max-Age=${fits ? DAYS * 86400 : 0}; Path=${path()}; SameSite=Lax${location.protocol === 'https:' ? '; Secure' : ''}`;
+  const fits = text && name.length + text.length < 1800; document.cookie = `${name}=${fits ? text : ''}; Max-Age=${fits ? DAYS * 86400 : 0}; Path=${path()}; SameSite=Lax${location.protocol === 'https:' ? '; Secure' : ''}`;
   try { if (text) localStorage.setItem(name, text); else localStorage.removeItem(name); } catch { /* the cookie will have to do */ }
 }
 

@@ -88,8 +88,8 @@ export const ARRIVAL = [
   ['rack', 'Somebody has to tell the others. They\u2019re all up in the commons.'],
   ['bench', 'Nobody\u2019s going to believe us. She\u2019d have to take the lift and go up there herself.'],
 ];
-/** A moment after the first of them in the commons have seen her: whoever stands nearest, and somebody else. And what one of them says who is alone there */
-export const TOLD = ['Has anybody told the captain?', 'Not yet. She\u2019s on the bridge, all the way at the top, where the lift ends.', 'Somebody has to tell the captain. She\u2019s on the bridge, all the way at the top, where the lift ends.'];
+/** A moment after the first of them in the commons have seen her: whoever stands nearest, and somebody else. And what one of them says who is alone there. It is the first thing the story asks of her, so it says who and where */
+export const TOLD = ['So it\u2019s true, there\u2019s a cat on board! Does the captain know?', 'Not yet. She\u2019s up on the bridge, where the lift ends. The cat should go and see her.', 'But the girl with the book first. She\u2019s sitting right there next to the door, and she\u2019s never seen a real animal.', 'So it\u2019s true, there\u2019s a cat on board! The captain doesn\u2019t know yet. She\u2019s up on the bridge, where the lift ends.'];
 /** Whoever stands nearest when they see for the first time who has come along with her, and what somebody else says to that */
 export const PALS = {
   kevin: ['There\u2019s a dog, too. He walked in behind her like he\u2019d been invited.', 'I see him, too. I thought I was imagining things.'],

@@ -83,7 +83,7 @@ export class Table extends PageScene {
   constructor(level) {
     super(level, 'table'); const G = this.game, L = level; this.n = NOTES.reduce((m, k, i) => (G.noted(k) ? i + 1 : m), 0); this.age = this.near_ = this.since = this.gap = 0; this.part = 0; this.row = 5; this.col = 1; this.air = []; this.up = false; this.homes = {}; this.wrong = 0; this.third = null; this.eye = new V(); this.aims = {}; this.low = new V();
     this.tomek = { who: 'tomek', name: 'Tomek, over the intercom', P: { voice: 134 }, floor: Y, eyes: at(6.4, 0.4, 2.6), gaze: 0, word: 0, f: { pos: at(6.4, 0.4) } };
-    L.log.add({ id: 'ship:table', title: 'Everybody at one table', from: 'The captain', act: 'table', get about() { return G.noted('card') ? 'Everybody knows now what happened to Tern\u00a01, and the cat has the night watch.' : 'The captain has read Juno\u2019s notebook, and she wants everybody to be there.'; }, begun: () => this.n > 0, done: () => this.n > 6, next: () => this.#next(), marks: () => this.#marks() });
+    L.log.add({ id: 'ship:table', main: true, title: 'Everybody at one table', from: 'The captain', act: 'table', get about() { return G.noted('card') ? 'Everybody knows now what happened to Tern\u00a01, and the cat has the night watch.' : 'The captain has read Juno\u2019s notebook, and she wants everybody to be there.'; }, begun: () => this.n > 0, done: () => this.n > 6, next: () => this.#next(), marks: () => this.#marks() });
   }
   get farewell() { return this.level.farewell; }
   /** Everybody sits there, or the captain is calling them */
@@ -269,7 +269,7 @@ export class Table extends PageScene {
   }
   update(dt) {
     super.update(dt); const L = this.level, G = this.game, C = this.crew, D = L.drift, F = this.farewell, p = this.cat, play = G.state === 'play', calm = D.phase === 'way' && !p.host && !L.dinner.has && !L.lint?.has && !L.case.some((q) => q !== this && (q.on || q.has)) && !L.captain?.phase && !L.still && !F.on && !F.night;
-    if (!this.n && play && L.how.n > 4 && L.why.n > 6) { this.age += calm && C.free ? dt : 0; if (this.age > 30) this.#calls(); }
+    if (!this.n && play && L.how.n > 4 && L.why.n > 6) { this.age += calm && C.free ? dt : 0; if (this.age > 12) this.#calls(); }
     if (this.air.length) this.#airs(dt); else if (this.n === 1 && !this.up && !F.night && play) { this.gap -= dt; this.near_ = calm && F.here && p.grounded && !G.hud.open && !(this.gap > 0) && !C.list.some((s) => s.word > 0) ? this.near_ + dt : 0; if (this.near_ > 1.6) this.#gathers(); }
     if (this.badge) { this.wears(); this.badge.update(dt); } if (!this.up) return; if (this.n > 5 && !this.leaving && this.items) this.items.letter.visible = false; L.parting = true; if (this.n < 7) C.quiet = Math.max(C.quiet, 1); this.#leaves(dt); this.#eyes(); this.paws(dt);
     if (this.n > 6 && !this.on && play && !F.night) { this.since += dt; if (F.unseen) this.#home(); else if (this.since > 25 && F.here && !p.host && !G.hud.open && !C.list.some((s) => s.word > 0)) { this.since = -99; F.dark(() => { if (this.up) this.#home(); G.hud.hush(); }, 2, 'Later that night'); } }

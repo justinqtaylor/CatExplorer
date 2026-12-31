@@ -53,7 +53,7 @@ export class Game {
     addEventListener('resize', () => this.resize()); this.input.onLockLost = () => { this.snap.close(); if (this.state === 'play') this.pause(); };
     // Cmd+W or Ctrl+W closes the page, and W is the key to walk with, so once a level has begun the browser asks first, on the pause screen too. The words in that question are the browser's own
     addEventListener('beforeunload', (e) => { if (this.leaving || ['loading', 'title', 'choose'].includes(this.state)) return; e.preventDefault(); e.returnValue = 'Your cat is still playing'; if (this.state === 'play') this.pause(); });
-    addEventListener('pagehide', () => this.remember());
+    addEventListener('pagehide', () => this.remember()); document.addEventListener('visibilitychange', () => { if (document.hidden) this.remember(); });
     addEventListener('keydown', (e) => { if (this.state === 'dialog' && (e.code === 'Enter' || e.code === 'Escape')) this.closeFound(); else if (this.state === 'pause') this.menu.key(e); else if (e.code === 'Escape' && this.state === 'snap') this.snap.close(); else if (e.code === 'Escape' && this.state === 'play' && !this.input.locked) this.pause(); }); document.addEventListener('visibilitychange', () => { if (document.hidden && this.state === 'play') this.pause(); });
   }
   save() { try { localStorage.setItem(SAVE, JSON.stringify(this.settings)); } catch { /* full, or switched off: then they count until the page is closed */ } }
@@ -76,7 +76,7 @@ export class Game {
     return asked >= 0 ? asked : Math.max(0, at(this.settings.level));
   }
   /** Leaves for a level, or starts this one again. The page is loaded afresh, which is the only sure way to give all the memory of a level back. `fresh` forgets how far this level had got. */
-  go(id, fresh, veil = '1') { this.audio.songs.leave(); this.remember(); if (fresh) this.progress.forget(); this.leaving = true; if (!fresh && id !== this.level.id && (whole(id) === whole(this.level.id) || whole(id) !== id)) try { sessionStorage.setItem(THROUGH, veil); } catch { /* the title is shown in between */ } this.settings.level = id; this.save(); if (this.chosen) try { sessionStorage.setItem(GO, '1'); } catch { /* the same */ } this.input.unlock(); history.replaceState(null, '', import.meta.env.DEV && !LEVELS.some((l) => l.id === id) ? `?level=${id}` : location.pathname); location.reload(); } /* an unfinished level is only found by its address */
+  go(id, fresh, veil = '1') { this.audio.songs.leave(); this.remember(); if (whole(this.level.id) === whole(id)) this.reached.add(whole(id)); if (fresh) this.progress.forget(); this.leaving = true; if (!fresh && id !== this.level.id && (whole(id) === whole(this.level.id) || whole(id) !== id)) try { sessionStorage.setItem(THROUGH, veil); } catch { /* the title is shown in between */ } this.settings.level = id; this.save(); if (this.chosen) try { sessionStorage.setItem(GO, '1'); } catch { /* the same */ } this.input.unlock(); history.replaceState(null, '', import.meta.env.DEV && !LEVELS.some((l) => l.id === id) ? `?level=${id}` : location.pathname); location.reload(); } /* an unfinished level is only found by its address */
 
   async load(index) {
     const entry = ALL[index]; this.audio.songs.carry(...opening(entry.id));

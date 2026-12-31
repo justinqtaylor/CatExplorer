@@ -448,13 +448,13 @@ export class CatModel {
 
     const b = this.bones;
     b.body.position.set(0, by, bz); b.body.rotation.set(ba, 0, 0);
-    this.turn = damp(this.turn, clamp(s.turn || 0, -1, 1), 8, dt);
+    this.turn = damp(this.turn, clamp(s.turn || 0, -1, 1), 14, dt);
     this.curl = damp(this.curl, s.pose === 'sleep' ? 1 : 0, 2.5, dt);
     this.tuck = damp(this.tuck, s.pose === 'loaf' ? 1 : 0, 3, dt); this.under.material.opacity = damp(this.under.material.opacity, s.grounded ? lerp(1, 0.45, smooth(0.1, 0.28, by)) * (s.pose === 'roll' ? 0 : 1) : 0, 12, dt); this.under.visible = this.under.material.opacity > 0.02;
     this.wiggle = damp(this.wiggle, s.wiggle ? 1 : 0, 8, dt);
     const walkSway = G * (1 - run) * Math.sin(ph * TAU) * 0.05;
-    b.hips.rotation.set(ha, -this.turn * 0.28 + walkSway + this.curl * 0.55 + this.wiggle * Math.sin(t * 17) * 0.13, 0);
-    b.chest.rotation.set(ca, this.turn * 0.28 - walkSway - this.curl * 0.55, 0);
+    b.hips.rotation.set(ha, -this.turn * 0.36 + walkSway + this.curl * 0.55 + this.wiggle * Math.sin(t * 17) * 0.13, 0);
+    b.chest.rotation.set(ca, this.turn * 0.40 - walkSway - this.curl * 0.55, 0);
 
     const rot = (base, a) => { const y = base[1] - BODY[1], z = base[2] - BODY[2]; return { y: by + y * Math.cos(ba) - z * Math.sin(ba), z: bz + y * Math.sin(ba) + z * Math.cos(ba), a: ba + a }; };
     const pc = rot(CHEST, ca), phh = rot(HIPS, ha);
@@ -467,6 +467,8 @@ export class CatModel {
       if (q < duty) { const u = q / duty; gz = lerp(stride, -stride, u) * 0.5; gy = 0; gp = smooth(0.7, 1, u) * 0.5; }
       else { const u = (q - duty) / (1 - duty); gz = lerp(-stride, stride, smooth(0, 1, u)) * 0.5; gy = Math.sin(u * Math.PI) * lift; gp = lerp(0.9, -0.15, u); }
       y += gy * G; z += gz * G; pitch += gp * G;
+      // Turning, her front paws step over to one side and the hind paws to the other, so that each stays where it was put down
+      if (Math.abs(this.turn) > 0.02) { const u = q < duty ? 1 - (2 * q) / duty : (2 * (q - duty)) / (1 - duty) - 1; L.out += this.turn * G * (1 - run) * (f ? 0.42 : -0.34) * L.side * u; }
       if (s.pose === 'scratch' && f) { const k = Math.sin(t * 15 + (L.side > 0 ? 0 : Math.PI)); y += k * 0.06; z -= 0.01 * k; }
       if (s.pose === 'fall' || s.pose === 'rise') y += Math.sin(t * 6 + i * 2) * 0.008;
       if (s.pose === 'float') { const k = f ? this.paddle || 0 : 0, w = t * 3.1 + (L.side > 0 ? 0 : Math.PI), u = LIMP[i]; y += u[0] + Math.sin(t * (0.62 + i * 0.09) + i * 1.9) * 0.012 + (Math.max(0, Math.sin(w)) * 0.05 + 0.01) * k; z += u[1] + Math.sin(t * (0.5 + i * 0.08) + i * 2.6) * 0.016 + (Math.cos(w) * 0.055 + 0.03) * k; pitch += Math.sin(t * 0.7 + i * 1.3) * 0.18 - (0.3 + Math.cos(w) * 0.4) * k; L.out = u[2] + Math.sin(t * 0.44 + i * 2.2) * 0.06; }
@@ -482,8 +484,8 @@ export class CatModel {
     this.look.yaw = damp(this.look.yaw, clamp(this.lookT.yaw + (s.pose === 'drink' || s.pose === 'sip' ? 0.1 : 1) * calm * Math.sin(t * 0.37) * Math.sin(t * 0.83) * 0.5, -1.1, 1.1), 6, dt);
     this.look.pitch = damp(this.look.pitch, clamp(this.lookT.pitch, -0.7, 0.6), 6, dt);
     const awake = 1 - this.curl; this.neckX = na;
-    b.neck.rotation.set(na + this.look.pitch * 0.4 * awake, this.look.yaw * 0.45 * awake - this.curl * 0.6, 0);
-    b.head.rotation.set(hd + this.look.pitch * 0.6 * awake, this.look.yaw * 0.55 * awake - this.curl * 0.4, this.look.yaw * -0.12 + this.curl * 0.35);
+    b.neck.rotation.set(na + this.look.pitch * 0.4 * awake, this.look.yaw * 0.45 * awake + this.turn * 0.24 - this.curl * 0.6, 0);
+    b.head.rotation.set(hd + this.look.pitch * 0.6 * awake, this.look.yaw * 0.55 * awake + this.turn * 0.22 - this.curl * 0.4, this.look.yaw * -0.12 + this.curl * 0.35);
 
     // Her cheek against the leg: she reaches for it, and then her head turns away from it as she goes on
     if (rq) { const h = rq.head * rk * rq.side; b.neck.rotation.y += h * 0.34; b.head.rotation.y += h * 0.20; b.head.rotation.z -= h * 0.42; b.neck.rotation.x += rq.head * rk * 0.12; b.chest.rotation.y -= rq.side * rq.arch * rk * 0.10; b.hips.rotation.y += rq.side * rq.arch * rk * 0.10; }

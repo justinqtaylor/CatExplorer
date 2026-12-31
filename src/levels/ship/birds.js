@@ -53,8 +53,7 @@ export class Birds extends Toy {
 
   update(dt) {
     this.rest -= dt; const L = this.level, G = this.game, C = L.crew, H = C.hana, p = this.cat; if (G.state !== 'play') return;
-    // When it is over Hana has something to say, also to somebody who is still sitting there
-    if (this.tells.length && !this.plays && H && H.near < 9 && (C.free || (p.host === this && C.quiet <= 0 && !G.hud.open && !C.list.some((s) => s.word > 0))) && G.noted('met_hana') && (this.wait -= dt) <= 0) { H.gaze = 6; H.met = true; H.said ||= 1; const w = H.say(this.tells.shift()); G.note(this.told); this.wait = 0.8; C.quiet = w + (this.tells.length ? 0.6 : 6); } if (!this.plays) return;
+    if (this.tells.length && !this.plays && H && G.noted('met_hana')) { H.gaze = 6; C.minds(H, this.tells.map((t) => ['hana', t])); this.tells = []; G.note(this.told); } /* when it is over Hana has something to say about it, as soon as somebody asks her */ if (!this.plays) return;
     const c = G.audio.ctx, U = DAWN.uDawn.value, t = (this.t = this.src && c?.state === 'running' ? Math.max(this.t, c.currentTime - this.t0) : this.t + dt), here = where(p.pos.x, p.pos.y + 0.3, p.pos.z) === 'garden' && Math.hypot(p.pos.x, p.pos.z) > P.shaft.out - 0.2;
     if (!this.fade && (!here || L.drift.phase !== 'way')) this.#stop(here ? 5 : 1.4); C.quiet = Math.max(C.quiet, 1.5); if (H && !H.talks) H.gaze = Math.max(H.gaze, 0.4); // nobody talks now, and Hana lets her hands rest
     let k = 1; if (this.fade) { this.gone += dt; k = clamp(1 - this.gone / this.fade); if (k <= 0) return this.#end(); }

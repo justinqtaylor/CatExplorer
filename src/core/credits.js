@@ -6,6 +6,7 @@ import * as market from '../levels/market/songs.js';
 import * as dive from '../levels/beach/dive/songs.js';
 import * as space from '../levels/space/songs.js';
 import * as planet from '../levels/planet/songs.js';
+import { ReverieMusic } from '../levels/reverie/music.js';
 import * as under from '../levels/beach/dive/sources.js';
 
 /** `text` stands under the name. What is not by a friend is from the Free Music Archive, and says under which license */
@@ -19,8 +20,10 @@ export const LISTS = [['farm', farm], ['alps', alps], ['beach', beach], ['beach'
 /** What is heard while a level loads: the song it begins with, if it has one, and all there are */
 const FIRST = { farm: farm.MORNING, alps: alps.GOLDEN, market: market.SANTIVO, space: space.SUNNY, planet: planet.CRASH };
 /** For those without one, if no other has been playing before */
-const ELSE = { beach: alps.GOLDEN, reverie: market.SANTIVO, ship: space.SUNNY };
-export const opening = (id) => [FIRST[id], LISTS.flatMap(([, l]) => Object.values(l)), ELSE[id]];
+const ELSE = { beach: alps.GOLDEN };
+/** These make their own music. While they load the wide chords of the white are heard (reverie/music.js), and never a song from another level; only one from out in space goes on */
+const CALM = { reverie: ReverieMusic, ship: ReverieMusic };
+export const opening = (id) => [FIRST[id], LISTS.filter(([l]) => !CALM[id] || l === 'ship').flatMap(([, l]) => Object.values(l)), ELSE[id], CALM[id]];
 /** More works by others, in places that are a surprise: { SECRET, TEXT }. They are shown to those who have found the place */
 export const MORE = [under];
 

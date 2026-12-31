@@ -46,7 +46,9 @@ export class Player {
     }
     if (rubbing(this, dt, mag < 0.05 && this.swatT <= 0 && !input.is('stalk') && !input.hit('jump') && !input.hit('act'))) { this.sync(dt); return; }
     this.stalking = input.is('stalk') && this.grounded;
-    const top = this.stalking ? SPEED.stalk : input.is('sprint') ? SPEED.sprint : SPEED.walk, want = top * this.gifts.run * mag;
+    const top = this.stalking ? SPEED.stalk : input.is('sprint') ? SPEED.sprint : SPEED.walk, off = mag > 0.05 ? wrapAngle(Math.atan2(wx, wz) - this.yaw) : 0;
+    // While she is still turning round she does not run backwards or sideways: first the turn, then the speed
+    const want = top * this.gifts.run * mag * (this.grounded ? lerp(0.3, 1, smooth(-0.3, 0.6, Math.cos(off))) : 1);
     // Ice has next to no grip
     this.grip = !this.grounded ? 1 : this.surface ? this.surface.grip ?? 1 : level.grip?.(this.pos) ?? 1;
     const rate = this.grounded ? (mag > 0.05 ? 7 : 11) * this.grip : this.lunging ? 0.6 : 4.2;
@@ -56,8 +58,11 @@ export class Player {
     else if (!this.lunging && !this.flung) { this.vel.x = damp(this.vel.x, 0, 5.5, dt); this.vel.z = damp(this.vel.z, 0, 5.5, dt); }
     this.speed = Math.hypot(this.vel.x, this.vel.z);
     const before = this.yaw;
-    if (mag > 0.05 && !this.lunging) this.yaw = dampAngle(this.yaw, Math.atan2(wx, wz), this.grounded ? 9 : 5, dt);
-    this.turn = damp(this.turn, clamp(wrapAngle(this.yaw - before) / Math.max(dt, 0.001) / 4, -1, 1), 10, dt);
+    // She swings round with some weight, as fast as a cat can put her paws: about half a second for a half turn, less when she runs
+    const most = this.grounded ? lerp(6.2, 9.5, smooth(1.5, 6, this.speed)) : 7, steer = mag > 0.05 && !this.lunging;
+    this.spin = damp(this.spin || 0, steer ? clamp(off * (this.grounded ? 10 : 5), -most, most) : 0, steer ? 20 : 14, dt);
+    this.yaw = wrapAngle(this.yaw + (steer && Math.abs(this.spin * dt) > Math.abs(off) ? off : this.spin * dt));
+    this.turn = damp(this.turn, clamp(wrapAngle(this.yaw - before) / Math.max(dt, 0.001) / 5, -1, 1), 14, dt);
 
     // Jump
     this.buffer = input.hit('jump') ? 0.13 : this.buffer - dt; this.coyote = this.grounded ? 0.11 : this.coyote - dt;
@@ -128,7 +133,7 @@ export class Player {
     // While she goes to and fro at somebody's legs the view stays where it is
     const R = this.rub; this.steady = R ? damp(this.steady, 1, 1.6, dt) : 0; if (R) this.sway.set((R.mid.x - this.pos.x) * this.steady, 0, (R.mid.z - this.pos.z) * this.steady); else this.sway.multiplyScalar(Math.exp(-3.5 * dt));
     this.tuck = this.#tucked(dt); g.position.x -= Math.sin(this.yaw) * this.tuck; g.position.z -= Math.cos(this.yaw) * this.tuck;
-    if (dt > 0) this.model.update(dt, { pose: this.pose, speed: this.host ? this.hostSpeed || 0 : this.sliding ? 0 : this.speed, grounded: down, slope: this.slope, lean: R ? -R.side * R.lean * 0.13 : -this.turn * smooth(3, 8, this.speed) * 0.22, turn: this.turn, wiggle: this.wiggle, happy: this.happy > 0 });
+    if (dt > 0) this.model.update(dt, { pose: this.pose, speed: this.host ? this.hostSpeed || 0 : this.sliding ? 0 : Math.max(this.speed, Math.abs(this.turn) * 0.9), grounded: down, slope: this.slope, lean: R ? -R.side * R.lean * 0.13 : -this.turn * smooth(3, 8, this.speed) * 0.22, turn: this.turn, wiggle: this.wiggle, happy: this.happy > 0 });
   }
   /** Her head reaches much further forward than the circle that bumps into things. So in front of a wall she is drawn a little further back, by as much as her head would be in it. */
   #tucked(dt) {

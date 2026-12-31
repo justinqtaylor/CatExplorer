@@ -104,6 +104,7 @@ const harp = {
   id: 'co_harp', who: 'kevin', far: 8, leash: 9, rest: 30,
   ready(C, p, K) { const S = C.crew.cup, at = here(K); if (!C.game.noted('co_lock') || C.game.noted('co_harp') || !C.seated || !C.listens(S, 6) || flat(at, S.f.pos) > 5.5 || K.unseen(S.f.pos)) return null; for (const [x, z] of [[-1.02, 0.36], [-0.95, 0.1], [-0.55, -0.72]]) { const q = S.f.world(new V(x, 0, z)); q.y = K.footing(q.x, q.z, S.floor); if (q.y === null || flat(q, p.pos) < 0.6) continue; const k = C.route(this, K, at, q, ROUND.table); if (k) return Object.assign(k, { S }); } return null; },
   *play(s, { pos, S, way }, C) {
+    if (!C.carries) { C.carries = true; yield* s.wait(0.4, () => {}); } /* out of her pocket, and back into his mouth */
     const { kevin } = s, H = C.harp, him = () => a.copy(S.eyes), spot = C.table(new V()), edge = spot.clone().lerp(v.copy(pos).setY(spot.y), 0.16).setY(spot.y + 0.05); s.each = () => { C.guard(s); s.see(w.copy(S.eyes).setY(S.eyes.y - 0.15)); };
     if (!(yield* C.goes(s, kevin, way, 2.2, { look: him(), near: 0.07, wag: 0.7 }))) return; C.look(S, kevin.f, 6); yield* s.wait(0.5, () => { kevin.turn(spot, 8); kevin.is({ look: him(), wag: 0.8 }); }); yield* s.wait(0.6, () => { kevin.turn(spot, 8); kevin.is({ nose: edge, wag: 0.6 }); }); C.put(H, spot, S.f.yaw + 0.2, 0.25); yield* s.wait(0.35, () => kevin.is({ nose: edge, wag: 0.6 })); C.level.sound.tap(); yield* s.wait(0.7, () => { kevin.turn(S.f.pos, 6); kevin.is({ pose: 'sit', look: him(), wag: 0.9 }); });
     for (let t = 0; t < 5 && C.crew.list.some((k) => k.word > 0); t += s.dt) { kevin.is({ pose: 'sit', look: him(), wag: 0.8 }); yield; } const t = S.say(C.words.harp); C.crew.quiet = t + 6; C.crew.next = null; C.look(S, kevin.f, t + 1.5); C.won(2, 'The harmonica is back', spot); C.level.log.ended('ship:harp'); C.rest = t + 4; yield* s.wait(t + 1.6, () => { kevin.turn(S.f.pos, 6); kevin.is({ pose: 'sit', look: him(), wag: 1 }); });
@@ -126,7 +127,7 @@ export class Company extends Visits {
     if (G.noted('co_lock')) this.locker.open(true); if (G.noted('co_tin')) { if (G.noted('co_tea')) { this.#stand(this.tin, TIN, place([-2, 0], 'commons').yaw + PI + 0.25); this.#pot(); } else this.take(this.tin); } if (G.noted('co_lock')) { if (G.noted('co_harp')) this.#stand(this.harp, this.table(v), this.crew.cup.f.yaw + 0.2); else this.take(this.harp); }
     const mark = (at, label) => { const k = level.lead(at, label); return [{ x: k.pos.x, y: k.pos.y, z: k.pos.z, near: 2, label: k.label }]; }, C = this.crew;
     L.add({ id: 'ship:tin', title: 'A tin of tea', from: 'Found in the hold', about: 'It was under the pallet with the blue net. It says \u201cfor the arrival\u201d on it.', quiet: true, begun: () => G.noted('co_tin'), done: () => G.noted('co_tea'), next: () => `${C.renzo.name} may know more about it, up in the galley`, marks: () => mark(TOP, 'The bar in the galley') });
-    L.add({ id: 'ship:harp', title: 'An old harmonica', from: 'Found in the hold', about: 'It was in a locker, behind a door that was stuck.', quiet: true, begun: () => G.noted('co_lock'), done: () => G.noted('co_harp'), next: () => 'Somebody at the long tables in the commons may be missing it', marks: () => mark(this.table(new V()), 'The long tables in the commons') });
+    L.add({ id: 'ship:harp', title: 'An old harmonica', from: 'Found in the hold', about: 'It was in a locker, behind a door that was stuck.', quiet: true, begun: () => G.noted('co_lock'), done: () => G.noted('co_harp'), next: () => 'Bring Kevin to the man with the mug at the long tables in the commons. It may be his', marks: () => mark(this.table(new V()), 'The long tables in the commons') });
     L.add({ id: 'ship:marb', title: 'A glass marble', from: 'Found in the galley', about: 'It was under the sink, behind the grille, and the lizard is the only one who fits in there. He carries it in his mouth.', quiet: true, begun: () => G.noted('co_marb'), done: () => G.noted('co_give'), next: () => 'It\u2019s a toy. There can\u2019t be many people on board it belongs to', marks: () => mark(this.marble.lid.position, `${C.juno.name}, next to the door to the shaft`) });
     L.add({ id: 'ship:lights', title: 'Lights for Christmas', from: 'Found in the hold', about: 'They were in a crate on top of a container, under a lot of dust.', quiet: true, begun: () => G.noted('co_crate'), done: () => G.noted('co_lights'), next: () => 'They\u2019re being hung up in the commons', marks: () => mark(HALL, 'The commons') });
   }
@@ -134,7 +135,7 @@ export class Company extends Visits {
   /** Nothing else is going on: no talk, no story, nothing in her mouth, and there is time enough before the engines rest */
   calm(secs) { const L = this.level, G = this.game, D = L.drift; return D.phase === 'way' && D.left > secs && !this.cat.host && !L.dinner.has && !L.inquiry.has && !L.lint.has && !L.parting && !L.still && !L.farewell.on && !(G.pending > 0) && !L.portal?.isOpen && !G.hud.open; }
   /** Can this one be told something now? */
-  listens(s, far) { const C = this.crew; return !!s && this.calm(22) && !s.away && s.met && s.said > 0 && !(s.owes > 0) && s.near < far && !C.next && !C.list.some((k) => k.word > 0); }
+  listens(s, far) { const C = this.crew; return !!s && this.calm(22) && !s.away && s.met && s.near < far && !C.next && !C.list.some((k) => k.word > 0); }
   /** As soon as something else begins, the scene is over */
   guard(s) { const L = this.level, D = L.drift; if (D.phase !== 'way' || this.cat.host || L.parting || L.farewell.on || L.portal?.isOpen || this.game.pending > 0) s.quit = true; }
   /** The way there on open floor, straight or by one or two of the places in `by`. If there is none he does not try again at once */
@@ -165,15 +166,20 @@ export class Company extends Visits {
   /** Does he sit where he always sits? On one evening he does not */
   get seated() { const s = this.crew.cup; return !s.role && !s.away && flat(s.f.pos, this.chair) < 0.1; }
   #pot() { this.pot.visible = this.wall.on = true; }
+  /** Kevin has the harmonica in his mouth, unless it has been put into the pocket in the menu (core/buddies.js) */
+  get carries() { return this.game.settings.outfit?.harp !== false; }
+  set carries(on) { this.game.settings.outfit = { ...this.game.settings.outfit, harp: on }; this.game.save(); }
+  /** What he has with him, for the menu */
+  get gear() { return this.bag.has(this.harp) && this.game.kevin ? { name: 'The harmonica', on: this.carries, yes: 'Kevin carries it', no: 'In your pocket' } : null; }
   #carried(dt) {
     const G = this.game; if (this.slide) { const S = this.slide, u = smooth(0, 1, (S.t += dt) / S.secs); S.o.position.lerpVectors(S.p, S.at, u); S.o.position.y += Math.sin(u * PI) * 0.03; S.o.quaternion.slerpQuaternions(S.q, S.to, u); if (u >= 1) { this.slide = null; if (S.o.shade) S.o.shade.visible = true; } }
     for (const [o, B] of this.bag) {
-      const pup = o === this.tin, f = pup ? G.pup : G.kevin; if (pup) o.shade.visible = false; o.visible = !!f?.on || !!f?.bye; if (!o.visible) { if (o.parent) o.removeFromParent(); B.k = 1; continue; } const bone = pup ? f.fox.b.head : f.dog.b.head; if (o.parent !== bone) bone.add(o); bone.updateWorldMatrix(true, false); bone.matrixWorld.decompose(a, q1, b); q1.invert(); const size = 1 / b.x, k = (B.k = Math.min(1, B.k + dt / 0.3)); if (pup) v.set(...f.coat.mouth); else v.set(0, -0.03, 0.13);
+      const pup = o === this.tin, f = pup ? G.pup : G.kevin; if (pup) o.shade.visible = false; o.visible = (!!f?.on || !!f?.bye) && (pup || this.carries); if (!o.visible) { if (o.parent) o.removeFromParent(); B.k = 1; continue; } const bone = pup ? f.fox.b.head : f.dog.b.head; if (o.parent !== bone) bone.add(o); bone.updateWorldMatrix(true, false); bone.matrixWorld.decompose(a, q1, b); q1.invert(); const size = 1 / b.x, k = (B.k = Math.min(1, B.k + dt / 0.3)); if (pup) v.set(...f.coat.mouth); else v.set(0, -0.03, 0.13);
       if (pup) { B.swing = damp(B.swing, clamp((f.v - B.was) * 1.2, -0.5, 0.5) + Math.sin(this.level.time * 7) * 0.05 * smooth(0.4, 3, f.v), 6, dt); B.was = damp(B.was, f.v, 5, dt); q2.setFromAxisAngle(UP, f.yaw).multiply(q2b.setFromAxisAngle(X.set(1, 0, 0), B.swing)); w.set(0, -LOOP, 0).applyQuaternion(q2); } else { q2.setFromAxisAngle(UP, f.yaw); q2.copy(q1).invert(); w.set(0, 0, 0); }
       bone.localToWorld(a.copy(v)).add(w); if (k < 1 && B.from) { const u = smooth(0, 1, k); a.lerpVectors(B.from.p, w.copy(a), u); q2.copy(q2c.slerpQuaternions(B.from.q, q2b.copy(q2), u)); } o.position.copy(bone.worldToLocal(a)); o.quaternion.multiplyQuaternions(q1, q2); o.scale.setScalar(size);
     }
     // When he runs, it breathes
-    const K = G.kevin; if (this.bag.has(this.harp) && K?.on && K.group.visible && K.v > 2.6 && G.state === 'play') { if ((this.air -= dt) < 0) { this.air = 0.5; this.out = !this.out; this.chord(this.out ? [69, 74, 78] : [67, 71, 76], 0.42, 0.28 * smooth(9, 2, flat(K.pos, this.cat.pos))); } }
+    const K = G.kevin; if (this.bag.has(this.harp) && this.carries && K?.on && K.group.visible && K.v > 2.6 && G.state === 'play') { if ((this.air -= dt) < 0) { this.air = 0.5; this.out = !this.out; this.chord(this.out ? [69, 74, 78] : [67, 71, 76], 0.42, 0.28 * smooth(9, 2, flat(K.pos, this.cat.pos))); } }
   }
 
   // ---- What can be heard and seen from then on

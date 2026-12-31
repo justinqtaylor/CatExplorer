@@ -35,7 +35,7 @@ function card(c, size, center, R, out) {
 }
 
 /** Recursive tree. Returns wood and leaf geometry separately. */
-export function treeGeometry(seed, { h = 7, r = 0.3, spread = 0.75, depth = 4, leafSize = 1.5, lean = 0, first = 0.33, cards = 3, windswept = 0 }) {
+export function treeGeometry(seed, { h = 7, r = 0.3, spread = 0.75, depth = 4, leafSize = 1.5, lean = 0, first = 0.33, cards = 3, windswept = 0, clear = -99 }) { // `clear`: no leaves on the trunk below this height
   const R = rng(seed), wood = bag(), leaf = bag(), tips = [];
   const grow = (a, dir, len, rad, d) => {
     let p = a.clone(), dr = dir.clone(), segs = d === depth ? 4 : 2, ra = rad;
@@ -43,7 +43,7 @@ export function treeGeometry(seed, { h = 7, r = 0.3, spread = 0.75, depth = 4, l
       dr.add(new V(R.range(-1, 1) * 0.16 + windswept * 0.07, 0.05, R.range(-1, 1) * 0.16)).normalize();
       const b = p.clone().addScaledVector(dr, len / segs), rb = ra * (d === depth ? 0.86 : 0.76);
       limb(p, b, i === 0 && d === depth ? ra * 1.45 : ra, rb, d > 2 ? 9 : 5, wood); p = b; ra = rb;
-      if (d <= 2 || (d === 3 && i === 1)) tips.push(p.clone());
+      if ((d <= 2 || (d === 3 && i === 1)) && p.y >= clear) tips.push(p.clone());
     }
     if (d <= 0) return;
     const n = d === depth ? 5 : 3;

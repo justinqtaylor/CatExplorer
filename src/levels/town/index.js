@@ -9,7 +9,9 @@ import { LEAVES, leafMaterial, scatter, treeGeometry } from '../../world/plants.
 import { Portal } from '../../world/portal.js';
 import { Music } from '../../core/music.js';
 import { groundMaterial } from './matter.js';
-import { buildHouses } from './houses.js';
+import { buildHouses, finishBlocks } from './houses.js';
+import { church, townHall } from './hall.js';
+import { buildStreet, inStreet } from './street.js';
 import TOWN from './data/town.json';
 import groundUrl from './data/ground.bin?url';
 import waysUrl from './data/ways.png';
@@ -25,12 +27,12 @@ export class TownLevel {
   later(secs, f) { this.timers.push({ t: secs, f }); }
   async build(step) {
     const { game, scene } = this, r = game.renderer; await step(0.05); shared.uNoise.value = makeNoiseTexture(r); shared.uSun.value.set(0.45, 0.62, 0.52).normalize(); this.sunDir = shared.uSun.value;
-    scene.fog = new THREE.FogExp2(FOG_COLOR, FOG); this.sky = makeSky(); scene.add(this.sky); this.env = skyEnvironment(r, this.sky); scene.environment = this.env; scene.environmentIntensity = 0.7;
-    this.sun = new THREE.DirectionalLight(0xfff0d6, 3.5); this.sun.castShadow = true; Object.assign(this.sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 260 }); this.sun.shadow.normalBias = 0.04; this.sun.shadow.radius = 2; scene.add(this.sun, this.sun.target, new THREE.HemisphereLight(0xfff4e4, 0xa08c70, 0.55)); this.setQuality(game.settings.quality);
+    scene.fog = new THREE.FogExp2(FOG_COLOR, FOG); this.sky = makeSky(); scene.add(this.sky); this.env = skyEnvironment(r, this.sky, '.23,.21,.185'); scene.environment = this.env; scene.environmentIntensity = 0.6;
+    this.sun = new THREE.DirectionalLight(0xfff0d6, 3.5); this.sun.castShadow = true; Object.assign(this.sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 260 }); this.sun.shadow.normalBias = 0.04; this.sun.shadow.radius = 2; scene.add(this.sun, this.sun.target, new THREE.HemisphereLight(0xffeedb, 0xb09a7c, 1.05)); this.setQuality(game.settings.quality);
     const [bin, ways] = await Promise.all([fetch(groundUrl).then((q) => q.arrayBuffer()), new THREE.TextureLoader().loadAsync(waysUrl)]); ways.flipY = false; ways.anisotropy = 8; this.H = Float32Array.from(new Int16Array(bin), (v) => v / 100); await step(0.3);
     this.heightAt = this.height = (x, z) => { const u = clamp((x - RX) / 2, 0, N - 1.001), v = clamp((z - RZ) / 2, 0, D - 1.001), i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * N + i, H = this.H; return a + b <= 1 ? H[k] + (H[k + 1] - H[k]) * a + (H[k + N] - H[k]) * b : H[k + N + 1] + (H[k + N] - H[k + N + 1]) * (1 - a) + (H[k + 1] - H[k + N + 1]) * (1 - b); };
     this.terrain = { group: this.#ground(ways), heightAt: this.heightAt, coverAt: (x, z, k) => (k === 2 ? 1 : 0), normalAt: (x, z, out = new THREE.Vector3()) => { const e = 0.6, h = this.heightAt; return out.set(h(x - e, z) - h(x + e, z), 2 * e, h(x, z - e) - h(x, z + e)).normalize(); } }; scene.add(this.terrain.group);
-    this.physics = new Physics(this.heightAt); await step(0.4); buildHouses(this, TOWN); await step(0.7); this.#trees(); this.#sea(); await step(0.85); this.portal = new Portal(game, scene, { pos: new THREE.Vector3(30, this.heightAt(30, 12), 12) }); this.paths = TOWN.streets.map((s) => s.line); await step(0.95);
+    this.physics = new Physics(this.heightAt); await step(0.4); buildHouses(this, TOWN); townHall(this, TOWN.houses[571]); church(this, TOWN.houses[32]); buildStreet(this, TOWN); finishBlocks(this); await step(0.7); this.#trees(); this.#sea(); await step(0.85); this.portal = new Portal(game, scene, { pos: new THREE.Vector3(30, this.heightAt(30, 12), 12) }); this.paths = TOWN.streets.map((s) => s.line); await step(0.95);
   }
   #ground(ways) {
     const g = new THREE.Group(), mat = groundMaterial(ways, TOWN.rect), H = this.H, C = 40, pos = new Float32Array(N * D * 3), nor = new Float32Array(N * D * 3); for (let j = 0; j < D; j++) for (let i = 0; i < N; i++) { const k = j * N + i, a = H[j * N + Math.max(0, i - 1)] - H[j * N + Math.min(N - 1, i + 1)], b = H[Math.max(0, j - 1) * N + i] - H[Math.min(D - 1, j + 1) * N + i], l = 1 / Math.hypot(a, 4, b); pos.set([RX + i * 2, H[k], RZ + j * 2], k * 3); nor.set([a * l, 4 * l, b * l], k * 3); }
@@ -38,10 +40,10 @@ export class TownLevel {
   }
   /** The trees stand where the laser scan saw them, each as high as it was */
   #trees() {
-    const L = LEAVES(), wood = new THREE.MeshStandardMaterial({ color: 0x5b4f43, roughness: 1 }), R = rng(5), big = [], small = []; for (const [x, z, h, r] of TOWN.trees) { const y = this.heightAt(x, z); if (y < 1.4) continue; const it = { x, y, z, s: h / 8, ry: R() * 6.28, sx: clamp((r * 1.5) / (h / 8) / 3.4, 0.55, 1.25), sz: 0, color: new THREE.Color().setHSL(0, 0, R.range(0.72, 1)) }; it.sz = it.sx; (R() < 0.5 ? big : small).push(it); if (r > 1) this.physics.addCylinder({ x, z, r: 0.16 * it.s, top: y + h * 0.5, bottom: y - 0.3, tag: 'trunk' }); }
+    const L = LEAVES(), wood = new THREE.MeshStandardMaterial({ color: 0x5b4f43, roughness: 1 }), R = rng(5), big = [], small = []; for (const [x, z, h, r] of TOWN.trees) { const y = this.heightAt(x, z); if (y < 1.4 || inStreet(x, z, h)) continue; const it = { x, y, z, s: h / 8, ry: R() * 6.28, sx: clamp((r * 1.5) / (h / 8) / 3.4, 0.55, 1.25), sz: 0, color: new THREE.Color().setHSL(0, 0, R.range(0.72, 1)) }; it.sz = it.sx; (R() < 0.5 ? big : small).push(it); if (r > 1) this.physics.addCylinder({ x, z, r: 0.16 * it.s, top: y + h * 0.5, bottom: y - 0.3, tag: 'trunk' }); }
     // Close by a full crown, farther off one of a few large leaves; squares of 45 m change from one to the other
     this.woods = []; const S = 45; [[big, 3, L.oak, 'townOak'], [small, 8, L.ash, 'townAsh']].forEach(([list, seed, tex, key]) => {
-      const near = treeGeometry(seed, { h: 8, r: 0.2, depth: 3, leafSize: 1.25, cards: 4, first: 0.3 }), far = treeGeometry(seed, { h: 8, r: 0.2, depth: 2, leafSize: 2.7, cards: 2, first: 0.36 }), leaf = leafMaterial(tex, key), tiles = new Map(); for (const q of list) { const k = Math.floor(q.x / S) + ',' + Math.floor(q.z / S); if (!tiles.has(k)) tiles.set(k, []); tiles.get(k).push(q); }
+      const near = treeGeometry(seed, { h: 8, r: 0.2, depth: 3, leafSize: 1.25, cards: 4, clear: 3.6 }), far = treeGeometry(seed, { h: 8, r: 0.2, depth: 2, leafSize: 2.4, cards: 3, clear: 4 }), leaf = leafMaterial(tex, key), tiles = new Map(); for (const q of list) { const k = Math.floor(q.x / S) + ',' + Math.floor(q.z / S); if (!tiles.has(k)) tiles.set(k, []); tiles.get(k).push(q); }
       for (const [k, l] of tiles) { const [a, b] = k.split(',').map(Number), plain = l.map((q) => ({ ...q, color: null })), sets = [near, far].map((g, i) => [scatter(g.wood, wood, plain, { cast: !i }), scatter(g.leaf, leaf, l, { cast: true })]); this.scene.add(...sets.flat()); this.woods.push({ x: (a + 0.5) * S, z: (b + 0.5) * S, sets }); }
     }); this.#crowns(this.spawn);
   }

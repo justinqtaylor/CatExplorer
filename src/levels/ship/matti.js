@@ -136,12 +136,12 @@ export class Matti extends Toy {
     if (this.chose && !quiz) this.free = false; this.chose = quiz; if (mv.mag < 0.2) this.free = true; if (this.t > 0.5 && (input.hit('jump') || (this.free && mv.mag > 0.4 && (!quiz || (Math.abs(input.move.x) > 0.5 && Math.abs(input.move.y) < 0.5))))) return false; return true;
   }
   released(p) {
-    const s = this.soul; this.tell.stop(); this.tale = this.now = null; this.game.hud.timer(null); p.gaze = null; p.hostSpeed = 0; p.model.purr = 0; p.vel.set(0, 0, 0); s.talks = false; s.word = 0; s.map = s.at = s.tipAt = null; s.pencil = s.quick = false; this.ease = 0; this.rest = 0.8; if (this.yes && !this.over && !this.told) { this.told = true; this.level.later(0.7, () => this.level.crew.remark('matti', SAY.left)); } if (this.owes) { let n = 0; const say = () => { if (!this.level.crew.free && n++ < 9) return this.level.later(1, say); this.level.crew.remark('matti', SAY.four[3]); this.#thanks(); }; this.level.later(0.7, say); } /* gone before he could say it */ this.lying = this.sits = false;
+    const s = this.soul; this.tell.stop(); this.tale = this.now = null; this.game.hud.timer(null); p.gaze = null; p.hostSpeed = 0; p.model.purr = 0; p.vel.set(0, 0, 0); s.talks = false; s.word = 0; s.map = s.at = s.tipAt = null; s.pencil = s.quick = false; this.ease = 0; this.rest = 0.8; if (this.yes && !this.over && !this.told) { this.told = true; this.level.later(0.7, () => this.level.crew.remark('matti', SAY.left)); } if (this.owes) { let n = 0; const say = () => { if (!this.level.crew.free && n++ < 9) return this.level.later(1, say); this.level.crew.remark('matti', SAY.four[3], true); this.#thanks(); }; this.level.later(0.7, say); } /* gone before he could say it */ this.lying = this.sits = false;
   }
   /** He is gone, and his map was never finished. She looks at it once more, and the girl next to it says what becomes of it */
   #rests(dt) {
     const L = this.level, p = this.cat, G = this.game, id = 'ship:matti'; if (!this.yes || this.over || G.noted('matti3') || !L.farewell.over || L.farewell.tale) return; this.stay = !p.host && !L.drift.floating && Math.abs(p.pos.y - FLOOR) < 0.8 && Math.hypot(p.pos.x - BOARD.x, p.pos.z - BOARD.z) < 2 && L.crew.free ? (this.stay || 0) + dt : 0; if (this.stay < 1) return;
-    L.crew.remark('juno', SAY.rests); G.note('matti3'); if (G.settings.quest === id) L.log.follow(L.log.active[0]?.id); /* without a word about a quest */
+    L.crew.remark('juno', SAY.rests, true); G.note('matti3'); if (G.settings.quest === id) L.log.follow(L.log.active[0]?.id); /* without a word about a quest */
   }
   /** Before the engines rest he rolls the map up, and afterwards, once she has seen it, he spreads it out again */
   /** The block and the plank on his table are not tied down, so they hang in the air as long as nothing weighs anything, whether he sits there or not */

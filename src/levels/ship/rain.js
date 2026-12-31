@@ -74,13 +74,15 @@ export class Rain {
   }
   on() { this.want = 1; this.fetch(); }
   off() { this.want = 0; }
+  /** The other film, or the window again, because a key was pressed: the picture changes within a second */
+  next() { this.quick = 1.6; if (this.snowy) this.off(); else this.kind(true); }
   /** Rain, or snow. While one of them is there it fades away first */
   kind(snow) { this.snowy = !!snow; }
   /** Is it still, or again, only a window? */
   get rests() { return this.shut < 0.001 && !this.want; }
   update(dt) {
     const U = this.mat.uniforms, was = this.shut; if (this.want ? this.shut < 1 : this.show < 0.02 && this.shut > 0) { this.v = damp(this.v || 0, 1, 2.2, dt); this.shut = clamp(this.shut + ((this.want ? 1 : -1) * this.v * dt) / 5.2); } else this.v = 0; this.moves = damp(this.moves, this.shut !== was ? 1 : 0, 6, dt);
-    if (this.show < 0.02) U.uSnow.value = this.snowy ? 1 : 0; const lit = this.want && U.uMap.value && this.shut > 0.97 && !!U.uSnow.value === !!this.snowy; this.show = clamp(this.show + (lit ? dt / 5 : -dt / 4)); const k = smooth(0, 1, this.show); this.mesh.visible = this.shut > 0.002; this.day.setRGB(0.42, 0.45, 0.50).multiplyScalar(k); if (!this.mesh.visible) return;
-    this.time += dt; U.uShut.value = this.shut; U.uShow.value = k; U.uTime.value = 40 + this.time;
+    if (this.show < 0.02) U.uSnow.value = this.snowy ? 1 : 0; const lit = this.want && U.uMap.value && this.shut > 0.97 && !!U.uSnow.value === !!this.snowy; this.show = clamp(this.show + (lit ? dt / 5 : -dt / (this.quick > 0 ? 0.7 : 4))); const k = smooth(0, 1, this.show); this.mesh.visible = this.shut > 0.002; this.day.setRGB(0.42, 0.45, 0.50).multiplyScalar(k); if (!this.mesh.visible) return;
+    this.time += dt; this.quick -= dt; U.uShut.value = this.shut; U.uShow.value = k; U.uTime.value = 40 + this.time;
   }
 }

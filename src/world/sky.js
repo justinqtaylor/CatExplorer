@@ -47,11 +47,11 @@ export function makeSky() {
 }
 
 /** Image-based light from the sky itself. */
-export function skyEnvironment(renderer, sky) {
+export function skyEnvironment(renderer, sky, ground = null) { // `ground`: what the land reflects from below, if not grass
   const s = new THREE.Scene(), pm = new THREE.PMREMGenerator(renderer);
   const copy = new THREE.Mesh(sky.geometry, sky.material.clone());
   Object.assign(copy.material.uniforms, { uSun: shared.uSun, uNoise: shared.uNoise, uTime: { value: 0 }, uSunDisc: { value: 0 }, uFog: sky.material.uniforms.uFog });
-  copy.frustumCulled = false; s.add(copy);
+  if (ground) copy.material.fragmentShader = copy.material.fragmentShader.replace('vec3(.16,.22,.12)', `vec3(${ground})`); copy.frustumCulled = false; s.add(copy);
   const env = pm.fromScene(s, 0.02, 0.1, 10).texture;
   pm.dispose();
   return env;

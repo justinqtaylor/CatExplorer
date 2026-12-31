@@ -18,7 +18,7 @@ export class Kevin extends Follower {
   }
   hello(g) { if (this.fear > 0) return; woof(this.game.audio, 0.7 * g); this.dog.bark(); }
   startle(loud = 1) {
-    if (!this.on || !this.group.visible || this.held) return; const p = this.game.player, first = this.fear <= 0; this.fear = Math.max(this.fear, 2.2 + loud * 2.6); if (first) { whimper(this.game.audio, 0.9); } if ((this.job && !this.loose) || p.host || flat(this.pos, p.pos) > 9) return; if (this.act?.kind !== 'press') this.#go('press', this.#press());
+    if (!this.on || !this.group.visible || this.held) return; /* the noise that kept him under the table does not frighten him any more: he is glad of it, and now and then he answers */ this.joy = Math.max(this.joy, 1.5 + loud * 2); if (this.time < (this.rests.bang || 0)) return; this.rests.bang = this.time + 7; woof(this.game.audio, 0.6 * smooth(20, 3, flat(this.pos, this.game.player.pos))); this.dog.bark();
   }
   /** Everything he does by himself is a job for roam(), and each has its own short program: act(dt) says how he looks, or nothing when it is over. */
   #go(kind, act, more = {}) { this.act = Object.assign(act, { kind, pace: 0.7, ...more }); this.out = 0; if (this.loose !== true) this.roam((dt) => this.#hub(dt), 9.5); }

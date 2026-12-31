@@ -5,11 +5,11 @@ import { arc, mesh, Seller } from '../tries.js';
 import { stuff } from '../matter.js';
 import { DORU } from './words.js';
 
-// The stall with the tin cans. Doru stacks them on the shelf, she sits on the counter with three rag balls in front of her, and gives one a push when it points the right way.
+// The stall with the tin cans. Doru stacks them on the shelf, she sits on the counter with three rag balls in front of her, and turns one to where she wants it with A and D, and gives it a push.
 // Three rounds, each stacked in another way. How many she has won is in the points of the activity, so the next stack is always the right one.
 // Everything that flies is worked out in the frame of the hut: x to its left, z towards the square.
 
-const V = THREE.Vector3, Q = THREE.Quaternion, PI = Math.PI, UP = new V(0, 1, 0), NONE = new Q(), a = new V(), b = new V(), c = new V(), q = new Q(), R = 0.05, H = 0.12, BALL = 0.047, SHELF = 1.086, BACK = -1.09, FRONT = -0.69, WIDE = 1.18, G = 9.8, TOP = 0.963, D = 2 * R + 0.004;
+const V = THREE.Vector3, Q = THREE.Quaternion, PI = Math.PI, UP = new V(0, 1, 0), NONE = new Q(), a = new V(), b = new V(), c = new V(), q = new Q(), R = 0.05, H = 0.12, BALL = 0.047, SHELF = 1.086, BACK = -1.09, FRONT = -0.69, WIDE = 1.18, G = 9.8, FAR = 0.52, TOP = 0.963, D = 2 * R + 0.004;
 /** How the cans stand: rows from below, each a list of places from left to right */
 const row = (n, at = 0) => Array.from({ length: n }, (_, i) => at + (i - (n - 1) / 2) * D), STACKS = [[row(3), row(2), row(1)], [row(4), row(3), row(2), row(1)], [[...row(2, -0.36), ...row(2), ...row(2, 0.36)], [...row(1, -0.36), ...row(1), ...row(1, 0.36)]]];
 
@@ -26,7 +26,7 @@ export class Cans extends Stall {
     this.seat = spot(M, -0.2, TOP, 1.35); this.yaw = yaw + PI + 0.1; this.out = yaw; this.range = 1.9; this.view = { yaw: yaw + 0.24, pitch: 0.28, dist: 2.2, dip: 0, look: spot(M, 0.06, 1.2, 0.2) }; this.helper.to = spot(M, -0.42, 0.09, -0.3); this.helper.turn = yaw + PI + 0.25 - PI * 2;
     const T = tin(), metal = new THREE.MeshStandardMaterial({ color: 0xa9a9a6, metalness: 0.8, roughness: 0.36, side: THREE.DoubleSide }), L = labels(), W = new THREE.CylinderGeometry(R - 0.0008, R - 0.0008, H - 0.036, 22, 1, true); this.cans = Array.from({ length: 10 }, (_, i) => { const o = new THREE.Group(); o.add(new THREE.Mesh(T, metal), new THREE.Mesh(W, L[(i * 2 + (i > 5)) % 3])); this.g.add(o); return { o, p: o.position, v: new V(), q: o.quaternion, w: new V(), s: 'off', turn: i * 1.9 }; });
     const cloth = [0x7a2f2a, 0x4a5a6a, 0x9a8a62].map((k) => stuff(24, { color: k, gloss: 0, scale: 5, relief: 1.2 })), S = new THREE.SphereGeometry(BALL, 22, 16), band = new THREE.TorusGeometry(BALL * 0.985, 0.0042, 6, 26); this.balls = cloth.map((m, i) => { const o = new THREE.Group(), n = stuff(24, { color: 0xb7a98a, gloss: 0, scale: 6 }); o.add(new THREE.Mesh(S, m), mesh(band, n), mesh(band, n, null, [PI / 2, 0, 0]), mesh(band, n, null, [0, PI / 2, 0])); this.g.add(o); return { o, p: o.position, v: new V(), s: 'wait', home: new V(0.34 + i * 0.105, TOP + BALL, 1.2 + (i % 2) * 0.05) }; });
-    const dot = new THREE.MeshBasicMaterial({ color: 0xffc36e, transparent: true, opacity: 0.9, depthWrite: false }); this.dots = Array.from({ length: 9 }, (_, i) => { const o = new THREE.Mesh(new THREE.SphereGeometry(0.013 - i * 0.0008, 8, 6), dot); o.visible = false; this.g.add(o); return o; });
+    const dot = new THREE.MeshBasicMaterial({ color: 0xffc36e, transparent: true, opacity: 0.9, depthWrite: false }); this.dots = Array.from({ length: 13 }, (_, i) => { const o = new THREE.Mesh(new THREE.SphereGeometry(i === 12 ? 0.02 : 0.012 - i * 0.0004, 10, 8), dot); o.visible = false; this.g.add(o); return o; });
     this.mode = ''; this.aim = 0; this.time = 0; this.set(this.round); this.lay();
   }
   get man() { return this.stand_; } get me() { return DORU; }
@@ -50,7 +50,7 @@ export class Cans extends Stall {
     }
     if (M === 'ready') { look.copy(this.head); if (this.time > 0.6) this.next(); return; }
     if (M === 'aim') {
-      const k = this.ball; if (k.p.distanceTo(a.set(0, TOP + BALL, 1.04)) > 0.002) { k.p.lerp(a, 1 - Math.exp(-14 * dt)); if (k.p.distanceTo(a) < 0.004) k.p.copy(a); } this.aim = Math.sin(this.time * (1.55 + this.round * 0.22 - Math.min(3, this.misses || 0) * 0.14)) * 0.25; this.throw_(this.aim, a); this.dots.forEach((o, i) => { const t = 0.045 + i * 0.03; o.visible = this.time > 0.35; o.position.set(k.p.x + a.x * t, k.p.y + a.y * t - (G * t * t) / 2, k.p.z + a.z * t); }); this.g.localToWorld(look.set(-Math.sin(this.aim) * 2.1, 1.2, -0.9)); p.yaw = dampAngle(p.yaw, this.yaw + this.aim * 0.5, 6, dt);
+      const k = this.ball; if (k.p.distanceTo(a.set(0, TOP + BALL, 1.04)) > 0.002) { k.p.lerp(a, 1 - Math.exp(-14 * dt)); if (k.p.distanceTo(a) < 0.004) k.p.copy(a); } const mx = input.move.x; this.turned = clamp(this.turned - mx * dt * (Math.abs(this.turned) > 0.5 ? 0.3 : 0.42), -FAR, FAR); this.aim = this.turned + Math.sin(this.time * 2.1) * (0.012 + this.round * 0.006); /* her paw is never quite still */ this.throw_(this.aim, a); const T = (1.04 - (BACK + FRONT) / 2 - 0.02 - R) / (5.3 * Math.cos(this.aim)); this.dots.forEach((o, i) => { const t = 0.045 + (i / (this.dots.length - 1)) * (T - 0.045); o.visible = this.time > 0.2; o.position.set(k.p.x + a.x * t, k.p.y + a.y * t - (G * t * t) / 2, k.p.z + a.z * t); }); this.g.localToWorld(look.set(-Math.tan(this.aim) * 1.9, 1.2, -0.9)); p.yaw = dampAngle(p.yaw, this.yaw + this.aim * 0.5, 6, dt);
       if (input.hit('act') && this.time > 0.45) { p.swat(); this.mode = 'swat'; this.time = 0; this.throw_(this.aim, this.go_ ||= new V()); } return;
     }
     if (M === 'swat') { if (this.time > 0.1) { const k = this.ball; k.s = 'fly'; k.v.copy(this.go_); this.hide(); this.mode = 'fly'; this.time = 0; A.hiss({ f0: 500, f1: 1500, t: 0.12, g: 0.12 }); } return; }
@@ -58,9 +58,11 @@ export class Cans extends Stall {
   }
   /** How the ball sets off when it points there */
   throw_(t, out) { return out.set(-Math.sin(t) * 5.3, 2.15, -Math.cos(t) * 5.3); }
+  /** A and D aim the ball here, so she only goes away with a jump */
+  away() { return !this.mode; }
   hide() { for (const o of this.dots) o.visible = false; }
   get up() { return this.cans.filter((k) => k.s === 'stand'); }
-  next() { this.ball = this.balls.find((k) => k.s === 'wait'); this.mode = 'aim'; this.time = 0; const n = this.balls.filter((k) => k.s === 'wait').length; if (!this.told_) { this.told_ = true; this.game.hud.hint('Click when the ball points the right way', 5); } else if (n < 3) this.game.hud.hint(n > 1 ? 'Two balls left' : 'The last ball', 2.5); }
+  next() { this.ball = this.balls.find((k) => k.s === 'wait'); this.mode = 'aim'; this.time = 0; this.talk = 0; this.game.hud.hush(); const n = this.balls.filter((k) => k.s === 'wait').length; if (n === 3) this.turned = (Math.random() < 0.5 ? -1 : 1) * (0.16 + Math.random() * 0.12); if (!this.told_) { this.told_ = true; this.game.hud.hint('A and D: aim. Click: push the ball', 7); } else if (n < 3) this.game.hud.hint(n > 1 ? 'Two balls left' : 'The last ball', 2.5); }
   judge(p) {
     if (!this.up.length) { this.mode = ''; p.happy = 4; this.glad = 7; const extra = this.once, n = this.round; this.game.particles.sparkle(this.g.localToWorld(a.set(0, 1.4, -0.7)), 16, [2.2, 1.7, 0.8], 0.5); if (extra) { this.farewell(); return; } this.earn(5, ['Not one left standing', 'The whole tower', 'Three with three'][n], this.g.localToWorld(a.set(0, 1.5, -0.6))); this.misses = 0; if (this.full) { this.farewell(); return; } this.begin([this.me.won[n]], () => this.start()); return; }
     if (this.balls.some((k) => k.s === 'wait')) { this.next(); return; } this.mode = ''; this.misses = (this.misses || 0) + 1; this.begin([this.me.lost[this.misses % 3]], () => this.start());

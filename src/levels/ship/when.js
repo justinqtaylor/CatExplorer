@@ -55,7 +55,7 @@ export class When extends PageScene {
     this.strip = new Strip(L); this.glow = new Glow(L.scene, GOLD, { r: 0.42, k: 0.6, front: 0.12 }); this.glow2 = new Glow(L.scene, GOLD, { r: 0.24, k: 0.6, front: 0.1 });
     // The drone's strip talks like somebody, in a frame of its own
     this.paper = { who: 'strip', name: 'The strip from the survey drone', P: {}, f: { pos: HANG.clone() }, floor: Y, eyes: new V(), gaze: 0, word: 0 };
-    L.log.add({ id: 'ship:when', title: 'When?', from: 'Juno', act: 'when', about: 'Somebody took the pin out of the fuel valve of Tern 1. Juno wants to know when it happened.', begun: () => this.n > 0, done: () => this.n > 8, next: () => this.#next(), marks: () => this.#marks() });
+    const W = this; L.log.add({ id: 'ship:when', main: true, title: 'When was the pin taken?', from: 'Juno', act: 'when', get about() { return W.answer || 'Somebody took the pin out of the fuel valve of Tern 1. Juno wants to know when it happened.'; }, begun: () => this.n > 0, done: () => this.n > 8, next: () => this.#next(), marks: () => this.#marks() });
   }
   get finds() { return FINDS.filter((k) => this.n >= k[0]).map(([, icon, text]) => ({ icon, text })); }
   get answer() { return this.n > 8 ? 'In the pause before Matti left, at 18:24. You can get from the bridge to the airlock and back while the engines rest.' : ''; }
@@ -168,7 +168,7 @@ export class When extends PageScene {
   }
   update(dt) {
     super.update(dt); const L = this.level, G = this.game, I = L.inquiry, D = L.drift, play = G.state === 'play', p = this.cat;
-    if (!this.n && play) { const ok = I.n > 6 && !I.on && !p.host && !L.dinner.has && !L.lint?.has && this.crew.free && D.phase === 'way' && D.left > 20; if (I.n > 6) this.age += ok ? dt : 0; if (this.age > 60) this.#calls(); }
+    if (!this.n && play) { const ok = I.n > 6 && !I.on && !p.host && !L.dinner.has && !L.lint?.has && this.crew.free && D.phase === 'way' && D.left > 20; if (I.n > 6) this.age += ok ? dt : 0; if (this.age > 15) this.#calls(); }
     if (play) { this.#race(dt); this.#talks(dt); } this.strip.update(dt); this.paws(dt);
     const alone = !this.on && deckAt(p.pos.y + 0.3); this.glow.at(HATCH, !!this.run && !this.run.hit, dt); this.glow2.at(w.copy(HANG).setY(HANG.y - 0.05), this.n === 7 && !!alone && alone.y === Y, dt);
   }

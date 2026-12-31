@@ -71,7 +71,7 @@ export class Lint extends Scene {
     super(level, 'lint'); const G = this.game; this.jar = true; this.n = NOTES.reduce((m, k, i) => (G.noted(k) ? i + 1 : m), 0); this.age = 0; this.fall = this.n > 2 ? 1 : 0; this.fv = 0; this.tapped = 1; this.flap = 0; this.crew = level.crew; this.U = { uEye: { value: new THREE.Vector4(0, 0.03, -0.2, 0) }, uWay: { value: 0 } }; this.glow = new Glow(level.scene, GOLD, { r: 0.30, k: 0.7, front: 0.2 }); this.glow2 = new Glow(level.scene, GOLD, { r: 0.24, k: 0.6, front: 0.1 });
     /** For Scene: what she looks at in the vent, as if somebody sat there */
     this.box = { name: '', who: 'lint', floor: Y, word: 0, gaze: 0, eyes: at(-0.02, 0, 0.52), P: {}, f: { pos: at(-0.05), yaw: FACE } };
-    level.log.add({ id: 'ship:lint', title: 'What rattles', from: 'Dario', act: 'lint', get about() { return G.noted('lint_open') ? 'There\u2019s a small machine behind the air vent, next to the empty airlock. Its battery is empty.' : 'The fan\u2019s quiet, but something\u2019s still rattling in the cargo hold.'; }, begun: () => this.n > 0, done: () => this.n > 6, next: () => this.#next(), marks: () => this.#marks() });
+    level.log.add({ id: 'ship:lint', title: 'What rattles', from: 'Dario', act: 'lint', get about() { return G.noted('lint_open') ? 'There\u2019s a small machine behind the air vent, next to the empty airlock. Its battery is empty.' : 'The fan\u2019s quiet, but something\u2019s still rattling in the cargo hold.'; }, begun: () => this.n > 0, done: () => this.n > 6, offer: () => !!this.waits && !this.n, take: () => this.#begins(), next: () => (this.n ? this.#next() : 'Talk to Dario. He\u2019s at the workbench in the cargo hold'), marks: () => this.#marks() });
   }
   get has() { return this.n === 4 || (this.n === 5 && !this.put); }
   get unseen() { return this.game.camera.position.y > 9.4; }
@@ -229,13 +229,13 @@ export class Lint extends Scene {
   #taps(dt) {
     const p = this.cat.pos, on = this.n > 0 && this.n < 4 && !(this.lid > 0) && this.near && this.game.state === 'play'; if (on) this.game.audio.hark(smooth(17, 26, VENT.distanceTo(p))); this.flap = Math.max(0, this.flap - dt * 7); if (on && (this.tapped -= dt) < 0) { this.run = (this.run || 0) + 1; this.tapped = this.run % 5 ? 0.11 + Math.random() * 0.16 : 0.9 + Math.random() * 1.6; this.flap = 0.5 + Math.random() * 0.5; const g = 0.06 * smooth(13, 1, VENT.distanceTo(p)) + 0.004, A = this.game.audio, k = 0.95 + Math.random() * 0.1; A.from(VENT, () => { A.tone({ f: 640 * k, f1: 520 * k, t: 0.035, g, type: 'triangle', a: 0.002, wet: 0.5 }); A.hiss({ f0: 2100, f1: 1400, t: 0.03, g: g * 0.8 }); }); }
   }
-  #calls() {
-    const L = this.level, G = this.game, C = this.crew, S = C.bench, here = S.near < 7; this.n = 1; G.note('lint_call'); this.#lines(); S.gaze = 5; if (here) C.quiet = S.say(SAY.call) + 4; else { L.sound.speaker(); L.later(0.7, () => { const t = Math.max(1.6, G.audio.murmur(SAY.radio, S.P.voice, true)); G.hud.say('Dario, over the loudspeaker', SAY.radio, t + 2.6, { portrait: C.faces.bench }); C.quiet = t + 4; }); }
-    L.activities.push(CARD()); L.log.all = null; L.log.began('ship:lint'); L.log.follow('ship:lint');
-  }
+  /** It is quiet enough in the hold now to hear it. From then on he has something to tell her, and it is in the list of what she could take on */
+  get may() { const L = this.level; return !this.n && this.waits && !this.cat.host && !L.inquiry.on && this.crew.bench.role === watches; }
+  invite(s, p) { const L = this.level; if (s !== this.crew.bench || !this.may || L.dinner.has || L.drift.phase !== 'way' || Math.abs(p.pos.y - Y) > 0.6) return false; this.#begins(); this.#bench(p, this.#asks(p)); return true; }
+  #begins() { const L = this.level; this.n = 1; this.game.note('lint_call'); this.#lines(); L.activities.push(CARD()); L.log.all = null; L.log.began('ship:lint'); L.log.follow('ship:lint'); }
   update(dt) {
     super.update(dt); const L = this.level, G = this.game, C = this.crew, S = C.bench, D = L.drift, n = this.n, I = L.inquiry, play = G.state === 'play';
-    if (!n) { if (I.n < 7 || G.pockets.has('robot')) return; this.#prepare(); const ok = play && this.ready && !I.on && S.role === watches && !this.cat.host && !L.dinner.has && D.phase === 'way'; if (ok) this.age += dt; if (ok && C.free && this.age > (S.near < 6 ? 14 : 40)) this.#calls(); return; }
+    if (!n) { if (I.n < 7 || G.pockets.has('robot')) return; this.#prepare(); if (play && this.ready && !I.on && S.role === watches && (this.age += dt) > 14 && !this.waits) { this.waits = true; if (!G.hud.open) G.hud.quest('Something new to take on', 'What rattles'); } return; }
     if (S.role === watches && n < 7) S.role = tends; if (!this.duct) return; this.#falls(dt); this.#taps(dt); const wake = this.wake; if (wake && play && (!this.step || this.step(dt))) { const k = wake.next(); if (k.done) this.wake = this.step = null; else this.step = k.value; }
     const R = this.bot; if (R) {
       R.group.visible = this.near || this.on; if (R.group.visible && !this.out) { const M = this.alive; R.body.U.uWall.value.set(OUT.x, OUT.y, OUT.z, -VENT.dot(OUT)); R.body.set({ lid: this.lid > 0 ? 1 : this.flap * 0.10, ...(M && { lamp: M.lamp }) }); R.body.update(dt, { v: this.speed || 0, aim: M?.look ? this.#eye() : null, turns: 3.05, far: G.camera.position.distanceTo(R.group.position) }); this.speed = 0; } if (this.out) R.body.U.uWall.value.set(0, 0, 0, 1);

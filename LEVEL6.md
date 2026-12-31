@@ -2,7 +2,9 @@
 
 Provincetown, Massachusetts, at the tip of Cape Cod: Commercial Street along the harbor and Bradford Street one block behind it. Nothing else of the town can be walked to. Justin chose the place on December 30, 2026.
 
-State: a first draft of the stretch from 170 to 356 Commercial Street can be walked (`src/levels/town`, address `/?level=town` on the development server): streets, houses, trees, piers and harbor from the data. No landmarks by hand, no shops, people or things to do yet. What is marked *(proposal)* has not been decided.
+State, December 30, 2026: the stretch from 170 to 356 Commercial Street can be walked (`src/levels/town`, address `/?level=town` on the development server). Streets, houses, trees, piers and harbor come from the data. The 400 m from the Universalist church past Town Hall to Lopes Square are built by hand after photos: about 50 fronts, Town Hall, the church, the square with its benches, poles and wires, flags, terraces. The rest still has invented fronts. No people, animals or things to do yet. What is marked *(proposal)* has not been decided.
+
+Where things are: `houses.js` builds every house from the data, `looks.js` says how the hand-made fronts look, `kit.js` has the parts they are made of (windows, shop fronts, awnings, porches, stairs), `signs.js` the writing and the flags, `hall.js` Town Hall and the church, `street.js` what stands in the street, `matter.js` the materials and the rooms behind the shop windows.
 
 ## The place, from real data
 

@@ -32,6 +32,8 @@ async function fetchOne(name, renderer) {
   const of = SAME[name] || name, pic = (k, c) => { if (!pics.has(k)) pics.set(k, picture(k, c, renderer)); return pics.get(k); }, [head, map, normalMap] = await Promise.all([get(name + '.bin').then((r) => new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()).then(unpack), pic(of + '_c', true), pic(of + '_n', false)]);
   stock.set(name, { ...head, map, normalMap }); for (const f of waiting.get(name) || []) f(); waiting.delete(name);
 }
+/** One of them alone, for a place that has no use for the others */
+export async function model(name, renderer) { if (!stock.has(name)) await fetchOne(name, renderer); return stock.get(name); }
 /** Gets everything, three files at a time. Whatever does not come keeps its old look. */
 export async function start(renderer) { const l = [...NAMES], one = async () => { for (let n; (n = l.shift());) if (!stock.has(n)) await fetchOne(n, renderer).catch((e) => console.warn('A thing keeps its old look:', e.message)); }; await Promise.all([one(), one(), one()]); }
 

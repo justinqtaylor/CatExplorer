@@ -14,12 +14,12 @@ export class QuestPage {
   get #todo() { return [this.#aim, ...this.log.active, ...this.log.offered, ...this.log.todo]; }
   get #over() { return [...this.log.finished, ...this.log.over]; }
   /** The two lists have the same form: { heading, rows }. */
-  #lists(past) { const L = this.log, all = this.level.activities; return past ? [['Quests', L.finished], ['Things to play with', L.over]] : [['This level', [this.#aim]], ['Quests', L.active], ['She could take on', L.offered], [`Things to play with, ${all.filter((a) => a.got >= a.cap).length} of ${all.length} completed`, L.todo]]; }
+  #lists(past) { const L = this.log, all = this.level.activities; return past ? [['The story so far', L.finished.filter((q) => q.main)], ['Quests', L.finished.filter((q) => !q.main)], ['Things to play with', L.over]] : [['The story', L.active.filter((q) => q.main)], ['This level', [this.#aim]], ['Quests', L.active.filter((q) => !q.main)], ['She could take on', L.offered], [`Things to play with, ${all.filter((a) => a.got >= a.cap).length} of ${all.length} completed`, L.todo]]; }
 
   html() { return `<div class="list"><div class="two"><button data-past="">To do<small>${this.#todo.length}</small></button><button data-past="1">Completed<small>${this.#over.length}</small></button></div><div class="rows"></div></div><article aria-live="polite"></article>`; }
   /** `about`: { quest } opens that one. */
   wire(el, menu, about) {
-    this.el = el; this.menu = menu; for (const b of el.querySelectorAll('[data-past]')) b.onclick = () => this.turn(!!b.dataset.past); const q = about?.quest && this.log.get(about.quest.id); this.turn(!!q?.done(), q || this.log.followed || this.log.active.find((k) => !k.first));
+    this.el = el; this.menu = menu; for (const b of el.querySelectorAll('[data-past]')) b.onclick = () => this.turn(!!b.dataset.past); const q = about?.quest && this.log.get(about.quest.id); this.turn(!!q?.done(), q || this.log.followed || this.log.active.find((k) => !k.first) || this.log.active.find((k) => k.main));
   }
   /** To the other list. `q` is what is open in it. */
   turn(past, q) {

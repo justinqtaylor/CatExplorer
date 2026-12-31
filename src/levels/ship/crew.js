@@ -48,7 +48,7 @@ class Way {
 
 class Soul {
   constructor(crew, who) {
-    const P = PLACE[who], level = crew.level; Object.assign(this, { crew, level, who, P, deck: P.deck, t: Math.random() * 20, gaze: 0, awe: 0, next: 3 + Math.random() * 5, seen: 0, word: 0, k: 0, float: 0, said: 0, own: v(), ph: Math.random() * 6 }); this.met = level.game.noted('cr_' + who); /* what has been said once is not said again after a reload */ this.said = +this.met;
+    const P = PLACE[who], level = crew.level; Object.assign(this, { crew, level, who, P, deck: P.deck, t: Math.random() * 20, gaze: 0, awe: 0, next: 3 + Math.random() * 5, seen: 0, word: 0, k: 0, float: 0, said: 0, own: v(), ph: Math.random() * 6 }); this.said = +level.game.noted('cr_' + who); /* what has been said once is not said again after a reload */ this.met = !!this.said || level.game.noted('saw_' + who);
     const f = (this.f = new Figure(who)); this.floor = DECK[P.deck].y; if (P.on) { const at = place(P.on, P.deck); f.pos.set(at.x, at.y, at.z); f.yaw = at.yaw + (P.turn ?? (P.out ? 0 : PI)); } if (P.sit != null) f.sit = P.sit; f.glad = 0.12; this.home = { pos: f.pos.clone(), yaw: f.yaw }; level.scene.add(f.group); f.play(P.do, true);
     const h = P.sit != null ? P.sit + 0.9 : f.S.tall - 0.05; this.wall = level.physics.addCylinder({ x: f.pos.x, z: f.pos.z, r: P.sit != null ? 0.17 : 0.21, bottom: this.floor + (P.sit ? P.sit : 0), top: this.floor + h, tag: 'nocam', moves: true });
   }
@@ -70,9 +70,9 @@ class Soul {
   /** She is seen, or not */
   #heed(dt) {
     const { level, crew, f } = this, p = level.cat, play = level.game.state === 'play'; a.copy(p.pos).setY(p.pos.y + 0.3); const d = f.pos.distanceTo(p.pos), same = deckAt(p.pos.y + 0.3).key === this.deck && Math.hypot(p.pos.x, p.pos.z) > 3.6, w = Math.atan2(p.pos.x - f.pos.x, p.pos.z - f.pos.z), ahead = Math.cos(w - f.yaw), sees = same && d < 6.2 && (ahead > -0.05 || d < 1.1 || this.P.glass?.(crew)); this.near = same ? d : 99; this.awe = Math.max(0, this.awe - dt / 6); this.gaze -= dt;
-    if (!play) return; if (!this.met) { if (sees && d < 5) this.seen += dt * (d < 3 ? 1.6 : 1); if (this.seen > 0.7) { this.met = true; level.game.note('cr_' + this.who); this.gaze = 6.5; this.awe = 1; this.owes = 0.9 + Math.random() * 0.5; } }
-    else if ((this.next -= dt) < 0) { this.next = 8 + Math.random() * 12; if (sees && d < 5) { this.gaze = 1.6 + Math.random() * 2.4; if (d < 3.2 && Math.random() < (this.last ? 0.85 : 0.4) && !this.P.quiet) this.owes = 0.5; } }
-    if (d < 1.5 && sees && this.gaze < 0.3 && Math.random() < dt * 0.35) this.gaze = 1.5; if (this.owes > 0) { this.owes -= dt; if (this.owes <= 0) { if (crew.free && this.near < 6.5) crew.speak(this); else if (this.said === 0) this.owes = 0.8; } }
+    if (!play) return; if (!this.met) { if (sees && d < 5) this.seen += dt * (d < 3 ? 1.6 : 1); if (this.seen > 0.7) { this.met = true; level.game.note('saw_' + this.who); this.gaze = 6.5; this.awe = 1; } } /* they stare, and nobody says a word before she comes up to them (chat.js) */
+    else if ((this.next -= dt) < 0) { this.next = 8 + Math.random() * 12; if (sees && d < 5) { this.gaze = 1.6 + Math.random() * 2.4; } }
+    if (d < 1.5 && sees && this.gaze < 0.3 && Math.random() < dt * 0.35) this.gaze = 1.5;
   }
   look(at) { this.f.look = at; }
   /** To another place, while nobody looks. role: what this one does there instead of the usual */
@@ -199,7 +199,7 @@ function stroll(s, dt, n, f) {
   const left = s.goal - s.s, dir = Math.sign(left), end = s.s < 0.05 ? E0[0] : s.s > L - 0.05 ? E0[1] : null, onRing = s.s >= Wy.ring[0] - 0.05 && s.s <= Wy.ring[1] + 0.05; Wy.at(s.s, s.pos);
   if (Math.abs(left) > 0.004 && !D.floating) {
     const ahead = Wy.at(clamp(s.s + dir * 0.35, 0, L), c); const w = Math.atan2(ahead.x - s.pos.x, ahead.z - s.pos.z), dx = p.pos.x - s.pos.x, dz = p.pos.z - s.pos.z, d = Math.hypot(dx, dz), inWay = d < 1.15 && Math.abs(p.pos.y - s.floor) < 1.2 && (dx * Math.sin(w) + dz * Math.cos(w)) / (d || 1) > 0.25; if (Math.abs(wrapAngle(w - f.yaw)) < 0.9) speed = Math.min(0.86, 0.2 + Math.abs(left) * 1.1); f.yaw = dampAngle(f.yaw, w, 4.2, dt);
-    if (s.awe > 0.35) speed = 0; if (inWay) { speed = 0; s.wait = (s.wait || 0) + dt; s.gaze = Math.max(s.gaze, 0.8); if (s.wait > 2.2 && !s.asked && crew.free && s.met) { s.asked = true; crew.speak(s, 'way'); } if (s.wait > 9) { s.wait = 0; s.asked = false; s.goal = s.goal > s.s ? 0 : L; } } else if (s.v > 0.4) { s.wait = 0; s.asked = false; }
+    if (s.awe > 0.35 || s.chats) speed = 0; if (inWay) { speed = 0; s.wait = (s.wait || 0) + dt; s.gaze = Math.max(s.gaze, 0.8); if (s.wait > 9) { s.wait = 0; s.goal = s.goal > s.s ? 0 : L; } } else if (s.v > 0.4) s.wait = 0;
   } else if (end && !D.floating) f.yaw = dampAngle(f.yaw, end.yaw, 3.5, dt); s.v = damp(s.v, speed, speed ? 3 : 7, dt); if (s.v < 0.01) s.v = 0; let step = Math.min(s.v * dt, Math.abs(left)); if (D.floating) step = 0; s.s += dir * step; s.way = step; Wy.at(s.s, s.pos); f.play(s.v > 0.12 ? 'walk' : end && !D.floating ? (s.who === 'walk1' ? 'look' : 'idle') : 'rest');
   // At a shelf: a hand on what is there. Without weight that hand holds on, and in the middle of the room it is the rail under the ceiling
   const hang = D.floating && onRing && !end; s.high = damp(s.high, hang && D.phase === 'drift' && D.left > 5 ? 1 : 0, D.phase === 'drift' ? 0.8 : 1.4, dt); if (way) s.high *= Math.exp(-5 * dt); if (end && s.v < 0.05) { const [x, y, z] = end.reach, e = x < 0 ? 'R' : 'L', h = end.hold ?? y; if (n > 0.05) { f.rise = 0.12 * n; s.edge(e, x * 1.7, h, z); s.edge(e === 'L' ? 'R' : 'L', -x * 2, h, z); } else if (s.rest > 3 && s.gaze < 0 && Math.abs(wrapAngle(end.yaw - f.yaw)) < 0.2 && s.rest % 9 < 5.5) s.hand(e, G.set(x, y + Math.sin(s.t * 0.8) * 0.03, z - 0.16), [0, 0.15, 1], [0.2, 0.9, -0.1], [0.2, 0.3, 0.3]); else { s.let('L'); s.let('R'); } }
@@ -218,7 +218,7 @@ const P5 = v(0, -0.6, -0.4), NOBODY = [];
 const legsOf = (s) => {
   const f = s.f, leg = (n, r) => { const k = f.joint(n + '_Calf', v()), o = f.joint(n + '_Foot', a); return { x: (k.x + o.x) / 2, y: s.floor, z: (k.z + o.z) / 2, r }; };
   return { legs: () => { if (s.deck !== deckAt(s.level.cat.pos.y + 0.3).key) return NOBODY; const L = leg('L', 0.08), R = leg('R', 0.08); if (f.sit == null) return [L, R]; return [{ x: (L.x + R.x) / 2, y: s.floor, z: (L.z + R.z) / 2, r: 0.12, side: f.yaw }]; },
-    on: () => s.met && s.said > 0 && !s.away && !s.role && !s.talks && !s.way && !(s.v > 0) && !(s.turns > 0) && !s.float && s.level.drift.phase === 'way' && (f.sit == null || s.who === 'sofa'),
+    on: () => s.met && !s.chats && !s.away && !s.role && !s.talks && !s.way && !(s.v > 0) && !(s.turns > 0) && !s.float && s.level.drift.phase === 'way' && (f.sit == null || s.who === 'sofa'),
     like: () => { s.gaze = Math.max(s.gaze, 0.6); s.turns = 0; for (const k of ['rest', 'left']) if (s[k] != null) s[k] = Math.max(s[k], 3); /* nobody walks away meanwhile */ } };
 };
 
@@ -233,27 +233,34 @@ export class Crew {
   get free() { const G = this.level.game; return this.quiet <= 0 && G.state === 'play' && !G.hud.open && !this.list.some((s) => s.word > 0) && !this.busy; }
   /** She sits with somebody, or plays: nobody else says anything then */
   get busy() { const h = this.level.cat.host; return !!h && h !== this.level.drift.paddler && !h.holds; }
-  speak(s, what) {
-    const L = LINES[s.who], E = s.late || L /* after the light, see farewell.js */, float = this.level.drift.phase === 'drift'; let l; if (what) l = E[what] || L[what]; else if (!s.said) { l = L.first ? [L.first] : []; const two = L.answer && this[L.answer[0]]; if (two) { two.gaze = 5; if (!two.met) { two.met = true; two.awe = 1; this.level.game.note('cr_' + two.who); } two.said ||= 1; two.owes = 0; this.next = { t: 0, who: two, text: L.answer[1] }; } } else if (s.last != null) { l = s.last ? [s.last] : null; s.last = s.late ? null : ''; } /* '': nothing at all. After the light one sentence comes first, and then the others */ else l = float && E.float ? E.float : s.late ? E.more : s.more || L.more; s.said++; if (!l?.length) return; const n = ((s.nextLine ||= {})[what || (float ? 'float' : 'more')] = (s.nextLine[what || (float ? 'float' : 'more')] ?? -1) + 1), t = s.say(l[n % l.length]); s.gaze = Math.max(s.gaze, t + 1.2); this.quiet = t + (what ? 6 : s.said === 1 ? 10 : 16); if (this.next) this.next.t = t + 1.4;
+  /** What this one says when she clicks: a list of [who, text]. First of all that there is a cat on board, then what they have on their mind, and after that whatever else there is, one at a time */
+  lines(s) {
+    const L = LINES[s.who], E = s.late || L /* after the light, see farewell.js */, float = this.level.drift.phase === 'drift'; if (!s.said && L.first) { const two = L.answer && this[L.answer[0]]; return [[s, L.first], ...(two && !two.away && !two.talks && two.near < 8 ? [[two, L.answer[1]]] : [])]; }
+    if (s.minds?.length) return s.minds.shift(); if (s.last) { const l = s.last; s.last = s.late ? null : ''; return [[s, l]]; } const l = this.#others(s); if (!l?.length) return null; const k = float && E.float ? 'float' : 'more', n = ((s.nextLine ||= {})[k] = (s.nextLine[k] ?? -1) + 1); return [[s, l[n % l.length]]];
   }
-  /** Somebody says something about what she has just done, if they are near enough to see it and nobody else is talking */
-  /** Somebody in the commons thinks of the captain. This is how the bridge comes into the list of what there is to do (arrival.js) */
+  #others(s) { const L = LINES[s.who], E = s.late || L; return this.level.drift.phase === 'drift' && E.float ? E.float : s.late ? E.more : s.more || L.more; }
+  /** Has this one anything to say? */
+  says(s) { const L = LINES[s.who]; return !!((!s.said && L.first) || s.minds?.length || s.last || this.#others(s)?.length); }
+  /** Something they want to tell her the next time she comes by: [[who, text], ...] */
+  minds(s, list) { (s.minds ||= []).push(list.map(([k, t]) => [this[k] || k, t])); }
+  /** Somebody in the commons thinks of the captain. This is how the next part of the story begins (arrival.js), so it is said out loud */
   #told(dt) {
-    if (!this.captain || this.quiet > 3 || (this.ask = (this.ask || 0) - dt) > 0) return; this.ask = 0.5; const G = this.level.game; if (G.noted('bridge') || G.noted('cr_captain') || G.state !== 'play' || G.hud.open || this.next || this.level.drift.floating || (this.level.cat.host && !this.level.cat.host.holds)) return;
-    const on = this.list.filter((s) => s.deck === 'commons' && s.met && s.said && !s.P.quiet && s.near < 6).sort((a, b) => a.near - b.near), [a, b] = on; if (!a || on.some((s) => s.word > 0)) return; G.note('bridge'); for (const s of [a, b]) if (s) s.gaze = 6; const t = a.say(b ? TOLD[0] : TOLD[2]); this.quiet = t + 8; if (b) this.next = { t: t + 1.2, who: b, text: TOLD[1] };
+    if (!this.captain || this.quiet > 3 || (this.ask = (this.ask || 0) - dt) > 0) return; this.ask = 0.5; const G = this.level.game; if (G.noted('told_crew') || G.noted('fare1') || G.noted('farewell') || G.state !== 'play' || G.hud.open || this.next || this.level.drift.floating || (this.level.cat.host && !this.level.cat.host.holds)) return;
+    const on = this.list.filter((s) => s.deck === 'commons' && s.met && !s.P.quiet && !['juno', 'matti'].includes(s.who) && s.near < 7).sort((a, b) => a.near - b.near), [a, b] = on; if (!a || on.some((s) => s.word > 0)) return; G.note('bridge'); G.note('told_crew'); for (const s of [a, b]) if (s) s.gaze = 9; const t = a.say(b ? TOLD[0] : TOLD[3]), last = { who: a, text: TOLD[2] }; this.quiet = t + 16; this.next = { t: t + 1.6, ...(b ? { who: b, text: TOLD[1], then: last } : last) };
   }
-  remark(who, text) { const s = this[who]; if (!this.free || s.near > 9) return; s.met = true; s.said ||= 1; s.gaze = 5; this.quiet = s.say(text) + 6; }
+  /** Somebody has seen what she has just done. They look, and tell her when she comes by. aloud: it belongs to something the two of them have just done together, so it is said at once */
+  remark(who, text, aloud) { const s = this[who]; if (!aloud) { if (s && !s.away) { s.met = true; s.gaze = Math.max(s.gaze, 4); this.minds(s, [[who, text]]); } return; } if (!this.free || s.near > 9) return; s.met = true; s.said ||= 1; s.gaze = 5; this.quiet = s.say(text) + 6; }
   /** Nobody walks through between the cat and this place, until `hold` is taken away again. Whoever is on the way there turns round */
   part(at) { this.hold = true; const s = this.walker; if (!s?.path || s.goal === s.s) return; let n = 0, m = 1e9; s.path.P.forEach((p, i) => { const d = Math.hypot(p.x - at.x, p.z - at.z); if (d < m) { m = d; n = s.path.S[i]; } }); s.goal = s.s < n ? 0 : s.path.length; }
-  /** The first one who sees the dog or the fox says so, once and for all */
+  /** The first one who sees the dog or the fox stares, and has something to say about it when she comes by */
   #pals(dt) {
     if ((this.peer = (this.peer || 0) - dt) > 0) return; this.peer = 0.5; const G = this.level.game; for (const k in PALS) {
-      const b = G[k]; if (G.noted('cr_' + k) || !G.buddies.pack.includes(b) || !this.free) continue; const near = (at, max, not) => this.list.reduce((m, s) => { const d = s.f.pos.distanceTo(at); return d < m[1] && !s.away && s !== not && s.who !== 'juno' && !(k === 'robot' && s.who === 'bench') /* he knows */ && s.met && s.said && !(s.owes > 0) && s.deck === deckAt(b.pos.y + 0.3).key ? [s, d] : m; }, [null, max])[0], s = Math.hypot(b.pos.x, b.pos.z) > 3.7 && near(b.pos, 5); if (!s) continue;
-      G.note('cr_' + k); const two = near(s.f.pos, 6.5, s), T = this.grave ? PALS_LATE : PALS, t = s.say(T[k][0]); this.quiet = t + 6; for (const o of [s, two]) if (o) Object.assign(o, { pal: b, other: t + 3, gaze: t + 3, awe: 1 }); if (two) this.next = { t: t + 1.4, who: two, text: T[k][1] }; return;
+      const b = G[k]; if (G.noted('cr_' + k) || !G.buddies.pack.includes(b) || !this.free) continue; const near = (at, max, not) => this.list.reduce((m, s) => { const d = s.f.pos.distanceTo(at); return d < m[1] && !s.away && s !== not && s.who !== 'juno' && !(k === 'robot' && s.who === 'bench') /* he knows */ && s.met && s.deck === deckAt(b.pos.y + 0.3).key ? [s, d] : m; }, [null, max])[0], s = Math.hypot(b.pos.x, b.pos.z) > 3.7 && near(b.pos, 5); if (!s) continue;
+      G.note('cr_' + k); const two = near(s.f.pos, 6.5, s), T = this.grave ? PALS_LATE : PALS; for (const o of [s, two]) if (o) Object.assign(o, { pal: b, other: 5, gaze: 5, awe: 1 }); this.minds(s, [[s, T[k][0]], ...(two ? [[two, T[k][1]]] : [])]); return;
     }
   }
   update(dt) {
-    this.#pals(dt); this.#told(dt); this.hair?.update(dt, 1 - this.level.drift.weight); const { level, list } = this, cam = level.game.camera, up = floorAt(cam.position.y); this.quiet -= dt; if (this.next && (this.next.t -= dt) <= 0) { const k = this.next; this.next = null; if (!level.game.hud.open && k.who.near < 8 && !this.busy) { this.quiet = k.who.say(k.text) + 6; } } this.fr.setFromProjectionMatrix(M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
+    this.#pals(dt); this.#told(dt); this.hair?.update(dt, 1 - this.level.drift.weight); const { level, list } = this, cam = level.game.camera, up = floorAt(cam.position.y); this.quiet -= dt; if (this.next && (this.next.t -= dt) <= 0) { const k = this.next; this.next = null; if (!level.game.hud.open && k.who.near < 8 && !this.busy) { const t = k.who.say(k.text); this.quiet = t + 6; if (k.then) this.next = { t: t + 1.6, ...k.then }; } } this.fr.setFromProjectionMatrix(M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
     const B = level.cat.model.bones, seen3 = (this.cat3 ||= [v(), v(), v()]); if (B) ['head', 'chest', 'hips'].forEach((n, i) => seen3[i].setFromMatrixPosition(B[n].matrixWorld));
     this.dark.start(); for (const s of list) { if (!s.legs) (level.friends ||= []).push((s.legs = legsOf(s))); if (s.away) continue; const f = s.f, on = level.picture.from ? s.deck === level.picture.from : Math.abs(cam.position.y - s.floor - 1.5) < 4; if (s.deck !== up && !s.P.walks) { s.word = Math.max(0, s.word - dt); /* a sentence ends even if she has left in the middle of it, or the portal would wait for it */ f.group.visible = false; continue; } s.way = 0; s.update(dt); f.group.visible = on; const d = f.pos.distanceTo(cam.position); this.ball.center.copy(f.pos).setY(f.pos.y + f.rise + 0.9); this.ball.radius = 1.25; const seen = on && this.fr.intersectsSphere(this.ball); f.low(d > (level.photo ? 9 : 5)); s.skip = (s.skip || 0) + dt; s.gone = (s.gone || 0) + s.way; if (seen || (on && d < 3) || s.skip > 0.25) { f.update(Math.min(s.skip, 0.25), s.gone); s.skip = s.gone = 0; } if (on) { this.dark.add(s); f.veil(dt, cam.position, level.cat.host?.soul === s || level.cat.host?.cast?.includes(s) ? NOBODY : seen3); /* whoever she talks to is always there */ } }
     this.dark.end();

@@ -60,7 +60,7 @@ export class Why extends PageScene {
     // The slot in the console where the paper comes out. It has been there for eleven years
     const m = new THREE.Mesh(new THREE.BoxGeometry(0.142, 0.016, 0.020), new THREE.MeshStandardMaterial({ color: 0x0b0b0c, roughness: 0.6, envMapIntensity: 0.4 })); m.position.copy(SLOT); m.position.y -= 0.007; m.userData.noWall = true; L.scene.add(m); this.slot = m;
     this.machine = { who: 'screen', name: 'The screen on the bridge', P: {}, f: { pos: KEYS.clone() }, floor: F, eyes: SCREEN, gaze: 0, word: 0 };
-    L.log.add({ id: 'ship:why', title: 'Why?', from: 'Juno', act: 'why', about: 'Somebody didn\u2019t want Matti to fly, and Juno has no idea why. Ruth, the woman with the gray hair, is reading a letter on the sofa next to the round window.', begun: () => this.n > 0, done: () => this.n > 6, next: () => this.#next(), marks: () => this.#marks() });
+    const W = this; L.log.add({ id: 'ship:why', main: true, title: 'Why was the pin taken?', from: 'Juno', act: 'why', get about() { return W.answer || 'Somebody didn\u2019t want Matti to fly, and Juno has no idea why. Ruth, the woman with the gray hair, is reading a letter on the sofa next to the round window.'; }, begun: () => this.n > 0, done: () => this.n > 6, next: () => this.#next(), marks: () => this.#marks() });
   }
   get finds() { return FINDS.filter((k) => this.n >= k[0]).map(([, icon, text]) => ({ icon, text })); }
   get answer() { return this.n > 6 ? 'The dish points the wrong way, so no letters come from home anymore. Somebody on board has been writing them all, and Matti would have seen the dish.' : ''; }

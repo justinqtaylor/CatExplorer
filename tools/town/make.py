@@ -33,13 +33,31 @@ def road(l,w,c):
     l=[P(p) for p in l];r=w*s/4;d.line(l,fill=c,width=int(r*2),joint='curve')
     for x,y in l: d.ellipse([x-r,y-r,x+r,y+r],fill=c)
 E=json.load(open('data/osm_ground.json'))['elements'];ways=[(w['tags'],[xz(n['lon'],n['lat']) for n in w['geometry']]) for w in E if w['type']=='way' and 'geometry' in w and w.get('tags')]
-hw=lambda t:t.get('highway');main=[(t,l) for t,l in ways if t.get('name') in('Commercial Street','Bradford Street') and hw(t)]
+hw=lambda t:t.get('highway')
+def nudge(p):   # by the square at the pier the drawn line runs along the houses; in the photos the road lies more to the harbor
+    k=max(0,1-math.hypot(p[0]-187,p[1]+94)/17);return(p[0]+1.5*k,p[1]+1.25*k)
+main=[(t,[nudge(p) for p in l]) for t,l in ways if t.get('name') in('Commercial Street','Bradford Street') and hw(t)]
 for t,l in ways:
     if t.get('amenity')=='parking' and l[0]==l[-1]: d.polygon([P(p) for p in l],fill=(0,0,255))
+# courts and squares seen in the photos. i = photo point along the street (street.js has the same list), o = meters from its middle, + toward the harbor
+PT=[(-57.8,156.1),(-50.5,144.2),(-43.7,132),(-36.9,119.7),(-30,107.6),(-21.8,96.2),(-13.5,84.9),(-5.3,73.7),(3,62.3),(12.3,51.9),(21.6,41.4),(31.1,31.2),(40.9,21.1),(50.7,11.2),(60.6,1.2),(71.6,-7.4),(82.9,-15.6),(94.9,-22.8),(107,-29.9),(119,-37),(131.1,-44.1),(143,-51.5),(153.9,-60.2),(164.3,-69.6),(173.8,-79.9),(183.6,-90),(192.5,-100.7),(200.8,-112.1),(209.6,-122.9)]
+def al(i,o):
+    k=max(0,min(len(PT)-2,math.floor(i)));p,q=PT[k],PT[k+1];l=math.dist(p,q);dx,dz=(q[0]-p[0])/l,(q[1]-p[1])/l;t=i-k;return(p[0]+(q[0]-p[0])*t-dz*o,p[1]+(q[1]-p[1])*t+dx*o)
+def court(i0,i1,o0,o1,c): d.polygon([P(al(i0+(i1-i0)*k/6,o0)) for k in range(7)]+[P(al(i1-(i1-i0)*k/6,o1)) for k in range(7)],fill=c)
+G_,B_=(0,255,0),(0,0,255)
+hx,hz,ht=4.5,-2.4,-.77;hall=lambda x,z:P((hx+x*math.cos(ht)+z*math.sin(ht),hz-x*math.sin(ht)+z*math.cos(ht)))
+# the middle of town is paved from house to house, with a few lawns
+def middle():
+    d.polygon([P(al(k/2,-13)) for k in range(-1,57)]+[P(al(k/2,13)) for k in range(56,-2,-1)],fill=(0,0,255))
+    for c in((3.25,4.62,-6,-14),(2.55,3.1,-5.2,-14)): court(*c,(0,0,0))
+    d.polygon([hall(19,-16.5),hall(33,-16.5),hall(33,16.5),hall(19,16.5)],fill=(0,0,0))
+middle()
 for t,l in main: road(l,9.4 if t['name'][0]=='C' else 8.6,(0,255,0))
 for t,l in ways:
     if hw(t) in('footway','path','steps','pedestrian'): road(l,1.8,(0,110,0) if hw(t)=='path' else (0,255,0))
     elif hw(t) and t.get('name') not in('Commercial Street','Bradford Street'): road(l,3.2 if hw(t)=='service' else 4.6,(0,0,255))
+for c in((3.1,3.8,-3,-12,G_),(4.75,6.1,-3,-13.5,G_),(6.1,7.65,-3,-11.5,G_),(-.9,.7,3,15,B_),(2,3.5,3,9,B_),(5.95,7.2,3,18,B_),(21.6,22.4,3,14,G_),(23,24,3,20,G_),(25.4,26.7,3,11,G_),(14.6,15.8,-3,-9,G_)): court(*c)
+d.polygon([hall(33,-17),hall(41,-17),hall(41,17),hall(33,17)],fill=G_);d.polygon([hall(19,-3.7),hall(34,-3.7),hall(34,3.7),hall(19,3.7)],fill=G_)
 for t,l in main: road(l,5.6 if t['name'][0]=='C' else 6.6,(255,0,0))
 im=im.resize(((X1-X0)*2,(Z1-Z0)*2),Image.BOX).filter(ImageFilter.GaussianBlur(.9));im.save(OUT+'/ways.png',optimize=True)
 # houses

@@ -169,7 +169,10 @@ def jacket(n):
         o[s] = o[s] * (1 - a * .92) + np.array(tint, np.float32) * a * .92; return o
     o = print_(o.astype(np.float32), 'TERN 1', (1024, 430), 118, (.88, .87, .80), turn=True); o = print_(o, 'MATTI', (1190, 1180), 40, (.90, .86, .70), (.10, .125, .16)); c = np.clip(c0 * (1 - m) + worn(np.clip(o, 0, 1), up, .22, 6) * m, 0, 1); low_ = blur(low.astype(np.float32), 1.2)[..., None]; d = worn(dye(c0, low, A(.150, .120, .080), 1.0), low, .28, 3); return c * (1 - low_) + d * low_
 def matti(pics=True):
-    n = 'Male_Adult_13'; f = hand_('matti', n, (.105, .150, .165), (.150, .120, .080), over=bearded, smile=.25, lids=.07, p=.50, wear=.40, cuffs=(1560, 1730))
+    def kind(c, h):  # a friendly man: brows that are up, eyes that are open, and fuller cheeks
+        K = h.k; h.v += .42 * K['brow'] + .30 * (K['browL'] + K['browR']) + .25 * (K['cheekL'] + K['cheekR'])
+        for x, y, r, d, a in [(905, 500, .016, (0, .0022, -.0006), 0), (985, 520, .012, (0, .0016, -.0012), 0), (790, 700, .020, (0, .0010, .0012), .0016), (1024, 1010, .020, (0, .0008, 0), 0)]: c.push(x, y, r, np.array(d, float), a)
+    n = 'Male_Adult_13'; f = hand_('matti', n, (.105, .150, .165), (.150, .120, .080), over=bearded, smile=.62, lids=-.04, shape=kind, p=.50, wear=.40, cuffs=(1560, 1730))
     if PICS: a = skin.fill(jacket(n).astype(np.float32), lum(skin.load(n, 'body_color*')) > .004, 48); Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8)).resize((1024, 1024), Image.LANCZOS).save(OUT + 'matti_suit_c.avif', quality=52, speed=3); small('matti_suit_c', 512, 50)
     return f
 def spacesuit(n, name):
@@ -187,7 +190,10 @@ def suits():
 def bearded(c, h, rough):
     """Gray hair at the sides, and a beard that he cuts himself. The lips stay free"""
     L = lum(c); q = np.zeros((N, N), np.float32); side = [(610, 740), (640, 830), (720, 905), (830, 900), (886, 842), (884, 778), (944, 748), (1024, 756)]; low = [(1024, 1120), (860, 1092), (730, 1020), (640, 925), (596, 800)]; P = side + [(2048 - x, y) for x, y in side[::-1]] + [(2048 - x, y) for x, y in low[::-1]] + low; cv2.fillPoly(q, [np.array(P, np.int32)], 1.); lips = np.clip(1.6 * spot(1024, 824, 112, 34, 2), 0, 1); q = blur(q, 15) * (1 - lips)
-    hair = smooth(.36, .20, blur(L, 2)) * (PY < 1010) * np.clip(1 - 1.4 * spot(1024, 600, 420, 330, 3), 0, 1) * np.clip(1 - spot(500, 720, 62, 120, 3) - spot(1536, 720, 62, 120, 3), 0, 1) * (PX > 0); hair = blur(hair, 3)[..., None]; c = aged(.55)(c, h, rough); c = c * (1 - hair) + np.clip(ashen(c, .88, 1.5) + .03, 0, 1) * hair; c = c * (1 - .30 * q[..., None]) + np.array([.25, .235, .215]) * .30 * q[..., None]
+    hair = smooth(.36, .20, blur(L, 2)) * (PY < 1010) * np.clip(1 - 1.4 * spot(1024, 600, 420, 330, 3), 0, 1) * np.clip(1 - spot(500, 720, 62, 120, 3) - spot(1536, 720, 62, 120, 3), 0, 1) * (PX > 0); hair = blur(hair, 3)[..., None]; soft = np.clip(spot(1024, 560, 420, 330, 4) * 1.4, 0, 1) * (1 - np.clip(1.5 * spot(886, 580, 100, 62, 3) + 1.5 * spot(1162, 580, 100, 62, 3), 0, 1)) * (1 - np.clip(1.3 * (spot(880, 500, 130, 26, 3) + spot(1168, 500, 130, 26, 3)), 0, 1)) * (1 - hair[..., 0])
+    h -= .62 * soft * (h - blur(h, 26)); wide = blur(c, 30); c = c * (1 - .60 * soft[..., None]) + wide * 1.02 * .60 * soft[..., None]  # few lines on his forehead, and no frown
+    top = np.clip(1.5 * spot(1024, 300, 460, 260, 3), 0, 1)[..., None] * (1 - hair); tone = np.median(c[640:700, 760:860].reshape(-1, 3), 0); g = lum(c)[..., None]; c = c * (1 - .7 * top) + g * tone / lum(tone[None, None])[0, 0] * 1.04 * .7 * top  # the sun has not burned him for years
+    c = aged(.16)(c, h, rough); c = c * (1 - hair) + np.clip(ashen(c, .88, 1.5) + .03, 0, 1) * hair; c = c * (1 - .30 * q[..., None]) + np.array([.25, .235, .215]) * .30 * q[..., None]
     way = lambda x, y, r: np.arctan2(1., (x - 1024) / 420) + r.normal(0, .30); hairs(c, 61, 15000, q ** 1.5, way, (13, 30), (.6, 1.2), lambda r: np.array([.60, .575, .53]) * r.uniform(.30, 1.12)); hairs(c, 62, 5000, hair[..., 0] ** 2, lambda x, y, r: np.arctan2(y - 1150, x - 1024) + r.normal(0, .15), (25, 60), (.5, 1.), lambda r: np.array([.56, .54, .50]) * r.uniform(.4, 1.1)); return np.clip(c, 0, 1).astype(np.float32)
 # ---- The captain, 58: a dark blue sweater over an old shirt. Two avatars with the same bones: the clothes of one, the head and the hair of the other
 CROWN = lambda x, y: (x > np.maximum(436 - (y - 1447) * .4, 408)) & (y > 1395) & (y < 1765) & (x < 700)  # a part of the captain's hair lies in the corner of the picture where the mouth is

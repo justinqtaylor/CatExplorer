@@ -201,7 +201,8 @@ export class Love extends Scene {
     const see = (s, on) => { if (on) { s.sees = s === him ? HER : HIM; s.f.twist = s === him ? 0.6 : -0.35; if (s.u != null) s.u -= s === him ? dt : dt / 13; /* the hands stop as well */ } else if (s.sees === HER || s.sees === HIM) { s.sees = null; s.f.twist = 0; } }; g.t += dt; const { s, o, t, secs } = g;
     if (!ok) { see(s, false); see(o, false); this.glance = null; this.pause = 5; return; } see(s, t < secs + (g.seen ? 0.45 : 0)); if (g.seen) see(o, t > secs && t < secs + 2.1); if (t > secs + (g.seen ? 2.1 : 0)) { see(s, false); see(o, false); this.glance = null; this.pause = this.n > ONE ? 4 + Math.random() * 5 : 6 + Math.random() * 8; }
   }
-  #calls() { const s = this.cast[1], C = this.crew; this.called = true; Object.assign(s, { met: true, owes: 0 }); s.said ||= 1; const t = s.say(SAY.call); s.gaze = t + 3; s.turns = t + 4; C.quiet = t + 9; this.#mark(1); this.level.log.began('ship:love'); }
+  /** She has gone up to the woman at the rack to talk to her, for the second time (chat.js). That is how it begins */
+  invite(s, p) { const L = this.level; if (s !== this.cast[1] || this.n || !s.said || !this.open_ || L.asking || p.host || L.dinner.has || L.lint?.has || (L.lint?.n > 0 && L.lint.n < 7) || L.drift.phase !== 'way' || !L.arrival.over || Math.abs(p.pos.y - Y) > 0.6) return false; s.met = true; this.#mark(1); L.log.began('ship:love'); this.#rack(p, this.#asks(p)); return true; }
 
   update(dt) {
     super.update(dt); const L = this.level, G = this.game, C = this.crew, [him, her] = this.cast, n = this.n, play = G.state === 'play', p = this.cat; HIM.copy(him.eyes); HER.copy(her.eyes); HIS.copy(HIM).y -= 0.075; HERS.copy(HER).y -= 0.075; /* their mouths */ CAT.copy(p.pos).setY(p.pos.y + 0.30); her.f.world(LIST.set(0.1, 1.12, 0.33)); if (this.lipsOf) { const h = p.model.bones.head; h.updateWorldMatrix(true, false); h.localToWorld(this.lips.set(0, -0.012, 0.150)); }
@@ -209,7 +210,6 @@ export class Love extends Scene {
     // Somebody else needs him: then the screwdriver goes with him
     if (this.tool && him.role !== acts) { if (L.farewell.on) L.farewell.driver ||= this.tool; else if (!him.f.held.R) him.f.hold('R', this.tool.mesh, this.tool.at, this.tool.turn); this.tool = null; }
     if (n > 2 && n < ONE && !this.on && !this.open_ && (this.has || this.taped || this.penned)) this.#returns();
-    if (!n && play && !p.host && C.free && this.open_ && !L.asking && !L.dinner.has && !L.lint?.has && !(L.lint?.n > 0 && L.lint.n < 7) && L.drift.phase === 'way' && L.arrival.over && her.near < 4.6 && her.said) { this.age = (this.age || 0) + dt; if (this.age > 1.2) this.#calls(); }
     this.two.update(dt); this.three.update(dt); this.four.update(dt); this.five.update(dt); this.six.update(dt); this.stays.update(dt); this.#glances(dt); this.glow.at(ROLL, n === 2 && !this.on && this.open_ && !p.host, dt);
   }
   /** After the two of them have moved: what they hold moves with them, without lagging behind */
