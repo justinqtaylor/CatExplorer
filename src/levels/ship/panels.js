@@ -40,7 +40,7 @@ const DRAW = {
   },
   // The ship from the side
   decks(x, w, h, late) {
-    head(x, w, 'DECKS', `${late === 1 ? 61 : 62} ON BOARD`, AMBER, AMBER2); const N = ['ENGINES', 'HOLD', 'LABORATORY', 'CABINS', 'COMMONS', 'GARDEN', 'BRIDGE'], H = [30, 50, 26, 26, 26, 50, 30]; let y = h - 22; line(x, [[196, 62], [196, y]], AMBER2, 2); line(x, [[226, 62], [226, y]], AMBER2, 2);
+    head(x, w, 'DECKS', `${late === 1 ? 61 : late > 2 ? 63 : 62} ON BOARD`, AMBER, AMBER2); const N = ['ENGINES', 'HOLD', 'LABORATORY', 'CABINS', 'COMMONS', 'GARDEN', 'BRIDGE'], H = [30, 50, 26, 26, 26, 50, 30]; let y = h - 22; line(x, [[196, 62], [196, y]], AMBER2, 2); line(x, [[226, 62], [226, y]], AMBER2, 2);
     N.forEach((n, i) => { const t = y - H[i] * 1.2, c = i === 1 ? RED : AMBER, q = i === 6 ? 22 : 0; line(x, [[86, y], [86 + q, t], [336 - q, t], [336, y], [86, y]], c, 2); say(x, String(i + 1), 62, (y + t) / 2, c, 20, 'center', MONO, 700); say(x, n, 366, (y + t) / 2, c, 18); say(x, i === 1 ? '+4 KG' : 'OK', w - 24, (y + t) / 2, i === 1 ? RED : AMBER2, 18, 'right'); y = t; });
   },
   air(x, w, h) {
@@ -51,7 +51,7 @@ const DRAW = {
     x.fillStyle = GREEN; for (const [r, t, s] of [[68, 0.7, 4], [122, 2.4, 5], [131, 2.6, 3], [90, 4.5, 3], [40, 5.4, 3]]) { x.beginPath(); x.arc(a + Math.cos(t) * r, b + Math.sin(t) * r, s, 0, 7); x.fill(); } say(x, 'DUST', 398, 40, GREEN, 22, 'left', MONO, 700); [['RANGE', '200 KM'], ['GRAINS', '5'], ['LARGEST', '3 MM'], ['SHIELD', 'OK']].forEach(([k, v], i) => { say(x, k, 398, 92 + i * 62, PALE, 16); say(x, v, 398, 116 + i * 62, GREEN, 23); });
   },
   // What the watch has written. The same as on the tablet in the commons (LOG in words.js), and more of it after the light
-  text(x, w, h, late) { head(x, w, 'WATCH', 'DAY 4018', AMBER, AMBER2); (late ? ['02:06  HOLD: BLUE LIGHT, 9 SECONDS', '02:07  HOLD: SOMETHING ON BOARD, 4 KG', '02:10  HOLD: A CAT', '02:15  CAPTAIN NOT WOKEN UP', '18:40  TERN 1 HAS LEFT, ONE ON BOARD', '18:52  CONTACT WITH TERN 1 LOST', '19:16  WHITE LIGHT. TERN 1 IS LOST', ...(late > 1 ? ['21:40  18:52 WASN\u2019T TRUE. OKORO', '22:30  NEW ON NIGHT WATCH: THE CAT'] : [])].slice(-7) : ['02:06  HOLD: BLUE LIGHT, 9 SECONDS', '02:07  HOLD: SOMETHING ON BOARD, 4 KG', '02:07  CABINS CALLED. NOBODY MISSING', '02:10  HOLD: THEY SAY IT\u2019S A CAT', '02:10  ASKED THEM TO SAY IT AGAIN', '02:10  HOLD: A CAT', '02:15  CAPTAIN NOT WOKEN UP']).forEach((t, i) => say(x, t, 18, 72 + i * 36, (late ? i > (late > 1 ? 4 : 3) : i > 2 && i < 6) ? AMBER : '#d49a55', 22)); },
+  text(x, w, h, late) { head(x, w, 'WATCH', 'DAY 4018', AMBER, AMBER2); (late ? ['02:06  HOLD: BLUE LIGHT, 9 SECONDS', '02:07  HOLD: SOMETHING ON BOARD, 4 KG', '02:10  HOLD: A CAT', '02:15  CAPTAIN NOT WOKEN UP', '18:40  TERN 1 HAS LEFT, ONE ON BOARD', '18:52  CONTACT WITH TERN 1 LOST', '19:16  WHITE LIGHT. TERN 1 IS LOST', ...(late > 1 ? ['21:40  18:52 WASN\u2019T TRUE. OKORO', '22:30  NEW ON NIGHT WATCH: THE CAT'] : []), ...(late > 2 ? ['04:05  MATTI IS BACK ON BOARD'] : [])].slice(-7) : ['02:06  HOLD: BLUE LIGHT, 9 SECONDS', '02:07  HOLD: SOMETHING ON BOARD, 4 KG', '02:07  CABINS CALLED. NOBODY MISSING', '02:10  HOLD: THEY SAY IT\u2019S A CAT', '02:10  ASKED THEM TO SAY IT AGAIN', '02:10  HOLD: A CAT', '02:15  CAPTAIN NOT WOKEN UP']).forEach((t, i) => say(x, t, 18, 72 + i * 36, (late ? i > (late > 1 ? 4 : 3) : i > 2 && i < 6) ? AMBER : '#d49a55', 22)); },
   scope(x, w, h) { for (let i = 1; i < 10; i++) line(x, [[(i * w) / 10, 0], [(i * w) / 10, h]], DIM, i === 5 ? 3 : 1.5); for (let i = 1; i < 6; i++) line(x, [[0, (i * h) / 6], [w, (i * h) / 6]], DIM, i === 3 ? 3 : 1.5); },
   // The sheet that is being worked on: printed lines, soundings of the ring, and everything else in pencil
   chart(x, w, h) {
@@ -114,7 +114,7 @@ export class Panels {
   get now() { return this.set * 60 + this.level.time - this.since; }
   clock(min) { if (min * 60 > this.now) { this.set = min; this.since = this.level.time; } }
   /** After the light it is half past seven in the evening, and there is more in the log. And after the case is closed (2) it is late */
-  evening(n = 1) { if (this.late >= n) return; this.late = n; this.clock(n > 1 ? 1355 : 1175); const { x, t } = this.sheet; for (const k of ['text', 'decks']) cell(x, k, (p, w, h) => DRAW[k](p, w, h, n)); t.needsUpdate = true; }
+  evening(n = 1) { if (this.late >= n) return; this.late = n; this.clock(n > 2 ? 250 : n > 1 ? 1355 : 1175); const { x, t } = this.sheet; for (const k of ['text', 'decks']) cell(x, k, (p, w, h) => DRAW[k](p, w, h, n)); t.needsUpdate = true; }
   /** The clock over the window, and what the engines are doing */
   #draw() {
     const x = this.pen, D = this.level.drift, push = D ? D.weight : 1, s = this.now, z = (v) => String(Math.floor(v)).padStart(2, '0'), rest = push < 0.5; x.fillStyle = '#080503'; x.fillRect(0, 0, 512, 200); say(x, `${z((s / 3600) % 24)}:${z((s / 60) % 60)}`, 256, 72, AMBER, 118, 'center', MONO, 700); say(x, `DAY 4018   ${rest ? 'ENGINES REST' : 'ENGINES ON'}`, 256, 152, AMBER2, 31, 'center', MONO, 700);

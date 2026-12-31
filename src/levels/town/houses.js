@@ -65,7 +65,7 @@ export function buildHouses(level, town) {
       if (near && pi === (L?.chimneys || 0) && y2 - y1 > 1.4 && (L?.chimney || R() < 0.75)) { const u = L?.chimney ? 0 : (R() - 0.5) * len, q = alongX ? [u, 0] : [0, u], w = 0.32, t = y2 + 0.85, v = (x, y, z) => W(q[0] + x, y, q[1] + z), col = C(L?.chimney ? L.chimney[2] : R() < 0.5 ? '#7a4337' : '#d8d2c6'); [[-w, w, w, w], [w, w, w, -w], [w, -w, -w, -w], [-w, -w, -w, w]].forEach(([x0, z0, x1, z1]) => B.quad(v(x0, y2 - 0.7, z0), v(x1, y2 - 0.7, z1), v(x1, t, z1), v(x0, t, z0), [[0, 0], [w * 2, 0], [w * 2, 1.5], [0, 1.5]], col, K.brick)); B.quad(v(-w, t, w), v(w, t, w), v(w, t, -w), v(-w, t, -w), [[0, 0], [1, 0], [1, 1], [0, 1]], TUBE, K.paint); const k = v(0, 0, 0); add({ x: k[0], z: k[2], hx: w, hz: w, yaw, top: t, bottom: y2 - 0.7 }); }
     });
   });
-  level.townMat = townMaterial(); piers(town, bag, ph); monument(level, bag, town.houses[783]); { const [x, z, , y] = town.houses[743], m = town.houses[764]; drum(bag(x, z), x, z, 11.5, 11.5, y - 2, y + 37, '#c9d3d2', K.paint, 28); drum(bag(x, z), x, z, 11.6, 0.5, y + 37, y + 39.6, '#bcc7c6', K.paint, 28); drum(bag(m[0], m[1]), m[0], m[1], 0.55, 0.3, m[3] - 1, m[3] + 32, '#9aa0a0', K.paint, 6); } level.place = { H: level.heightAt, bag, signs, flags, blooms, ph };
+  level.townMat = townMaterial(); piers(town, bag, ph); { const [x, z, , y] = town.houses[743], m = town.houses[764]; drum(bag(x, z), x, z, 11.5, 11.5, y - 2, y + 37, '#c9d3d2', K.paint, 28); drum(bag(x, z), x, z, 11.6, 0.5, y + 37, y + 39.6, '#bcc7c6', K.paint, 28); drum(bag(m[0], m[1]), m[0], m[1], 0.55, 0.3, m[3] - 1, m[3] + 32, '#9aa0a0', K.paint, 6); } level.place = { H: level.heightAt, bag, signs, flags, blooms, ph };
 }
 /** Everything built becomes one shape per square; call when all is in the bags */
 export function finishBlocks(level) { for (const b of level.place.bag.all()) { const m = new THREE.Mesh(b.geometry(), level.townMat); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; level.scene.add(m); (level.blocks ||= []).push(m); } level.signs.build(level, level.flags); }
@@ -88,8 +88,3 @@ function piers(town, bag, ph) {
   }
 }
 /** The Pilgrim Monument, 77 m of granite on its hill behind Bradford Street. It is only there to be seen. */
-function monument(level, bag, h) {
-  const x = h[0], z = h[1], y = h[3], B = bag(x, z), g = C('#b3aa9c'), yaw = h[2], c = Math.cos(yaw), s = Math.sin(yaw), at = (a, b) => [x + a * c + b * s, z - a * s + b * c]; block(B, x, z, yaw, 5.2, 5.2, y - 2, y + 6, g, K.stone); block(B, x, z, yaw, 4.2, 4.2, y + 6, y + 53, g, K.stone); block(B, x, z, yaw, 5, 5, y + 53, y + 55.6, g, K.stone);
-  for (const a of [-1, 0, 1]) for (const b of [-1, 0, 1]) if (a || b) { const q = at(a * 3.5, b * 3.5); block(B, ...q, yaw, a && b ? 0.75 : 0.45, a && b ? 0.75 : 0.45, y + 55.6, y + 62, g, K.stone); } block(B, x, z, yaw, 4.4, 4.4, y + 62, y + 64, g, K.stone); block(B, x, z, yaw, 2.6, 2.6, y + 64, y + 72.5, g, K.stone); block(B, x, z, yaw, 2.9, 2.9, y + 72.5, y + 74, g, K.stone);
-  for (const a of [-1, 0, 1]) for (const b of [-1, 0, 1]) if (a || b) { let q = at(a * 4.4, b * 4.4); block(B, ...q, yaw, 0.55, 0.55, y + 55.6, y + 57, g, K.stone); q = at(a * 2.4, b * 2.4); block(B, ...q, yaw, 0.4, 0.4, y + 74, y + 77, g, K.stone); } level.physics.addBox({ x, z, hx: 5.2, hz: 5.2, yaw, top: y + 60, bottom: y - 2 });
-}

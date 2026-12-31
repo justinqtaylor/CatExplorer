@@ -47,7 +47,7 @@ export class Captain extends Toy {
   get near() { const s = this.soul.f.pos, p = this.cat.pos; return Math.abs(p.y - F) < 0.6 ? Math.hypot(s.x - p.x, s.z - p.z) : 99; }
 
   target(p) {
-    const s = this.soul, D = this.level.drift; if (p.host || this.rest > 0 || D.phase !== 'way') return null; if (this.phase && this.phase !== 'said' && this.cover && p.grounded) return { pos: p.pos, label: 'Hide here', range: 9, weight: -2, act: () => this.#nook(p) }; const d = this.near, at = v.set(s.f.pos.x, F + 0.75, s.f.pos.z).clone();
+    const s = this.soul, D = this.level.drift; if (p.host || this.rest > 0 || D.phase !== 'way' || s.deck !== 'bridge') return null; if (this.phase && this.phase !== 'said' && this.cover && p.grounded) return { pos: p.pos, label: 'Hide here', range: 9, weight: -2, act: () => this.#nook(p) }; const d = this.near, at = v.set(s.f.pos.x, F + 0.75, s.f.pos.z).clone();
     if (this.phase) return this.phase !== 'said' && d < (this.phase === 'count' ? 1.3 : 1.15) && this.t > 2 ? { pos: at, label: 'That\u2019s enough hiding for now', range: 1.5, weight: 0.4, act: () => this.stop(SAY.stop) } : null; if (this.line.length || d > 1.9) return null;
     return { pos: at, label: this.over ? 'Lie down next to the captain' : this.n > 1 ? 'Go to the captain. She\u2019s signing' : 'Talk to the captain', range: 1.9, weight: this.n > 1 && !this.over ? -1.5 : -0.4, act: () => this.sit(p) };
   }

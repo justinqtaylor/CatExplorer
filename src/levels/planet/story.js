@@ -9,6 +9,7 @@ import { Toy } from '../toy.js';
 import { lit } from './air.js';
 import { R, apart, at } from './ball.js';
 import { Hush } from './hush.js';
+import { Matti } from './matti.js';
 import { GLSL_SKIN, skin } from './skin.js';
 
 // The end of the story of Level 5 (MYSTERY.md, part 6): the unfinished map, the pencil on the stone where it ends, the name, and the portal, which opens on that stone and nowhere else.
@@ -34,18 +35,19 @@ const STRIP = 50;
 /** So many of the nine have to be crossed out before the last card says where the map ends */
 const ENOUGH = 5;
 const SAID = {
-  on: [['Captain Okoro', 'There you are. We can hear you again.'], ['Juno', 'I\u2019ve got Matti\u2019s map here. There are nine places on it, and a question mark next to every one.'], ['Juno', 'You don\u2019t have to say anything. I can see where you are. When you get to one of them, I\u2019ll cross out the question mark.']],
-  enough: [['Juno', 'That\u2019s five. He drew a thin line from each of them, and they all meet at the highest point.'], ['Noor', 'When a map was finished he\u2019d put his pencil down on it, right where it ended. Then he\u2019d come and eat.']],
+  on: [['Captain Okoro', 'There you are. We can hear you again.'], ['Juno', 'I\u2019ve got Matti\u2019s map here. There are nine places on it, and a question mark next to every one.'], ['Juno', 'You don\u2019t have to say anything. I can see where you are. When you get to one of them, I\u2019ll cross out the question mark.'], ['Juno', 'And Matti\u2019s radio is clicking all the time now! It\u2019s louder than before. I think it\u2019s coming from the highest point.']],
+  home: [['Captain Okoro', 'There you are. We can hear you again.'], ['Matti', 'I\u2019ve got my map in front of me. You don\u2019t have to say anything, I can see where you are.']],
+  enough: [['Juno', 'That\u2019s five. He drew a thin line from each of them, and they all meet at the highest point.'], ['Noor', 'When he\u2019s finished a map he always puts his pencil down on it, right where it ends.']],
   have: [['Juno', 'You\u2019ve still got his pencil!']],
   lost: [['Juno', 'But his pencil isn\u2019t here. It\u2019s still out there, over the roof of the bridge.'], ['Captain Okoro', 'You can come and get it. That stone isn\u2019t going anywhere.']],
-  name: [['Captain Okoro', 'So that\u2019s the end of his map. It still needs a name.'], ['Captain Okoro', 'He didn\u2019t want anybody to name it before he\u2019d been there. Juno, did he write anything down?'], ['Juno', 'There\u2019s something next to the island that looks like a cat. It\u2019s very small.'], ['Juno', 'It says: Ask the cat.']],
-  last: [['Captain Okoro', 'Write that down.']],
+  name: [['Matti', 'So that\u2019s the end of my map. Now it needs a name.'], ['Matti', 'I didn\u2019t want to give it one before I\u2019d been here myself.'], ['Juno', 'You wrote something down, next to the island that looks like a cat. It\u2019s very small.'], ['Matti', 'I know. Read it out.'], ['Juno', 'It says: Ask the cat.']],
+  last: [['Matti', 'Write that down.']], light: [['Matti', 'That\u2019s the light I saw when I flew past! I wanted to tell all of you about it.']],
   back: [['Juno', 'You can come back, you know. The door doesn\u2019t close.']],
   ask: [['Juno', 'Do you think somebody\u2019s waiting for you on the other side?']],
   ride: [['Ines', 'Matti said he could walk around it before breakfast. He was right!']],
   two: [['Dario', 'Noor wants to know if there\u2019s room for two chairs down there.'], ['Noor', 'That was him. He wants to know.']],
 };
-const VOICE = { 'Captain Okoro': 172, Juno: 262 }, HORN = medal('#4a5560', '<path d="M34 50h10l14-12v36L44 62H34z" fill="#efe6d0"/><path d="M65 46c4 5 4 15 0 20M72 40c7 9 7 23 0 32" stroke="#efe6d0" stroke-width="4" fill="none" stroke-linecap="round"/>');
+const VOICE = { 'Captain Okoro': 172, Juno: 262, Matti: 132 }, HORN = medal('#4a5560', '<path d="M34 50h10l14-12v36L44 62H34z" fill="#efe6d0"/><path d="M65 46c4 5 4 15 0 20M72 40c7 9 7 23 0 32" stroke="#efe6d0" stroke-width="4" fill="none" stroke-linecap="round"/>');
 /** On the stone, from its middle: +z is the side from which one comes up. Where the pencil lies, and how near she has to be to have a part in the talk */
 const REST = [0.36, 0.46], NEAR = 5.5, ID = 'planet:map', STAY = [0, 0, 2.5];
 /** How far in front of her the thing in her mouth touches the ground when she bends down, how thick the pencil is, and how she bends down: her front goes low on bent legs, her back stays up, and her nose goes to the ground. The order of the numbers is the one of the poses in catModel.js */
@@ -58,7 +60,7 @@ export class Story extends Toy {
     super(level, 'places'); const G = this.game, T = level.things, L = level; this.radio = new Radio(level); this.tell = new Telling(level); this.hush = new Hush(level); this.places = T.places.filter((p) => GUESS[p.id]); this.peak = T.places.find((p) => p.id === 'peak').d; this.t = this.rest = this.still = 0; this.heard = G.noted('map_heard'); this.end = G.noted('map_name') && !G.noted('map_paid') ? { t: 9, step: 1 } : null; /* the page was closed right after she had answered */
     // Everything that belongs to the stone hangs in a group of its own, in which y is up and the ground is flat, as world/portal.js expects it
     const up = this.peak, z = at(345, 0).addScaledVector(up, -at(345, 0).dot(up)).normalize(), x = new V().crossVectors(up, z); this.ahead = z; L.frame.put(up); const high = (a, b) => L.physics.ground(L.frame.here(v.copy(up).multiplyScalar(R).addScaledVector(x, a).addScaledVector(z, b), v).x, v.z, 1e4).y; const g = (this.group = new THREE.Group()), y0 = high(0, 0); this.mid = up.clone().multiplyScalar(R + y0); g.matrix.makeBasis(x, up, z).setPosition(this.mid); g.matrixAutoUpdate = false; g.name = 'stone'; this.top = (a, b) => high(a, b) - y0; g.add(this.#worn(up, x, z));
-    this.pencil = make('pencil'); this.pencil.traverse((o) => { o.castShadow = o.isMesh; }); this.#shape(); this.#lay(); this.pencil.visible = this.down; g.add(this.pencil); this.top = null;
+    this.pencil = make('pencil'); this.pencil.traverse((o) => { o.castShadow = o.isMesh; }); this.#shape(); this.#lay(); this.pencil.visible = this.down; g.add(this.pencil); this.horn = HORN; this.matti = new Matti(level, this, make, this.top); this.top = null;
     const P = (this.portal = new Portal(G, g, { pos: new V(0, 0.02, 0), yaw: 0, w: 2.3, h: 2.8, ice: true })); P.beam.position.y -= 0.55; P.beam.scale.set(0.7, 1, 0.7); /* the stone is a little round, and it stays on it */ P.light.removeFromParent(); /* one lamp more, and every shader would have to be translated again */ this.gate = P.pos.clone(); Object.defineProperty(P, 'elsewhere', { get: () => (this.open ? '' : this.n < ENOUGH ? 'The portal waits until his map is finished' : 'The portal waits at the highest point, until his map is finished') }); L.portal = P; L.globe.add(g);
     L.log.add({ id: ID, get title() { return G.noted('map_name') ? 'The finished map' : 'An unfinished map'; }, from: 'Matti', act: 'places', main: true, first: true, about: 'Matti drew nine places from far away, through the glass, and put a question mark next to each of them. Juno has the map in front of her. She crosses them out, one after the other.', begun: () => G.noted('map_on'), done: () => this.open && L.portal.isOpen, count: () => (this.open ? [Math.floor(G.fulfillment), G.goal] : this.n >= ENOUGH ? null : [this.n, ENOUGH]), next: () => this.#next(), marks: () => this.#marks() });
   }
@@ -82,7 +84,7 @@ export class Story extends Toy {
   #next() {
     const G = this.game; if (this.open) return this.#more(); if (G.noted('map_name')) return ''; if (this.down) return this.heard ? 'It needs a name. Go to the flat stone and answer' : 'Go to the flat stone and listen to the radio';
     if (this.n < ENOUGH) { const p = this.#closest(); return `The nearest one is marked \u201c${GUESS[p.id][0].toLowerCase()}?\u201d`; }
-    if (!this.has && this.#onTheWay) return 'Matti\u2019s map ends on the flat stone at the highest point, and his pencil belongs there. It\u2019s still drifting beside the ship. There\u2019s more of his map on the way back to Tern 2'; return this.has ? 'Put his pencil down on the flat stone at the highest point' : 'Matti\u2019s map ends on the flat stone at the highest point, and his pencil belongs there. It\u2019s still drifting beside the ship, over the roof of the bridge, near the masts. It\u2019s white, with a brass ring and a small red eraser, and it glows a little';
+    if (!this.has && this.#onTheWay) return 'Matti\u2019s map ends on the flat stone at the highest point, and his pencil belongs there. It\u2019s still drifting beside the ship. There\u2019s more of his map on the way back to Tern 2'; return this.has ? (this.matti.known ? 'Put his pencil down on the flat stone at the highest point' : 'Go up to the flat stone at the highest point. That\u2019s where the clicks are coming from, too') : 'Matti\u2019s map ends on the flat stone at the highest point, and his pencil belongs there. It\u2019s still drifting beside the ship, over the roof of the bridge, near the masts. It\u2019s white, with a brass ring and a small red eraser, and it glows a little';
   }
   /** The map is finished, but the meter isn't full: what else there is to do */
   #more() { this.#look(); const k = this.left, all = 'The portal opens on the flat stone as soon as the meter is full'; return !k ? all : `${!k.id ? 'There\u2019s more to do on the ship. Climb into Tern 2 and fly up' : k.quest ? k.quest.next() : k.id === 'ride' && this.level.herd.rider ? RIDING : MORE[k.id]}. ${all}`; }
@@ -114,7 +116,7 @@ export class Story extends Toy {
   // ---- The stone ----
   target(p) {
     if (this.tell.on) return p.host ? null : { pos: p.pos, label: null, range: 9, weight: -9, act: () => this.tell.click() }; if (p.host || this.end || this.open || this.rest > 0 || !p.grounded) return null; const at3 = this.level.frame.here(v.copy(this.laid).applyMatrix4(this.group.matrix), new V()), d = Math.hypot(at3.x - p.pos.x, at3.z - p.pos.z);
-    if (!this.down) return this.n >= ENOUGH && this.has && d < 1.5 ? { pos: at3, label: 'Put his pencil down', range: 1.6, weight: -0.5, act: () => this.put(p) } : null;
+    if (!this.down) return this.n >= ENOUGH && this.has && this.matti.known && d < 1.5 ? { pos: at3, label: 'Put his pencil down', range: 1.6, weight: -0.5, act: () => this.put(p) } : null;
     if (this.heard) return this.near ? { pos: at3, label: 'Answer', range: NEAR, weight: -2, act: () => this.answer() } : null; return d < 1.5 ? { pos: at3, label: 'Sit down by the pencil', range: 1.6, act: () => this.#talk() } : null;
   }
 /** She has it crosswise in her mouth, walks the last step, bends down, and lets go of it just above the stone */
@@ -137,11 +139,11 @@ export class Story extends Toy {
   released(p) { p.gaze = null; this.stands = false; if (this.fall) { this.#lay(this.fall.to); this.fall = null; } if (!this.let) { p.model.carry(null); this.group.add(this.pencil); this.#lay(); this.pencil.visible = false; } }
 
   // ---- The name ----
-  #talk() { const L = SAID.name; this.radio.list.length = 0; this.tell.begin(L.map((l) => l[1]), { who: () => L[this.tell.on.i - 1][0], heard: () => { this.tell.on.voice = VOICE[L[this.tell.on.i - 1][0]]; }, face: () => HORN, end: () => { this.heard = true; this.game.note('map_heard'); this.rest = 1.6; /* nobody says anything */ } }); }
+  #talk() { const L = SAID.name; this.radio.list.length = 0; this.tell.begin(L.map((l) => l[1]), { who: () => L[this.tell.on.i - 1][0], heard: () => { const who = L[this.tell.on.i - 1][0]; this.tell.on.voice = VOICE[who]; this.matti.lips = who === 'Matti'; }, face: () => (this.matti.f && L[this.tell.on.i - 1]?.[0] === 'Matti' ? this.matti.face : HORN), end: () => { this.heard = true; this.game.note('map_heard'); this.rest = 1.6; /* nobody says anything */ } }); }
   /** She is asked, and she says it. A moment, and then the last sentence */
   answer(quiet) { const G = this.game; G.note('map_name'); this.end = { t: 0, step: 0 }; if (!quiet) G.audio.meow(); this.cat.happy = 3; }
   #ends(dt) {
-    const e = this.end, G = this.game; if (!e || G.state !== 'play') return; e.t += dt; if (!e.step && e.t > 2.1) { e.step = 1; this.radio.say(...SAID.last); } if (e.step !== 1 || e.t < 3 || this.radio.busy) return; if ((e.wait = (e.wait || 0) + dt) < 1.2) return;
+    const e = this.end, G = this.game; if (!e || G.state !== 'play') return; e.t += dt; if (!e.step && e.t > 2.1) { e.step = 1; this.matti.says(SAID.last[0][1]); } if (e.step !== 1 || e.t < 3 || this.radio.busy) return; if ((e.wait = (e.wait || 0) + dt) < 1.2) return;
     this.end = null; G.note('map_paid'); this.earn(15, 'It has a name', this.cat.pos); G.remember(); if (G.fulfillment >= G.goal) { if (!this.portal.isOpen) G.pending = 1.4; } else G.hud.hint('His map is finished. The portal opens on the flat stone as soon as the meter is full', 7);
   }
 
@@ -156,15 +158,15 @@ export class Story extends Toy {
   /** Two things that are only said when nothing else is going on */
   #quiet(dt) {
     const G = this.game, busy = this.radio.busy || this.tell.on || G.hud.open || this.end || G.state !== 'play'; this.still = busy ? 0 : this.still + dt; if (!this.portal.isOpen || busy) return; this.since += dt;
-    if (!this.told && this.still > 1 && !this.level.cavern.k && apart(this.level.top, this.peak) < 11) { this.told = true; if (!G.noted('map_back')) { G.note('map_back'); this.radio.say(...SAID.back); } } else if (this.since > 40 && this.still > 14 && !this.cat.host && !G.noted('map_ask')) { G.note('map_ask'); this.radio.say(...SAID.ask); }
+    if (!this.told && this.still > 1 && !this.level.cavern.k && apart(this.level.top, this.peak) < 11) { this.told = true; if (!G.noted('map_back')) { G.note('map_back'); if (this.matti.known) this.matti.says(SAID.light[0][1]); this.radio.say(...SAID.back); } } else if (this.since > 40 && this.still > 14 && !this.cat.host && !G.noted('map_ask')) { G.note('map_ask'); this.radio.say(...SAID.ask); }
   }
 
   /** After the love story of the two in the cargo hold (ship/love.js), once, and away from the stone. The radio does not know his voice yet */
   #chairs() { const G = this.game, A = G.audio; if (this.still < 9 || this.cat.host || this.near || this.level.cavern?.k || this.grave || !G.noted('lv7') || !G.noted('map_on') || G.noted('map_two') || this.level.landing.mode !== 'still') return; G.note('map_two'); this.still = 0; this.radio.say(() => { A.hiss({ f0: 2400, f1: 1500, t: 0.12, g: 0.03, q: 1.4 }); A.murmur(SAID.two[0][1], 110, true); }, ...SAID.two); }
 
   update(dt) {
-    const L = this.level, G = this.game, p = this.cat, T = this.tell; if (G.state === 'complete') this.went = true; else if (this.went) { this.went = false; this.#stays(); } if (G.state === 'play' && L.landing.mode === 'still' && !G.noted('map_on')) { G.note('map_on'); L.log.began(ID); this.radio.say(1.5, ...SAID.on); }
-    if (T.on && (!this.near || p.host)) T.stop(); T.update(dt); if (!T.on && !G.hud.open) this.radio.update(dt); this.rest = Math.max(0, this.rest - dt); if (this.starts && this.rest <= 0.2 && !p.host) { this.starts = false; if (this.near) this.#talk(); }
+    const L = this.level, G = this.game, p = this.cat, T = this.tell; if (G.state === 'complete') this.went = true; else if (this.went) { this.went = false; this.#stays(); } if (G.state === 'play' && L.landing.mode === 'still' && !G.noted('map_on')) { G.note('map_on'); L.log.began(ID); this.radio.say(1.5, ...(this.matti.f ? SAID.on : SAID.home)); }
+    if (T.on && (!this.near || p.host)) T.stop(); T.update(dt); { const wide = !!(T.on || this.matti.tell.on); if (wide !== this.wide) document.getElementById('hud').classList.toggle('radio', !(this.wide = wide)); } /* what one clicks through has a box as wide as on the ship */ if (!T.on && !G.hud.open) this.radio.update(dt); this.rest = Math.max(0, this.rest - dt); if (this.starts && this.rest <= 0.2 && !p.host) { this.starts = false; if (this.near) this.#talk(); }
     if (this.down && this.heard && !this.end && !G.noted('map_name') && this.near && this.rest <= 0 && !p.host && G.input.hit('meow')) this.answer(true); // it does not matter how she says it
     this.#ends(dt); this.hush.update(dt, G.state === 'play' && this.grave); if (G.pending > 0 && (this.radio.busy || T.on || this.end || L.landing.mode !== 'still')) G.pending = Math.max(G.pending, 1); this.#quiet(dt); this.#chairs(); this.through = this.#gate(dt);
     const lap = L.herd.last; if (lap && lap !== this.lap) { this.lap = lap; if (!G.noted('map_lap')) { G.note('map_lap'); this.radio.say(1.2, ...SAID.ride); } }

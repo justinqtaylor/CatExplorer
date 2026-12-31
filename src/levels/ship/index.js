@@ -28,11 +28,13 @@ import { Crew } from './crew.js';
 import { Dinner } from './dinner.js';
 import { Phone } from './phone.js';
 import { Chains } from './chains.js';
+import { Hoops } from './hoops.js';
 import { Chess } from './chess.js';
 import { Juno } from './juno.js';
 import { Dot } from './dot.js';
 import { Chart } from './chart.js';
 import { Matti } from './matti.js';
+import { Home } from './home.js';
 import { Captain } from './captain.js';
 import { Keys } from './keys.js';
 import { Logbook } from './logbook.js';
@@ -68,7 +70,7 @@ export class ShipLevel {
     if (STORY) rehearse(game, STORY); this.text = { lead: 'You are a cat on a ship between the stars. Nobody on board has seen a cat for eleven years.', time: 'Time on board', stay: 'Stay on board', far: 'There\u2019s nothing out there' };
     this.activities = [
       { id: 'boxes', name: 'Open boxes', hint: 'Seven of them in the cargo hold: in front of the workbench, on two crates, and on top of a container. The gray crate is the way up', cap: 35 },
-      { id: 'water', name: 'The tap in the galley', hint: 'In the commons, next to the stove. Try it while the engines rest', cap: 36 },
+      { id: 'water', name: 'The tap in the galley', hint: 'In the commons, next to the stove. Try it while the engines rest', cap: 28 },
       { id: 'mugs', name: 'Six mugs', hint: 'In the commons, on the long tables, on the bar and next to the stove. Push one while the engines rest', cap: 36 },
       { id: 'dinner', name: 'Dinner for sixty-two', hint: 'The cook is in the galley, behind the counter with the four stools', cap: 24 },
       { id: 'juno', name: 'The girl with the book', hint: 'In the commons, on the floor next to the door to the shaft', cap: 18 },
@@ -78,6 +80,7 @@ export class ShipLevel {
       { id: 'dot', name: 'The red dot', hint: 'In the shaft, on the gallery in front of the commons', cap: 15 },
       { id: 'phone', name: 'The telephone', hint: 'In the commons, on the pink wall next to the list of dishes. The cord hangs down', cap: 12 },
       { id: 'chains', name: 'Paper chains', hint: 'Three of them, up under the ceiling of the commons', cap: 12 },
+      { id: 'hoops', name: 'Juno\u2019s hoops', hint: 'Five of them hang on the railings in the shaft, from the deck above the commons down to the cargo hold. Fly through them while the engines rest. All five in one go count extra', cap: 16 },
       { id: 'logbook', name: 'The ship\u2019s log', hint: 'In the commons, on the tablet that lies on the table with the ship', cap: 5 },
       ...(game.noted('case_call') ? [CARD()] : []), ...(game.noted('when_call') ? [FIRST()] : []), ...(game.noted('two_call') ? [SECOND()] : []), ...(game.noted('two_ask') ? [THIRD()] : []), ...(game.noted('tab_call') ? [FOURTH()] : []), ...(game.noted('lint_call') ? [RATTLES()] : []), ...greens(game),
     ]; for (const a of this.activities) a.got = 0;
@@ -101,7 +104,7 @@ export class ShipLevel {
     await this.picture.load(step); this.drift = new Drift(this); this.nets = new Nets(this); this.sound = new Sound(this); plain(this); this.lift = new Lift(this); gear(this); this.loose = new Loose(this); for (const o of ROOMS.loose) { if (!DECK[o.deck].open) continue; const [m, how] = thing(o.k, this.picture, o.deck), at = place(o.on, o.deck), y = ph.ground(at.x, at.z, DECK[o.deck].y + 1.6).y; m.position.set(at.x, y + how.h[1], at.z); m.rotation.y = Math.random() * 6; scene.add(m); this.loose.add(m, how); }
     this.drift.on.warn.push(() => { this.sound.chime(); if (!this.love?.on) game.hud.hint('The engines are about to rest', 5); }); this.drift.on.soon.push(() => { this.sound.chime(true); if (!this.love?.on) game.hud.hint('The engines are about to come back on', 4); }); this.drift.on.drift.push(() => { if (this.drift.count === 1 && !this.love?.on) game.hud.hint('The engines are resting, so everything floats. Space pushes off and goes up, C goes down, W A S D paddles', 8); });
     const B = P.bow; this.window = new THREE.Vector3(0, DECK.bridge.y + (B.y0 + B.y1) / 2, (B.z0 + B.z1) / 2); this.portal = { isOpen: false, get elsewhere() { return AWAY(game); }, amount: 0, center: this.window, update() {}, open() {} }; // the portal of this level stands on the small world, see goal.js
-    this.water = new Water(this); this.crew = new Crew(this); this.starChart = new Chart(this); await Promise.all([this.crew.load(), this.starChart.load()]); this.dinner = new Dinner(this); this.toys = [this.lift, ...['commons', 'hold', 'bridge', 'garden'].filter((k) => LIVE.includes(k)).map((k) => new Intercom(this, k)), new Hatches(this), this.dinner].map((t) => Object.assign(t, { jar: true })).concat([new Boxes(this), this.water, new Mugs(this), new Phone(this), new Chains(this), new Chess(this), new Juno(this), new Matti(this), new Dot(this), ...(this.crew.captain ? [new Captain(this), new Keys(this)] : []), new Logbook(this), (this.farewell = new Farewell(this)), (this.inquiry = new Inquiry(this)), (this.when = new When(this)), (this.how = new How(this)), (this.why = new Why(this)), (this.table = new Table(this)), (this.lint = new Lint(this)), (this.garden = new Garden(this)), (this.love = new Love(this)), (this.computer = new Computer(this)), (this.out = new Out(this)), (this.company = new Company(this)), new Guitar(this), new Mitten(this), new Chat(this), (this.naps = shipNaps(this))]); for (const t of this.toys) { const f = t.target.bind(t); t.target = (p) => { const k = f(p); return k && walled(p.pos, k.pos) ? null : k; }; } /* no paw reaches through a wall */ this.arrival = new Arrival(this); this.captain = this.toys.find((t) => t.id === 'hold'); this.crew.portraits(); this.farewell.start(); this.inquiry.start(); this.when.start(); this.how.start(); this.why.start(); await this.lint.start(); await this.garden.start(); this.table.start(); this.love.start(); await step(0.9);
+    this.water = new Water(this); this.crew = new Crew(this); this.starChart = new Chart(this); await Promise.all([this.crew.load(), this.starChart.load()]); this.dinner = new Dinner(this); this.toys = [this.lift, ...['commons', 'hold', 'bridge', 'garden'].filter((k) => LIVE.includes(k)).map((k) => new Intercom(this, k)), new Hatches(this), this.dinner].map((t) => Object.assign(t, { jar: true })).concat([new Boxes(this), this.water, new Mugs(this), new Phone(this), new Chains(this), new Hoops(this), new Chess(this), new Juno(this), new Matti(this), new Dot(this), ...(this.crew.captain ? [new Captain(this), new Keys(this)] : []), new Logbook(this), (this.farewell = new Farewell(this)), (this.inquiry = new Inquiry(this)), (this.when = new When(this)), (this.how = new How(this)), (this.why = new Why(this)), (this.table = new Table(this)), (this.lint = new Lint(this)), (this.garden = new Garden(this)), (this.love = new Love(this)), (this.computer = new Computer(this)), (this.out = new Out(this)), (this.home = new Home(this)), (this.company = new Company(this)), new Guitar(this), new Mitten(this), new Chat(this), (this.naps = shipNaps(this))]); for (const t of this.toys) { const f = t.target.bind(t); t.target = (p) => { const k = f(p); return k && walled(p.pos, k.pos) ? null : k; }; } /* no paw reaches through a wall */ this.arrival = new Arrival(this); this.captain = this.toys.find((t) => t.id === 'hold'); this.crew.portraits(); this.farewell.start(); this.home.first(); this.inquiry.start(); this.when.start(); this.how.start(); this.why.start(); await this.lint.start(); await this.garden.start(); this.table.start(); this.home.start(); this.love.start(); await step(0.9);
     await import('./nooks.js').then((m) => m.nooks(this)); // two small things that only Lint gets to
     this.adrift = new Adrift(this);
   }

@@ -3,7 +3,7 @@ import { block, C, drum, Face, WHITE } from './kit.js';
 
 // The two buildings everybody knows: the town hall on its square, and the white church with the tall steeple. Both by hand, after photos.
 // Their boxes are left out of the measured houses (houses.js skips SPECIAL).
-export const SPECIAL = new Set([571, 32, 743, 764, 783]); // also the water tank, the mast beside it and the monument: houses.js builds them round, or in more detail
+export const SPECIAL = new Set([571, 32, 743, 764, 783, 785, 551]); // also the water tank and the mast beside it (houses.js), the monument, the lower station of the lift and the stone house on the hill (hill.js)
 
 /** Four walls of a box in the axes of a house, each as a Face with u to the right */
 function walls(env, h, base) {

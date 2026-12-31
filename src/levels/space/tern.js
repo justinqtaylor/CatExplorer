@@ -26,7 +26,7 @@ class Arm {
 export class Tern {
   constructor(level) {
     const { make } = level, g = (this.group = new THREE.Group()); this.level = level; g.rotation.order = 'YXZ'; this.lamps = { value: 1 }; this.glow = { value: 0.05 };
-    this.inside = make('tern', { key: 'cabin', lit: this.lamps, glow: this.glow }); this.outside = make('boat'); g.add(this.inside, this.outside); this.arms = [-1, 1].map((s) => new Arm(s, make)); for (const a of this.arms) g.add(a.group); level.scene.add(g); this.t = 0;
+    this.inside = make('tern', { key: 'cabin', both: true, lit: this.lamps, glow: this.glow }); this.outside = make('boat'); g.add(this.inside, this.outside); this.arms = [-1, 1].map((s) => new Arm(s, make)); for (const a of this.arms) g.add(a.group); level.scene.add(g); this.t = 0;
     // Two small lamps in the cabin, so that one sees who is flying, and the headlight under the nose
     this.warm = new THREE.PointLight(new THREE.Color(1, 0.74, 0.46), 0.9, 3.4, 1.6); this.warm.position.set(0, 0.55, 0.3); this.head = new THREE.SpotLight(new THREE.Color(1, 0.93, 0.82), 9, 60, 0.62, 0.9, 1); this.head.position.copy(LAMP); this.head.target.position.set(0, -0.6, 12); g.add(this.warm, this.head, this.head.target);
   }

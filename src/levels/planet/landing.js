@@ -15,7 +15,7 @@ const HATCH = new V(-1.1, 0.05, -0.55), FOOT = new V(-2.7, 0, -0.2);
 
 export class Landing extends Toy {
   constructor(level, make) {
-    super(level, 'tern'); const P = level.parked; this.home = P; P.updateMatrix(); this.tern = new Tern({ make, scene: P }); const g = (this.boat = this.tern.group); g.remove(this.tern.warm, this.tern.head, this.tern.head.target); level.things.kinds.shuttle.hidden = true; this.t = 0; this.mode = 'still'; this.free = false;
+    super(level, 'tern'); const P = level.parked; this.home = P; P.updateMatrix(); this.tern = new Tern({ make, scene: P }); this.tern.glow.value = 0.32; const g = (this.boat = this.tern.group); g.remove(this.tern.warm, this.tern.head, this.tern.head.target); level.things.kinds.shuttle.hidden = true; this.t = 0; this.mode = 'still'; this.free = false;
     // Where she gets out, and where one watches from: places on the ball
     const ground = (l, high) => { const p = l.clone().applyMatrix4(P.matrix).normalize(); return p.multiplyScalar(R + heightTo(p.x, p.y, p.z) + high); }; this.foot = ground(FOOT, 0); this.stands = [[-6.8, 6.2], [6.8, 6.2], [-6.8, -7], [6.8, -7]].map(([x, z]) => ground(new V(x, 0, z), 1.5)); this.stand = this.stands[0]; this.top = P.position.clone().addScaledVector(v.copy(P.position).normalize(), 1.4); this.#fly(1);
   }
@@ -34,7 +34,7 @@ export class Landing extends Toy {
   #watch(k) { const rig = this.game.rig, cam = this.game.camera, L = this.level; this.hold = k; if (rig.seen) return; rig.seen = true; this.look = null; rig.update = (...a) => { CameraRig.prototype.update.apply(rig, a); if (this.hold <= 0) { delete rig.update; rig.seen = false; return; } const F = L.frame, h = smooth(0, 1, this.hold); this.#on(O, v); F.here(v, v); v.y += 0.4; (this.look ||= v.clone()).lerp(v, 1 - Math.exp(-7 * a[0])); F.here(this.stand, w); w.y = Math.max(w.y, L.heightAt(w.x, w.z) + 0.7); M.lookAt(w, this.look, Y); q.setFromRotationMatrix(M); cam.position.lerp(w, h); cam.quaternion.slerp(q, h); }; }
   markers() { return this.mode === 'still' ? [this.level.lead(this.top, 'Tern 2')] : []; }
   target(p) { if (p.host || this.mode !== 'still') return null; const at = this.level.frame.here(this.#on(HATCH, v), new V()); return p.pos.distanceTo(at) < 3.1 ? { pos: at, label: 'Climb in and fly up', range: 3.1, act: () => this.away() } : null; }
-  away() { const p = this.cat, G = this.game; this.mode = 'in'; this.t = 0; this.from = this.level.frame.ball(p.pos.x, p.pos.y, p.pos.z, new V()); p.attach(this); G.audio.jump(); { const c = this.level.frame.ball(G.camera.position.x, G.camera.position.y, G.camera.position.z, new V()); this.stand = this.stands.reduce((a, b) => (a.distanceTo(c) < b.distanceTo(c) ? a : b)); } this.#watch(0.001); }
+  away() { const p = this.cat, G = this.game; this.level.story.matti.boards(); this.mode = 'in'; this.t = 0; this.from = this.level.frame.ball(p.pos.x, p.pos.y, p.pos.z, new V()); p.attach(this); G.audio.jump(); { const c = this.level.frame.ball(G.camera.position.x, G.camera.position.y, G.camera.position.z, new V()); this.stand = this.stands.reduce((a, b) => (a.distanceTo(c) < b.distanceTo(c) ? a : b)); } this.#watch(0.001); }
 
   control(dt, p) {
     const F = this.level.frame, G = this.game, A = G.audio; this.t += dt; const t = this.t; p.vel.set(0, 0, 0); p.speed = p.hostSpeed = 0; p.pose = 'sit'; const seat = () => { this.#on(v.copy(SEAT), u); F.here(u, p.pos); p.yaw = this.#yaw(); p.model.group.rotation.x = this.boat.rotation.x; };

@@ -25,6 +25,7 @@ const SAY = {
   four: ['You\u2019re lying on page forty. That\u2019s the chapter about fish.', 'You\u2019re so warm! They should\u2019ve put that in the book.', 'I\u2019m Juno. I was born on this ship. So far I\u2019ve only ever met fish.', 'Thank you for coming over.'], end: ['You can stay all day. I don\u2019t have to be anywhere.'],
   after: ['Page forty again. I already had it open for you.', 'How do you walk so quietly? I tried it in my socks, and the captain still heard me.', 'I\u2019ll read you the chapter about fish, if you like. It\u2019s short.', 'I don\u2019t need the book anymore. I know how it works now.'], left: 'That\u2019s fine. The cat decides.',
   late: ['You\u2019re warm. I\u2019m glad you\u2019re here tonight.', 'I\u2019m not reading. I just have the book open.', 'Matti wanted to know what it\u2019s like on his small world. I want to know, too.', 'Please stay. You don\u2019t have to do anything.'],
+  home: ['You\u2019re warm.', 'Matti\u2019s going to teach me how to draw maps.', 'He says he\u2019ll take me along when he flies back down there. The captain has to say yes first.', 'Stay, if you like. Or are you on watch?'],
   solved: ['You\u2019re warm.', 'I\u2019ve started reading again. Just a little.', 'The others don\u2019t stop talking anymore when I come in. That\u2019s better.', 'Stay, if you like. Or are you on watch?'],
   writes: ['You\u2019re warm. I\u2019m glad you\u2019re here tonight.', 'I\u2019ll write some more later.', 'Matti wanted to know what it\u2019s like on his small world. I want to know, too.', 'Please stay. You don\u2019t have to do anything.'],
 };
@@ -44,7 +45,7 @@ export class Juno extends Toy {
   #next() { if (this.cat.host === this && this.i === this.n) return ['Stay where you are for a moment', 'Close your eyes, slowly', 'Sniff her finger', 'Stay as long as you like'][this.n]; const at = 'The girl with the book is sitting next to the door to the shaft. Sit down in front of her, '; return [at + 'not too close', at + 'a little closer than before', at + 'closer still', 'The book\u2019s lying open on the floor, next to the girl and the door to the shaft. Lie down on it'][Math.min(this.n, 3)]; }
 
   target(p) {
-    const s = this.soul, d = Math.hypot(s.f.pos.x - p.pos.x, s.f.pos.z - p.pos.z); if (p.host || this.level.farewell?.on || this.level.case.some((q) => q?.wants) || this.rest > 0 || this.level.drift.phase !== 'way' || Math.abs(p.pos.y - s.floor) > 0.6 || d > (this.n ? 2.6 : 3.1)) return null;
+    const s = this.soul, d = Math.hypot(s.f.pos.x - p.pos.x, s.f.pos.z - p.pos.z); if (p.host || this.level.farewell?.on || this.level.home?.up || this.level.case.some((q) => q?.wants) || this.rest > 0 || this.level.drift.phase !== 'way' || Math.abs(p.pos.y - s.floor) > 0.6 || d > (this.n ? 2.6 : 3.1)) return null;
     return { pos: v.copy(s.f.pos).setY(s.floor + 0.4).clone(), label: this.over ? 'Lie down next to Juno' : OFFER[this.n].replace('Sit down', 'Sit down with the girl'), range: 3.1, weight: -0.8, act: () => this.sit(p) };
   }
   sit(p) {
@@ -53,7 +54,7 @@ export class Juno extends Toy {
 
   // Each step below gives back a function that is called with every picture until it says true
   *#story(p) {
-    if (this.over) { yield* this.#walk(p, 3); this.lying = true; yield wait(1.6); this.soul.pet = 1; const l = this.level.table?.n > 6 ? SAY.solved : this.level.inquiry?.n > 1 ? SAY.writes : this.level.crew.grave ? SAY.late : SAY.after; yield this.#say([l[(this.after = (this.after + 1) % l.length)]]); if (this.level.crew.grave && !this.game.noted('near_juno')) { this.game.note('near_juno'); this.game.treat(4, 'You stayed with her', this.soul.f.pos.clone().setY(this.soul.f.pos.y + 0.9)); } this.idle = true; yield () => false; }
+    if (this.over) { yield* this.#walk(p, 3); this.lying = true; yield wait(1.6); this.soul.pet = 1; const l = this.level.home?.back ? SAY.home : this.level.table?.n > 6 ? SAY.solved : this.level.inquiry?.n > 1 ? SAY.writes : this.level.crew.grave ? SAY.late : SAY.after; yield this.#say([l[(this.after = (this.after + 1) % l.length)]]); if (this.level.crew.grave && !this.game.noted('near_juno')) { this.game.note('near_juno'); this.game.treat(4, 'You stayed with her', this.soul.f.pos.clone().setY(this.soul.f.pos.y + 0.9)); } this.idle = true; yield () => false; }
     const G = this.game, s = this.soul; if (this.n < 1) {
       yield* this.#walk(p, 0); yield wait(0.7); if (this.yes) yield this.#say(SAY.back); else { let stay = false; G.note('juno_ask'); yield this.#say([...(this.first ? [LINES.juno.first] : []), ...SAY.one, { ask: SAY.ask, answers: [{ label: 'Stay a while', then: () => { stay = true; if (!this.yes) this.#take(); return SAY.yes; } }, { label: 'Not now', then: () => SAY.no }] }]); if (!stay) return void (this.bye = true); }
       // She reads, and only at the end she looks up for a moment
