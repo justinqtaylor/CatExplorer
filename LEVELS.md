@@ -76,5 +76,6 @@ Real recordings play in the levels that have them, and everywhere else the tunes
 | Mountain hut | outside *Golden Sky Mountains*, softer in a storm; on the Tooth *Near the Summit*; in the hut and under the snow the old tunes |
 | Salt Cay | the old tunes, and *Aberdeen Stomp* on the back of the donkeycorn |
 | Christmas market | *Streets of Sant’Ivo* and *Dried Chilis* in turn, none under the ground |
+| Kittiwake and what she reaches | shuttle and space *Sunny Walk Sundown*; the small world *An Unfortunate Crash Landing*, then *A Small Town On Pluto*; riding there *The Best Robobull Rider on Mercury*; the caverns *Exploring the Crystal Caverns* |
 
 By Jake Wildwood (a friend, with his permission) except *Streets of Sant’Ivo* by Mid-Air Machine (Free Music Archive, CC BY-SA 4.0, so the file is exactly the one that was published). The originals are in the folder `music - raw`, which stays out of git. To add one: make an MP3 of it (LAME, `-q:a 2`), put it into the `songs` folder of the level, write its entry, and name its place. A song that is not listed on the Credits page must not go out.

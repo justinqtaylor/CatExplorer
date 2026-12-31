@@ -4,7 +4,7 @@ import { GLSL_SCANS, L, SCAN } from './scan.js';
 
 // What the houses of the town are made of. One material draws them all: each corner carries its color and `aK`, the kind of surface.
 // Shops one looks into (`inside`): their color says how high the sill is (red * 4, 0 = a door: nothing stands behind it) and the ceiling (green * 8).
-export const K = { paint: 0, shingle: 1, board: 2, roof: 3, brick: 4, pane: 5, goods: 6, stone: 7, plank: 8, gallery: 9, cafe: 10, clothes: 11, leaf: 12, cloth: 13, glow: 14, books: 15, slat: 16, pole: 17 };
+export const K = { paint: 0, shingle: 1, board: 2, roof: 3, brick: 4, pane: 5, goods: 6, stone: 7, plank: 8, gallery: 9, cafe: 10, clothes: 11, leaf: 12, cloth: 13, glow: 14, books: 15, slat: 16, pole: 17, tile: 18, ceil: 19, shade: 20, steel: 21 };
 
 /** Everything built. `uv` is in meters along the surface, for windows in panes. */
 export function townMaterial() {
@@ -69,6 +69,10 @@ export function townMaterial() {
         else if (kd == 7.) { /* granite: rough blocks in a wall, slabs underfoot */ vec3 fN = normalize(cross(dFdx(vWp), dFdy(vWp))); if (abs(fN.y) > .7) { Scan s = scanX(vWp.xz/1.7, ${L.concrete}, nA.r); vec2 e = min(fract(vM/vec2(1.3,.62)), 1.-fract(vM/vec2(1.3,.62)))*vec2(1.3,.62); float g = smoothstep(.012, .004, min(e.x, e.y))*near_; diffuseColor.rgb = base*mix(vec3(1.), s.c, .9)*(.72+nA.r*.4+nB.g*.18)*(.9 + th(floor(vM/vec2(1.3,.62)))*.2)*(1.-g*.55); sl = s.n*.8; }
           else { Scan s = scan(vM/2.5, ${L.stone}); diffuseColor.rgb = base*mix(vec3(lum(s.c)), s.c, .6)*(.74+nA.r*.5)*(1.-smoothstep(.5,.75,drip)*.3)*(1.-low*.2); sl = s.n*1.2; } }
         else if (kd == 8.) { /* decks and steps of boards */ vec2 k = vec2(.95, .47); float b = floor(vM.x/.15); vec2 q = vec2(vM.x*k.x, vM.y*k.y + th(vec2(b,3.))*5.); Scan s = scanG(q, ${L.plank}, dx*k, dy*k); diffuseColor.rgb = base*s.c*(.82 + th(vec2(b, floor(vM.y/3.4 + th(vec2(b,5.)))))*.36)*(.8+nA.r*.4); sl = s.n*1.1; }
+        else if (kd == 18.) { /* a floor of vinyl tiles, tan ones between light ones */ vec2 q = vM/.305, c = floor(q), e = min(fract(q), 1.-fract(q)); float chk = mod(c.x+c.y, 2.); diffuseColor.rgb = (chk > .5 ? vec3(.40,.29,.185) : mix(vec3(.62,.54,.41), vec3(.74,.71,.64), step(.5, th(c+3.))))*(.86+.18*th(c+7.))*(.86+.20*nB.g)*(.90+.16*nA.r); diffuseColor.rgb *= 1.-smoothstep(.022, .006, min(e.x,e.y))*.45*near_; shine = .52; }
+        else if (kd == 19.) { /* hung ceiling */ vec2 q = vM/vec2(.61,1.22), e = min(fract(q), 1.-fract(q))*vec2(.61,1.22); float bar = smoothstep(.016, .012, min(e.x,e.y)), pit = smoothstep(.62,.75, texture2D(uNoise, vM*5.3).r)*near_; diffuseColor.rgb = base*(1.-pit*.22)*(.95+.07*th(floor(q)))*(1.-bar*.12); }
+        else if (kd == 20.) { /* a lampshade of colored glass: fruit and leaves in lead, lit from inside */ vec2 q = vM/vec2(.052,.050), c = floor(q); q.x += .5*mod(c.y,2.); c = floor(q); vec2 e = min(fract(q), 1.-fract(q)); float a = th(c), band = smoothstep(.16,.13, vM.y); vec3 g = mix(vec3(.95,.72,.34), vec3(1.,.86,.55), a); vec3 fr = a < .25 ? vec3(.75,.06,.03) : a < .45 ? vec3(.95,.42,.05) : a < .8 ? vec3(.12,.42,.10) : vec3(.85,.66,.12); g = mix(g, fr, band); lit = g*(1.-.92*smoothstep(.13,.05,min(e.x,e.y)))*(gl_FrontFacing ? 1.15 : 1.5); diffuseColor.rgb = g*.15; shine = .5; }
+        else if (kd == 21.) { diffuseColor.rgb *= .92+.10*texture2D(uNoise, vM*vec2(.5,14.)).g; shine = .52; }
         else { diffuseColor.rgb *= (.93 + nA.r*.14)*(1.-smoothstep(.56,.78,drip)*.16); }
         if (kd < 3. || kd == 13.) { diffuseColor.rgb *= 1.-low*vec3(.20,.24,.30)*smoothstep(-.2,.25,up_+.3); }
         if (kd < 3.) { float l_ = dot(diffuseColor.rgb, vec3(.3,.6,.1)); diffuseColor.rgb *= 1.-.26*smoothstep(.42,.85,l_); } /* white paint is never quite white */`,
@@ -86,7 +90,7 @@ export function groundMaterial(ways, rect) {
     fragHead: `varying vec3 vWp; uniform sampler2D uNoise; uniform sampler2D uWays; uniform vec4 uRect; ${GLSL_BUMP} ${GLSL_SCANS()}`,
     frag: {
       color_fragment: `
-        vec2 g = vWp.xz; vec3 w = texture2D(uWays, (g-uRect.xy)/uRect.zw).rgb; vec4 a = texture2D(uNoise, g*.043), b = texture2D(uNoise, g*.61), c = texture2D(uNoise, g*2.9), a2 = texture2D(uNoise, g*.011+.3); float px = max(fwidth(g.x), fwidth(g.y));
+        if (roomAt(vWp - vec3(0.,.5,0.)).x >= 0.) discard; vec2 g = vWp.xz; vec3 w = texture2D(uWays, (g-uRect.xy)/uRect.zw).rgb; vec4 a = texture2D(uNoise, g*.043), b = texture2D(uNoise, g*.61), c = texture2D(uNoise, g*2.9), a2 = texture2D(uNoise, g*.011+.3); float px = max(fwidth(g.x), fwidth(g.y));
         const mat2 T = mat2(.77,-.64,.64,.77); vec2 gt = T*g; /* along the street */
         float e = max(px*1.2, .012), dR = (w.r-.5)*4., dB = (w.g-.5)*4., dP = (w.b-.5)*4.; /* how many meters inside the road, the brick, the other paving */
         float road = smoothstep(-e, e, dR), brick = smoothstep(-e, e, dB + (b.r-.5)*.05)*(1.-road), pave = smoothstep(-e, e, dP)*(1.-road)*(1.-brick), green = (1.-road)*(1.-brick)*(1.-pave); vec3 col = vec3(0.); vec2 sl = vec2(0.); float rough = 0.;

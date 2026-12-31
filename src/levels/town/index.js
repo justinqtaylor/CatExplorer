@@ -12,6 +12,8 @@ import { Portal } from '../../world/portal.js';
 import { Music } from '../../core/music.js';
 import { groundMaterial } from './matter.js';
 import { buildHouses, finishBlocks } from './houses.js';
+import { lewis } from './lewis.js';
+import { clearRooms, level as leveled, roomOf } from './rooms.js';
 import { church, townHall } from './hall.js';
 import { buildStreet, inStreet } from './street.js';
 import { bare, buildHill, grade, inTower, onHill } from './hill.js';
@@ -33,9 +35,9 @@ export class TownLevel {
     scene.fog = new THREE.FogExp2(FOG_COLOR, FOG); this.sky = photoSky(FOG_COLOR); scene.add(this.sky); this.env = photoEnvironment(r, this.sky, [0.34, 0.31, 0.27]); scene.environment = this.env; scene.environmentIntensity = 1;
     this.sun = new THREE.DirectionalLight(new THREE.Color(1, 0.94, 0.82), 8.4); this.sun.castShadow = true; Object.assign(this.sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 260 }); this.sun.shadow.normalBias = 0.04; this.sun.shadow.radius = 2; scene.add(this.sun, this.sun.target); this.setQuality(game.settings.quality);
     const [bin, ways] = await Promise.all([fetch(groundUrl).then((q) => q.arrayBuffer()), new THREE.TextureLoader().loadAsync(waysUrl)]); ways.flipY = false; ways.anisotropy = 8; this.H = Float32Array.from(new Int16Array(bin), (v) => v / 100); grade(this.H, TOWN.rect, N, D); this.town = TOWN; this.#heights(); await step(0.3);
-    this.heightAt = this.height = (x, z) => { const u = clamp((x - RX) / 2, 0, N - 1.001), v = clamp((z - RZ) / 2, 0, D - 1.001), i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * N + i, H = this.H; return a + b <= 1 ? H[k] + (H[k + 1] - H[k]) * a + (H[k + N] - H[k]) * b : H[k + N + 1] + (H[k + N] - H[k + N + 1]) * (1 - a) + (H[k + 1] - H[k + N + 1]) * (1 - b); };
+    clearRooms(); this.heightAt = this.height = leveled((x, z) => { const u = clamp((x - RX) / 2, 0, N - 1.001), v = clamp((z - RZ) / 2, 0, D - 1.001), i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * N + i, H = this.H; return a + b <= 1 ? H[k] + (H[k + 1] - H[k]) * a + (H[k + N] - H[k]) * b : H[k + N + 1] + (H[k + N] - H[k + N + 1]) * (1 - a) + (H[k + 1] - H[k + N + 1]) * (1 - b); });
     this.terrain = { group: this.#ground(ways), heightAt: this.heightAt, coverAt: (x, z, k) => (k === 2 ? 1 : 0), normalAt: (x, z, out = new THREE.Vector3()) => { const e = 0.6, h = this.heightAt; return out.set(h(x - e, z) - h(x + e, z), 2 * e, h(x, z - e) - h(x, z + e)).normalize(); } }; scene.add(this.terrain.group);
-    this.physics = new Physics(this.heightAt); await step(0.4); buildHouses(this, TOWN); townHall(this, TOWN.houses[571]); church(this, TOWN.houses[32]); buildStreet(this, TOWN); buildHill(this); finishBlocks(this); await step(0.7); this.#trees(); this.#sea(); await step(0.85); this.portal = new Portal(game, scene, { pos: new THREE.Vector3(30, this.heightAt(30, 12), 12) }); this.paths = TOWN.streets.map((s) => s.line); await step(0.95);
+    this.physics = new Physics(this.heightAt); await step(0.4); buildHouses(this, TOWN); townHall(this, TOWN.houses[571]); church(this, TOWN.houses[32]); buildStreet(this, TOWN); buildHill(this); lewis(this, TOWN); finishBlocks(this); await step(0.7); this.#trees(); this.#sea(); await step(0.85); this.portal = new Portal(game, scene, { pos: new THREE.Vector3(30, this.heightAt(30, 12), 12) }); this.paths = TOWN.streets.map((s) => s.line); await step(0.95);
   }
   #ground(ways) {
     const g = new THREE.Group(), mat = groundMaterial(ways, TOWN.rect), H = this.H, C = 40, pos = new Float32Array(N * D * 3), nor = new Float32Array(N * D * 3); for (let j = 0; j < D; j++) for (let i = 0; i < N; i++) { const k = j * N + i, a = H[j * N + Math.max(0, i - 1)] - H[j * N + Math.min(N - 1, i + 1)], b = H[Math.max(0, j - 1) * N + i] - H[Math.min(D - 1, j + 1) * N + i], l = 1 / Math.hypot(a, 4, b); pos.set([RX + i * 2, H[k], RZ + j * 2], k * 3); nor.set([a * l, 4 * l, b * l], k * 3); }
@@ -64,7 +66,7 @@ export class TownLevel {
   /** The soft dark where things meet, only on High */
   airPass(cam, q) { return q === 'high' ? new PhotoPass(cam) : null; }
   setQuality(q) { const size = { high: 4096, medium: 2048, low: 1024 }[q], sh = this.sun.shadow; if (sh.mapSize.x !== size) { sh.mapSize.set(size, size); sh.bias = -0.5 / size; sh.map?.dispose(); sh.map = null; } }
-  indoors(p) { return inTower(p); }
+  indoors(p) { return inTower(p) || !!roomOf(p.x, p.z, p.y); }
   footing(p) { return p.y < 2 ? 'grass' : 'hard'; }
   /** She stays near one of the two streets, and out of the harbor */
   hold(p) {

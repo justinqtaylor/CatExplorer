@@ -37,7 +37,7 @@ import { napActivity } from '../naps.js';
 import { PLANET_NAPS, planetNaps } from './beds.js';
 import { Picker } from './picker.js';
 import { Cavern } from './cavern.js';
-import { CAVERNS as SONG, CRASH, PLUTO } from './songs.js';
+import { CAVERNS as SONG, CRASH, PLUTO, RIDER } from './songs.js';
 import { CAVERNS, Under } from './under.js';
 import { LANDS, Lands } from './lands.js';
 import { Hoppers } from './hoppers.js';
@@ -128,7 +128,7 @@ export class PlanetLevel {
   /** Right before the picture is drawn, when the camera has its final place. */
   below(renderer, camera) { this.story.film(camera); this.lands?.lift(camera); const low = this.things.low, salt = apart(this.top, LAKE) < 95; /* on the salt the picture is worth more */ this.mirror.clear = salt; this.mirror.scale = low ? 0.4 : salt ? (this.photo ? 0.85 : 0.65) : 0.5; this.air.look(camera); const e = world.uEye.value; this.high = e.length() - R; const deep = this.cavern.look(camera); /* in there nothing of the world outside can be seen */ this.globe.visible = this.air.dome.visible = this.air.stars.visible = !deep; if (!deep) { this.ground.update(e, camera); this.things.update(e, camera); this.meadow.update(e, camera); } this.drift?.update(Math.min(0.1, Math.max(0, this.time - (this.blown || 0))), camera, renderer.domElement.height, low); this.blown = this.time; this.mirror.draw(renderer, camera, !deep && this.ground.sea && this.high < 30 && (!low || salt), [this.air.dome, this.drift?.points || this.air.dome, this.cavern.root, /* from up on a hill nobody sees her and the others in the water */ ...(this.cat.pos.y > 3 && this.cat.model ? [this.cat.model.group, ...[this.game.pup, this.game.kevin].filter((b) => b?.group).map((b) => b.group)] : []), ...(apart(this.top, LANDING) > 40 ? [this.landing.boat] : []), ...(salt && !low ? [] : [this.air.stars]), this.meadow.group, ...this.herd.hairs, ...this.ground.seas]); this.cavern.mirror(renderer, camera); eye(renderer, camera); }
   /** Which songs belong here, see core/soundtrack.js. The first one begins while she comes down. When everything falls silent, they get softer */
-  songs = { base: 'ground', places: { ground: [CRASH, PLUTO], under: [SONG] }, loud: () => (this.story?.hush.on ? 0.4 : 1), at: (p) => (this.under(p.pos) > 0.5 ? 'under' : 'ground') };
+  songs = { base: 'ground', places: { ground: [CRASH, PLUTO], under: [SONG], ride: [RIDER] }, loud: () => (this.story?.hush.on ? 0.4 : 1), at: (p) => (this.under(p.pos) > 0.5 ? 'under' : this.herd?.rider ? 'ride' : 'ground') };
   ambience() { return { sea: 0, stream: 0, height: smooth(8, 26, this.cat.pos.y) * (1 - this.cavern.k), wind: 0.12 * (1 - this.cavern.k), birds: 0, indoor: 0, clock: 0, fire: 0 }; }
   /** From outside, slowly around it: day on one side, night on the other. */
   titleCamera(cam, t) { const f = this.frame, w = 0.9 + t * 0.03, d = R * 2.55; cam.position.set(f.x + Math.sin(w) * d, -R + Math.sin(0.35 + Math.sin(t * 0.05) * 0.2) * d, f.z + Math.cos(w) * d); cam.lookAt(f.x, -R, f.z); }

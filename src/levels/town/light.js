@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 import { SCAN } from './scan.js';
+import { GLSL_ROOMS, ROOMS, roomOf } from './rooms.js';
 
 // Light that was traced through the town beforehand (tools/town/bake.py): what arrives from the sky, and from walls and streets that the sun shines on. Two grids of points follow the ground, a fine one round the middle of the town and a coarse one for all of it.
 // Every lit material reads it in place of the even light it had before, the cat and everything that moves as well, so that they stand in the same light as the wall beside them. The sun itself still comes from the lamp of the level; where its shadow map ends, the grid says whether the sun gets there.
-const g4 = () => [new THREE.Vector4(), new THREE.Vector4()], U = { uTL0: { value: null }, uTL1: { value: null }, uTLa: { value: g4() }, uTLn: { value: [new THREE.Vector3(1, 1, 1), new THREE.Vector3(1, 1, 1)] }, uTLm: { value: 8 }, uTLs: { value: new THREE.Vector3() }, uGh: SCAN.uGh, uGr: SCAN.uGr }, grids = [];
+const g4 = () => [new THREE.Vector4(), new THREE.Vector4()], U = { uTL0: { value: null }, uTL1: { value: null }, uTLa: { value: g4() }, uTLn: { value: [new THREE.Vector3(1, 1, 1), new THREE.Vector3(1, 1, 1)] }, uTLm: { value: 8 }, uTLs: { value: new THREE.Vector3() }, uGh: SCAN.uGh, uGr: SCAN.uGr, ...ROOMS.u }, grids = [];
 export const shadowAt = U.uTLs.value;
 
 const VERT = '\nvarying vec3 vTLp;\n', VMAIN = `
@@ -16,17 +17,18 @@ const VERT = '\nvarying vec3 vTLp;\n', VMAIN = `
   #endif
   vTLp = (modelMatrix*q).xyz; }`;
 const FRAG = /* glsl */`
-varying vec3 vTLp; uniform highp sampler3D uTL0, uTL1; uniform vec4 uTLa[2]; uniform vec3 uTLn[2]; uniform float uTLm; uniform vec3 uTLs; vec4 tlA; vec3 tlD; float tlK;
+varying vec3 vTLp; uniform highp sampler3D uTL0, uTL1; uniform vec4 uTLa[2]; uniform vec3 uTLn[2]; uniform float uTLm; uniform vec3 uTLs; vec4 tlA; vec3 tlD, tlR; float tlK;
+${GLSL_ROOMS}
 #ifndef TOWN_GROUND
 uniform highp sampler2D uGh; uniform vec4 uGr;
 #endif
 void townLight(vec3 n){ vec3 p = vTLp + n*.35; float h = 2.*log2(max(p.y - texture2D(uGh, (p.xz-uGr.xy)/uGr.zw).r - .15, 0.) + 1.); vec2 c = (p.xz-uTLa[0].xy)/uTLa[0].z, e = min(c, uTLn[0].xz-1.-c); float w = clamp(min(e.x, e.y)*.25, 0., 1.); vec4 a = vec4(0.), b = vec4(0.);
   if (w > 0.) { vec3 N = uTLn[0]; vec3 q = vec3(clamp(c.x,0.,N.x-1.)+.5, clamp(h,0.,N.y-1.)+.5, clamp(c.y,0.,N.z-1.)+.5)/vec3(N.x, N.y*2., N.z); a = texture(uTL0, q)*w; b = texture(uTL0, q + vec3(0.,.5,0.))*w; }
   if (w < 1.) { vec3 N = uTLn[1]; c = (p.xz-uTLa[1].xy)/uTLa[1].z; vec3 q = vec3(clamp(c.x,0.,N.x-1.)+.5, clamp(h,0.,N.y-1.)+.5, clamp(c.y,0.,N.z-1.)+.5)/vec3(N.x, N.y*2., N.z); a += texture(uTL1, q)*(1.-w); b += texture(uTL1, q + vec3(0.,.5,0.))*(1.-w); }
-  tlA = vec4(a.rgb*a.rgb*uTLm, a.a); tlD = (b.xyz-.50196)*4.; vec2 s = abs(vTLp.xz-uTLs.xy); tlK = mix(1., a.a, smoothstep(uTLs.z-9., uTLs.z-2., max(s.x, s.y))); }`;
+  tlA = vec4(a.rgb*a.rgb*uTLm, a.a); tlD = (b.xyz-.50196)*4.; vec2 s = abs(vTLp.xz-uTLs.xy); tlK = mix(1., a.a, smoothstep(uTLs.z-9., uTLs.z-2., max(s.x, s.y))); tlR = roomAt(vTLp + n*.04); }`;
 const FMAIN = /* glsl */`
 #if defined( RE_IndirectDiffuse )
-  { vec3 q = inverseTransformDirection(normal, viewMatrix); float k = 1. + dot(tlD, q); irradiance = tlA.rgb*max(k, .12)*mix(vec3(1.04,1.,.94), vec3(.97,1.,1.05), q.y*.5+.5); iblIrradiance = vec3(0.); radiance *= clamp(dot(tlA.rgb, vec3(.3,.6,.1))*.62, .04, 1.); }
+  { vec3 q = inverseTransformDirection(normal, viewMatrix); float k = 1. + dot(tlD, q); irradiance = tlA.rgb*max(k, .12)*mix(vec3(1.04,1.,.94), vec3(.97,1.,1.05), q.y*.5+.5); vec3 lamps = max(tlR, 0.)*(.80+.30*q.y); irradiance += lamps; iblIrradiance = vec3(0.); radiance *= clamp(dot(tlA.rgb, vec3(.3,.6,.1))*.62, .04, 1.)*(tlR.x < 0. ? 1. : .45); }
 #endif
 `;
 function lit(s) {
@@ -48,5 +50,5 @@ export async function loadLight() {
 }
 /** How much light there is at a place, `h` meters over the ground, with the sun if it gets there: for the eye to get used to. */
 export function brightAt(x, z, h) {
-  const f = grids[0], ins = x > f.o[0] && z > f.o[1] && x < f.o[0] + f.s * (f.n[0] - 1) && z < f.o[1] + f.s * (f.n[2] - 1), g = ins ? f : grids[1], [nx, ny, nz] = g.n, c = (v, m) => Math.max(0, Math.min(m - 1, Math.round(v))), i = c((x - g.o[0]) / g.s, nx), k = c((z - g.o[1]) / g.s, nz), j = c(2 * Math.log2(Math.max(0, h - 0.15) + 1), ny), o = ((k * ny * 2 + j) * nx + i) * 4, d = g.data, l = ((d[o] / 255) ** 2 * 0.3 + (d[o + 1] / 255) ** 2 * 0.6 + (d[o + 2] / 255) ** 2 * 0.1) * g.max; return l + (d[o + 3] / 255) * 2.6;
+  const f = grids[0], ins = x > f.o[0] && z > f.o[1] && x < f.o[0] + f.s * (f.n[0] - 1) && z < f.o[1] + f.s * (f.n[2] - 1), g = ins ? f : grids[1], [nx, ny, nz] = g.n, c = (v, m) => Math.max(0, Math.min(m - 1, Math.round(v))), i = c((x - g.o[0]) / g.s, nx), k = c((z - g.o[1]) / g.s, nz), j = c(2 * Math.log2(Math.max(0, h - 0.15) + 1), ny), o = ((k * ny * 2 + j) * nx + i) * 4, d = g.data, l = ((d[o] / 255) ** 2 * 0.3 + (d[o + 1] / 255) ** 2 * 0.6 + (d[o + 2] / 255) ** 2 * 0.1) * g.max, r = roomOf(x, z, null, 0); return l + (d[o + 3] / 255) * 2.6 + (r ? r.light[1] : 0);
 }

@@ -24,6 +24,7 @@ export function buildHouses(level, town) {
     const R = rng(id * 7 + 11), L = LOOKS[id], own = (v, other) => (v ? C(v) : other), cedar = R() < (h[7] ? 0.45 : 0.6), wall0 = own(L?.wall?.[1], cedar ? R.pick(CEDAR) : R.pick(BOARD)), kind0 = L?.wall ? L.wall[0] : cedar ? K.shingle : K.board, roof = own(L?.roof, R.pick(ROOF)), trim = own(L?.trim, WHITE), door = R.pick(DOORS), shut = L ? own(L.shut, null) : R() < 0.45 ? R.pick(SHUT) : null, near = h[5] < 60, B = bag(h[0], h[1]), base = h[3], c = Math.cos(h[2]), s = Math.sin(h[2]);
     let front = null; // the wall that looks at the street: on it are the door and the shop
     h[10].forEach((p, pi) => {
+      if (L?.own?.includes(pi)) return; // built by hand: a shop one can walk into
       const [px, pz, hx, hz, eave, ridge, rk] = p, me = mine.get(p), other = L?.walls?.[pi], wall = other ? C(other[1]) : wall0, kind = other ? other[0] : kind0, low = base - 0.7, y1 = base + eave, y2 = base + ridge, W = (x, y, z) => [h[0] + (px + x) * c + (pz + z) * s, y, h[1] - (px + x) * s + (pz + z) * c];
       // Four walls, each seen from outside with x running to the right
       const sides = [[0, hz, 1, 0, hx], [0, -hz, -1, 0, hx], [hx, 0, 0, -1, hz], [-hx, 0, 0, 1, hz]];
