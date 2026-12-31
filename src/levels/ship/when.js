@@ -133,7 +133,7 @@ export class When extends PageScene {
 
   // ---- from the bridge to the airlock and back
   #race(dt) {
-    const D = this.level.drift, H = this.game.hud, p = this.cat, R = this.run; if (!R) { if (this.n === 6 && D.phase === 'drift' && !this.ran) { this.ran = true; if (this.high && D.t < 2) { this.run = { hit: 0 }; D.more = 20; this.level.log.follow('ship:when'); } } else if (D.phase === 'way') this.ran = false; return; }
+    const D = this.level.drift, H = this.game.hud, p = this.cat, R = this.run; if (!R) { if (this.n === 6 && D.phase === 'drift' && !this.ran) { this.ran = true; if (this.high && D.t < 2) { this.run = { hit: 0 }; D.more = 30; this.level.log.follow('ship:when'); } } else if (D.phase === 'way') this.ran = false; return; }
     const t = D.t, drift = D.phase === 'drift', end = () => { this.run = null; H.timer(null); }; this.crew.quiet = Math.max(this.crew.quiet, 1.5); if (drift) H.timer(D.left / (TIMES.float + D.more), Math.ceil(D.left), R.hit ? 'Back up to the bridge' : 'Down to the empty airlock'); if (!R.hit && drift && w.copy(HATCH).addScaledVector(INTO, 0.35).distanceTo(v.copy(p.pos).setY(p.pos.y + 0.3)) < 0.95) { R.hit = t; if (p.host?.goal) p.host.goal = null; p.swat(); this.level.sound.hatch(); this.air.push(SAY.touch); this.game.audio.tone({ f: 880, t: 0.2, g: 0.04, wet: 1 }); }
     if (drift && R.hit && this.high) { end(); this.#ran(SAY.done(Math.ceil(t))); return; } if (drift) return; end(); if (R.hit) this.half++; this.miss++; const n = Math.ceil(R.hit); if (this.half > 1 && R.hit) this.#ran(SAY.twice(n)); else if (this.miss > 2) this.#ran(SAY.leave); else this.air.push(R.hit ? SAY.half(n) : SAY.none);
   }

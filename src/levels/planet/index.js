@@ -117,6 +117,8 @@ export class PlanetLevel {
   /** There is no edge. */
   hold() { return false; }
   openPortal() { this.story.opens(); }
+  /** The meter got full somewhere else: then it opens in front of her eyes, once she has landed */
+  opensLater() { return (this.story.due = true); }
   bestTarget(p) { return p.host ? null : aim(this, p); }
   /** A mark that leads to a place on the ball, also around the curve. */
   lead(b, label, id = label) { return { pos: this.compass.at(b, id), label }; }

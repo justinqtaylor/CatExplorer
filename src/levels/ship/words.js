@@ -48,6 +48,15 @@ export const SOLVED = {
   renzo: { last: 'At two o\u2019clock there\u2019s something warm to eat for whoever has the night watch.', more: ['Emil gets his soup, too. I take it to him myself.', 'Sixty-two people to feed, and one pot.'], float: ['Lid on the pot, hand on the lid.'] },
   juno: { last: 'Now I know what happened. I still don\u2019t know where Matti is.', more: ['Matti\u2019s radio only clicks when his small light\u2019s on our side of the sky.', 'Somebody has to fly out there and look at his light.'], float: ['I let go, like always.'] },
 };
+/** The same evening, once the dish has been turned and four years of mail have come in, for those who were waiting for a letter */
+export const MAIL = {
+  bench: { last: 'I\u2019ve got four years of letters from my brother. I\u2019m reading them in order.', more: ['I\u2019ve checked the pin on Tern 2. Three times.', 'My letter to my brother is on its way.'] },
+  table2: { last: 'My sister really did get married. She\u2019s written to me about it herself.', more: ['I\u2019m reading her letters one at a time.', 'We had a cat at home. She\u2019d be sitting on my lap by now.'] },
+  sofa: { last: 'There\u2019s so much to read tonight that I\u2019ve put my book away.', more: ['Come on up, if you like. I won\u2019t move.', 'I\u2019m keeping the letters Emil wrote me, too.'] },
+  walk2: { last: 'The pear tree came down in a storm four years ago. My daughter wrote to me about it.', more: ['She\u2019s planted a new one. It\u2019s in her last letter.', 'The ribbon looks good on you.', 'I\u2019ve kept the letters Emil wrote me.'] },
+  captain: { last: 'We can hear the clicks up here now. They\u2019re coming from Matti\u2019s small light.', more: ['Thank you for turning that dish around. I\u2019ve got forty letters to read.', 'Your chair\u2019s the one to the left of mine. It\u2019s there whenever you\u2019re ready.'] },
+  juno: { last: 'The dish can hear Matti\u2019s radio now. The clicks are coming from his small light!', more: ['Somebody has to fly there and look.', 'My grandmother\u2019s written to me, too. Real letters.'] },
+};
 /** What they say when he is back (home.js). over: the woman at the chessboard, if the game is finished */
 export const HOME = {
   bench: { last: 'The cabin came loose by itself, and it brought him down safely. I\u2019ve asked him about it three times now.', more: ['I\u2019d like to fly down there and look at that cabin.', 'I\u2019ve written to my brother that Matti\u2019s back. That\u2019s a much better letter.', 'I\u2019m going to build Tern 1 a new back half. It\u2019ll take me a few months.'], float: ['Why do the engines always rest when I\u2019ve got a loose screw somewhere?'] },

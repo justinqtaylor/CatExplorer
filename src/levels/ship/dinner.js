@@ -22,11 +22,11 @@ const SAY = {
   done: ['Beans, salt, onions. That\u2019s dinner for sixty-two people.', 'No, for sixty-three. Wait here.', 'This is the only thing on board that smells like fish. It\u2019s seaweed and yeast. Everybody else leaves it on the plate.'], bye: ['I\u2019m glad you like it.'],
   after: ['It\u2019s dinner for sixty-three now. I\u2019ve changed it on my list.', 'It\u2019s bean soup again tonight.', 'Sit there as long as you want. You\u2019re not in my way.', 'If you see the captain, tell her dinner\u2019s at seven-thirty.'],
 };
-/** The same on the evening after the light. He cooks all the same, for one less */
+/** The same on the evening after the light. He cooks all the same, for everybody, Matti too */
 const LATE = {
   ...SAY, hello: ['There\u2019s a cat on my stool. Good. Stay there.', 'I\u2019m Renzo. I cook for everybody on board.'], again: ['You\u2019re back. Good. Sit down for a moment.'],
   tell: ['People still have to eat.', 'Before all of this happened, three jars floated out of my cupboard: beans, salt and onions. I can\u2019t leave the pot, and with my back I can\u2019t crawl under tables.'], ask: 'Will you find my jars for me?', yes: ['Thank you.', 'There\u2019s a loop of string around each jar. Bring them here to the counter, one at a time. There\u2019s no hurry.'], no: ['All right. Then I\u2019ll cook with what I\u2019ve got left. You know where to find me.'],
-  none: ['One of them went under a table.', 'Two of them floated off toward the round window.'], done: ['Beans, salt, onions. That\u2019s dinner for sixty-two people.', 'No. For sixty-one.', 'Wait. This is for you. It\u2019s the only thing on board that smells like fish.'], bye: ['You just sit there and eat. That\u2019s the best thing anybody\u2019s done in here all day.', 'Thank you. If anybody asks, you got the same as everybody else.'],
+  none: ['One of them went under a table.', 'Two of them floated off toward the round window.'], done: ['Beans, salt, onions. That\u2019s dinner for sixty-two people.', 'Matti\u2019s bowl stays warm until he\u2019s back.', 'Wait. This is for you. It\u2019s the only thing on board that smells like fish.'], bye: ['You just sit there and eat. That\u2019s the best thing anybody\u2019s done in here all day.', 'Thank you. If anybody asks, you got the same as everybody else.'],
   after: ['Sit there as long as you want. You\u2019re not in my way.', 'I\u2019ve cooked too much. I\u2019m used to cooking for sixty-two.', 'I filled Matti\u2019s flask right to the top before he left.', 'If you see the captain, tell her I\u2019m keeping a plate warm for her.'],
   back: { beans: 'The beans. Thank you.', salt: 'The salt. Thank you.', onion: 'And the onions. Not a single one fell out.' },
 };
@@ -41,8 +41,7 @@ export class Dinner extends Seat {
   /** What he says depends on the evening */
   get words() { return this.level.crew.grave ? LATE : SAY; }
   /** What the quest is called */
-  get name() { return `Dinner for sixty-${this.late ? 'one' : 'two'}`; }
-  get late() { const G = this.game; return G.noted('din_late') || (this.level.crew.grave && !this.over); }
+  get name() { return 'Dinner for sixty-two'; }
   get n() { return this.list.filter((o) => o.brought).length; }
   get free() { return this.level.drift.phase === 'way' || this.level.drift.phase === 'warn'; }
   /** A loop of string to carry it by */
@@ -74,9 +73,9 @@ export class Dinner extends Seat {
   }
   /** In her mouth */
   #hangs(o) { o.m.removeFromParent(); this.cat.model.carry(o.m); o.m.position.set(0, -0.128, 0.112); o.m.rotation.set(0, 0, 0); }
-  #grab(o, p) { this.has = o; p.swat(); this.#hangs(o); this.game.audio.trill(); this.game.hud.hint(`Take ${o.name} to the counter with the four stools`, 4); this.level.log.moved('ship:dinner'); }
+  #grab(o, p) { this.has = o; { const l = this.level.log, f = l.followed; if (f?.id !== 'ship:dinner') { this.was = f?.id; l.follow('ship:dinner'); } } /* nobody calls her while her mouth is full, so this comes first */ p.swat(); this.#hangs(o); this.game.audio.trill(); this.game.hud.hint(`Take ${o.name} to the counter with the four stools`, 4); this.level.log.moved('ship:dinner'); }
   #give() {
-    const o = this.has, S = this.soul; this.has = null; this.cat.model.carry(null); o.brought = true; this.game.note('din_' + o.id); this.#put(o); this.level.sound.tap(); this.earn(5, o.name[0].toUpperCase() + o.name.slice(1), o.shelf); S.gaze = 4; S.said ||= 1; const t = S.say(this.words.back?.[o.id] || o.back_); this.level.crew.quiet = t + 5; if (this.n === 3) { this.level.log.follow('ship:dinner'); this.level.later(t + 1.2, () => { if (!this.over) this.game.hud.hint(`All three are back. He has something for you: sit down on the stool in front of him${this.free ? '' : ' as soon as the engines are back on'}`, 7); }); } else this.level.log.moved('ship:dinner');
+    const o = this.has, S = this.soul; this.has = null; this.cat.model.carry(null); o.brought = true; this.game.note('din_' + o.id); this.#put(o); this.level.sound.tap(); this.earn(5, o.name[0].toUpperCase() + o.name.slice(1), o.shelf); S.gaze = 4; S.said ||= 1; const t = S.say(this.words.back?.[o.id] || o.back_); this.level.crew.quiet = t + 5; if (this.n === 3) { this.level.log.follow('ship:dinner'); this.level.later(t + 1.2, () => { if (!this.over) this.game.hud.hint(`All three are back. He has something for you: sit down on the stool in front of him${this.free ? '' : ' as soon as the engines are back on'}`, 7); }); } else { this.level.log.moved('ship:dinner'); if (this.was) { const l = this.level.log; if (l.open(l.get(this.was)) && l.followed?.id === 'ship:dinner') l.follow(this.was); this.was = null; } }
   }
   update(dt) {
     super.update(dt); const D = this.level.drift, t = this.level.time, fl = (this.fl = damp(this.fl || 0, D.phase === 'drift' ? 1 : 0, D.phase === 'drift' ? 0.8 : 4, dt)), on = this.asked && !this.over && Math.abs(this.cat.pos.y - this.seat.y) < 4; for (const o of this.list) { if (o === this.has) { if (this.cat.model.held !== o.m) this.#hangs(o); /* another cat has taken her place, see the menu */ o.glow.at(o.home, false, dt); continue; } if (!o.brought) { o.m.position.copy(o.home).setY(o.home.y + fl * (0.10 + 0.05 * Math.sin(t * 0.6 + o.i * 2))); o.m.rotation.set(Math.sin(t * 0.5 + o.i) * 0.35 * fl, o.i * 2 + t * 0.15 * fl, Math.sin(t * 0.37 + o.i) * 0.3 * fl); } o.glow.at(o.m.position, on && !o.brought, dt); }

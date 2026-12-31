@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { clamp, damp, dampAngle, rng } from '../../core/util.js';
 import { along } from './street.js';
+import { deckAt, pierAt, WALK } from './wharf.js';
 import { cloth, Crowd, depth, fetchFolk, Person, wear } from './wear.js';
 
 // The people on Commercial Street on a day in summer: couples hand in hand, friends, families from out of town, and people who live here until September. In this town they walk in the middle of the road.
@@ -38,16 +39,20 @@ const PARTIES = [
   ['hands', 'beard sixty', 1], ['hands', 'pink bun', 1], ['family', 'dad mom boy', 1], ['one', 'curls', 1], ['hands', 'tank blond', 1], ['pair', 'silver straw', 1], ['one', 'teal', 1], ['hands', 'fringe plum', 1], ['family', 'dad3 mom2 girl kid2', 1], ['three', 'cap bucket red', 1],
   ['hands', 'curls2 red2', 2], ['one', 'sixty2', 2], ['hands', 'silver2 afro', 2], ['family', 'pink2 bob3 kid', 2], ['pair', 'beard2 cap2', 2], ['hands', 'dad2 mom3', 2], ['one', 'blond3', 2], ['three', 'bob fringe2 afro2', 2], ['hands', 'bucket2 tank2', 2],
   ['hands', 'sixty3 beard3', 3], ['one', 'plum2', 3], ['hands', 'straw2 teal', 3], ['family', 'blond2 curls3 girl2', 3], ['pair', 'bun2 bob2', 3], ['one', 'tank3', 3], ['hands', 'red3 blond', 3], ['family', 'dad mom3 boy2 girl', 3], ['one', 'silver', 3], ['hands', 'pink fringe', 3], ['one', 'bucket', 3],
+  // Out on the pier
+  ['family', 'dad2 pink2 boy girl2', 1, 'pier'], ['hands', 'cap red', 1, 'pier'], ['hands', 'silver2 straw2', 1, 'pier'], ['one', 'tank3', 1, 'pier'], ['pair', 'mom2 bob', 2, 'pier'], ['hands', 'afro2 teal', 2, 'pier'], ['three', 'blond3 fringe2 curls', 2, 'pier'], ['family', 'dad3 mom kid2', 2, 'pier'], ['one', 'sixty3', 2, 'pier'], ['hands', 'beard3 tank', 3, 'pier'], ['hands', 'plum bun2', 3, 'pier'], ['pair', 'sixty silver', 3, 'pier'], ['one', 'straw', 3, 'pier'], ['hands', 'curls3 bucket2', 3, 'pier'],
 ];
+/** Behind the counters on the pier, and in front of them: [stand, who, rank] and [stand, u along the front, who, rank] */
+const SELL = [['signs', 'sixty2', 1], ['shirts', 'teal', 1], ['prints', 'silver', 1], ['glass', 'plum2', 1], ['shells', 'bucket2', 1], ['tickets', 'cap2', 1], ['tickets', 'bob3', 1], ['hats', 'red3', 2]], BUY = [['shirts', 0.5, 'dad mom3', 1], ['glass', -0.6, 'fringe2 afro', 1], ['prints', 0.9, 'beard2', 2], ['tickets', 1.2, 'blond2 tank2', 1], ['tickets', -1.1, 'dad3 mom2', 2], ['signs', 0.4, 'beard3', 2], ['shells', 0.7, 'pink2 girl2', 2]];
 /** Where each walks beside the first of the party: to the left, and ahead */
 const PLACE = { hands: [[0, 0], [0.5, 0]], pair: [[0, 0], [0.66, -0.06]], family: [[0, 0], [0.92, 0.02], [0.46, 0.1], [-0.55, 0.45]], three: [[0, 0], [0.64, -0.1], [-0.62, 0.08]], one: [[0, 0]] };
 
 /** Lanes along the street */
 class Lanes {
-  constructor(level) {
-    const T = (this.T = []); let last = along(0), s = 0; for (let i = 0; i <= 28; i += 0.02) { const q = along(i), d = Math.hypot(q.x - last.x, q.z - last.z); s += d; last = q; T.push([s, q.x, q.z, q.d[0], q.d[1]]); } this.len = s; const n = (this.n = Math.floor(s / STEP)), S = (this.S = []); for (let k = 0, i = 0; k <= n; k++) { while (T[i + 1] && T[i + 1][0] < k * STEP) i++; const a = T[Math.max(0, i - 60)], b = T[Math.min(T.length - 1, i + 60)], l = Math.hypot(b[1] - a[1], b[2] - a[2]); S.push([T[i][1], T[i][2], (b[1] - a[1]) / l, (b[2] - a[2]) / l]); }
+  constructor(level, line = along, count = 28, step = 0.02, H = level.heightAt) {
+    const T = (this.T = []); let last = line(0), s = 0; for (let i = 0; i <= count; i += step) { const q = line(i), d = Math.hypot(q.x - last.x, q.z - last.z); s += d; last = q; T.push([s, q.x, q.z, q.d[0], q.d[1]]); } this.len = s; const n = (this.n = Math.floor(s / STEP)), S = (this.S = []); for (let k = 0, i = 0; k <= n; k++) { while (T[i + 1] && T[i + 1][0] < k * STEP) i++; const a = T[Math.max(0, i - 60)], b = T[Math.min(T.length - 1, i + 60)], l = Math.hypot(b[1] - a[1], b[2] - a[2]); S.push([T[i][1], T[i][2], (b[1] - a[1]) / l, (b[2] - a[2]) / l]); }
     // How much room there is on both sides of the middle of the road
-    const near = (this.near = new Float32Array((n + 1) * NO).fill(1.4)), H = level.heightAt, grid = new Map(), key = (x, z) => Math.floor(x / 2) * 4096 + Math.floor(z / 2); this.y = new Float32Array((n + 1) * NO); for (let k = 0; k <= n; k++) for (let j = 0; j < NO; j++) { const [x, z] = this.at(k * STEP, -HALF + j * SIDE), q = key(x, z); (grid.get(q) || grid.set(q, []).get(q)).push([k * NO + j, x, z, (this.y[k * NO + j] = H(x, z))]); }
+    this.H = H; const near = (this.near = new Float32Array((n + 1) * NO).fill(1.4)), grid = new Map(), key = (x, z) => Math.floor(x / 2) * 4096 + Math.floor(z / 2); this.y = new Float32Array((n + 1) * NO); for (let k = 0; k <= n; k++) for (let j = 0; j < NO; j++) { const [x, z] = this.at(k * STEP, -HALF + j * SIDE), q = key(x, z); (grid.get(q) || grid.set(q, []).get(q)).push([k * NO + j, x, z, (this.y[k * NO + j] = H(x, z, k * STEP, -HALF + j * SIDE))]); }
     for (const c of level.physics.colliders) { if (c.type === 'mound') continue; const R = c.reach + 1.4; for (let gx = Math.floor((c.x - R) / 2); gx <= Math.floor((c.x + R) / 2); gx++) for (let gz = Math.floor((c.z - R) / 2); gz <= Math.floor((c.z + R) / 2); gz++) for (const [i, x, z, y] of grid.get(gx * 4096 + gz) || []) { if (Math.max(c.t0, c.t1 ?? -99) < y + 0.2 || Math.min(c.b0, c.b1 ?? c.b0) > y + 1.8) continue; const dx = x - c.x, dz = z - c.z, d = c.type === 'cyl' ? Math.max(0, Math.hypot(dx, dz) - c.r) : Math.hypot(Math.max(0, Math.abs(dx * c.cos - dz * c.sin) - c.hx), Math.max(0, Math.abs(dx * c.sin + dz * c.cos) - c.hz)); if (d < near[i]) near[i] = d; } } this.done = new Map();
   }
   /** Meters along the street and to its side, + toward the harbor. out: x, z and the direction of the street */
@@ -68,43 +73,62 @@ export async function loadFolk(level) { await fetchFolk(level.game.renderer, lev
 
 export class Folk {
   constructor(level) {
-    this.level = level; const n = PARTIES.reduce((k, p) => k + p[1].split(' ').length, 0); this.crowd = new Crowd(level, n + 12, cloth, (p, out) => out.set(0, 0, 0), depth); this.crowd.reachNear = 8; this.lanes = new Lanes(level); this.parties = []; const R = rng(41), ph = level.physics;
-    PARTIES.forEach(([kind, names, rank], i) => {
+    this.level = level; const n = PARTIES.reduce((k, p) => k + p[1].split(' ').length, 0); this.crowd = new Crowd(level, n + 34, cloth, (p, out) => out.set(0, 0, 0), depth); this.crowd.reachNear = 8; this.lanes = new Lanes(level); this.pier = new Lanes(level, pierAt, 386, 0.3, (x, z, s, o) => deckAt(s, o)); this.ways = [this.lanes, this.pier]; this.parties = []; this.still = []; const R = rng(41), ph = level.physics;
+    PARTIES.forEach(([kind, names, rank, where], i) => {
       const dir = i % 2 ? 1 : -1, seats = PLACE[kind], who = names.split(' ').map((k, j) => { const [fig, w] = WHO[k], p = this.crowd.add(new Person(this.crowd, fig, wear(fig, w), fig[0] === 'k' ? R.range(0.8, 0.98) : R.range(0.965, 1.035))); [p.dx, p.dz] = seats[j]; p.rank = rank; p.party = i; p.play('rest', true); p.body = ph.addCylinder({ x: 0, z: 0, r: 0.16, top: 60, bottom: 0, tag: 'nocam' }); p.body.soft = true; return p; });
-      const xs = who.map((p) => p.dx), mid = (Math.min(...xs) + Math.max(...xs)) / 2; who.forEach((p) => (p.dx -= mid)); const g = { kind, who, rank, dir, i, wide: (Math.max(...xs) - Math.min(...xs)) / 2 + 0.26, want: dir * [1.1, 3.2, 2.0, 0.6, 4.4][i % 5], s: 0, o: 0, v: 0, top: { hands: 0.82, pair: 0.95, family: 0.72, three: 0.92, one: 1.08 }[kind] * R.range(0.9, 1.1), t: R.range(14, 50), gait: ['walk', 'slow', 'walk'][i % 3], e: 0, stop: 0 }; g.L = this.lanes.lane(g.want, Math.round(g.wide * 4) / 4); g.at = R(); this.parties.push(g);
+      const xs = who.map((p) => p.dx), mid = (Math.min(...xs) + Math.max(...xs)) / 2; who.forEach((p) => (p.dx -= mid)); const g = { kind, who, rank, dir, i, way: where ? this.pier : this.lanes, wide: (Math.max(...xs) - Math.min(...xs)) / 2 + 0.26, want: dir * [1.1, 3.2, 2.0, 0.6, 4.4][i % 5], s: 0, o: 0, v: 0, top: { hands: 0.82, pair: 0.95, family: 0.72, three: 0.92, one: 1.08 }[kind] * R.range(0.9, 1.1), t: R.range(14, 50), gait: ['walk', 'slow', 'walk'][i % 3], e: 0, stop: 0 }; g.L = g.way.lane(g.want, Math.round(g.wide * 4) / 4); g.at = R(); this.parties.push(g);
       if (kind === 'hands') this.#hands(who[0], who[1]); if (kind === 'family') this.#hands(who[2], who[1], true);
     });
-    this.set(level.game.settings.quality); this.place(true);
+    this.#stands(); this.set(level.game.settings.quality); this.place(true);
+  }
+  /** Those who stay where they are: at the stands on the pier */
+  #stands() {
+    const L = this.level, ph = L.physics, add = (name, x, y, z, yaw, rank, sells) => { const [fig, w] = WHO[name], p = this.crowd.add(new Person(this.crowd, fig, wear(fig, w), fig[0] === 'k' ? 0.9 : 0.97 + ((this.still.length * 37) % 7) * 0.01)); p.pos.set(x, y, z); p.yaw = p.home = yaw; p.rank = rank; p.sells = sells; p.play(sells ? 'rest' : 'wait', true); p.idle = 2 + ((this.still.length * 1.7) % 5); p.body = ph.addCylinder({ x, z, r: 0.17, top: y + 1.7 * p.tall, bottom: y, tag: 'nocam' }); p.body.soft = true; this.still.push(p); return p; }, seen = {};
+    for (const [what, name, rank] of SELL) { const s = L.stands.find((q) => q.what === what), n = (seen[what] = (seen[what] || 0) + 1), u = what === 'tickets' ? (n === 1 ? 1.2 : -1.2) : s.L * 0.22, a = s.front.at(u, 0, -0.98), f = s.front.out; add(name, a[0], s.y + 0.03, a[2], Math.atan2(f[0], f[1]), rank, true).stand = s; }
+    for (const [what, u, names, rank] of BUY) { const s = L.stands.find((q) => q.what === what), f = s.front.out; names.split(' ').forEach((name, i, all) => { const a = s.front.at(u + (i - (all.length - 1) / 2) * 0.68, 0, 0.82 + i * 0.05); add(name, a[0], WALK, a[2], Math.atan2(-f[0], -f[1]) + (all.length > 1 ? (i ? -1 : 1) * 0.22 * -1 : 0.1), rank, false).stand = s; }); }
+  }
+  /** They look over the goods, talk, and turn to a cat that comes by */
+  #wait(dt, cat, G) {
+    const here = this.pier.here !== false; for (const p of this.still) {
+      const on = p.want && here; if (p.on !== on) { p.on = on; p.body.on = on; } if (!on) continue; const d = Math.hypot(p.pos.x - cat.pos.x, p.pos.z - cat.pos.z); if (d > 60 && !p.fresh) continue; if ((p.idle -= dt) < 0) { p.idle = 4 + Math.random() * 6; p.play((p.sells ? ['rest', 'rest', 'look', 'chat'] : ['wait', 'look', 'rest', 'chat'])[Math.floor(Math.random() * 4)]); } if ((p.chat = (p.chat ?? Math.random() * 8) - dt) < 0) { p.chat = 5 + Math.random() * 9; p.say = 1.5 + Math.random() * 2.5; } if (p.say > 0) p.say -= dt; p.talk = p.say > 0 ? 1 : 0; const other = this.still.find((q) => q !== p && q.on && q.stand === p.stand && (p.say > 0 ? q.sells !== p.sells : q.say > 0));
+      p.look = d < 3 && G.state === 'play' ? (p.eye_ ||= new V3()).copy(cat.pos).setY(cat.pos.y + 0.2) : other?.fresh ? other.lips((p.eye2 ||= new V3())) : null; p.tick(dt, 0);
+    }
   }
   /** b walks at the left of a, and their hands meet between them */
   #hands(a, b, child) { const g = (b.dx - a.dx) / 2, y = child ? 0.9 * a.fig.H[4] * a.tall : 0.8, put = (p, s, d) => ({ at: new V3(s * d, y / p.tall, 0.05), z: child && p === a ? new V3(s * 0.4, 0.75, 0.1) : new V3(s * 0.12, -1, 0.14), y: new V3(s, 0.1, 0), out: 1 }); a.arms = { L: put(a, 1, g) }; b.arms = { ...b.arms, R: put(b, -1, g) }; }
   /** Fewer people on a slow machine */
-  set(q) { const top = { high: 3, medium: 2, low: 1 }[q] ?? 3; for (const g of this.parties) { g.on = g.rank <= top; for (const p of g.who) { p.on = g.on; p.body.on = g.on; } } }
+  set(q) { const top = { high: 3, medium: 2, low: 1 }[q] ?? 3; for (const g of this.parties) { g.on = g.rank <= top; this.#show(g); } for (const p of this.still) p.want = p.rank <= top; }
+  /** Only those who belong where she is */
+  #show(g) { const on = g.on && g.way.here !== false; for (const p of g.who) if (p.on !== on) { p.on = on; p.body.on = on; } }
   /** Spreads them over the street around the cat */
-  place() { const [s] = this.#cat(); const a = Math.max(2, s - WIN), b = Math.min(this.lanes.len - 2, s + WIN); this.parties.forEach((g, i) => { g.s = a + ((i * 0.618) % 1) * (b - a); g.o = this.lanes.on(g.L, g.s); this.#stand(g, 1, true); }); }
-  #cat() { const p = this.level.game.player?.pos || this.level.spawn; return this.lanes.of(p.x, p.z, this.catS == null ? null : undefined); }
+  place() { for (const L of this.ways) this.#again(L, this.#cat(L)[0], 0); }
+  #cat(L) { const p = this.level.game.player?.pos || this.level.spawn; return L.of(p.x, p.z); }
   /** Puts everybody of a party where they belong. Returns nothing; each knows how far it came */
   #stand(g, dt, now) {
-    const [x, z, dx, dz] = this.lanes.at(g.s, g.o), H = this.level.heightAt; if (now) { g.x = x; g.z = z; g.yaw = Math.atan2(dx * g.dir, dz * g.dir); } const mx = x - g.x, mz = z - g.z; g.x = x; g.z = z; const want = g.stop > 0 && g.face != null ? g.face : Math.hypot(mx, mz) > 1e-4 ? Math.atan2(mx, mz) : g.yaw; g.yaw = now ? g.yaw : dampAngle(g.yaw, want, 3, dt); const c = Math.cos(g.yaw), s = Math.sin(g.yaw), ph = this.level.physics;
-    for (const p of g.who) { const px = x + p.dx * c + p.dz * s, pz = z - p.dx * s + p.dz * c; p.way = now ? 0 : Math.hypot(px - p.pos.x, pz - p.pos.z); p.pos.set(px, H(px, pz), pz); p.yaw = g.yaw + (g.stop > 0 ? (p.turn || 0) * clamp(g.stop) : 0); if (p.on) { ph.move(p.body, px, pz); p.body.t0 = p.pos.y + 1.7 * p.tall; p.body.b0 = p.pos.y; if (p.body.t1 != null) { p.body.t1 = p.body.t0; p.body.b1 = p.body.b0; } } }
+    const [x, z, dx, dz] = g.way.at(g.s, g.o), pier = g.way === this.pier, H = this.level.heightAt, Y = (px, pz) => { if (!pier) return H(px, pz); const ex = px - x, ez = pz - z; return deckAt(g.s + ex * dx + ez * dz, g.o + ez * dx - ex * dz); }; if (now) { g.x = x; g.z = z; g.yaw = Math.atan2(dx * g.dir, dz * g.dir); } const mx = x - g.x, mz = z - g.z; g.x = x; g.z = z; const want = g.stop > 0 && g.face != null ? g.face : Math.hypot(mx, mz) > 1e-4 ? Math.atan2(mx, mz) : g.yaw; g.yaw = now ? g.yaw : dampAngle(g.yaw, want, 3, dt); const c = Math.cos(g.yaw), s = Math.sin(g.yaw), ph = this.level.physics;
+    for (const p of g.who) { const px = x + p.dx * c + p.dz * s, pz = z - p.dx * s + p.dz * c; p.way = now ? 0 : Math.hypot(px - p.pos.x, pz - p.pos.z); { const y = Y(px, pz); p.pos.set(px, now || !pier ? y : damp(p.pos.y, y, 9, dt), pz); } p.yaw = g.yaw + (g.stop > 0 ? (p.turn || 0) * clamp(g.stop) : 0); if (p.on) { ph.move(p.body, px, pz); p.body.t0 = p.pos.y + 1.7 * p.tall; p.body.b0 = p.pos.y; if (p.body.t1 != null) { p.body.t1 = p.body.t0; p.body.b1 = p.body.b0; } } }
   }
   #walk(g, dt, cs, co, cat, cam) {
-    const L = this.lanes; let top = g.top, push = 0; const d0 = (g.s - cs) * g.dir;
+    const L = g.way; let top = g.top, push = 0; const d0 = (g.s - cs) * g.dir;
     // Out of sight behind the cat's back, and in again far ahead
     if (d0 > WIN || g.s < 1 || g.s > L.len - 1) { const a = clamp(cs - g.dir * (WIN - Math.random() * 6), 2, L.len - 2), away = Math.abs(a - cs); if (d0 > WIN || away > 45) { if (away < 45) { g.dir = -g.dir; g.want = -g.want; g.L = L.lane(g.want, Math.round(g.wide * 4) / 4); g.s = clamp(cs - g.dir * WIN, 2, L.len - 2); } else g.s = a; g.o = L.on(g.L, g.s); g.e = 0; this.#stand(g, dt, true); return; } g.dir = -g.dir; g.want = -g.want; g.L = L.lane(g.want, Math.round(g.wide * 4) / 4); g.s = clamp(g.s, 1.2, L.len - 1.2); }
     if (g.stop > 0) { g.stop -= dt; top = 0; if (g.stop <= 0) { g.t = 25 + Math.random() * 50; g.face = null; } }
     else if ((g.t -= dt) < 0) { if (Math.abs(g.o) > 2.6 && L.room(g.s, g.o + Math.sign(g.o) * 0.8) < 1.35) { g.stop = 6 + Math.random() * 9; const [, , dx, dz] = L.at(g.s, 0), k = Math.sign(g.o); g.face = Math.atan2(-dz * k, dx * k); for (const p of g.who) p.turn = clamp(-p.dx * 0.5, -0.5, 0.5) * 1.2; } else g.t = 2; }
     // Others on the same line: behind them slower, toward them to the right
-    for (const q of this.parties) { if (q === g || !q.on) continue; const ds = (q.s - g.s) * g.dir; if (ds < -0.5 || ds > 4.5) continue; const lat = q.o - g.o, need = g.wide + q.wide + 0.12; if (Math.abs(lat) > need) continue; const k = 1 - Math.max(0, ds) / 4.5; if (q.dir === g.dir && q.stop <= 0) { if (ds < 1.7 && (ds > 0.15 || q.i < g.i)) top = Math.min(top, q.v * 0.9); } else push += (lat > 0.05 || (Math.abs(lat) <= 0.05 && g.dir > 0) ? -1 : 1) * k * (need - Math.abs(lat)) * 1.7; }
+    for (const q of this.parties) { if (q === g || !q.on || q.way !== g.way) continue; const ds = (q.s - g.s) * g.dir; if (ds < -0.5 || ds > 4.5) continue; const lat = q.o - g.o, need = g.wide + q.wide + 0.12; if (Math.abs(lat) > need) continue; const k = 1 - Math.max(0, ds) / 4.5; if (q.dir === g.dir && q.stop <= 0) { if (ds < 1.7 && (ds > 0.15 || q.i < g.i)) top = Math.min(top, q.v * 0.9); } else push += (lat > 0.05 || (Math.abs(lat) <= 0.05 && g.dir > 0) ? -1 : 1) * k * (need - Math.abs(lat)) * 1.7; }
     // And the cat has the right of way
     const ds = (cs - g.s) * g.dir, lat = co - g.o; if (ds > -0.4 && ds < 2.6 && Math.abs(lat) < g.wide + 0.55 && cat.pos.y < (g.who[0].pos.y || 0) + 1.6) { push += (lat > 0 ? -1 : 1) * (1 - Math.max(0, ds) / 2.6) * (g.wide + 0.6 - Math.abs(lat)) * 2; if (Math.abs(lat) < g.wide + 0.24) top *= clamp((ds - 0.6) / 0.9); }
     g.e = damp(g.e, clamp(push, -2.2, 2.2), 1.6, dt); let to = clamp(L.on(g.L, g.s) + g.e, -HALF + 0.3, HALF - 0.3); if (L.room(g.s + g.dir * 0.6, to) < g.wide - 0.05) { const base = L.on(g.L, g.s); to = L.room(g.s, to) > L.room(g.s, base) ? to : base; }
     g.v = damp(g.v, top, 2.4, dt); if (g.v < 0.05 && top < 0.05) g.v = 0; const side = clamp((to - g.o) * 1.4, -0.45, 0.45) * clamp(g.v / 0.5); g.o += side * dt; g.s += g.dir * g.v * dt; this.#stand(g, dt);
   }
   update(dt) {
-    dt = Math.min(dt, 0.05); const L = this.lanes, cat = this.level.game.player, G = this.level.game, near = Math.abs((this.catS ?? -999) - 0) >= 0 && this.catS != null ? L.of(cat.pos.x, cat.pos.z, this.catS) : L.of(cat.pos.x, cat.pos.z); if (Math.hypot(cat.pos.x - (this.cx ?? 1e9), cat.pos.z - (this.cz ?? 1e9)) > 8) { const q = L.of(cat.pos.x, cat.pos.z); const far = this.catS == null || Math.abs(q[0] - this.catS) > 40; near[0] = q[0]; near[1] = q[1]; if (far) { this.catS = q[0]; this.#again(q[0]); } } this.cx = cat.pos.x; this.cz = cat.pos.z; const [cs, co] = near; this.catS = cs; this.#free(dt, cat);
+    dt = Math.min(dt, 0.05); const cat = this.level.game.player, G = this.level.game, jump = Math.hypot(cat.pos.x - (this.cx ?? 1e9), cat.pos.z - (this.cz ?? 1e9)) > 8; this.cx = cat.pos.x; this.cz = cat.pos.z; this.#free(dt, cat);
+    for (const L of this.ways) {
+      const q = jump || L.catS == null || L.slow > 0.5 ? L.of(cat.pos.x, cat.pos.z) : L.of(cat.pos.x, cat.pos.z, L.catS), a = L.at(q[0], 0), off = Math.hypot(a[0] - cat.pos.x, a[1] - cat.pos.z); L.slow = L.slow > 0.5 ? 0 : (L.slow || 0) + dt; const far = L.catS == null || Math.abs(q[0] - L.catS) > 40; L.catS = q[0]; L.catO = q[1]; const here = off < (L.here === false ? 95 : 110); if (far || (here && L.here === false)) this.#again(L, q[0]); if (here !== (L.here ?? true) || L.here == null) { L.here = here; for (const g of this.parties) if (g.way === L) this.#show(g); }
+    }
+    this.#wait(dt, cat, G);
     for (const g of this.parties) {
-      if (!g.on) continue; this.#walk(g, dt, cs, co, cat); const d = Math.hypot(g.x - cat.pos.x, g.z - cat.pos.z); if (d > 60 && !g.who[0].fresh) continue;
+      if (!g.on || g.way.here === false) continue; this.#walk(g, dt, g.way.catS, g.way.catO, cat); const d = Math.hypot(g.x - cat.pos.x, g.z - cat.pos.z); if (d > 60 && !g.who[0].fresh) continue;
       g.who.forEach((p, j) => {
         const goes = g.v > 0.12, c = p.now; if (goes) { if (c !== g.gait) p.play(g.gait, false, g.who[0].tb); } else if (c === g.gait || (p.idle = (p.idle ?? 3) - dt) < 0) { p.play(['rest', 'look', 'wait', 'chat'][Math.floor(Math.random() * 4)]); p.idle = 5 + Math.random() * 6; }
         // They talk to each other, and they notice a cat
@@ -113,7 +137,7 @@ export class Folk {
     }
   }
   /** She came from far away: they are there already */
-  #again(s) { const a = Math.max(2, s - WIN), b = Math.min(this.lanes.len - 2, s + WIN); this.parties.forEach((g, i) => { g.s = a + ((i * 0.618 + 0.13) % 1) * (b - a); if (Math.abs(g.s - s) < 3) g.s += 5 * Math.sign(g.s - s || 1); g.o = this.lanes.on(g.L, g.s); g.e = 0; g.stop = 0; this.#stand(g, 1, true); }); }
+  #again(L, s, shift = Math.random()) { const a = Math.max(2, s - WIN), b = Math.min(L.len - 2, s + WIN); this.parties.forEach((g, i) => { if (g.way !== L) return; g.s = a + ((i * 0.618 + shift) % 1) * (b - a); if (Math.abs(g.s - s) < 3) g.s += 5 * Math.sign(g.s - s || 1); g.o = L.on(g.L, g.s); g.e = 0; g.stop = 0; this.#stand(g, 1, true); }); }
   /** She must never be shut in: whoever holds her up while she wants to go somewhere lets her through */
   #free(dt, c) { const mv = this.level.game.input.move, went = Math.hypot(c.pos.x - (this.px ?? c.pos.x), c.pos.z - (this.pz ?? c.pos.z)) / dt; this.px = c.pos.x; this.pz = c.pos.z; if (mv && Math.hypot(mv.x, mv.y) > 0.4 && !c.host && went < 0.5) this.jam = (this.jam || 0) + dt; else this.jam = Math.max(0, (this.jam || 0) - dt * 2); const open = this.jam > 0.5; for (const p of this.crowd.list) if (p.on) { const d = Math.hypot(p.pos.x - c.pos.x, p.pos.z - c.pos.z); if (open && d < 0.75) p.body.on = false; else if (!p.body.on && d > 0.5) p.body.on = true; } }
   /** Right before each picture, when the camera stands */

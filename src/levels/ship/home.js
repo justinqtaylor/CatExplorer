@@ -20,6 +20,7 @@ const SAY = {
   wink: [['juno', 'You winked twice, Matti! I was at the window, and I saw both of them.'], ['matti', 'I told you I would.']], none: [['juno', 'You forgot to wink, Matti.'], ['matti', 'I know. I\u2019ll do it next time. Twice.']],
   all: [['captain', 'We looked for you the whole time. I\u2019m sorry it took so long.'], ['matti', 'I could see the ship every time you came over. That helped a lot.'], ['matti', 'I\u2019ve been down to the hold, too. I told Dario that his cabin came loose exactly the way it should.'], ['captain', 'I\u2019ve told Matti about Emil.'], ['matti', 'I\u2019m going to go and see Emil after this. I\u2019d like to hear it from him.'], ['renzo', 'Do you want some more soup?'], ['matti', 'Yes, please.']],
   king: [['chess', 'It\u2019s your move, by the way.'], ['matti', 'I know. I\u2019ve had a lot of time to think about it.']],
+  over: [['chess', 'The cat finished our game, by the way.'], ['matti', 'Then we\u2019ll have to start a new one.']],
   map: [['matti', 'There are still some places on my map that nobody\u2019s seen. If you fly out again, have a look at them for me.']],
   thanks: [['matti', 'Thank you for coming to get me.']],
 };
@@ -29,7 +30,7 @@ export class Home extends Scene {
     super(level, 'home'); const G = this.game; this.crew = level.crew; this.back = G.noted('mat_found'); this.over = G.noted('hom_done'); this.t0 = 0; this.air = this.back && !this.over ? [...SAY.air] : [];
     level.log.add({ id: 'ship:home', title: 'Matti\u2019s back', from: 'Captain Okoro', main: true, first: true, act: 'home', about: 'Matti came down on his small world with the cabin of Tern\u00a01, and now he\u2019s back on board. He\u2019s sitting at the long table in the commons with a bowl of soup.', begun: () => this.back, done: () => this.over, next: () => (this.on ? 'Listen to them' : 'Go up to the commons and jump onto the long table in front of Matti. It\u2019s next to the round window'), marks: () => { const k = this.#spot(); return [{ x: k.pos.x, y: k.pos.y, z: k.pos.z, near: 1.4, label: k.label }]; } });
     // She has been down there, and she has not found him yet
-    level.log.add({ id: 'ship:clicks', title: 'The clicking radio', from: 'Juno', main: true, about: 'Matti\u2019s radio clicks twice, again and again, and the clicks are coming from the small world. Somebody has to be pressing the button.', begun: () => G.noted('map_on') && !this.back, done: () => this.back, next: () => 'Fly out again with Tern\u00a02, land on the small world and go up to its highest point. The hatch is in the wall of the cargo hold, right beside the small white shuttle', marks: () => level.log.get('ship:map').marks() });
+    level.log.add({ id: 'ship:clicks', title: 'The clicking radio', from: 'Juno', main: true, get about() { return G.noted('mat_found') ? 'It was Matti. He pressed the button twice every time the ship flew over.' : 'Matti\u2019s radio clicks twice, again and again, and the clicks are coming from the small world. Somebody has to be pressing the button.'; }, begun: () => G.noted('map_on') && !this.back, done: () => this.back, next: () => 'Fly out again with Tern\u00a02, land on the small world and go up to its highest point. The hatch is in the wall of the cargo hold, right beside the small white shuttle', marks: () => level.log.get('ship:map').marks() });
   }
   #spot() { return this.level.lead(at(HIM[0], HIM[1], 1.5), 'Matti, at the long table next to the round window'); }
   markers() { if (!this.up) return []; const k = this.#spot(); return k.label === this.level.beacon?.label ? [] : [k]; }
@@ -38,7 +39,7 @@ export class Home extends Scene {
   first() { if (!this.back) return; const G = this.game; if (!G.noted('mat_home')) G.note('mat_home'); this.crew.grave = false; this.level.farewell.clears(); this.level.picture.panels?.evening(3); this.place = { ...this.crew.matti.home.pos, yaw: this.crew.matti.home.yaw }; }
   /** And after them: what everybody says now, and where he is */
   start() {
-    if (!this.back) return; const C = this.crew, G = this.game, over = this.level.farewell.chess.n > 3; for (const k in HOME) { const s = C[k]; if (!s) continue; s.met = true; s.said ||= 1; s.owes = 0; s.late = HOME[k]; s.last = HOME[k].last; } if (over) { C.chess.late = { ...HOME.chess, last: null, more: HOME.chess.over }; C.chess.last = HOME.chess.over[0]; }
+    if (!this.back) return; const C = this.crew, G = this.game, over = this.level.farewell.chess.n > 3; for (const k in HOME) { const s = C[k]; if (!s) continue; s.met = true; s.said ||= 1; s.owes = 0; s.late = HOME[k]; s.last = HOME[k].last; } if (over) { C.chess.late = { ...HOME.chess, last: null, more: HOME.chess.over }; C.chess.last = HOME.chess.over[0]; } if (!G.noted('dish')) C.walk2.late = { ...HOME.walk2, more: ['I\u2019ve written to my daughter about it. The letter can go out as soon as the dish is turned around.', HOME.walk2.more[1]] };
     C.matti.leave(false); C.matti.f.S.don.value = 0; if (this.over) this.#works(); else this.#set();
   }
   /** Hana comes on board later than the others */
@@ -67,7 +68,7 @@ export class Home extends Scene {
   #from(h, e) { const o = e.clone().sub(h), l = Math.hypot(o.x, o.z); return { at: h, yaw: Math.atan2(o.x, o.z), pitch: Math.atan2(o.y, l), dist: o.length() }; }
   *#tale(p) {
     const G = this.game, C = this.crew, high = p.pos.y - Y > 0.6, to = at(SEAT[0], SEAT[1], 0.74); if (!high) yield* this.walk(p); C.matti.gaze = 9; yield* this.leap(p, high ? to : at(8.65, -1.25, 0.74), { yaw: OUTW }); if (!high) yield* this.leap(p, to, { yaw: OUTW, secs: 0.35, up: 0.1 }); this.toward = OUTW; yield wait(0.5); p.model.purr = 0.8;
-    const L = [...SAY.hello, ...(G.noted('mat_wink') ? SAY.wink : SAY.none), ...SAY.all, ...(G.noted('o_king') ? SAY.king : []), ...(G.noted('map_name') ? [] : SAY.map), ...SAY.thanks]; yield this.talk(L); this.#done(p); yield wait(1.2); this.idle = true; yield () => false;
+    const L = [...SAY.hello, ...(G.noted('mat_wink') ? SAY.wink : SAY.none), ...SAY.all, ...(G.noted('o_king') ? (this.level.farewell.chess.n > 3 ? SAY.over : SAY.king) : []), ...(G.noted('map_name') ? [] : SAY.map), ...SAY.thanks]; yield this.talk(L); this.#done(p); yield wait(1.2); this.idle = true; yield () => false;
   }
   #done(p) { const G = this.game; if (this.over) return; this.over = true; G.note('hom_done'); G.treat(15, 'Matti\u2019s home', p.pos.clone().setY(p.pos.y + 0.5)); this.level.log.ended('ship:home'); G.audio.fanfare?.(); G.particles.hearts(w.copy(this.crew.matti.eyes).setY(this.crew.matti.eyes.y + 0.25), 4); this.t0 = 0; }
   left(p) { p.model.purr = 0; for (const k of ['matti', 'juno', 'captain', 'renzo', 'chess']) this.crew[k].talks = false; }

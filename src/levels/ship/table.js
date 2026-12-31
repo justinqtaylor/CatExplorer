@@ -7,7 +7,7 @@ import { place } from './furnish.js';
 import { HORN } from './cameos.js';
 import { child, guest } from './guests.js';
 import { Badge, pass } from './badge.js';
-import { SOLVED } from './words.js';
+import { SOLVED, MAIL } from './words.js';
 
 // The end of the case (MYSTERY.md, "Everybody at one table"). The captain has read the notebook and asks everybody to come to the long table. The cat walks along it, sits down in front of somebody, and brings what speaks for it: one thing for when, one for how, one for why.
 // A wrong person or a wrong thing costs nothing: whoever it is says calmly what doesn't fit. Nobody is laughed at, and nobody gets loud. It can be left at any time, and goes on from the same place.
@@ -128,7 +128,7 @@ export class Table extends PageScene {
     K.takes = null; K.grip = false; K.act = null; K.let('L'); K.let('R'); K.f.drop('R'); if (this.pen) K.f.hold('R', K.pen, ...this.pen); this.farewell.sits_(true); if (C.table2.mug) C.table2.f.hold('R', C.table2.mug, new V(0, -0.060, 0.080), GRIP); this.#own(true); this.homes = {}; C.quiet = 5; const D = L.drift; if (D.phase === 'way') D.t = Math.min(D.t, D.wait - 70);
   }
   /** What is different from now on: he is gone, everybody says something else, and she wears the card */
-  #after() { const C = this.crew; for (const k in SOLVED) { const s = C[k]; if (!s) continue; s.late = SOLVED[k]; s.last = s.late.last; } this.level.picture.panels?.evening(2); this.wears(); }
+  #after() { const C = this.crew, G = this.game; for (const k in SOLVED) { const s = C[k]; if (!s) continue; s.late = { ...SOLVED[k], ...(G.noted('dish') && MAIL[k]) }; if (k === 'juno' && G.noted('map_on')) s.late = { ...s.late, last: 'You were down there! Did you go all the way up? That\u2019s where the clicks are coming from.', more: ['The highest point. I\u2019m sure of it.', ...SOLVED.juno.more.slice(0, 1)] }; s.last = s.late.last; } this.level.picture.panels?.evening(2); this.wears(); }
   wears() { const m = this.cat.model, over = m.worn?.scarf ? 2 : m.worn?.collar ? 1 : 0; if (!m.real || (this.badge?.model === m && this.over === over)) return; this.badge?.off(); this.over = over; this.badge = new Badge(m, over); }
 
   // ---- what lies on the table

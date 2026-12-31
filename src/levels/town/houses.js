@@ -5,12 +5,13 @@ import { Bag, block, C, drum, Face, WHITE } from './kit.js';
 import { LOOKS } from './looks.js';
 import { Signs } from './signs.js';
 import { SPECIAL } from './hall.js';
+import { isShed } from './stands.js';
 
 // Builds the houses out of the measured data (tools/town/make.py): each is a few boxes with their own roofs. The fronts of the middle of town are in looks.js.
 // House: [x, z, turn, base, way to the street, distance to it, 0 Commercial / 1 Bradford, shop, year, number, parts]; part: [x, z, half x, half z, eave, ridge, kind], in the axes of the house.
 const quarter = Math.PI / 2;
 const CEDAR = ['#9a948a', '#8b857b', '#a39c92', '#958a78', '#aba294', '#8f8574'].map(C), BOARD = ['#efece4', '#efece4', '#efece4', '#ebe6d8', '#e4dfcf', '#d3d8d6', '#ddd4b6', '#c0c9c2', '#e2d3c6', '#b3bec3', '#9a6a5c', '#8c979b'].map(C), ROOF = ['#5a5753', '#66615b', '#4b4a4c', '#6f675e', '#574f4a'].map(C);
-const DOORS = ['#3c5a4e', '#7d4038', '#35495c', '#c0a060', '#3a3a3c', '#5a4a5e', '#4d777a', '#8a7a62'].map(C), SHUT = ['#2c3a33', '#2b3540', '#2b2b2d', '#5a3430'].map(C), AWN = ['#3a5270', '#7c3a36', '#416252', '#b8935a', '#3b3b40', '#d8d2c4'].map(C), PIER = C('#8f8371'), TUBE = C('#2c2826');
+const DOORS = ['#3c5a4e', '#7d4038', '#35495c', '#c0a060', '#3a3a3c', '#5a4a5e', '#4d777a', '#8a7a62'].map(C), SHUT = ['#2c3a33', '#2b3540', '#2b2b2d', '#5a3430'].map(C), AWN = ['#3a5270', '#7c3a36', '#416252', '#b8935a', '#3b3b40', '#d8d2c4'].map(C), TUBE = C('#2c2826');
 
 export function buildHouses(level, town) {
   const S = 60, bags = new Map(), bag = (x, z) => { const k = Math.floor(x / S) + ',' + Math.floor(z / S); if (!bags.has(k)) bags.set(k, new Bag()); return bags.get(k); }, _ = (bag.all = () => bags.values()), ph = level.physics, signs = (level.signs = new Signs()), flags = (level.flags = []), blooms = (level.blooms = []); for (const id in LOOKS) if (LOOKS[id].parts) town.houses[id][10] = LOOKS[id].parts;
@@ -19,7 +20,7 @@ export function buildHouses(level, town) {
   const covered = (x, z, y, me) => (cell.get(Math.floor(x / 12) * 4096 + Math.floor(z / 12)) || []).some((q) => { if (q === me || q.top < y) return false; const dx = x - q.x, dz = z - q.z; return Math.abs(dx * q.c - dz * q.s) < q.hx && Math.abs(dx * q.s + dz * q.c) < q.hz; });
   const env = { H: level.heightAt, B: null, signs, flags, blooms, ph };
   town.houses.forEach((h, id) => {
-    if (SPECIAL.has(id)) return;
+    if (SPECIAL.has(id) || isShed.has(id)) return;
     const front_ = (at, half, si, ax, az) => { const o = at(0, 0), c = Math.cos(h[2]), s = Math.sin(h[2]), right = [ax * c + az * s, -ax * s + az * c], f = new Face({ ...env, B: bag(h[0], h[1]) }, [o[0], o[2]], right, half, 0), g = []; for (let u = -half; u <= half; u += 0.8) { const q = f.at(u, 0, 0.5); g.push(level.heightAt(q[0], q[2])); } g.sort((a, b) => a - b); f.base = g[Math.floor(g.length * 0.6)] + 0.03; f.trim = LOOKS[id].trim ? C(LOOKS[id].trim) : WHITE; return f; };
     const R = rng(id * 7 + 11), L = LOOKS[id], own = (v, other) => (v ? C(v) : other), cedar = R() < (h[7] ? 0.45 : 0.6), wall0 = own(L?.wall?.[1], cedar ? R.pick(CEDAR) : R.pick(BOARD)), kind0 = L?.wall ? L.wall[0] : cedar ? K.shingle : K.board, roof = own(L?.roof, R.pick(ROOF)), trim = own(L?.trim, WHITE), door = R.pick(DOORS), shut = L ? own(L.shut, null) : R() < 0.45 ? R.pick(SHUT) : null, near = h[5] < 60, B = bag(h[0], h[1]), base = h[3], c = Math.cos(h[2]), s = Math.sin(h[2]);
     let front = null; // the wall that looks at the street: on it are the door and the shop
@@ -66,7 +67,7 @@ export function buildHouses(level, town) {
       if (near && pi === (L?.chimneys || 0) && y2 - y1 > 1.4 && (L?.chimney || R() < 0.75)) { const u = L?.chimney ? 0 : (R() - 0.5) * len, q = alongX ? [u, 0] : [0, u], w = 0.32, t = y2 + 0.85, v = (x, y, z) => W(q[0] + x, y, q[1] + z), col = C(L?.chimney ? L.chimney[2] : R() < 0.5 ? '#7a4337' : '#d8d2c6'); [[-w, w, w, w], [w, w, w, -w], [w, -w, -w, -w], [-w, -w, -w, w]].forEach(([x0, z0, x1, z1]) => B.quad(v(x0, y2 - 0.7, z0), v(x1, y2 - 0.7, z1), v(x1, t, z1), v(x0, t, z0), [[0, 0], [w * 2, 0], [w * 2, 1.5], [0, 1.5]], col, K.brick)); B.quad(v(-w, t, w), v(w, t, w), v(w, t, -w), v(-w, t, -w), [[0, 0], [1, 0], [1, 1], [0, 1]], TUBE, K.paint); const k = v(0, 0, 0); add({ x: k[0], z: k[2], hx: w, hz: w, yaw, top: t, bottom: y2 - 0.7 }); }
     });
   });
-  level.townMat = townMaterial(); piers(town, bag, ph); { const [x, z, , y] = town.houses[743], m = town.houses[764]; drum(bag(x, z), x, z, 11.5, 11.5, y - 2, y + 37, '#c9d3d2', K.paint, 28); drum(bag(x, z), x, z, 11.6, 0.5, y + 37, y + 39.6, '#bcc7c6', K.paint, 28); drum(bag(m[0], m[1]), m[0], m[1], 0.55, 0.3, m[3] - 1, m[3] + 32, '#9aa0a0', K.paint, 6); } level.place = { H: level.heightAt, bag, signs, flags, blooms, ph };
+  level.townMat = townMaterial(); { const [x, z, , y] = town.houses[743], m = town.houses[764]; drum(bag(x, z), x, z, 11.5, 11.5, y - 2, y + 37, '#c9d3d2', K.paint, 28); drum(bag(x, z), x, z, 11.6, 0.5, y + 37, y + 39.6, '#bcc7c6', K.paint, 28); drum(bag(m[0], m[1]), m[0], m[1], 0.55, 0.3, m[3] - 1, m[3] + 32, '#9aa0a0', K.paint, 6); } level.place = { H: level.heightAt, bag, signs, flags, blooms, ph };
 }
 /** Everything built becomes one shape per square; call when all is in the bags */
 export function finishBlocks(level) { for (const b of level.place.bag.all()) { const m = new THREE.Mesh(b.geometry(), level.townMat); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; level.scene.add(m); (level.blocks ||= []).push(m); } level.signs.build(level, level.flags); }
@@ -81,11 +82,3 @@ function pierce(f, half, top, holes, tint, k, low) {
 function carve(f, half, top, holes, deep, low) {
   const us = [-half, half, ...holes.flatMap((q) => [q[0], q[1]])].sort((a, b) => a - b); for (let i = 1; i < us.length; i++) { const a = us[i - 1], b = us[i], u = (a + b) / 2; if (b - a < 0.02) continue; const mine = holes.filter((q) => u > q[0] && u < q[1]).sort((p, q) => p[2] - q[2]); let y = low; for (const q of mine) { f.solid(a, b, y, q[2], -deep, 0); if (deep - q[4] > 0.05) f.solid(a, b, q[2], q[3], -deep, -q[4]); y = q[3]; } f.solid(a, b, y, top, -deep, 0); }
 }
-const DECK = 2.9;
-function piers(town, bag, ph) {
-  for (const [w, line] of town.piers) for (let i = 1; i < line.length; i++) {
-    const [ax, az] = line[i - 1], [bx, bz] = line[i], l = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(l / 12)), yaw = Math.atan2(-(bz - az), bx - ax), y = w > 5 ? DECK : 1.6; if (l < 1) continue;
-    for (let j = 0; j < n; j++) { const t = (j + 0.5) / n, x = ax + (bx - ax) * t, z = az + (bz - az) * t, B = bag(x, z), hl = l / n / 2; block(B, x, z, yaw, hl, w / 2, y - 0.35, y, PIER, K.plank); ph.addBox({ x, z, hx: hl, hz: w / 2, yaw, top: y, bottom: y - 0.35 }).foot = 'hard'; for (const e of [-1, 1]) block(B, x + Math.sin(yaw) * e * (w / 2 - 0.2), z + Math.cos(yaw) * e * (w / 2 - 0.2), yaw, 0.16, 0.16, -4.5, y + (w > 5 ? 0.9 : 0.7), C('#5d5143'), K.paint); }
-  }
-}
-/** The Pilgrim Monument, 77 m of granite on its hill behind Bradford Street. It is only there to be seen. */

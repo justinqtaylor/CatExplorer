@@ -43,7 +43,7 @@ const VOICES = { Matti: VOICE, Juno: 262, 'Captain Okoro': 172, Dario: 110, Renz
 export class Matti extends Toy {
   /** high(a, b): how high the ground is beside the stone, over its middle. base: from the stone to the ball */
   constructor(level, story, make, high) {
-    super(level, 'matti'); const G = this.game; this.story = story; this.tell = new Telling(level); this.t = 0; this.rest = 0; this.i = 0; this.press = 4; this.base = story.group.matrix.clone(); this.high = high; this.mid = this.#at(HIM[0], 1, HIM[1], new V());
+    super(level, 'matti'); const G = this.game; this.story = story; this.tell = new Telling(level); this.t = 0; this.rest = 0; this.i = 0; this.press = 4; this.base = story.group.matrix.clone(); this.high = high; this.mid = this.#at(HIM[0], 1, HIM[1], new V()); if (this.found) this.i = SAID.meet.length; /* they only meet once */
     this.wreck = new THREE.Group(); this.wreck.name = 'wreck'; level.globe.add(this.wreck); this.#pod(make); this.#cloth(); if (!G.noted('mat_home')) this.#him(); this.high = null;
     level.log.add({ id: 'planet:matti', title: 'The clicking radio', from: 'Juno', main: true, first: true, about: 'Matti\u2019s radio clicks twice, again and again, and the clicks are coming from this world. Somebody has to be pressing the button.', begun: () => G.noted('map_on') && !!this.f, done: () => this.found, next: () => 'Go up to the highest point. That\u2019s where the clicks are coming from', marks: () => [{ ...this.#mark(), near: 6, label: 'The clicks' }] });
     // He sits in Tern 2 already, and everybody on board is waiting

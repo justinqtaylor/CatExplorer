@@ -59,7 +59,7 @@ The commons are the warm opposite of the hold: oak, cork, wool, lamps with shade
 
 ### The bridge
 
-**How to get in.** With the lift, from the commons. The arrival leads to the commons first. There, as soon as she has met the first of them, somebody asks whether anybody has told the captain, and the log has it as *The captain does not know yet*. She does not have to follow it. Once she has 60 points and follows nothing else, the way there is marked by itself, one time only. `/?level=ship&bridge=in` begins right inside, for testing. `"shut": true` for deck 7 in `plan.json` would close the hatch again, and then nothing of the bridge is loaded.
+**How to get in.** With the lift, from the commons. The arrival leads to the commons first. There, as soon as she has met the first of them, somebody asks whether anybody has told the captain, and the log has it as *The captain does not know yet*. The quest *Meet the crew* leads there after Juno and Matti. `/?level=ship&bridge=in` begins right inside, for testing. `"shut": true` for deck 7 in `plan.json` would close the hatch again, and then nothing of the bridge is loaded.
 
 It is the only dim room, because whoever looks out of a bright room sees nothing but the room. The light comes from the edge of the low ceiling, from strips at the foot of the consoles, from the lamp on the charts, from a small reading lamp on the arm of the captain's chair, which lights her book and her face, and from the screens. The lamps along the handrails are turned down there, and come up in amber when the engines rest. It takes 90° of the deck. Forward is up on this ship, so the window leans in over her. Seen from the hatch:
 
@@ -221,7 +221,7 @@ After the first hour on board the level becomes a **murder mystery**, a quiet on
 - **After a reload** it goes on from the last of these notes: `fare1` it has begun, `fare2` the engines have rested, `fare3` he is gone, `fare4` he is on his way back, `farewell` the light has been seen and it is over for good, `fare5` the captain has spoken.
 - **While it runs** the engines do not rest by themselves, and the engine room says no when she calls.
 - **Afterwards** Matti is gone, his ship stands there as he left it, his map hangs next to the door, and a steel nut stands in for the white king (until the note `o_king`). Everybody has one quiet sentence, once, and nobody smiles (`crew.grave`). The points of his map that nobody has fetched are taken off the list. If the map was begun and is not finished, its card stays open until she has looked at it on the board, where Juno has a sentence about it (`matti3`).
-- **The evening** stays for as long as the case is open. From now on everybody speaks with other words: `LATE` in `words.js`, and `late` in the files of Juno, the captain, Renzo, the telephone and the game of chess. What could be played before can still be played, without a fanfare. Whoever has not cooked with Renzo yet cooks for sixty-one (`din_late`)
+- **The evening** stays for as long as the case is open. From now on everybody speaks with other words: `LATE` in `words.js`, and `late` in the files of Juno, the captain, Renzo, the telephone and the game of chess. What could be played before can still be played, without a fanfare. Whoever has not cooked with Renzo yet still cooks for sixty-two: he keeps Matti's bowl warm (`din_late`)
 - **To look at it:** `/?level=ship&story=` and then `farewell` (on the gallery in front of the commons, right before it), `goodbye` (after the pause of the engines), `flown` (he has just gone), `return` (he is on his way back), `lost` (after the light, before the captain has spoken; this is what comes after a reload) or `evening` (after all of it). Nothing is saved there.
 
 ### Matti is alive, built on 2026-12-30
@@ -255,7 +255,7 @@ The first of Juno's three questions. `when.js` is the story, `drawn.js` what is 
 - **When:** about a minute after the third question has been written down, in which nothing else happens. Juno calls, through the room or over the loudspeaker. She can say *Not now*.
 - **What there is to do** (*When?*, 10 points in seven steps): lie under the long table and listen, put a paw on an answer and on a line in the notebook, ring up the engine room and meow, put a paw on those who were not there, go from the bridge to the hatch of the empty airlock and back while the engines rest, pull on the drone's paper strip, and carry a piece of it to Juno in her mouth. Afterwards the answer stands under the first question, in the notebook and in the menu.
 - **Choosing on the page:** W A S D or the wheel, and a click puts her paw there. A wrong one costs nothing, and Juno says why it does not fit.
-- **The one pause that is longer:** for this the intercom on the bridge always gets her a pause, and it has 95 seconds instead of 75 (`drift.more`). A good way takes 60 seconds with Shift and 80 without. Down twice in time, or three tries, is enough. While the clock runs nobody else begins to talk.
+- **The one pause that is longer:** for this the intercom on the bridge always gets her a pause, and it has 105 seconds instead of 75 (`drift.more`). A good way takes 60 seconds with Shift and 80 without. Down twice in time, or three tries, is enough. While the clock runs nobody else begins to talk.
 - **The drone** comes to the gallery and holds still there (`stay` in `dot.js`), and the red dot is off as long as it does.
 - **Nothing can get lost.** The strip hangs there until she takes it, and then it stays in her mouth until it lies on the page, also after a reload.
 - **After a reload** it goes on from the last of these notes: `when_call` Juno has called, `when_ask` she helps, `when_ears` she has listened, `when_line` the wrong line is found, `when_phone` she has rung, `when_who` it is clear who was not there, `when_run` it can be done, `when_strip` it is in her mouth, `when_done` Juno has thanked her.
@@ -641,3 +641,13 @@ The ship is Level 5 for everybody who steps through the portal of the Christmas 
 - The portal on the small world shows the page about ideas, because Level 6 does not exist yet.
 - When a new version goes online while somebody plays, `vite:preloadError` in `src/main.js` saves and opens the same level again.
 - Before a release: start every level once in the finished build, on Low and in Photo, and play the whole story through once.
+
+## What follows what (checked December 31, 2026)
+
+- **On board to outside:** card, empty chair on the bridge, TERN 2, GET HER READY, green lamp, one click at the hatch in the cargo hold.
+- **Outside to the small world:** "Go down and land", or by itself below 190 m. The dish is not needed for it. The quest that is followed after the landing is *The clicking radio*, not the map.
+- **Back up:** "Climb in and fly up". Whoever has been found always comes along.
+- **Back on board:** "Fly back into the ship", then the captain calls her to the long table.
+- **While she carries one of Renzo's jars** nobody calls her, so the log leads to Renzo first and goes back to the other quest afterward.
+- **The mail:** once the dish is turned (`dish`), those who were waiting for a letter have other lines (`MAIL` in `words.js`).
+- **A meter that fills up on board:** the portal opens in front of her once she has landed (`opensLater`).
