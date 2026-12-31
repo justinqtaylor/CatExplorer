@@ -1,0 +1,50 @@
+import * as THREE from 'three';
+import { shared } from '../../world/materials.js';
+import { fetchPeople, NB, WIDE } from '../../entities/crowdfolk.js';
+import { CLOTHS, fabrics, FIRST, PRINTS, SPAN } from './fabric.js';
+
+// What the people on Commercial Street are made of (tools/people/summer.py): the picture of a figure says what is cloth or hair, and that is dyed anew for everybody, printed with a pattern, or given something on the chest.
+
+export { B, Crowd, Person } from '../../entities/crowdfolk.js';
+let stock = null, cloths = null;
+export async function fetchFolk(renderer, small) { stock = await fetchPeople(renderer, small ? 512 : 1024, { base: import.meta.env.BASE_URL + 'town/', file: 'folk.bin', pic: 'f_' }); cloths = fabrics(); return stock; }
+
+const C = (h) => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; }, OWN = [-1, 0, 0];
+/** Clothes for a figure. top, legs, shoe, hair, hat, band: a color, or nothing for the one it has. cloth: name of a pattern. print: name of what is on the chest */
+export function wear(name, { top, legs, shoe, hair, hat, band, cloth, print } = {}) {
+  const f = stock.people.find((p) => p.name === name), m = f.mean, dyed = (h, k) => (h ? C(h).map((v) => v / Math.max(0.02, m[k])) : OWN), chest = f.H[3 * 3 + 1] + (f.child ? -0.01 : -0.02);
+  return { coat: cloth ? C('#ffffff').map((v) => v / Math.max(0.02, m.top)) : dyed(top, 'top'), trim: dyed(hair, 'hair'), hat: C(hat || '#d8d2c2'), scarf: C(band || '#22242a'), legs: dyed(legs, 'legs'), shoe: dyed(shoe, 'shoe'), glove: C('#d9ceb4'), quilt: cloth ? CLOTHS.indexOf(cloth) + 1 : 0, print: print ? PRINTS.indexOf(print) + FIRST + 1 : 0, motif: chest, more: f.child ? 0.23 : f.woman ? 0.235 : 0.30 };
+}
+
+const cell = `uniform highp sampler2D uBones; attribute float row; attribute vec4 bone; attribute vec3 pull; attribute vec2 what;\nvec4 cell(int x){ return texelFetch(uBones, ivec2(x, int(row + .5)), 0); }\n`;
+const bent = `vec4 pw = vec4(pull, max(0., 1. - pull.x - pull.y - pull.z)); vec4 m0 = vec4(0.), m1 = vec4(0.), m2 = vec4(0.); for (int i = 0; i < 4; i++) { if (pw[i] < .003) continue; int b = int(bone[i] + .5)*3; m0 += pw[i]*cell(b); m1 += pw[i]*cell(b + 1); m2 += pw[i]*cell(b + 2); }`;
+const place = (S) => `vec4 q4 = vec4(position*${S.toFixed(3)} - vec3(${(S / 2).toFixed(3)}, .1, ${(S / 2).toFixed(3)}), 1.);`;
+
+export function cloth(bones, near) {
+  const P = stock.pieces, S = stock.size, m = new THREE.MeshStandardMaterial({ roughness: 1, side: THREE.DoubleSide }), list = (f) => P.map(f).join(',');
+  m.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, { uBones: { value: bones }, uPics: { value: stock.pics }, uCloths: { value: cloths }, uCatAt: shared.uCat });
+    s.vertexShader = `${cell} ${near ? 'attribute vec3 jaw, shut;' : ''} varying vec2 vUv2; varying vec3 vTint, vRest, vRn, vWp; varying float vSky; flat varying ivec4 vWhat; flat varying vec2 vChest; const int PART[${P.length}] = int[](${list((p) => p[0])});\n` + s.vertexShader
+      .replace('#include <beginnormal_vertex>', `${bent} vec3 objectNormal = normalize(vec3(dot(m0.xyz, normal), dot(m1.xyz, normal), dot(m2.xyz, normal))); int piece = int(what.x + .5), part = PART[piece]; vTint = part == 0 ? vec3(1.) : cell(${NB * 3 - 1} + part).rgb; vWhat = ivec4(piece, int(cell(${NB * 3 + 1}).w + .5), part == 1 ? int(cell(${NB * 3}).w + .5) : 0, part == 1 ? int(cell(${NB * 3 + 4}).w + .5) : 0); vChest = vec2(cell(${NB * 3 + 5}).w, cell(${NB * 3 + 6}).w); vSky = what.y/255.; vUv2 = uv; vRn = normal;`)
+      .replace('#include <begin_vertex>', `${place(S)} vRest = q4.xyz; ${near ? `q4.xyz += (jaw*cell(${NB * 3 + 2}).w + shut*cell(${NB * 3 + 3}).w)*.02;` : ''} vec3 transformed = vec3(dot(m0, q4), dot(m1, q4), dot(m2, q4)); vWp = transformed;`);
+    s.fragmentShader = `precision highp sampler2DArray; uniform sampler2DArray uPics, uCloths; uniform vec3 uCatAt; varying vec2 vUv2; varying vec3 vTint, vRest, vRn, vWp; varying float vSky; flat varying ivec4 vWhat; flat varying vec2 vChest; const int LAY[${P.length}] = int[](${list((p) => p[1])}); const float GLO[${P.length}] = float[](${list((p) => p[3].toFixed(3))}), SPAN[${CLOTHS.length}] = float[](${SPAN.map((v) => v.toFixed(3)).join(',')}); int lay; float dyed;
+      float grainy(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x*p.y); }
+      /** Whoever stands between the camera and the cat fades away */
+      float clearOf(vec3 at){ vec3 a = uCatAt + vec3(0.,.25,0.) - cameraPosition, q = at - cameraPosition; float l = length(a), t = dot(q, a)/l, k = smoothstep(.20, .42, length(q - a*t/l)); return max(k, smoothstep(l - .5, l - .2, t))*smoothstep(.45, 1.1, length(q)); }\n` + s.fragmentShader
+      .replace('#include <map_fragment>', `float show = clearOf(vWp); if (show < .97 && show < grainy(floor(gl_FragCoord.xy))*.94 + .03) discard; lay = LAY[vWhat.x]; dyed = 0.; vec3 an = abs(vRn);
+        if (lay == 255) { vec4 pic = texture(uPics, vec3(vUv2, float(vWhat.y))); diffuseColor.rgb = pic.rgb; dyed = clamp((1. - pic.a)*2., 0., 1.); float shade = dot(pic.rgb, vec3(.2126,.7152,.0722)); vec3 tint = vTint; vec2 on = an.z > max(an.x, an.y)*.8 ? vec2(vRest.x*sign(vRn.z), vRest.y) : an.x > an.y ? vec2(-vRest.z*sign(vRn.x), vRest.y) : vRest.xz;
+          if (vWhat.z > 0) tint *= texture(uCloths, vec3((on - vec2(0., vChest.x))/SPAN[vWhat.z-1] + .5, float(vWhat.z-1))).rgb*.94;
+          if (tint.r >= 0.) { vec3 c = tint*min(shade, 1.); if (vWhat.x == 0) c = mix(c, c*vec3(1.) + .012, .5); diffuseColor.rgb = mix(diffuseColor.rgb, c, dyed); }
+          if (vWhat.w > 0 && vRn.z > .15) { vec2 u = (vRest.xy - vec2(0., vChest.x))/vChest.y + .5; vec4 pr = texture(uCloths, vec3(clamp(u, .002, .998), float(vWhat.w-1))); if (all(lessThan(abs(u - .5), vec2(.498)))) diffuseColor.rgb = mix(diffuseColor.rgb, pr.rgb*(.62 + .38*min(shade/.35, 1.2)), pr.a*dyed*.94); } }
+        else if (lay == 253) diffuseColor.rgb = vec3(.006,.007,.009);
+        else { diffuseColor.rgb = vTint; if (lay == 252) { float a = atan(vRest.x, vRest.z + .02)*60., b = length(vRest.xz)*420. + vRest.y*420.; float w = clamp(1.4 - fwidth(b)*.45, 0., 1.); diffuseColor.rgb *= 1. - .34*w*(.5 + .5*sin(b))*(.6 + .4*sin(a*2.)); } }
+        float sky = (gl_FrontFacing ? vSky : vSky*.3)*.68 + .32; diffuseColor.rgb *= mix(.62, 1., sky);`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(.95 - GLO[vWhat.x]*(lay == 255 && vWhat.x != 6 ? 1. - dyed*.5 : 1.)*.9, .08, 1.);')
+      .replace('#include <aomap_fragment>', '{ reflectedLight.indirectDiffuse *= sky; reflectedLight.indirectSpecular *= sky*sky; }');
+  }; m.customProgramCacheKey = () => 'folk' + near; return m;
+}
+/** How they throw their shadow */
+export function depth(bones) {
+  const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide });
+  m.onBeforeCompile = (s) => { s.uniforms.uBones = { value: bones }; s.vertexShader = cell + s.vertexShader.replace('#include <begin_vertex>', `${bent} ${place(stock.size)} vec3 transformed = vec3(dot(m0, q4), dot(m1, q4), dot(m2, q4));`); }; m.customProgramCacheKey = () => 'folkdepth'; return m;
+}

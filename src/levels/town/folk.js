@@ -1,0 +1,121 @@
+import * as THREE from 'three';
+import { clamp, damp, dampAngle, rng } from '../../core/util.js';
+import { along } from './street.js';
+import { cloth, Crowd, depth, fetchFolk, Person, wear } from './wear.js';
+
+// The people on Commercial Street on a day in summer: couples hand in hand, friends, families from out of town, and people who live here until September. In this town they walk in the middle of the road.
+// Each party keeps to a lane, a line along the street that leads around poles, benches and terraces. They are always the same parties, and they are always where the cat is: who walks out of sight at one end comes back at the other.
+
+const V3 = THREE.Vector3, V = new V3(), HALF = 7, STEP = 0.5, SIDE = 0.25, NO = (2 * HALF) / SIDE + 1, WIN = 78;
+
+/** What there is in the closets here: [figure, clothes] by name */
+const DENIM = '#5d7fa6', PALE = '#9db4c9', KHAKI = '#c9b48c', WHITE = '#ece6d8', CANVAS = '#e9e4d8';
+const WHO = {
+  // Men
+  dad: ['m1', { top: '#c8d2da', print: 'ptown', hat: '#2f4a72', band: '#2f4a72', shoe: '#e4e0d6' }], dad2: ['m1', { top: '#7f9f86', print: 'lobster', hat: '#b9a880', band: '#8c4a3a', legs: '#6f7f8f', shoe: '#8a8f94' }], dad3: ['m8', { top: '#e8e4da', print: 'lobster', legs: KHAKI, shoe: '#9a9ea2' }],
+  curls: ['m2', { top: '#23262c', print: 'stripes', legs: '#b8a07a', shoe: CANVAS }], curls2: ['m2', { cloth: 'patches', legs: WHITE, shoe: '#c25a43' }], curls3: ['m2', { cloth: 'rainbow', legs: DENIM, shoe: '#e6b73c' }],
+  beard: ['m3', { cloth: 'hibiscus', legs: WHITE, shoe: CANVAS }], beard2: ['m3', { cloth: 'lemons', legs: '#d98598', shoe: CANVAS }], beard3: ['m3', { cloth: 'wave', legs: '#e6dbc2', shoe: '#7a4a32' }],
+  bucket: ['m4', { cloth: 'indigo', hat: '#e2b13c', legs: '#d8cdb2', shoe: '#4a6a7a' }], bucket2: ['m4', { top: '#f0ece0', print: 'love', hat: '#7a9a6a', legs: '#6a5a72', shoe: CANVAS }],
+  red: ['m5', { cloth: 'oranges', legs: '#4f7f86', shoe: CANVAS }], red2: ['m5', { cloth: 'breton', legs: '#c8553f', shoe: '#e8e2d4' }], red3: ['m5', { top: '#d9a62e', legs: PALE, shoe: '#5a4a3a' }],
+  tank: ['m6', { top: '#e0694a', legs: WHITE, shoe: CANVAS }], tank2: ['m6', { top: '#f1ede2', legs: '#d9b23c', shoe: '#2f6f7f' }], tank3: ['m6', { top: '#6f4a86', legs: PALE, shoe: CANVAS }],
+  sixty: ['m7', { cloth: 'palms', hat: '#e2cfa0', band: '#27405e', legs: KHAKI, shoe: '#8a5a3a' }], sixty2: ['m7', { cloth: 'shells', hat: '#efe4c8', band: '#a83a34', legs: WHITE, shoe: '#4a6a8a' }], sixty3: ['m7', { cloth: 'dots', hat: '#cdb27a', band: '#2a2a2a', legs: '#7a8a5a', shoe: CANVAS }],
+  blond: ['m8', { top: '#f3a9a0', legs: '#f0ece2', shoe: CANVAS }], blond2: ['m8', { top: '#3f8f86', print: 'loveW', legs: '#e8a03c', shoe: '#e8e4da' }], blond3: ['m8', { cloth: 'indigo', hair: '#d56a9a', legs: DENIM, shoe: '#22252a' }],
+  cap: ['m9', { top: '#f0c33f', hat: '#c9405f', band: '#c9405f', legs: '#3f7fa0', shoe: CANVAS }], cap2: ['m9', { top: '#26282e', hat: '#e9e2d0', band: '#2f7a6a', legs: '#e58a6f', shoe: '#e6e2d8' }],
+  // Women
+  mom: ['w1', { cloth: 'gingham', legs: PALE, shoe: CANVAS }], mom2: ['w1', { top: '#8fb4c4', legs: WHITE, shoe: '#b98a5a' }], teal: ['w1', { cloth: 'wave', hair: '#4fa3a8', legs: '#33405a', shoe: '#e0b03c' }],
+  bob: ['w2', { cloth: 'dots', legs: '#7f2f45', shoe: '#b5522f' }], bob2: ['w2', { cloth: 'hibiscus', legs: WHITE, shoe: '#8a5a3a' }], bob3: ['w2', { top: '#e7e0d0', legs: '#5a7a52', shoe: '#5a3a2a' }],
+  pink: ['w3', { top: '#2f5552', print: 'loveW', hat: '#e08fa4', legs: PALE, shoe: CANVAS }], pink2: ['w3', { cloth: 'patches', hat: '#efe6cf', legs: '#8a4a3a', shoe: '#e4c04a' }], mom3: ['w3', { top: '#e9e5da', print: 'ptown', hat: '#8fa6b8', legs: DENIM, shoe: '#cfd2d4' }],
+  fringe: ['w4', { cloth: 'rainbow', legs: DENIM, shoe: CANVAS }], fringe2: ['w4', { top: '#d8583f', print: 'smallW', legs: '#e8e0cc', shoe: '#2c4a6a' }],
+  silver: ['w5', { cloth: 'breton', hair: '#d6d6d4', legs: DENIM, shoe: '#c04a3c' }], silver2: ['w5', { cloth: 'palms', hair: '#c4c6c8', legs: WHITE, shoe: '#a8845a' }],
+  straw: ['w6', { top: '#f2eee4', print: 'heart', hat: '#e6d3a6', band: '#7a3f6e', legs: '#c9a24a', shoe: CANVAS }], straw2: ['w6', { cloth: 'oranges', hat: '#dcc48e', band: '#2f6a5a', legs: '#f0eadc', shoe: '#7a5236' }],
+  plum: ['w7', { top: '#bccf8f', hair: '#7a3560', legs: '#454a6a', shoe: CANVAS }], plum2: ['w7', { cloth: 'indigo', hair: '#b8443a', legs: WHITE, shoe: '#2a2a2e' }],
+  afro: ['w8', { cloth: 'lemons', legs: WHITE, shoe: '#9a5a34' }], afro2: ['w8', { cloth: 'shells', legs: '#d9a43a', shoe: '#7a3f2a' }], bun: ['w9', { cloth: 'wave', legs: '#e8dcc0', shoe: CANVAS }], bun2: ['w9', { top: '#ef8f6a', legs: DENIM, shoe: '#e9d9a0' }],
+  // Children
+  boy: ['k1', { top: '#e9e4d4', print: 'sun', hat: '#2f6a9a', band: '#2f6a9a', legs: '#5a7a52', shoe: '#c04a3c' }], boy2: ['k1', { cloth: 'rainbow', hat: '#d8a83a', band: '#8a3a34', legs: '#34507a', shoe: '#e4e0d6' }], kid: ['k2', { top: '#d8a62e', print: 'anchor', legs: '#3a5a7a', shoe: '#e4e0d6' }], kid2: ['k2', { cloth: 'breton', legs: '#b0533f', shoe: '#3a4a5a' }], girl: ['k3', { cloth: 'dots', legs: PALE, shoe: '#c8506a' }], girl2: ['k3', { cloth: 'lemons', legs: '#e6e0d0', shoe: '#5a8ab0' }],
+};
+/** Who goes with whom, and how: hands: two hand in hand. pair: side by side. family: two grown-ups, the first child at somebody's hand. three: friends. one: alone. The number: how soon they stay at home on a slow machine */
+const PARTIES = [
+  ['hands', 'beard sixty', 1], ['hands', 'pink bun', 1], ['family', 'dad mom boy', 1], ['one', 'curls', 1], ['hands', 'tank blond', 1], ['pair', 'silver straw', 1], ['one', 'teal', 1], ['hands', 'fringe plum', 1], ['family', 'dad3 mom2 girl kid2', 1], ['three', 'cap bucket red', 1],
+  ['hands', 'curls2 red2', 2], ['one', 'sixty2', 2], ['hands', 'silver2 afro', 2], ['family', 'pink2 bob3 kid', 2], ['pair', 'beard2 cap2', 2], ['hands', 'dad2 mom3', 2], ['one', 'blond3', 2], ['three', 'bob fringe2 afro2', 2], ['hands', 'bucket2 tank2', 2],
+  ['hands', 'sixty3 beard3', 3], ['one', 'plum2', 3], ['hands', 'straw2 teal', 3], ['family', 'blond2 curls3 girl2', 3], ['pair', 'bun2 bob2', 3], ['one', 'tank3', 3], ['hands', 'red3 blond', 3], ['family', 'dad mom3 boy2 girl', 3], ['one', 'silver', 3], ['hands', 'pink fringe', 3], ['one', 'bucket', 3],
+];
+/** Where each walks beside the first of the party: to the left, and ahead */
+const PLACE = { hands: [[0, 0], [0.5, 0]], pair: [[0, 0], [0.66, -0.06]], family: [[0, 0], [0.92, 0.02], [0.46, 0.1], [-0.55, 0.45]], three: [[0, 0], [0.64, -0.1], [-0.62, 0.08]], one: [[0, 0]] };
+
+/** Lanes along the street */
+class Lanes {
+  constructor(level) {
+    const T = (this.T = []); let last = along(0), s = 0; for (let i = 0; i <= 28; i += 0.02) { const q = along(i), d = Math.hypot(q.x - last.x, q.z - last.z); s += d; last = q; T.push([s, q.x, q.z, q.d[0], q.d[1]]); } this.len = s; const n = (this.n = Math.floor(s / STEP)), S = (this.S = []); for (let k = 0, i = 0; k <= n; k++) { while (T[i + 1] && T[i + 1][0] < k * STEP) i++; const a = T[Math.max(0, i - 60)], b = T[Math.min(T.length - 1, i + 60)], l = Math.hypot(b[1] - a[1], b[2] - a[2]); S.push([T[i][1], T[i][2], (b[1] - a[1]) / l, (b[2] - a[2]) / l]); }
+    // How much room there is on both sides of the middle of the road
+    const near = (this.near = new Float32Array((n + 1) * NO).fill(1.4)), H = level.heightAt, grid = new Map(), key = (x, z) => Math.floor(x / 2) * 4096 + Math.floor(z / 2); this.y = new Float32Array((n + 1) * NO); for (let k = 0; k <= n; k++) for (let j = 0; j < NO; j++) { const [x, z] = this.at(k * STEP, -HALF + j * SIDE), q = key(x, z); (grid.get(q) || grid.set(q, []).get(q)).push([k * NO + j, x, z, (this.y[k * NO + j] = H(x, z))]); }
+    for (const c of level.physics.colliders) { if (c.type === 'mound') continue; const R = c.reach + 1.4; for (let gx = Math.floor((c.x - R) / 2); gx <= Math.floor((c.x + R) / 2); gx++) for (let gz = Math.floor((c.z - R) / 2); gz <= Math.floor((c.z + R) / 2); gz++) for (const [i, x, z, y] of grid.get(gx * 4096 + gz) || []) { if (Math.max(c.t0, c.t1 ?? -99) < y + 0.2 || Math.min(c.b0, c.b1 ?? c.b0) > y + 1.8) continue; const dx = x - c.x, dz = z - c.z, d = c.type === 'cyl' ? Math.max(0, Math.hypot(dx, dz) - c.r) : Math.hypot(Math.max(0, Math.abs(dx * c.cos - dz * c.sin) - c.hx), Math.max(0, Math.abs(dx * c.sin + dz * c.cos) - c.hz)); if (d < near[i]) near[i] = d; } } this.done = new Map();
+  }
+  /** Meters along the street and to its side, + toward the harbor. out: x, z and the direction of the street */
+  at(s, o) { const f = clamp(s / STEP, 0, this.n - 0.001), i = f | 0, t = f - i, a = this.S[i], b = this.S[i + 1], x = a[0] + (b[0] - a[0]) * t, z = a[1] + (b[1] - a[1]) * t, dx = a[2] + (b[2] - a[2]) * t, dz = a[3] + (b[3] - a[3]) * t; return [x - dz * o, z + dx * o, dx, dz]; }
+  room(s, o) { const k = clamp(Math.round(s / STEP), 0, this.n), j = clamp(Math.round((o + HALF) / SIDE), 0, NO - 1); return this.near[k * NO + j]; }
+  /** Where somebody is, seen from the street; near: about there */
+  of(x, z, near) { let best = 1e9, s = 0, o = 0; const a = near == null ? 0 : Math.max(0, Math.round(near / STEP) - 24), b = near == null ? this.n : Math.min(this.n, Math.round(near / STEP) + 24); for (let k = a; k <= b; k += near == null ? 4 : 1) { const q = this.S[k], dx = x - q[0], dz = z - q[1], d = dx * dx + dz * dz; if (d < best) { best = d; s = k * STEP + dx * q[2] + dz * q[3]; o = dz * q[2] - dx * q[3]; } } return [s, o]; }
+  /** The line that stays closest to `want` meters beside the middle, with room for `wide` on both sides, and does not jump */
+  lane(want, wide) {
+    const key = want + '|' + wide; let L = this.done.get(key); if (L) return L; const { n, near } = this, cost = new Float32Array(NO), next = new Float32Array(NO), from = new Int8Array((n + 1) * NO), c = (k, j) => { const r = near[k * NO + j]; return Math.abs(-HALF + j * SIDE - want) * 0.25 + (r < wide ? 4 + (wide - r) * 30 : 0) + (r < wide + 0.3 ? 0.4 : 0); }; for (let j = 0; j < NO; j++) cost[j] = c(0, j);
+    for (let k = 1; k <= n; k++) { for (let j = 0; j < NO; j++) { let b = cost[j], f = 0; for (const d of [-1, 1]) { const q = cost[j + d]; if (q != null && q + 0.9 < b) { b = q + 0.9; f = d; } } next[j] = b + c(k, j); from[k * NO + j] = f; } cost.set(next); }
+    let j = cost.indexOf(Math.min(...cost)); L = new Float32Array(n + 1); for (let k = n; k >= 0; k--) { L[k] = -HALF + j * SIDE; j += from[k * NO + j]; } for (let r = 0; r < 3; r++) { const q = L.slice(); for (let k = 0; k <= n; k++) { let a = 0, m = 0; for (let e = -4; e <= 4; e++) { const v = q[k + e]; if (v != null) { a += v; m++; } } L[k] = a / m; } } this.done.set(key, L); return L;
+  }
+  on(L, s) { const f = clamp(s / STEP, 0, this.n - 0.001), i = f | 0; return L[i] + (L[i + 1] - L[i]) * (f - i); }
+}
+
+export async function loadFolk(level) { await fetchFolk(level.game.renderer, level.game.settings.quality === 'low'); }
+
+export class Folk {
+  constructor(level) {
+    this.level = level; const n = PARTIES.reduce((k, p) => k + p[1].split(' ').length, 0); this.crowd = new Crowd(level, n + 12, cloth, (p, out) => out.set(0, 0, 0), depth); this.crowd.reachNear = 8; this.lanes = new Lanes(level); this.parties = []; const R = rng(41), ph = level.physics;
+    PARTIES.forEach(([kind, names, rank], i) => {
+      const dir = i % 2 ? 1 : -1, seats = PLACE[kind], who = names.split(' ').map((k, j) => { const [fig, w] = WHO[k], p = this.crowd.add(new Person(this.crowd, fig, wear(fig, w), fig[0] === 'k' ? R.range(0.8, 0.98) : R.range(0.965, 1.035))); [p.dx, p.dz] = seats[j]; p.rank = rank; p.party = i; p.play('rest', true); p.body = ph.addCylinder({ x: 0, z: 0, r: 0.16, top: 60, bottom: 0, tag: 'nocam' }); p.body.soft = true; return p; });
+      const xs = who.map((p) => p.dx), mid = (Math.min(...xs) + Math.max(...xs)) / 2; who.forEach((p) => (p.dx -= mid)); const g = { kind, who, rank, dir, i, wide: (Math.max(...xs) - Math.min(...xs)) / 2 + 0.26, want: dir * [1.1, 3.2, 2.0, 0.6, 4.4][i % 5], s: 0, o: 0, v: 0, top: { hands: 0.82, pair: 0.95, family: 0.72, three: 0.92, one: 1.08 }[kind] * R.range(0.9, 1.1), t: R.range(14, 50), gait: ['walk', 'slow', 'walk'][i % 3], e: 0, stop: 0 }; g.L = this.lanes.lane(g.want, Math.round(g.wide * 4) / 4); g.at = R(); this.parties.push(g);
+      if (kind === 'hands') this.#hands(who[0], who[1]); if (kind === 'family') this.#hands(who[2], who[1], true);
+    });
+    this.set(level.game.settings.quality); this.place(true);
+  }
+  /** b walks at the left of a, and their hands meet between them */
+  #hands(a, b, child) { const g = (b.dx - a.dx) / 2, y = child ? 0.9 * a.fig.H[4] * a.tall : 0.8, put = (p, s, d) => ({ at: new V3(s * d, y / p.tall, 0.05), z: child && p === a ? new V3(s * 0.4, 0.75, 0.1) : new V3(s * 0.12, -1, 0.14), y: new V3(s, 0.1, 0), out: 1 }); a.arms = { L: put(a, 1, g) }; b.arms = { ...b.arms, R: put(b, -1, g) }; }
+  /** Fewer people on a slow machine */
+  set(q) { const top = { high: 3, medium: 2, low: 1 }[q] ?? 3; for (const g of this.parties) { g.on = g.rank <= top; for (const p of g.who) { p.on = g.on; p.body.on = g.on; } } }
+  /** Spreads them over the street around the cat */
+  place() { const [s] = this.#cat(); const a = Math.max(2, s - WIN), b = Math.min(this.lanes.len - 2, s + WIN); this.parties.forEach((g, i) => { g.s = a + ((i * 0.618) % 1) * (b - a); g.o = this.lanes.on(g.L, g.s); this.#stand(g, 1, true); }); }
+  #cat() { const p = this.level.game.player?.pos || this.level.spawn; return this.lanes.of(p.x, p.z, this.catS == null ? null : undefined); }
+  /** Puts everybody of a party where they belong. Returns nothing; each knows how far it came */
+  #stand(g, dt, now) {
+    const [x, z, dx, dz] = this.lanes.at(g.s, g.o), H = this.level.heightAt; if (now) { g.x = x; g.z = z; g.yaw = Math.atan2(dx * g.dir, dz * g.dir); } const mx = x - g.x, mz = z - g.z; g.x = x; g.z = z; const want = g.stop > 0 && g.face != null ? g.face : Math.hypot(mx, mz) > 1e-4 ? Math.atan2(mx, mz) : g.yaw; g.yaw = now ? g.yaw : dampAngle(g.yaw, want, 3, dt); const c = Math.cos(g.yaw), s = Math.sin(g.yaw), ph = this.level.physics;
+    for (const p of g.who) { const px = x + p.dx * c + p.dz * s, pz = z - p.dx * s + p.dz * c; p.way = now ? 0 : Math.hypot(px - p.pos.x, pz - p.pos.z); p.pos.set(px, H(px, pz), pz); p.yaw = g.yaw + (g.stop > 0 ? (p.turn || 0) * clamp(g.stop) : 0); if (p.on) { ph.move(p.body, px, pz); p.body.t0 = p.pos.y + 1.7 * p.tall; p.body.b0 = p.pos.y; if (p.body.t1 != null) { p.body.t1 = p.body.t0; p.body.b1 = p.body.b0; } } }
+  }
+  #walk(g, dt, cs, co, cat, cam) {
+    const L = this.lanes; let top = g.top, push = 0; const d0 = (g.s - cs) * g.dir;
+    // Out of sight behind the cat's back, and in again far ahead
+    if (d0 > WIN || g.s < 1 || g.s > L.len - 1) { const a = clamp(cs - g.dir * (WIN - Math.random() * 6), 2, L.len - 2), away = Math.abs(a - cs); if (d0 > WIN || away > 45) { if (away < 45) { g.dir = -g.dir; g.want = -g.want; g.L = L.lane(g.want, Math.round(g.wide * 4) / 4); g.s = clamp(cs - g.dir * WIN, 2, L.len - 2); } else g.s = a; g.o = L.on(g.L, g.s); g.e = 0; this.#stand(g, dt, true); return; } g.dir = -g.dir; g.want = -g.want; g.L = L.lane(g.want, Math.round(g.wide * 4) / 4); g.s = clamp(g.s, 1.2, L.len - 1.2); }
+    if (g.stop > 0) { g.stop -= dt; top = 0; if (g.stop <= 0) { g.t = 25 + Math.random() * 50; g.face = null; } }
+    else if ((g.t -= dt) < 0) { if (Math.abs(g.o) > 2.6 && L.room(g.s, g.o + Math.sign(g.o) * 0.8) < 1.35) { g.stop = 6 + Math.random() * 9; const [, , dx, dz] = L.at(g.s, 0), k = Math.sign(g.o); g.face = Math.atan2(-dz * k, dx * k); for (const p of g.who) p.turn = clamp(-p.dx * 0.5, -0.5, 0.5) * 1.2; } else g.t = 2; }
+    // Others on the same line: behind them slower, toward them to the right
+    for (const q of this.parties) { if (q === g || !q.on) continue; const ds = (q.s - g.s) * g.dir; if (ds < -0.5 || ds > 4.5) continue; const lat = q.o - g.o, need = g.wide + q.wide + 0.12; if (Math.abs(lat) > need) continue; const k = 1 - Math.max(0, ds) / 4.5; if (q.dir === g.dir && q.stop <= 0) { if (ds < 1.7 && (ds > 0.15 || q.i < g.i)) top = Math.min(top, q.v * 0.9); } else push += (lat > 0.05 || (Math.abs(lat) <= 0.05 && g.dir > 0) ? -1 : 1) * k * (need - Math.abs(lat)) * 1.7; }
+    // And the cat has the right of way
+    const ds = (cs - g.s) * g.dir, lat = co - g.o; if (ds > -0.4 && ds < 2.6 && Math.abs(lat) < g.wide + 0.55 && cat.pos.y < (g.who[0].pos.y || 0) + 1.6) { push += (lat > 0 ? -1 : 1) * (1 - Math.max(0, ds) / 2.6) * (g.wide + 0.6 - Math.abs(lat)) * 2; if (Math.abs(lat) < g.wide + 0.24) top *= clamp((ds - 0.6) / 0.9); }
+    g.e = damp(g.e, clamp(push, -2.2, 2.2), 1.6, dt); let to = clamp(L.on(g.L, g.s) + g.e, -HALF + 0.3, HALF - 0.3); if (L.room(g.s + g.dir * 0.6, to) < g.wide - 0.05) { const base = L.on(g.L, g.s); to = L.room(g.s, to) > L.room(g.s, base) ? to : base; }
+    g.v = damp(g.v, top, 2.4, dt); if (g.v < 0.05 && top < 0.05) g.v = 0; const side = clamp((to - g.o) * 1.4, -0.45, 0.45) * clamp(g.v / 0.5); g.o += side * dt; g.s += g.dir * g.v * dt; this.#stand(g, dt);
+  }
+  update(dt) {
+    dt = Math.min(dt, 0.05); const L = this.lanes, cat = this.level.game.player, G = this.level.game, near = Math.abs((this.catS ?? -999) - 0) >= 0 && this.catS != null ? L.of(cat.pos.x, cat.pos.z, this.catS) : L.of(cat.pos.x, cat.pos.z); if (Math.hypot(cat.pos.x - (this.cx ?? 1e9), cat.pos.z - (this.cz ?? 1e9)) > 8) { const q = L.of(cat.pos.x, cat.pos.z); const far = this.catS == null || Math.abs(q[0] - this.catS) > 40; near[0] = q[0]; near[1] = q[1]; if (far) { this.catS = q[0]; this.#again(q[0]); } } this.cx = cat.pos.x; this.cz = cat.pos.z; const [cs, co] = near; this.catS = cs; this.#free(dt, cat);
+    for (const g of this.parties) {
+      if (!g.on) continue; this.#walk(g, dt, cs, co, cat); const d = Math.hypot(g.x - cat.pos.x, g.z - cat.pos.z); if (d > 60 && !g.who[0].fresh) continue;
+      g.who.forEach((p, j) => {
+        const goes = g.v > 0.12, c = p.now; if (goes) { if (c !== g.gait) p.play(g.gait, false, g.who[0].tb); } else if (c === g.gait || (p.idle = (p.idle ?? 3) - dt) < 0) { p.play(['rest', 'look', 'wait', 'chat'][Math.floor(Math.random() * 4)]); p.idle = 5 + Math.random() * 6; }
+        // They talk to each other, and they notice a cat
+        if ((p.chat = (p.chat ?? Math.random() * 9) - dt) < 0) { p.chat = 3 + Math.random() * 9; p.say = g.who.length > 1 && !g.who.some((o) => o.say > 0) && Math.random() < 0.6 ? 1.5 + Math.random() * 3 : 0; } if (p.say > 0) p.say -= dt; p.talk = p.say > 0 ? 1 : 0; const e = Math.hypot(p.pos.x - cat.pos.x, p.pos.z - cat.pos.z), o = g.who.find((q) => q !== p && q.say > 0) || (p.say > 0 ? g.who[(j + 1) % g.who.length] : null); p.look = e < 3.2 && G.state === 'play' ? (p.eye_ ||= new V3()).copy(cat.pos).setY(cat.pos.y + 0.2) : o && o !== p && o.fresh ? o.lips((p.eye2 ||= new V3())) : null; p.tick(dt, p.way || 0);
+      });
+    }
+  }
+  /** She came from far away: they are there already */
+  #again(s) { const a = Math.max(2, s - WIN), b = Math.min(this.lanes.len - 2, s + WIN); this.parties.forEach((g, i) => { g.s = a + ((i * 0.618 + 0.13) % 1) * (b - a); if (Math.abs(g.s - s) < 3) g.s += 5 * Math.sign(g.s - s || 1); g.o = this.lanes.on(g.L, g.s); g.e = 0; g.stop = 0; this.#stand(g, 1, true); }); }
+  /** She must never be shut in: whoever holds her up while she wants to go somewhere lets her through */
+  #free(dt, c) { const mv = this.level.game.input.move, went = Math.hypot(c.pos.x - (this.px ?? c.pos.x), c.pos.z - (this.pz ?? c.pos.z)) / dt; this.px = c.pos.x; this.pz = c.pos.z; if (mv && Math.hypot(mv.x, mv.y) > 0.4 && !c.host && went < 0.5) this.jam = (this.jam || 0) + dt; else this.jam = Math.max(0, (this.jam || 0) - dt * 2); const open = this.jam > 0.5; for (const p of this.crowd.list) if (p.on) { const d = Math.hypot(p.pos.x - c.pos.x, p.pos.z - c.pos.z); if (open && d < 0.75) p.body.on = false; else if (!p.body.on && d > 0.5) p.body.on = true; } }
+  /** Right before each picture, when the camera stands */
+  see(cam) { const t = this.level.time, dt = Math.min(0.1, Math.max(0, t - (this.seen ?? t))); this.seen = t; this.crowd.update(dt, cam); }
+}

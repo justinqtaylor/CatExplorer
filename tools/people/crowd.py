@@ -10,6 +10,8 @@ BONES = ['Pelvis', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head'] + [f'{s} {n}' fo
 # name of a piece: which garment (0 as it is, 1 coat, 2 trim of the coat, 3 hat, 4 scarf, 5 trousers, 6 shoes, 7 gloves), which layer of the stack (255: the picture), how often per metre, how much it shines
 PIECE = dict(head=(0, 255, 1, .22), body=(0, 255, 1, .1), legs=(5, 255, 1, .06), tights=(5, 24, 30, .05), wool=(1, 12, 5, .02), nylon=(1, 19, 1, .34), hide=(1, 14, 5, .3), trim=(2, 10, 9, 0), rib=(2, 24, 22, .02), knob=(2, 15, 9, .5), hat=(3, 24, 26, 0), fur=(3, 10, 9, 0), pom=(2, 10, 9, 0), scarf=(4, 24, 24, 0), shoe=(6, 14, 7, .28), glove=(7, 24, 30, .02))
 
+PICS = ('head', 'body', 'legs'); FILE = 'crowd.bin'  # pieces that show the picture; where it all goes
+
 def coat(f, mat='wool', hem=.74, thick=.016, quilt=0., waist=0., flare=.07, high=.05, bag=0., seed=1, collar=True):
     """Coat or jacket: a shell round the trunk, one round each arm, a collar"""
     H = lambda n: f.head[f.b(n)]; q = np.random.default_rng(seed); core = tree(f, (f.mat == 'body') & (np.abs(f.v[f.t][..., 0]).max(1) < .42)); nu, nv = 60, 54; s2, pel = H('Spine2'), H('Pelvis'); yb = s2[1] - .06; hip = pel[1] + .015; v = np.linspace(0, 1, nv + 1)[:, None]; u = np.linspace(0, 1, nu + 1)[None]
@@ -137,10 +139,10 @@ def write(P):
         while len(out) % 4: out.append(0)
         o = len(out); out.extend(np.ascontiguousarray(a).tobytes()); return o
     for n, p in P.items():
-        H = dict(name=n, woman=bool(p['woman']), child=bool(p['child']), head=np.round(p['head'], 4).reshape(-1).tolist(), par=list(map(int, p['par'])), bind=np.round(quats(Bd[CAST[n][0]][None])[0], 5).reshape(-1).tolist())
+        H = dict(name=n, **({'mean': p['mean']} if 'mean' in p else {}), woman=bool(p['woman']), child=bool(p['child']), head=np.round(p['head'], 4).reshape(-1).tolist(), par=list(map(int, p['par'])), bind=np.round(quats(Bd[CAST[n][0]][None])[0], 5).reshape(-1).tolist())
         fb = build.load(CAST[n][0], 'body'); H['hand'] = [np.round(quats(build.hand(fb, sd)[None])[0], 5).tolist() for sd in 'LR']
         for lod in ('near', 'far'):
-            q = p[lod]; order_ = order(q['i']); r, tri = renumber(order_, len(q['v'])); g = {k: q[k][r] for k in q if k != 'i'}; W = g['w']; j = np.argsort(-W, 1)[:, :4]; w = np.take_along_axis(W, j, 1); w[w < .03] = 0; w /= w.sum(1, keepdims=True); wi = np.floor(w * 255 + .5).astype(int); wi[:, 0] += 255 - wi.sum(1); m = g['mat']; pic = np.isin(m, [list(PIECE).index(x) for x in ('head', 'body', 'legs')]); hd = m == 0; uv = np.where(pic[:, None], np.c_[g['uv'][:, 0] * .5 + .5 * ~hd, 1 - g['uv'][:, 1]] * 65535, np.mod(((g['uv'] - .5) * 4 + 3) * 8192, 65536))
+            q = p[lod]; order_ = order(q['i']); r, tri = renumber(order_, len(q['v'])); g = {k: q[k][r] for k in q if k != 'i'}; W = g['w']; j = np.argsort(-W, 1)[:, :4]; w = np.take_along_axis(W, j, 1); w[w < .03] = 0; w /= w.sum(1, keepdims=True); wi = np.floor(w * 255 + .5).astype(int); wi[:, 0] += 255 - wi.sum(1); m = g['mat']; pic = np.isin(m, [list(PIECE).index(x) for x in PICS]); hd = m == 0; uv = np.where(pic[:, None], np.c_[g['uv'][:, 0] * .5 + .5 * ~hd, 1 - g['uv'][:, 1]] * 65535, np.mod(((g['uv'] - .5) * 4 + 3) * 8192, 65536))
             H[lod] = dict(n=len(r), pos=add((np.round((g['v'] + [size / 2, .1, size / 2]) / size * 8191) * 8).astype(np.uint16), True), nor=add((np.round(g['n'] * 31) * 4).astype(np.int8), True), uv=add((np.round(uv / 16) * 16).clip(0, 65520).astype(np.uint16), True), mat=add(np.c_[m, np.round(g['ao'] * 255)].astype(np.uint8), True), j=add(np.where(w > 0, j, 0).astype(np.uint8), True), w=add(wi[:, :3].astype(np.uint8), True), index=add(tri.reshape(-1, 1).astype(np.uint16), True), tris=len(tri), **({k: add(np.clip(np.round(g[k] / .02 * 127), -127, 127).astype(np.int8), True) for k in ('jaw', 'blink')} if lod == 'near' else {}))
         head['people'].append(H); print(n, 'near', H['near']['tris'], H['near']['n'], 'far', H['far']['tris'], H['far']['n'])
     for n, k in CLIPS.items():
@@ -148,7 +150,7 @@ def write(P):
         if walk: ps[:, 2] -= p[0, 2] + go * np.arange(len(p)) / T
         if len(q) > 200: q = q[:200]; ps = ps[:200]; m = 9; e = np.linspace(0, 1, m)[:, None, None]; a = np.where((q[0:1] * q[-m:]).sum(-1, keepdims=True) < 0, -1, 1) * q[0:1]; q[-m:] = q[-m:] * (1 - e) + a * e; q /= np.linalg.norm(q, axis=-1, keepdims=True); ps[-m:] = ps[-m:] * (1 - e[:, 0]) + ps[0] * e[:, 0]  # not all of it is needed; the end leads back to the start
         head['clips'].append(dict(name=k, n=len(q), fps=fps, go=round(go, 3), q=add(np.round(q.reshape(len(q), -1) * 32767).astype(np.int16), True), p=add(np.round(ps * 8192).astype(np.int16), True)))
-    j = json.dumps(head, separators=(',', ':')).encode(); j += b' ' * (-len(j) % 4); z = gzip.compress(struct.pack('<I', len(j)) + j + bytes(out), 9, mtime=0); open(OUT + 'crowd.bin', 'wb').write(z); print('crowd.bin', len(z) // 1024, 'KB, plain', len(out) // 1024)
+    j = json.dumps(head, separators=(',', ':')).encode(); j += b' ' * (-len(j) % 4); z = gzip.compress(struct.pack('<I', len(j)) + j + bytes(out), 9, mtime=0); open(OUT + FILE, 'wb').write(z); print(FILE, len(z) // 1024, 'KB, plain', len(out) // 1024)
 if __name__ == '__main__':
     import pickle; names = sys.argv[1:] or list(CAST); P = {}
     for n in names:

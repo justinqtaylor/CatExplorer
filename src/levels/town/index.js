@@ -16,6 +16,7 @@ import { lewis } from './lewis.js';
 import { clearRooms, level as leveled, roomOf } from './rooms.js';
 import { church, townHall } from './hall.js';
 import { buildStreet, inStreet } from './street.js';
+import { Folk, loadFolk } from './folk.js';
 import { bare, buildHill, grade, inTower, onHill } from './hill.js';
 import TOWN from './data/town.json';
 import groundUrl from './data/ground.bin?url';
@@ -31,13 +32,13 @@ export class TownLevel {
   }
   later(secs, f) { this.timers.push({ t: secs, f }); }
   async build(step) {
-    const { game, scene } = this, r = game.renderer; await step(0.05); shared.uNoise.value = makeNoiseTexture(r); this.sunDir = shared.uSun.value; lightEverything(); film(r); await Promise.all([loadLight(), loadScans(r, game.settings.quality === 'low'), loadTreeLeaves(Math.min(8, r.capabilities.getMaxAnisotropy()))]); setSky(this.sunDir, 0.62); await step(0.15);
+    const { game, scene } = this, r = game.renderer; await step(0.05); shared.uNoise.value = makeNoiseTexture(r); this.sunDir = shared.uSun.value; lightEverything(); film(r); await Promise.all([loadLight(), loadScans(r, game.settings.quality === 'low'), loadTreeLeaves(Math.min(8, r.capabilities.getMaxAnisotropy())), loadFolk(this)]); setSky(this.sunDir, 0.62); await step(0.15);
     scene.fog = new THREE.FogExp2(FOG_COLOR, FOG); this.sky = photoSky(FOG_COLOR); scene.add(this.sky); this.env = photoEnvironment(r, this.sky, [0.34, 0.31, 0.27]); scene.environment = this.env; scene.environmentIntensity = 1;
     this.sun = new THREE.DirectionalLight(new THREE.Color(1, 0.94, 0.82), 8.4); this.sun.castShadow = true; Object.assign(this.sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 260 }); this.sun.shadow.normalBias = 0.04; this.sun.shadow.radius = 2; scene.add(this.sun, this.sun.target); this.setQuality(game.settings.quality);
     const [bin, ways] = await Promise.all([fetch(groundUrl).then((q) => q.arrayBuffer()), new THREE.TextureLoader().loadAsync(waysUrl)]); ways.flipY = false; ways.anisotropy = 8; this.H = Float32Array.from(new Int16Array(bin), (v) => v / 100); grade(this.H, TOWN.rect, N, D); this.town = TOWN; this.#heights(); await step(0.3);
     clearRooms(); this.heightAt = this.height = leveled((x, z) => { const u = clamp((x - RX) / 2, 0, N - 1.001), v = clamp((z - RZ) / 2, 0, D - 1.001), i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * N + i, H = this.H; return a + b <= 1 ? H[k] + (H[k + 1] - H[k]) * a + (H[k + N] - H[k]) * b : H[k + N + 1] + (H[k + N] - H[k + N + 1]) * (1 - a) + (H[k + 1] - H[k + N + 1]) * (1 - b); });
     this.terrain = { group: this.#ground(ways), heightAt: this.heightAt, coverAt: (x, z, k) => (k === 2 ? 1 : 0), normalAt: (x, z, out = new THREE.Vector3()) => { const e = 0.6, h = this.heightAt; return out.set(h(x - e, z) - h(x + e, z), 2 * e, h(x, z - e) - h(x, z + e)).normalize(); } }; scene.add(this.terrain.group);
-    this.physics = new Physics(this.heightAt); await step(0.4); buildHouses(this, TOWN); townHall(this, TOWN.houses[571]); church(this, TOWN.houses[32]); buildStreet(this, TOWN); buildHill(this); lewis(this, TOWN); finishBlocks(this); await step(0.7); this.#trees(); this.#sea(); await step(0.85); this.portal = new Portal(game, scene, { pos: new THREE.Vector3(30, this.heightAt(30, 12), 12) }); this.paths = TOWN.streets.map((s) => s.line); await step(0.95);
+    this.physics = new Physics(this.heightAt); await step(0.4); buildHouses(this, TOWN); townHall(this, TOWN.houses[571]); church(this, TOWN.houses[32]); buildStreet(this, TOWN); buildHill(this); lewis(this, TOWN); finishBlocks(this); await step(0.7); this.#trees(); this.#sea(); await step(0.85); this.portal = new Portal(game, scene, { pos: new THREE.Vector3(30, this.heightAt(30, 12), 12) }); this.paths = TOWN.streets.map((s) => s.line); this.folk = new Folk(this); await step(0.95);
   }
   #ground(ways) {
     const g = new THREE.Group(), mat = groundMaterial(ways, TOWN.rect), H = this.H, C = 40, pos = new Float32Array(N * D * 3), nor = new Float32Array(N * D * 3); for (let j = 0; j < D; j++) for (let i = 0; i < N; i++) { const k = j * N + i, a = H[j * N + Math.max(0, i - 1)] - H[j * N + Math.min(N - 1, i + 1)], b = H[Math.max(0, j - 1) * N + i] - H[Math.min(D - 1, j + 1) * N + i], l = 1 / Math.hypot(a, 4, b); pos.set([RX + i * 2, H[k], RZ + j * 2], k * 3); nor.set([a * l, 4 * l, b * l], k * 3); }
@@ -51,21 +52,22 @@ export class TownLevel {
   }
   #heights() { const F = new Uint16Array(N * D), half = THREE.DataUtils.toHalfFloat; for (let i = 0; i < F.length; i++) F[i] = half(this.H[i]); const t = new THREE.DataTexture(F, N, D, THREE.RedFormat, THREE.HalfFloatType); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; SCAN.uGh.value = t; SCAN.uGr.value.set(RX - 1, RZ - 1, N * 2, D * 2); /* the points sit in the middle of their pixels */ }
   #sea() {
-    const mat = new THREE.ShaderMaterial({ transparent: true, uniforms: { uTime: shared.uTime, uSun: shared.uSun, uNoise: shared.uNoise, uFog: { value: FOG_COLOR }, uFogD: { value: FOG }, uH: SCAN.uGh, uRect: { value: new THREE.Vector4(...TOWN.rect) }, uSky: SCAN.uSky, uSkyA: SCAN.uSkyA }, vertexShader: 'varying vec3 vW; void main(){ vec4 w = modelMatrix*vec4(position,1.); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }',
-      fragmentShader: `varying vec3 vW; uniform float uTime; uniform float uFogD; uniform sampler2D uNoise; uniform sampler2D uH; uniform vec4 uRect; uniform vec3 uSun, uFog; ${GLSL_PHOTOSKY}
+    const mat = new THREE.ShaderMaterial({ transparent: true, uniforms: { uTime: shared.uTime, uSun: shared.uSun, uNoise: shared.uNoise, uFog: { value: FOG_COLOR }, uFogD: { value: FOG }, uH: SCAN.uGh, uRect: { value: new THREE.Vector4(...TOWN.rect) }, uSky: SCAN.uSky, uSkyA: SCAN.uSkyA, uRipple: { value: Array.from({ length: 6 }, () => new THREE.Vector4(0, 0, -99, 0)) } }, vertexShader: 'varying vec3 vW; void main(){ vec4 w = modelMatrix*vec4(position,1.); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }',
+      fragmentShader: `varying vec3 vW; uniform float uTime; uniform float uFogD; uniform sampler2D uNoise; uniform sampler2D uH; uniform vec4 uRect; uniform vec3 uSun, uFog; uniform vec4 uRipple[6]; ${GLSL_PHOTOSKY}
         void main(){ vec2 p = vW.xz, u = (p-uRect.xy)/uRect.zw; bool inn = all(greaterThan(u, vec2(0.))) && all(lessThan(u, vec2(1.))); if (!inn && (p.x < uRect.x + uRect.z*.45 && p.y < uRect.y + uRect.w*.6)) discard; float depth = inn ? vW.y - texture2D(uH, u).r : 5.; if (depth < -.05) discard;
           vec3 V = cameraPosition - vW; float dist = length(V); V /= dist; vec2 fl = vec2(.25,-.12)*uTime; vec2 n = texture2D(uNoise, p*.07 - fl*.07).rg + texture2D(uNoise, mat2(.42,-.91,.91,.42)*p*.19 + fl*.11).rg - 1.; n += (texture2D(uNoise, mat2(.83,.56,-.56,.83)*p*.55 - fl*.3).rg - .5)*.6;
+          for (int i = 0; i < 6; i++) { vec4 r = uRipple[i]; float age = uTime - r.z; if (r.w > 0. && age < 3.5) { vec2 q = p - r.xy; float d = length(q) + .001, k = d - age*1.7; n += q/d*sin(k*8.)*exp(-abs(k)*2.2)*(1. - age/3.5)*r.w*2.2; } }
           vec3 Nn = normalize(vec3(n.x, 1./mix(.16,.05,smoothstep(30.,400.,dist)), n.y)); float fres = .025 + .975*pow(clamp(1.-dot(Nn,V),0.,1.),5.); vec3 R = reflect(-V,Nn); R.y = abs(R.y); vec3 refl = skyPhoto(R)*.92 + vec3(1.,.85,.6)*pow(max(dot(R,uSun),0.),500.)*12.;
           vec3 body = mix(vec3(.10,.16,.13), vec3(.018,.075,.085), smoothstep(0.,3.2,depth)), col = mix(body, refl, fres); float wash = smoothstep(.5,0.,depth)*smoothstep(.45,.75, texture2D(uNoise,p*.6+uTime*.03).g*.7 + (sin(depth*14.-uTime*1.4)*.5+.5)*.4); col = mix(col, vec3(.9,.93,.92), wash*.7);
           float f = 1.-exp(-uFogD*uFogD*dist*dist); gl_FragColor = vec4(mix(col,uFog,f), max(mix(smoothstep(-.05,1.6,depth)*.9+.06, 1., max(fres,wash*.8)), f*step(1.,depth))); }` });
-    const g = new THREE.PlaneGeometry(5000, 5000); g.rotateX(-Math.PI / 2); const m = new THREE.Mesh(g, mat); m.position.y = SEA; m.renderOrder = 2; this.scene.add((this.water = m));
+    const g = new THREE.PlaneGeometry(5000, 5000); g.rotateX(-Math.PI / 2); const m = new THREE.Mesh(g, mat); m.position.y = SEA; m.renderOrder = 2; let i = 0; m.ripple = (x, z, k = 1) => mat.uniforms.uRipple.value[i++ % 6].set(x, z, shared.uTime.value, k); this.scene.add((this.water = m));
   }
   arrive() {}
   /** Right before each picture, when the camera stands */
-  below(r, cam) { this.trees?.see(cam, this.game.player.pos); }
+  below(r, cam) { this.trees?.see(cam, this.game.player.pos); this.folk?.see(cam); }
   /** The soft dark where things meet, only on High */
   airPass(cam, q) { return q === 'high' ? new PhotoPass(cam) : null; }
-  setQuality(q) { const size = { high: 4096, medium: 2048, low: 1024 }[q], sh = this.sun.shadow; if (sh.mapSize.x !== size) { sh.mapSize.set(size, size); sh.bias = -0.5 / size; sh.map?.dispose(); sh.map = null; } }
+  setQuality(q) { this.folk?.set(q); const size = { high: 4096, medium: 2048, low: 1024 }[q], sh = this.sun.shadow; if (sh.mapSize.x !== size) { sh.mapSize.set(size, size); sh.bias = -0.5 / size; sh.map?.dispose(); sh.map = null; } }
   indoors(p) { return inTower(p) || !!roomOf(p.x, p.z, p.y); }
   footing(p) { return p.y < 2 ? 'grass' : 'hard'; }
   /** She stays near one of the two streets, and out of the harbor */
@@ -77,7 +79,7 @@ export class TownLevel {
   update(dt) {
     this.time += dt; const p = this.game.player, cam = this.game.camera; shared.uTime.value = this.time; shared.uCat.value.copy(p.pos); for (const k of this.timers) if ((k.t -= dt) <= 0) { k.done = true; k.f(); } if (this.timers.some((k) => k.done)) this.timers = this.timers.filter((k) => !k.done);
     const f = this.sun.target.position, px = 90 / this.sun.shadow.mapSize.x; cam.getWorldDirection(this.fd ||= new THREE.Vector3()); f.set(p.pos.x + this.fd.x * 20, p.pos.y, p.pos.z + this.fd.z * 20); if (this.game.state === 'title') f.set(30, 4, 10); this.sm ||= new THREE.Matrix4().lookAt(this.sunDir, new THREE.Vector3(), new THREE.Vector3(0, 1, 0)); this.si ||= this.sm.clone().invert(); f.applyMatrix4(this.si); f.x = Math.round(f.x / px) * px; f.y = Math.round(f.y / px) * px; f.applyMatrix4(this.sm); this.sun.position.copy(f).addScaledVector(this.sunDir, 130); shadowAt.set(f.x, f.z, 45);
-    each(this.toys, dt); this.#eye(dt, cam); return this.portal.update(dt, p);
+    each(this.toys, dt); this.folk.update(dt); this.#eye(dt, cam); return this.portal.update(dt, p);
   }
   /** The eye gets used to shade and sun: wider in a porch, narrower on the open square */
   #eye(dt, cam) { const d = this.fd, h = Math.max(0.3, cam.position.y - this.heightAt(cam.position.x, cam.position.z)); let s = 0; for (const [k, w] of [[2, 0.3], [7, 0.4], [16, 0.3]]) s += Math.log(brightAt(cam.position.x + d.x * k, cam.position.z + d.z * k, Math.min(h, 2.5)) + 0.15) * w; const e = 0.56 * clamp((3.4 / Math.exp(s)) ** 0.34, 0.86, 1.7); this.open ??= e; this.open += (e - this.open) * Math.min(1, dt * 1.6); this.game.renderer.toneMappingExposure = this.open; }

@@ -117,7 +117,7 @@ export class Player {
     this.safeT -= dt;
     const ground = level.heightAt(this.pos.x, this.pos.z);
     if (this.grounded && this.safeT < 0 && (this.surface ? this.pos.y > 0.15 : ground > 0.75 && this.n.y > 0.7)) { this.safe.copy(this.pos); this.safeT = 0.4; }
-    if (this.pos.y < -0.12 && ground < -0.1) { this.game.splash(this.pos); this.pos.copy(this.safe); this.vel.set(0, 0, 0); this.grounded = false; this.peak = this.pos.y; this.lunging = false; this.wet = 3; this.sync(0); }
+    if (this.pos.y < -0.12 && ground < -0.1) { const at = this.pos.clone(); this.pos.copy(this.safe); this.vel.set(0, 0, 0); this.grounded = false; this.peak = this.pos.y; this.lunging = false; this.wet = 3; this.sync(0); this.game.splash(at); }
     if (this.wet > 0) { this.wet -= dt; if (Math.random() < 0.5) this.game.particles.splash({ x: this.pos.x, y: this.pos.y + 0.3, z: this.pos.z }, 1); }
     if (level.hold) { if (level.hold(this.pos)) this.game.hud.hint(level.text.far, 3); return; }
     const r = Math.hypot(this.pos.x, this.pos.z), B = level.bound; if (r > B) { this.pos.x *= B / r; this.pos.z *= B / r; this.game.hud.hint(level.text.far, 3); }

@@ -171,7 +171,7 @@ export class Game {
   /** Something important was found: hold still and say so, until the player moves on. */
   found(card) { if (this.state !== 'play') { card.then?.(); return; } this.state = 'dialog'; this.card = card; this.cardT = 0; this.hud.prompt(null); this.hud.journal(false); this.hud.found(card); this.player.happy = 5; }
   closeFound() { if (this.state !== 'dialog' || this.cardT < 0.7) return; this.state = 'play'; this.hud.found(null); this.input.held.clear(); this.input.endFrame(); this.audio.trill(); this.card.then?.(); this.card = null; }
-  splash(pos) { this.audio.splash(); this.particles.splash({ x: pos.x, y: 0.1, z: pos.z }, 60); if (this.level.water.ripple(pos.x, pos.z, 2) !== 'again') this.hud.hint('Cats don\u2019t do water.', 2.5); setTimeout(() => this.audio.meow(), 350); }
+  splash(pos) { this.audio.splash(); this.particles.splash({ x: pos.x, y: 0.1, z: pos.z }, 60); if (this.level.water?.ripple?.(pos.x, pos.z, 2) !== 'again') this.hud.hint('Cats don\u2019t do water.', 2.5); setTimeout(() => this.audio.meow(), 350); }
 
   complete() {
     if (this.state === 'complete') return; this.state = 'complete'; this.input.enabled = false; this.audio.portal(); this.hud.fade(true, '#dfffe9'); const t = Math.round(this.playT), tried = this.level.activities.filter((a) => a.got > 0).length, next = ALL.slice(this.levelIndex + 1).find((l) => !l.part); if (next) this.reached.add(next.id);
