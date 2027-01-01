@@ -20,9 +20,9 @@ export class PhotoPass extends Pass {
         vec3 l = p - viewAt(vU-vec2(uPx.x,0.)), r = viewAt(vU+vec2(uPx.x,0.)) - p, b = p - viewAt(vU-vec2(0.,uPx.y)), t = viewAt(vU+vec2(0.,uPx.y)) - p; vec3 n = normalize(cross(abs(l.z) < abs(r.z) ? l : r, abs(b.z) < abs(t.z) ? b : t));
         vec2 g = mod(floor(gl_FragCoord.xy), 3.); float a = (g.x + g.y*3.)*.6981317; float wide = ring(p, n, d, .85 + d*.02, a, .10), near = d < 18. ? ring(p, n, d, .16 + d*.012, a+1.3, .14)*smoothstep(18., 10., d) : 0.;
         gl_FragColor = vec4(clamp(1. - wide*1.75, 0., 1.)*clamp(1. - near*1.5, 0., 1.), d, 0., 1.); }` }));
-    this.mix = new FullScreenQuad(new THREE.ShaderMaterial({ uniforms: { ...U, tDiffuse: { value: null }, tShade: { value: this.shade.texture }, uPx: { value: new THREE.Vector2() }, uAO: { value: 1 } }, depthTest: false, depthWrite: false, vertexShader: VS, fragmentShader: `${PLACE} uniform sampler2D tDiffuse; uniform sampler2D tShade; uniform vec2 uPx; uniform float uAO;
+    this.mix = new FullScreenQuad(new THREE.ShaderMaterial({ uniforms: { ...U, tDiffuse: { value: null }, tShade: { value: this.shade.texture }, uPx: { value: new THREE.Vector2() }, uAO: { value: 1 }, uHaze: { value: 0 } }, depthTest: false, depthWrite: false, vertexShader: VS, fragmentShader: `${PLACE} uniform sampler2D tDiffuse; uniform sampler2D tShade; uniform vec2 uPx; uniform float uAO, uHaze;
       void main(){ vec4 c = texture2D(tDiffuse, vU); float z = -viewAt(vU).z;
-        if (z < 140.) { float w = 0., o = 0.; for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 g = texture2D(tShade, vU + vec2(float(i), float(j))*uPx*2.).rg; float k = 1./(1.+abs(g.g - z)*40./z); o += g.r*k; w += k; } o = mix(1., o/w, uAO*smoothstep(140., 80., z));
+        if (z < 140.) { float w = 0., o = 0.; for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 g = texture2D(tShade, vU + vec2(float(i), float(j))*uPx*2.).rg; float k = 1./(1.+abs(g.g - z)*40./z); o += g.r*k; w += k; } o = mix(1., o/w, uAO*smoothstep(140., 80., z)*exp(-uHaze*uHaze*z*z)); /* in fog there is no dark corner far away */
           // Only the light of the sky is held back in a corner. What the sun shines on stays bright
           float lit = smoothstep(.8, 3., max(c.r, max(c.g, c.b))); vec3 dark = mix(vec3(o), pow(vec3(o), vec3(.80,.90,1.)), .8); c.rgb *= mix(dark, vec3(1.), lit*.72); }
         gl_FragColor = c; }` }));
@@ -30,7 +30,7 @@ export class PhotoPass extends Pass {
   setSize(w, h) { this.shade.setSize(Math.ceil(w / 2), Math.ceil(h / 2)); this.touch.material.uniforms.uPx.value.set(2 / w, 2 / h); this.mix.material.uniforms.uPx.value.set(1 / w, 1 / h); }
   render(renderer, write, read) {
     const c = this.cam, a = this.touch.material.uniforms, b = this.mix.material.uniforms; a.uUnproject.value.copy(c.projectionMatrixInverse); b.uUnproject.value.copy(c.projectionMatrixInverse); a.uZoom.value = c.projectionMatrix.elements[5]; a.tDepth.value = b.tDepth.value = read.depthTexture; b.tDiffuse.value = read.texture;
-    b.uAO.value = this.light ? 0 : 1; if (!this.light) { renderer.setRenderTarget(this.shade); this.touch.render(renderer); } renderer.setRenderTarget(this.renderToScreen ? null : write); this.mix.render(renderer);
+    b.uAO.value = this.light ? 0 : 1; b.uHaze.value = this.haze || 0; if (!this.light) { renderer.setRenderTarget(this.shade); this.touch.render(renderer); } renderer.setRenderTarget(this.renderToScreen ? null : write); this.mix.render(renderer);
   }
   dispose() { this.shade.dispose(); this.touch.material.dispose(); this.mix.material.dispose(); this.touch.dispose(); this.mix.dispose(); }
 }

@@ -14,14 +14,14 @@ export function makeReverb(c, secs = 3.4) {
 
 /** Every sound is synthesised, so there are no audio files to load. Only the songs are recordings, see soundtrack.js. */
 export class Audio {
-  constructor() { this.volume = 0.7; this.music = true; /* how much of the music there is while somebody listens for something, see hark() */ this.room = this.goal = this.ask = 1; this.rest = 0; /* how much is left of the tunes made here: none where a recorded song belongs */ this.tunes = 1; /* the pause screen is open */ this.away = false; this.songs = new Soundtrack(this); }
+  constructor() { this.volume = 0.7; this.music = true; /* how loud the music is beside everything else, 0..1 from the settings; 0.7 is how it was made */ this.part = 1; /* how much of the music there is while somebody listens for something, see hark() */ this.room = this.goal = this.ask = 1; this.rest = 0; /* how much is left of the tunes made here: none where a recorded song belongs */ this.tunes = 1; /* the pause screen is open */ this.away = false; this.songs = new Soundtrack(this); }
   /** `Score` is the class that plays the music, if the level brings its own. */
   start(Score = Music) {
     this.songs.unlock(); if (this.ctx) { this.wake(); return; } if (this.own) this.tunes = 0;
     const c = (this.ctx = new AudioContext({ latencyHint: 'balanced' }));
     this.master = c.createGain(); this.master.gain.value = this.volume; const comp = c.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 3; comp.attack.value = 0.006; comp.release.value = 0.25; this.all = c.createGain(); this.master.connect(this.all).connect(comp).connect(c.destination);
     // The music has a way out of its own, for on the pause screen it goes on and nothing else does
-    this.score_ = c.createGain(); this.score_.gain.value = this.volume; this.wall = c.createBiquadFilter(); this.wall.type = 'lowpass'; this.wall.frequency.value = 20000; this.score_.connect(this.wall).connect(comp);
+    this.score_ = c.createGain(); this.score_.gain.value = this.volume * this.part; this.wall = c.createBiquadFilter(); this.wall.type = 'lowpass'; this.wall.frequency.value = 20000; this.score_.connect(this.wall).connect(comp);
     const len = c.sampleRate * 2; this.noise = c.createBuffer(1, len, c.sampleRate); const d = this.noise.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
     this.reverb = c.createConvolver(); this.reverb.buffer = makeReverb(c); const rg = c.createGain(); rg.gain.value = 0.5; this.reverb.connect(rg).connect(this.master);
     // Everything outdoors runs through one filter, so walls can muffle it
@@ -34,12 +34,13 @@ export class Audio {
     const p = this.#bed('lowpass', 190, 1, 0), am = c.createGain(), lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = 25; lg.gain.value = 0.7; am.gain.value = 0.5; lfo.connect(lg).connect(am.gain); lfo.start(); p.disconnect(); p.connect(am).connect(this.master); this.purrG = p;
     this.nextBird = 2; this.tickT = 0; this.indoor = 0;
   }
-  setVolume(v) { this.volume = v; if (this.ctx) { this.master.gain.setTargetAtTime(v, this.ctx.currentTime, 0.05); this.score_.gain.setTargetAtTime(v * (this.away ? 0.55 : 1), this.ctx.currentTime, 0.05); } }
+  setVolume(v) { this.volume = v; if (this.ctx) { this.master.gain.setTargetAtTime(v, this.ctx.currentTime, 0.05); this.score_.gain.setTargetAtTime(v * this.part * (this.away ? 0.55 : 1), this.ctx.currentTime, 0.05); } }
   /** The game stops, and all sounds with it, but not the music: that is heard as if through a wall. Only while she plays along with a band everything stands still, or she would be out of time afterwards. */
   sleep() { const c = this.ctx; if (!c) return; if (this.staged) { c.suspend(); return; } this.away = true; this.#ramp(this.all.gain, 0, 0.06); this.#ramp(this.wall.frequency, 850, 0.2); this.setVolume(this.volume); this.#mix(0.4); }
   wake() { const c = this.ctx; if (!c) return; c.resume(); if (!this.away) return; this.away = false; this.#ramp(this.all.gain, 1, 0.12); this.#ramp(this.wall.frequency, 20000, 0.25); this.setVolume(this.volume); this.#mix(0.4); }
   /** With every picture on the pause screen */
   idle() { if (this.away && this.music && this.ctx.state === 'running') this.score.schedule(this.tunes ? this.ctx.currentTime + 0.9 : 0); }
+  setSongs(v) { this.part = v / 0.7; this.setVolume(this.volume); }
   setMusic(on) { this.music = on; if (this.ctx) this.#mix(0.4); }
   /** Music that belongs to the place, like a band she sits right in front of: a little louder, and heard even when the music is switched off. */
   stage(on) { this.staged = on; if (this.ctx) this.#mix(on ? 0.1 : 0.6); }

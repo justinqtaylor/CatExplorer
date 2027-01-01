@@ -15,6 +15,7 @@ import { Toy } from './toy.js';
 //   own     true: somebody else looks after it already, a lap or a cushion with a toy of its own. Then it is only counted, as soon as she lies there purring.
 //   inside  own places where she does not purr: (player) => true while she is settled there
 //   behind  what has to be found first, as with an activity              when   () => false while it cannot be used
+//   steep   without a view of its own: from how high up the camera has to look at least, over grass for instance (0.5)
 //   secret  what it says instead of the hint as long as that has not been found      view   where the camera looks from, if there is no room for the usual one
 
 const V = THREE.Vector3, tmp = new V(), va = new V(), vb = new V(), rnd = (a, b) => a + Math.random() * (b - a);
@@ -25,14 +26,16 @@ export const napActivity = (n) => ({ ...NAPS, cap: n * 2 + 4 });
 export class Naps extends Toy {
   exit = 'Get up';
   /** `points`: for each place, 0 on the ship, where there is nothing to be had for it but the place. `calm`: () => false while nobody has time for that */
-  constructor(level, spots, { about, points = 2, calm } = {}) {
-    super(level, NAPS.id); this.spots = spots; this.points = points; this.calm = calm; this.round = level.frame?.ball ? level.frame : null; /* only the small world has one of these (planet/ball.js); elsewhere a frame is something else */ this.near = 0; this.t = 0;
+  constructor(level, spots, { about, points = 2, calm, id = NAPS.id } = {}) {
+    super(level, id); this.spots = spots; this.points = points; this.calm = calm; this.round = level.frame?.ball ? level.frame : null; /* only the small world has one of these (planet/ball.js); elsewhere a frame is something else */ this.near = 0; this.t = 0;
     level.log?.add({
-      id: NAPS.id, act: points ? NAPS.id : undefined, title: NAPS.name, from: 'Something for a cat', about: about || 'A cat knows a good place when she sees one. Lie down in each of them until you purr.', quiet: true, first: true, begun: () => true, done: () => this.left.length === 0,
+      id, act: points ? id : undefined, title: NAPS.name, from: 'Something for a cat', about: about || 'A cat knows a good place when she sees one. Lie down in each of them until you purr.', quiet: true, first: true, begun: () => true, done: () => this.left.length === 0,
       count: () => [spots.length - this.left.length, spots.length], next: () => { const s = this.#next(); return s ? `There is one ${this.#where(s, true)}` : ''; }, marks: () => { const s = this.#next(); if (!s || this.#shut(s)) return []; const k = this.#lead(s); return k ? [{ x: k.pos.x, y: k.pos.y, z: k.pos.z, near: 2, label: k.label }] : [{ ...this.#flat(s), r: 7, label: 'Somewhere to curl up' }]; },
       list: () => spots.map((s) => (this.has(s) ? { text: s.name, done: true } : { text: `Not tried yet, ${this.#where(s, true)}` })),
     });
   }
+  /** How far she curls up there, 0 to 1, where there is not much room */
+  get curls() { return this.on?.curl; }
   has(s) { return this.game.noted(`nz_${s.id}`); }
   get left() { return this.spots.filter((s) => !this.has(s)); }
   at(s, out = tmp) { return out.copy(typeof s.at === 'function' ? s.at() : s.at); }
@@ -51,7 +54,19 @@ export class Naps extends Toy {
     if (!best) return null; const to = this.at(best, new V()); to.y += 0.15;
     return { pos: to, label: best.ask || 'Curl up here', range: 2.2, weight: bd < 0.85 ? -0.8 : 0.2, /* right beside it, it goes before a mouse or a butterfly that happens to be there */ act: () => this.#in(p, best) };
   }
-  #in(p, s) { this.on = s; this.view = s.view; this.t = 0; this.told = false; this.step = 0; this.from = p.pos.clone(); this.to = this.at(s, new V()); this.hop = Math.max(0.12, 0.2 + (this.to.y - p.pos.y) * 0.45); this.far = this.from.distanceTo(this.to) > 0.35 || this.to.y - p.pos.y > 0.12; const F = this.round; if (F) for (const q of [this.from, this.to]) F.ball(q.x, q.y, q.z, q); /* the ground rolls away under her while she moves */ const a = p.yaw - this.#yaw(s); this.spin = Math.sin(a) > 0 ? -1 : 1; p.attach(this); if (this.far) this.game.audio.jump(); }
+  #in(p, s) { this.on = s; this.view = s.view || this.#look(s); this.t = 0; this.told = false; this.step = 0; this.from = p.pos.clone(); this.to = this.at(s, new V()); this.hop = Math.max(0.12, 0.2 + (this.to.y - p.pos.y) * 0.45); this.far = this.from.distanceTo(this.to) > 0.35 || this.to.y - p.pos.y > 0.12; const F = this.round; if (F) for (const q of [this.from, this.to]) F.ball(q.x, q.y, q.z, q); /* the ground rolls away under her while she moves */ const a = p.yaw - this.#yaw(s); this.spin = Math.sin(a) > 0 ? -1 : 1; p.attach(this); if (this.far) this.game.audio.jump(); }
+  /** Where to look at her from, in a place that has no view of its own: as near as possible to where the camera is anyway, but with all of her in the picture and no wall at its back. */
+  #look(s) {
+    const { rig } = this.game, W = rig.walls, ph = this.level.physics, a = this.at(s, new V()), look = a.clone().setY(a.y + 0.2), yaw = this.#yaw(s), list = []; if (this.round) return undefined;
+    for (let i = 0; i < 24; i++) for (const pitch of [0.36, 0.55, 0.8]) for (const dist of [2.5, 2.1, 1.75]) { if (pitch < (s.steep || 0)) continue; const turn = ((i + 1) >> 1) * (i % 2 ? 1 : -1) * (TAU / 24); list.push({ yaw: rig.yaw + turn, pitch, dist, cost: Math.abs(turn) * 0.45 + (pitch - 0.36) * 0.9 + (2.5 - dist) * 0.9 }); }
+    /* whether nothing is between two points, and nothing right behind the second */
+    const free = (p, q) => { const x = q.x - p.x, y = q.y - p.y, z = q.z - p.z, l = Math.hypot(x, y, z); return !W || W.ray(p.x, p.y, p.z, x / l, y / l, z / l, l + 0.25) >= l + 0.24; }, from = [-0.32, 0, 0.32].map((d) => new V(a.x + Math.sin(yaw) * d, a.y + 0.24, a.z + Math.cos(yaw) * d)), cam = new V(), side = new V();
+    for (const v of list.sort((p, q) => p.cost - q.cost)) {
+      const c = Math.cos(v.pitch), dx = Math.sin(v.yaw) * c, dy = Math.sin(v.pitch), dz = Math.cos(v.yaw) * c; cam.set(look.x + dx * v.dist, look.y + dy * v.dist, look.z + dz * v.dist); if (ph.solid(cam.x, cam.y, cam.z, 0.25)) continue; let ok = true; for (let d = 0.35; d < v.dist && ok; d += 0.12) ok = !ph.solid(look.x + dx * d, look.y + 0.06 + dy * d, look.z + dz * d, 0.06);
+      if (ok && from.every((p) => free(p, cam)) && [-0.3, 0.3].every((k) => free(look, side.set(cam.x + Math.cos(v.yaw) * k, cam.y, cam.z - Math.sin(v.yaw) * k)))) return { yaw: v.yaw, pitch: v.pitch, dist: v.dist, look, loose: true };
+    }
+    return undefined;
+  }
   /** In, once round on the spot with busy paws, down, and after a while her eyes close. */
   control(dt, p, input, mv) {
     const was = this.t, t = (this.t += dt), s = this.on, A = this.game.audio, u = smooth(0, 0.5, t), tread = t > 0.75 && t < 3.6, yaw = this.#yaw(s), F = this.round; if (F) p.pos.lerpVectors(F.here(this.from, va), F.here(this.to, vb), u); else p.pos.lerpVectors(this.from, this.to, u); if (this.far) p.pos.y += Math.sin(u * Math.PI) * this.hop;
@@ -69,7 +84,7 @@ export class Naps extends Toy {
     if (!all) { G.hud.notice({ icon: 'done', small: `${n} of ${this.spots.length} places to curl up`, big: s.name, gain: 2 }); return; }
     this.level.later ? this.level.later(1.4, () => this.#all(p)) : setTimeout(() => this.#all(p), 1400);
   }
-  #all(p) { const G = this.game; if (this.points) this.earn(4, 'Every one of them', p.pos); else G.hud.pop(0, 'Every one of them', p.pos); G.particles.sparkle(tmp.copy(p.pos).setY(p.pos.y + 0.5), 22); this.level.log?.ended(NAPS.id); G.award('naps'); }
+  #all(p) { const G = this.game; if (this.points) this.earn(4, 'Every one of them', p.pos); else G.hud.pop(0, 'Every one of them', p.pos); G.particles.sparkle(tmp.copy(p.pos).setY(p.pos.y + 0.5), 22); this.level.log?.ended(this.id); G.award('naps'); }
 
   /** The places that belong to somebody else: they count when she lies there and purrs. */
   update(dt) {

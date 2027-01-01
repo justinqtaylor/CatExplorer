@@ -15,7 +15,7 @@ export const depth = (x, z) => { const a = sideOf(x, z) * STEP; return x * Math.
 const { in: IN, out: OUT, top: TOP } = P.shaft, HULL = P.hull, D = P.door;
 
 /** The rooms one can go into. `later` in plan.json: it opens after the story, see later.js. Which of them the height y belongs to: whoever is in one of them cannot see into the others */
-export const LIVE = Object.keys(P.rooms).filter((k) => DECK[k].open || DECK[k].lock || DECK[k].later), level = (y) => (DECK.engines.open && y < 3.3 ? 'engines' : DECK.garden.open && y > 21.7 && y < 29.3 ? 'garden' : y > 26 && DECK.bridge.open ? 'bridge' : y > 14 ? 'commons' : 'hold');
+export const LIVE = Object.keys(P.rooms).filter((k) => DECK[k].open || DECK[k].lock || DECK[k].later), level = (y) => (DECK.engines.open && y < 3.3 ? 'engines' : DECK.garden.open && y > 21.7 && y < 29.3 ? 'garden' : y > 26 && DECK.bridge.open ? 'bridge' : DECK.cabins.open && y > 14.2 && y < 18 ? 'cabins' : DECK.lab.open && y > 10.8 && y < 14.2 ? 'lab' : y > 14 ? 'commons' : 'hold');
 
 /** Which part of the ship a place is in: a room, 'shaft', 'door', or nothing if it is in a wall or outside. `more`: how far off a wall may be and still count */
 export function where(x, y, z, more = 0) {

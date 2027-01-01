@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { clamp, damp, dampAngle, rng } from '../../core/util.js';
-import { along } from './street.js';
+import { along, chains } from './street.js';
+import { ASIDE, LEASHED } from './dogs.js';
 import { deckAt, pierAt, WALK } from './wharf.js';
 import { cloth, Crowd, depth, fetchFolk, Person, wear } from './wear.js';
 
@@ -41,11 +42,24 @@ const PARTIES = [
   ['hands', 'sixty3 beard3', 3], ['one', 'plum2', 3], ['hands', 'straw2 teal', 3], ['family', 'blond2 curls3 girl2', 3], ['pair', 'bun2 bob2', 3], ['one', 'tank3', 3], ['hands', 'red3 blond', 3], ['family', 'dad mom3 boy2 girl', 3], ['one', 'silver', 3], ['hands', 'pink fringe', 3], ['one', 'bucket', 3],
   // Out on the pier
   ['family', 'dad2 pink2 boy girl2', 1, 'pier'], ['hands', 'cap red', 1, 'pier'], ['hands', 'silver2 straw2', 1, 'pier'], ['one', 'tank3', 1, 'pier'], ['pair', 'mom2 bob', 2, 'pier'], ['hands', 'afro2 teal', 2, 'pier'], ['three', 'blond3 fringe2 curls', 2, 'pier'], ['family', 'dad3 mom kid2', 2, 'pier'], ['one', 'sixty3', 2, 'pier'], ['hands', 'beard3 tank', 3, 'pier'], ['hands', 'plum bun2', 3, 'pier'], ['pair', 'sixty silver', 3, 'pier'], ['one', 'straw', 3, 'pier'], ['hands', 'curls3 bucket2', 3, 'pier'],
+  // Quieter: Bradford Street, and Commercial Street beyond the middle of town
+  ['hands', 'sixty beard2', 1, 'bradford'], ['one', 'bob3', 1, 'bradford'], ['pair', 'mom2 silver2', 1, 'bradford'], ['one', 'red2', 1, 'bradford'], ['family', 'dad2 mom kid', 2, 'bradford'], ['hands', 'afro bun2', 2, 'bradford'], ['one', 'curls3', 2, 'bradford'], ['hands', 'blond tank3', 3, 'bradford'], ['one', 'straw2', 3, 'bradford'],
+  ['hands', 'straw bob2', 1, 'west'], ['one', 'sixty3', 1, 'west'], ['family', 'dad pink girl', 1, 'west'], ['hands', 'cap2 bucket2', 2, 'west'], ['pair', 'plum2 fringe2', 2, 'west'], ['one', 'silver', 2, 'west'], ['hands', 'curls beard3', 3, 'west'], ['one', 'afro2', 3, 'west'],
+  ['hands', 'silver2 bun', 1, 'east'], ['one', 'tank', 1, 'east'], ['pair', 'sixty2 mom3', 1, 'east'], ['family', 'dad3 fringe boy2', 2, 'east'], ['hands', 'red curls2', 2, 'east'], ['one', 'plum', 3, 'east'],
 ];
 /** Behind the counters on the pier, and in front of them: [stand, who, rank] and [stand, u along the front, who, rank] */
 const SELL = [['signs', 'sixty2', 1], ['shirts', 'teal', 1], ['prints', 'silver', 1], ['glass', 'plum2', 1], ['shells', 'bucket2', 1], ['tickets', 'cap2', 1], ['tickets', 'bob3', 1], ['hats', 'red3', 2]], BUY = [['shirts', 0.5, 'dad mom3', 1], ['glass', -0.6, 'fringe2 afro', 1], ['prints', 0.9, 'beard2', 2], ['tickets', 1.2, 'blond2 tank2', 1], ['tickets', -1.1, 'dad3 mom2', 2], ['signs', 0.4, 'beard3', 2], ['shells', 0.7, 'pink2 girl2', 2]];
 /** Where each walks beside the first of the party: to the left, and ahead */
 const PLACE = { hands: [[0, 0], [0.5, 0]], pair: [[0, 0], [0.66, -0.06]], family: [[0, 0], [0.92, 0.02], [0.46, 0.1], [-0.55, 0.45]], three: [[0, 0], [0.64, -0.1], [-0.62, 0.08]], one: [[0, 0]] };
+
+/** The middle of a street as a line, one point for each `step` meters: Bradford Street, and what there is of Commercial Street on both sides of the middle of town */
+function outer(level, step) {
+  const cut = (line, keep) => { const out = []; let part = null; for (let i = 1; i < line.length; i++) { const [a, b] = line[i - 1], [c, d] = line[i], l = Math.hypot(c - a, d - b); for (let t = 0; t < l; t += 1) { const x = a + ((c - a) * t) / l, z = b + ((d - b) * t) / l; if (keep(x, z)) { if (!part) out.push((part = [])); part.push([x, z]); } else part = null; } } return out.filter((p) => p.length > 60); };
+  const r = level.town.rect || [-440, -440, 880, 1020], inside = (x, z) => x > r[0] + 25 && z > r[1] + 25 && x < r[0] + r[2] - 25 && z < r[1] + r[3] - 25, mid = []; for (let i = 0; i <= 28; i += 0.5) { const q = along(i); mid.push([q.x, q.z]); } const main = (x, z) => mid.some(([a, b]) => Math.hypot(x - a, z - b) < 9), long = (name, keep) => chains(level.town, name).flatMap((l) => cut(l, keep)).sort((a, b) => b.length - a.length);
+  const [brad] = long('B', inside), rest = long('C', (x, z) => inside(x, z) && !main(x, z)), made = {}; for (const [name, p] of [['bradford', brad], ['west', rest.find((q) => q[0][0] < 0)], ['east', rest.find((q) => q[0][0] > 0)]]) { if (!p) continue; const line = (m) => { const i = clamp(Math.floor(m), 0, p.length - 2), a = p[i], b = p[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, t = clamp(m - i); return { x: a[0] + (b[0] - a[0]) * t, z: a[1] + (b[1] - a[1]) * t, d: [(b[0] - a[0]) / l, (b[1] - a[1]) / l] }; }; made[name] = new Lanes(level, line, p.length - 1, step); } return made;
+}
+/** How far beside the middle they like to walk, where it is not a street for walking */
+const ASIDES = { bradford: [3.9, 4.4, 3.6], west: [3.1, 1.4, 3.6, 2.4], east: [3.1, 1.4, 3.6, 2.4] };
 
 /** Lanes along the street */
 class Lanes {
@@ -73,10 +87,10 @@ export async function loadFolk(level) { await fetchFolk(level.game.renderer, lev
 
 export class Folk {
   constructor(level) {
-    this.level = level; const n = PARTIES.reduce((k, p) => k + p[1].split(' ').length, 0); this.crowd = new Crowd(level, n + 34, cloth, (p, out) => out.set(0, 0, 0), depth); this.crowd.reachNear = 8; this.lanes = new Lanes(level); this.pier = new Lanes(level, pierAt, 386, 0.3, (x, z, s, o) => deckAt(s, o)); this.ways = [this.lanes, this.pier]; this.parties = []; this.still = []; const R = rng(41), ph = level.physics;
+    this.level = level; const n = PARTIES.reduce((k, p) => k + p[1].split(' ').length, 0); this.crowd = new Crowd(level, n + 64, cloth, (p, out) => out.set(0, 0, 0), depth); this.crowd.reachNear = 8; const front = [...level.drag.room(), ...level.jake.room()]; this.lanes = new Lanes(level); /* she can watch the two at the cafe and the man with the guitar in peace: everybody else walks around the place in front of them */ level.physics.drop(front); for (const c of front) c.on = false; this.pier = new Lanes(level, pierAt, 371, 0.3, (x, z, s, o) => deckAt(s, o)); this.outer = outer(level, 0.3); this.ways = [this.lanes, this.pier, ...Object.values(this.outer)]; this.parties = []; this.still = []; const R = rng(41), ph = level.physics;
     PARTIES.forEach(([kind, names, rank, where], i) => {
       const dir = i % 2 ? 1 : -1, seats = PLACE[kind], who = names.split(' ').map((k, j) => { const [fig, w] = WHO[k], p = this.crowd.add(new Person(this.crowd, fig, wear(fig, w), fig[0] === 'k' ? R.range(0.8, 0.98) : R.range(0.965, 1.035))); [p.dx, p.dz] = seats[j]; p.rank = rank; p.party = i; p.play('rest', true); p.body = ph.addCylinder({ x: 0, z: 0, r: 0.16, top: 60, bottom: 0, tag: 'nocam' }); p.body.soft = true; return p; });
-      const xs = who.map((p) => p.dx), mid = (Math.min(...xs) + Math.max(...xs)) / 2; who.forEach((p) => (p.dx -= mid)); const g = { kind, who, rank, dir, i, way: where ? this.pier : this.lanes, wide: (Math.max(...xs) - Math.min(...xs)) / 2 + 0.26, want: dir * [1.1, 3.2, 2.0, 0.6, 4.4][i % 5], s: 0, o: 0, v: 0, top: { hands: 0.82, pair: 0.95, family: 0.72, three: 0.92, one: 1.08 }[kind] * R.range(0.9, 1.1), t: R.range(14, 50), gait: ['walk', 'slow', 'walk'][i % 3], e: 0, stop: 0 }; g.L = g.way.lane(g.want, Math.round(g.wide * 4) / 4); g.at = R(); this.parties.push(g);
+      const leashed = LEASHED.find((d) => d.who === names && d.where === (where || 'street')), xs = who.map((p) => p.dx); if (leashed) xs.push((who[1] || who[0]).dx + ASIDE); const mid = (Math.min(...xs) + Math.max(...xs)) / 2; who.forEach((p) => (p.dx -= mid)); const g = { kind, who, rank, leashed, dir, i, way: !where ? this.lanes : where === 'pier' ? this.pier : this.outer[where], wide: (Math.max(...xs) - Math.min(...xs)) / 2 + 0.26, want: dir * (ASIDES[where] || [1.1, 3.2, 2.0, 0.6, 4.4])[i % (ASIDES[where]?.length || 5)], s: 0, o: 0, v: 0, top: { hands: 0.82, pair: 0.95, family: 0.72, three: 0.92, one: 1.08 }[kind] * R.range(0.9, 1.1), t: R.range(14, 50), gait: ['walk', 'slow', 'walk'][i % 3], e: 0, stop: 0 }; g.L = g.way.lane(g.want, Math.round(g.wide * 4) / 4); g.at = R(); this.parties.push(g);
       if (kind === 'hands') this.#hands(who[0], who[1]); if (kind === 'family') this.#hands(who[2], who[1], true);
     });
     this.#stands(); this.set(level.game.settings.quality); this.place(true);
@@ -116,6 +130,8 @@ export class Folk {
     else if ((g.t -= dt) < 0) { if (Math.abs(g.o) > 2.6 && L.room(g.s, g.o + Math.sign(g.o) * 0.8) < 1.35) { g.stop = 6 + Math.random() * 9; const [, , dx, dz] = L.at(g.s, 0), k = Math.sign(g.o); g.face = Math.atan2(-dz * k, dx * k); for (const p of g.who) p.turn = clamp(-p.dx * 0.5, -0.5, 0.5) * 1.2; } else g.t = 2; }
     // Others on the same line: behind them slower, toward them to the right
     for (const q of this.parties) { if (q === g || !q.on || q.way !== g.way) continue; const ds = (q.s - g.s) * g.dir; if (ds < -0.5 || ds > 4.5) continue; const lat = q.o - g.o, need = g.wide + q.wide + 0.12; if (Math.abs(lat) > need) continue; const k = 1 - Math.max(0, ds) / 4.5; if (q.dir === g.dir && q.stop <= 0) { if (ds < 1.7 && (ds > 0.15 || q.i < g.i)) top = Math.min(top, q.v * 0.9); } else push += (lat > 0.05 || (Math.abs(lat) <= 0.05 && g.dir > 0) ? -1 : 1) * k * (need - Math.abs(lat)) * 1.7; }
+    // A pedicab comes along, or wants to get by from behind: to the side with the room
+    if (this.cabs && g.way === this.lanes) for (const c of this.cabs) { const a = (g.s - c.s) * c.dir, lat = c.o - g.o, need = g.wide + 0.95; if (a < -1.2 || a > 4 + c.v * 2.6 || Math.abs(lat) > need) continue; const side = Math.abs(lat) > 0.3 ? -Math.sign(lat) : g.evade || (g.evade = L.room(g.s, g.o + 1.5) > L.room(g.s, g.o - 1.5) ? 1 : -1); push += side * (need - Math.abs(lat)) * 2.4; if (c.wants && a < 4 && g.stop <= 0) top = Math.max(top, 0.55); if (c.dir !== g.dir && a > 0 && a < 4.5 && Math.abs(lat) < g.wide + 0.5) top *= 0.5; }
     // And the cat has the right of way
     const ds = (cs - g.s) * g.dir, lat = co - g.o; if (ds > -0.4 && ds < 2.6 && Math.abs(lat) < g.wide + 0.55 && cat.pos.y < (g.who[0].pos.y || 0) + 1.6) { push += (lat > 0 ? -1 : 1) * (1 - Math.max(0, ds) / 2.6) * (g.wide + 0.6 - Math.abs(lat)) * 2; if (Math.abs(lat) < g.wide + 0.24) top *= clamp((ds - 0.6) / 0.9); }
     g.e = damp(g.e, clamp(push, -2.2, 2.2), 1.6, dt); let to = clamp(L.on(g.L, g.s) + g.e, -HALF + 0.3, HALF - 0.3); if (L.room(g.s + g.dir * 0.6, to) < g.wide - 0.05) { const base = L.on(g.L, g.s); to = L.room(g.s, to) > L.room(g.s, base) ? to : base; }

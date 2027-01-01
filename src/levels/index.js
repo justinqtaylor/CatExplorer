@@ -30,7 +30,7 @@ const PARTS = [
 //   const draft = (path) => import(/* @vite-ignore */ path);
 //   export const DRAFTS = import.meta.env.DEV ? [{ id: 'lava', name: 'The Lava Level', picture: '/src/levels/lava/lava.jpg', create: async (game) => new (await draft('/src/levels/lava/index.js')).LavaLevel(game) }] : [];
 const draft = (path) => import(/* @vite-ignore */ path);
-export const DRAFTS = import.meta.env.DEV ? [{ id: 'town', name: 'Provincetown', picture: farm, create: async (game) => new (await draft('/src/levels/town/index.js')).TownLevel(game) }] : [];
+export const DRAFTS = import.meta.env.DEV ? [{ id: 'town', name: 'Provincetown', picture: '/src/levels/town/town.jpg', create: async (game) => new (await draft('/src/levels/town/index.js')).TownLevel(game) }, { id: 'race', part: 'town', name: 'Race Point Beach', picture: '/src/levels/race/race.jpg', create: async (game) => new (await draft('/src/levels/race/index.js')).RaceLevel(game) }] : [];
 export const ALL = [...LEVELS, ...PARTS, ...DRAFTS];
 
 // Shown to whoever finishes the last level.

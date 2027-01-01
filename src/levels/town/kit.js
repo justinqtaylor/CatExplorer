@@ -8,10 +8,15 @@ export const WHITE = C('#f3f1ea'), DARK = C('#262523'), INK = C('#1b1a19'), IRON
 const Z = [[0, 0], [0.1, 0], [0.1, 0.1], [0, 0.1]];
 
 /** Collects quads into one shape per square of the map */
+/** How a window is dressed goes along in the kind number: panes across and up, one of twelve ways (12 to 15: nothing), which room is behind it and whether both are mirrored. A house keeps mostly to one or two ways (`taste`). */
+const WAYS = [[0, 3], [1, 6], [2, 8], [3, 0], [4, 5], [5, 2], [6, 1], [7, 9], [8, 4], [9, 2], [10, 5], [11, 6], [5, 3], [2, 12]], hash = (x) => { const s = Math.sin(x) * 43758.5453; return s - Math.floor(s); };
+const pane = (a, c, uv, taste) => { const nx = uv[2][0], ny = uv[2][1]; if (uv[0][0] || uv[0][1] || ny < 1 || nx < 1 || nx > 4 || ny > 8 || nx % 1 || ny % 1) return K.pane;
+  const s = Math.round((a[0] + c[0]) * 4) * 1.37 + Math.round((a[2] + c[2]) * 4) * 2.91 + Math.round(a[1] * 3) * 5.3, h = WAYS[Math.floor(hash((taste ?? Math.floor(a[0] / 14) * 7 + Math.floor(a[2] / 14) * 31) * 1.7 + 0.3) * WAYS.length)], r = hash(s), way = r < 0.5 ? h[0] : r < 0.74 ? h[1] : r < 0.86 ? 13 : Math.floor(hash(s + 3) * 12);
+  return K.pane - 0.05 - (((nx - 1) + 4 * (ny - 1) + 32 * way + 512 * Math.floor(hash(s + 7) * 8)) / 4096) * 0.4; };
 export class Bag {
   constructor() { this.p = []; this.n = []; this.c = []; this.u = []; this.k = []; this.i = []; }
   quad(a, b, c, d, uv, tint, k) {
-    const s = this.p.length / 3, ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2], n = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx], l = Math.hypot(...n) || 1;
+    if (k === K.pane) k = pane(a, c, uv, this.taste); const s = this.p.length / 3, ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2], n = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx], l = Math.hypot(...n) || 1;
     [a, b, c, d].forEach((q, j) => { this.p.push(...q); this.n.push(n[0] / l, n[1] / l, n[2] / l); this.c.push(...tint); this.u.push(...uv[j]); this.k.push(k); }); this.i.push(s, s + 1, s + 2, s, s + 2, s + 3);
   }
   geometry() {
@@ -27,14 +32,28 @@ export function block(B, x, z, yaw, hx, hz, y0, y1, tint, k = K.paint) {
 }
 /** A round thing: barrel, post, pot */
 export function drum(B, x, z, r0, r1, y0, y1, tint, k = K.paint, n = 8, lx = 0, lz = 0) {
-  tint = col(tint); const p = (i, r, up) => { const a = (i / n) * Math.PI * 2; return [x + Math.sin(a) * r + (up ? lx : 0), z + Math.cos(a) * r + (up ? lz : 0)]; };
-  for (let i = 0; i < n; i++) { const a = p(i, r0), b = p(i + 1, r0), c = p(i + 1, r1, 1), d = p(i, r1, 1), u = (i / n) * 6.28 * r0, v = ((i + 1) / n) * 6.28 * r0; B.quad([a[0], y0, a[1]], [b[0], y0, b[1]], [c[0], y1, c[1]], [d[0], y1, d[1]], [[u, 0], [v, 0], [v, y1 - y0], [u, y1 - y0]], tint, k); B.quad([d[0], y1, d[1]], [c[0], y1, c[1]], [x + lx, y1, z + lz], [x + lx, y1, z + lz], Z, tint, k); }
+  tint = col(tint); const R = Math.max(r0, r1), even = n > 7, sl = (r0 - r1) / Math.max(0.001, y1 - y0), nl = Math.hypot(1, sl); if (even && R > 0.1 && R < 3) n = Math.max(n, R > 0.2 ? 20 : 14); /* shaded as round, not as so many flat boards */ const p = (i, r, up) => { const a = (i / n) * Math.PI * 2; return [x + Math.sin(a) * r + (up ? lx : 0), z + Math.cos(a) * r + (up ? lz : 0)]; };
+  for (let i = 0; i < n; i++) { const a = p(i, r0), b = p(i + 1, r0), c = p(i + 1, r1, 1), d = p(i, r1, 1), u = (i / n) * 6.28 * r0, v = ((i + 1) / n) * 6.28 * r0; B.quad([a[0], y0, a[1]], [b[0], y0, b[1]], [c[0], y1, c[1]], [d[0], y1, d[1]], [[u, 0], [v, 0], [v, y1 - y0], [u, y1 - y0]], tint, k); if (even) { const q = B.n.length - 12; [i, i + 1, i + 1, i].forEach((w, j) => { const g = (w / n) * Math.PI * 2; B.n[q + j * 3] = Math.sin(g) / nl; B.n[q + j * 3 + 1] = sl / nl; B.n[q + j * 3 + 2] = Math.cos(g) / nl; }); } B.quad([d[0], y1, d[1]], [c[0], y1, c[1]], [x + lx, y1, z + lz], [x + lx, y1, z + lz], Z, tint, k); }
 }
 
 /** A thin rod through points */
 export function rod(B, pts, r, tint, k = K.paint, n = 4) {
   tint = col(tint); for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i], d = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize(), u = new THREE.Vector3(Math.abs(d.y) > 0.9 ? 1 : 0, Math.abs(d.y) > 0.9 ? 0 : 1, 0).cross(d).normalize(), v = d.clone().cross(u), q = (c, j) => { const t = (j / n) * Math.PI * 2, x = Math.cos(t) * r, y = Math.sin(t) * r; return [c[0] + u.x * x + v.x * y, c[1] + u.y * x + v.y * y, c[2] + u.z * x + v.z * y]; }; for (let j = 0; j < n; j++) B.quad(q(a, j), q(a, j + 1), q(b, j + 1), q(b, j), Z, tint, k); }
 }
+
+/** A bench for two to five: slats of gray wood on frames of cast iron, with a curved arm at both ends. It looks toward +z of its own, `half` is half as long as it is */
+export function benchOf(B, x, z, yaw, y, half, tint = '#a5a299') {
+  const c = Math.cos(yaw), s = Math.sin(yaw), at = (u, h, d) => [x + u * c + d * s, y + h, z - u * s + d * c], bar = (d, hz, y0, y1, k) => { const p = at(0, 0, d); block(B, p[0], p[2], yaw, half, hz, y + y0, y + y1, tint, k); };
+  for (const [d, h] of [[-0.19, 0.418], [-0.085, 0.412], [0.02, 0.412], [0.125, 0.416], [0.23, 0.422]]) bar(d, 0.045, h, h + 0.034, K.slat); for (const [h, d] of [[0.56, -0.272], [0.672, -0.296], [0.784, -0.322], [0.896, -0.35]]) bar(d, 0.014, h, h + 0.085, K.slat);
+  const n = Math.max(2, Math.round(half / 0.8) + 1), path = (u, l, r = 0.017) => rod(B, l.map(([d, h]) => at(u, h, d)), r, IRON, K.paint, 6), foot = (u, d) => { const p = at(u, 0, d); drum(B, p[0], p[2], 0.032, 0.026, y, y + 0.022, IRON, K.paint, 8); };
+  for (let i = 0; i < n; i++) {
+    const u = -half + 0.14 + ((half * 2 - 0.28) * i) / (n - 1), end = i === 0 || i === n - 1; path(u, [[0.25, 0], [0.215, 0.13], [0.222, 0.27], [0.262, 0.4]]); path(u, [[-0.345, 0], [-0.27, 0.15], [-0.235, 0.3], [-0.245, 0.43], [-0.29, 0.62], [-0.335, 0.8], [-0.37, 0.985]]); path(u, [[0.262, 0.4], [-0.245, 0.4]], 0.014); path(u, [[0.217, 0.17], [0.1, 0.3], [-0.03, 0.335], [-0.15, 0.29], [-0.26, 0.17]], 0.011); foot(u, 0.25); foot(u, -0.345);
+    if (end) { path(u, [[0.262, 0.4], [0.278, 0.5], [0.268, 0.585], [0.222, 0.632], [0.15, 0.645], [-0.05, 0.635], [-0.2, 0.628], [-0.3, 0.655]]); path(u, [[0.268, 0.585], [0.225, 0.57], [0.212, 0.53], [0.238, 0.508], [0.262, 0.525]], 0.01); }
+  }
+}
+
+/** Every door at the height of the street, so that nothing is put in front of one: x, y, z, width */
+export const DOORS = [];
 
 /** A wall seen from the street: `u` runs to the right, `y` up from the pavement, `o` out toward the street. */
 export class Face {
@@ -45,7 +64,7 @@ export class Face {
   quad(a, b, c, d, tint, k = K.paint, uv = null) { const l = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), h = Math.hypot(d[0] - a[0], d[1] - a[1], d[2] - a[2]); this.B.quad(a, b, c, d, uv || [[0, 0], [l, 0], [l, h], [0, h]], col(tint), k); }
   /** A board, beam or box from `o0` to `o1` in front of the wall */
   box(u0, u1, y0, y1, o0, o1, tint, k = K.paint) {
-    const p = (u, y, o) => this.at(u, y, o); this.quad(p(u0, y0, o1), p(u1, y0, o1), p(u1, y1, o1), p(u0, y1, o1), tint, k, [[u0, y0], [u1, y0], [u1, y1], [u0, y1]]); if (o1 - o0 < 0.02) return;
+    const p = (u, y, o) => this.at(u, y, o); this.quad(p(u0, y0, o1), p(u1, y0, o1), p(u1, y1, o1), p(u0, y1, o1), tint, k, [[u0, y0], [u1, y0], [u1, y1], [u0, y1]]); if (o1 - o0 < 0.02) return; if (o1 - o0 > 0.2) this.quad(p(u1, y0, o0), p(u0, y0, o0), p(u0, y1, o0), p(u1, y1, o0), tint, k, [[u0, y0], [u1, y0], [u1, y1], [u0, y1]]); /* the back of it: from the hill one looks at some of them from behind */
     this.quad(p(u0, y1, o1), p(u1, y1, o1), p(u1, y1, o0), p(u0, y1, o0), tint, k); this.quad(p(u0, y0, o0), p(u1, y0, o0), p(u1, y0, o1), p(u0, y0, o1), tint, k); this.quad(p(u0, y0, o0), p(u0, y0, o1), p(u0, y1, o1), p(u0, y1, o0), tint, k); this.quad(p(u1, y0, o1), p(u1, y0, o0), p(u1, y1, o0), p(u1, y1, o1), tint, k);
   }
   solid(u0, u1, y0, y1, o0, o1, tag) { const p = this.at((u0 + u1) / 2, 0, (o0 + o1) / 2), b = this.env.ph.addBox({ x: p[0], z: p[2], hx: (u1 - u0) / 2, hz: (o1 - o0) / 2, yaw: this.yaw, top: Array.isArray(y1) ? y1.map((v) => v + this.base) : y1 + this.base, bottom: y0 + this.base, tag }); b.foot = 'hard'; return b; }
@@ -70,8 +89,24 @@ export class Face {
   }
   /** Door with its frame; `glass` = how much of it is glass, from the top */
   door(u, w, h, tint, { glass = 0.55, y = 0, two = false, trim = this.trim, frame = 0.13, o = 0, kind = 'goods' } = {}) {
-    const a = w / 2; o = Math.max(o, this.lift(u, y + h / 2)); if (frame) { this.box(u - a - frame, u - a, y, y + h + frame, o, o + 0.08, trim); this.box(u + a, u + a + frame, y, y + h + frame, o, o + 0.08, trim); this.box(u - a, u + a, y + h, y + h + frame, o, o + 0.08, trim); } this.box(u - a, u + a, y, y + h, o, o + 0.04, tint);
-    const leaves = two ? [[u - a, u], [u, u + a]] : [[u - a, u + a]]; for (const [l, r] of leaves) { const m = 0.12, top = y + h - 0.13, low = glass > 0.9 ? y + 0.24 : y + h * (1 - glass), s = 31, p = (q, v) => this.at(q, v, o + 0.045); if (glass > 0.02) this.quad(p(l + m, low), p(r - m, low), p(r - m, top), p(l + m, top), [0, 0.35, 0.5], K[kind], [[l + s, low - y], [r - 2 * m + s, low - y], [r - 2 * m + s, top - y], [l + s, top - y]]); if (glass < 0.8) this.box(l + m, r - m, y + 0.2, low - 0.14, o + 0.04, o + 0.055, tint); const k = l === u ? l + 0.06 : r - 0.06; this.box(k - 0.02, k + 0.02, y + 0.98, y + 1.12, o + 0.04, o + 0.1, '#b09a62'); }
+    const a = w / 2; if (y < 1.3) DOORS.push([...this.at(u, y, o), w]); o = Math.max(o, this.lift(u, y + h / 2)); if (frame) { this.box(u - a - frame, u - a, y, y + h + frame, o, o + 0.08, trim); this.box(u + a, u + a + frame, y, y + h + frame, o, o + 0.08, trim); this.box(u - a, u + a, y + h, y + h + frame, o, o + 0.08, trim); }
+    this.leaf(u, w, h, tint, { glass, y, two, o, kind });
+  }
+  /** What swings: one leaf or two, with sunken panels, a pane, a grip with its lock, and hinges. `kind: 'pane'`: a small window with a curtain */
+  leaf(u, w, h, tint, { glass = 0.55, y = 0, two = false, o = 0, kind = 'goods' } = {}) {
+    const a = w / 2; tint = col(tint); /* the gap around it */ const dim = (q) => tint.map((v) => v * q), s0 = hash(this.org[0] * 1.3 + this.org[1] * 2.1 + u * 3.7), metal = s0 < 0.55 ? '#a58d57' : s0 < 0.8 ? '#8f9293' : '#3c3a37'; this.box(u - a, u + a, y, y + h, o, o + 0.01, dim(0.3));
+    const leaves = two ? [[u - a, u], [u, u + a]] : [[u - a, u + a]], e = 0.006, m = Math.min(0.12, w * 0.13), F = o + 0.046, top = y + h - 0.13, low = glass > 0.9 ? y + 0.24 : glass > 0.02 ? y + h * (1 - glass) : top, foot = Math.min(y + 0.22, low), s = 31;
+    for (const [l, r] of leaves) {
+      const L = l + e, R = r - e, p = (q, v) => this.at(q, v, o + 0.02), bar = (b, t) => this.box(L + m, R - m, b, t, o, F, tint); this.box(L, L + m, y + e, y + h - e, o, F, tint); this.box(R - m, R, y + e, y + h - e, o, F, tint); bar(top, y + h - e); bar(y + e, foot);
+      if (glass > 0.02) { this.quad(p(l + m, low), p(r - m, low), p(r - m, top), p(l + m, top), kind === 'pane' ? WHITE : [0, 0.35, 0.5], K[kind], kind === 'pane' ? [[0, 0], [2, 0], [2, 2], [0, 2]] : [[l + s, low - y], [r - 2 * m + s, low - y], [r - 2 * m + s, top - y], [l + s, top - y]]); for (const [b0, b1, c0, c1] of [[L + m, L + m + 0.014, low, top], [R - m - 0.014, R - m, low, top], [L + m, R - m, low, low + 0.014], [L + m, R - m, top - 0.014, top]]) this.box(b0, b1, c0, c1, o + 0.02, o + 0.032, dim(0.62)); }
+      // Below the glass, or all the way up: sunken panels with a raised field
+      const up = glass > 0.02 ? low - 0.13 : top; if (up - foot > 0.12) { if (glass > 0.02) bar(up, low); const n = Math.max(1, Math.round((up - foot) / 0.75)), H = (up - foot + 0.1) / n; for (let i = 0; i < n; i++) { const b = foot + H * i, t = b + H - 0.1; this.box(L + m, R - m, b, t, o + 0.01, o + 0.018, dim(0.6)); if (R - L - 2 * m > 0.2) this.box(L + m + 0.045, R - m - 0.045, b + 0.045, t - 0.045, o + 0.018, o + 0.034, tint); if (i < n - 1) bar(t, t + 0.1); } }
+      // The grip with its plate and the lock over it, the hinges on the other side, a plate against shoes
+      const left = l === u && two, k = left ? L + m / 2 : R - m / 2, g = (v, d) => this.at(k, y + v, F + d); this.box(k - 0.024, k + 0.024, y + 0.92, y + 1.2, F, F + 0.006, metal); this.box(k - 0.02, k + 0.02, y + 1.27, y + 1.31, F, F + 0.012, metal); rod(this.B, [g(0.97, 0), g(0.97, 0.045), g(1.15, 0.045), g(1.15, 0)], 0.009, metal, K.paint, 6);
+      const q = left ? R : L; for (const v of [0.22, h / 2, h - 0.25]) this.box(q - 0.01, q + 0.01, y + v - 0.045, y + v + 0.045, o, F + 0.01, dim(0.5)); if (s0 * 7 % 1 < 0.5 && foot - y > 0.15) this.box(L + 0.035, R - 0.035, y + 0.03, y + 0.17, F, F + 0.003, metal);
+    }
+    if (y < 1.3) this.box(u - a - 0.03, u + a + 0.03, y - 0.03, y + 0.012, o - 0.02, o + 0.11, '#8d8a83'); /* what one steps over */
+    if (glass > 0.5 && kind !== 'pane' && s0 * 13 % 1 < 0.45 && y < 1.3) { const c = two ? u - a / 2 : u; this.sign(c - 0.14, c + 0.14, y + 1.4, y + 1.54, 'OPEN', { bg: s0 * 29 % 1 < 0.5 ? '#9c2f2a' : '#23405c', ink: '#f6f2e6', board: false }, o + 0.03); }
   }
   /** Cornice: a few boards, each standing out farther than the one below */
   cornice(u0, u1, y, tint = this.trim, s = 1, o = 0) { [[0, 0.16, 0.08], [0.16, 0.26, 0.17], [0.26, 0.33, 0.28]].forEach(([a, b, d]) => this.box(u0 - (d - 0.08) * s, u1 + (d - 0.08) * s, y + a * s, y + b * s, 0, o + d * s, tint)); }
@@ -86,7 +121,7 @@ export class Face {
   /** Bay window: a front and two slanted sides, with windows, a roof and a floor */
   bay(u0, u1, y0, y1, o, { wall = [K.board, WHITE], n = 2, sill = 0.55, h = 1.5, roof = '#6a6762', trim = this.trim, foot = 0.35, small = true } = {}) {
     const a = Math.PI / 4, l = o / Math.sin(a), S = [this.turned(u0 + o / 2, o / 2, a, l / 2), this.turned((u0 + u1) / 2, o, 0, (u1 - u0) / 2 - o), this.turned(u1 - o / 2, o / 2, -a, l / 2)];
-    S.forEach((f, i) => { const w = f.half; f.box(-w, w, y0, y1, -0.02, 0, wall[1], wall[0]); f.box(-w - 0.03, w + 0.03, y1 - 0.2, y1, 0, 0.05, trim); f.box(-w - 0.03, w + 0.03, y0, y0 + 0.13, 0, 0.05, trim); for (const e of [-1, 1]) f.box(e * w - 0.05, e * w + 0.05, y0, y1, 0, 0.03, trim); const m = i === 1 ? n : 1, W = Math.min(0.85, (w * 2) / m - 0.3); if (W > 0.3) for (let j = 0; j < m; j++) f.win(-w + ((j + 0.5) * w * 2) / m, y0 + sill, W, h, { nx: 1, ny: 2, trim }); });
+    S.forEach((f, i) => { const w = f.half; f.box(-w, w, y0, y1, -0.02, 0, wall[1], wall[0]); f.box(-w - 0.03, w + 0.03, y1 - 0.2, y1, 0, 0.05, trim); f.box(-w - 0.03, w + 0.03, y0, y0 + 0.13, 0, 0.05, trim); for (const e of [-1, 1]) f.box(e * w - 0.05, e * w + 0.05, y0, y1, 0, 0.03, trim); if (!n) return; /* without windows: whoever asked for it puts something else there */ const m = i === 1 ? n : 1, W = Math.min(0.85, (w * 2) / m - 0.3); if (W > 0.3) for (let j = 0; j < m; j++) f.win(-w + ((j + 0.5) * w * 2) / m, y0 + sill, W, h, { nx: 1, ny: 2, trim }); });
     const P = (y, d) => [this.at(u0 - d * 0.6, y, 0), this.at(u0 + o - d * 0.4, y, o + d), this.at(u1 - o + d * 0.4, y, o + d), this.at(u1 + d * 0.6, y, 0)], t = P(y1, 0.12), r = P(y1 + 0.32, -o * 0.75), b = P(y0, 0.02), g = P(y0 - foot, -o * 0.6);
     for (let i = 0; i < 3; i++) { this.quad(t[i], t[i + 1], r[i + 1], r[i], roof, K.roof); this.quad(g[i], g[i + 1], b[i + 1], b[i], wall[1], wall[0]); } this.quad(r[0], r[1], r[2], r[3], roof, K.roof); this.quad(t[3], t[2], t[1], t[0], trim, K.paint); this.quad(g[3], g[2], g[1], g[0], trim, K.paint); this.solid(u0 + o * 0.4, u1 - o * 0.4, y0 - foot, y1 + 0.2, 0, o);
   }
@@ -109,6 +144,8 @@ export class Face {
   }
   /** Window that stands out of a steep roof */
   dormer(u, y, w, h, o0, o1, { wall = [K.board, WHITE], roof = '#55524f', trim = this.trim } = {}) { this.box(u - w / 2, u + w / 2, y, y + h, o0, o1, wall[1], wall[0]); this.gable(u - w / 2, u + w / 2, y + h, w * 0.32, o0, o1, { roof, wall, trim, over: 0.1 }); const f = this.turned(u, o1, 0, w / 2); f.win(0, y + 0.22, w * 0.55, h - 0.42, { nx: 2, ny: 2, trim }); }
+  /** Points as [u, y, o] */
+  rod(pts, r, tint, k) { rod(this.B, pts.map((p) => this.at(...p)), r, tint, k); }
   flowers(u0, u1, y, o0 = 0, tint = '#7a6a55') { this.box(u0, u1, y, y + 0.2, o0, o0 + 0.24, tint); this.env.blooms.push([this.at(u0 + 0.05, y + 0.2, o0 + 0.14), this.at(u1 - 0.05, y + 0.2, o0 + 0.14)]); }
   lamp(u, y, o = 0) { this.box(u - 0.02, u + 0.02, y, y + 0.03, o, o + 0.35, IRON); this.box(u - 0.09, u + 0.09, y - 0.14, y, o + 0.22, o + 0.42, IRON); this.box(u - 0.06, u + 0.06, y - 0.16, y - 0.13, o + 0.25, o + 0.39, '#fff2cf', K.glow); }
   sign(u0, u1, y0, y1, text, style = {}, o = 0.05) { const l = this.lift((u0 + u1) / 2, (y0 + y1) / 2); if (o < l + 0.03) o = l + (style.board === false ? 0.005 : 0.05); if (style.board !== false) this.box(u0, u1, y0, y1, 0, o, style.edge || '#3a342c'); const m = style.board === false ? 0 : 0.03; this.env.signs.add(text, style, [this.at(u0 + m, y0 + m, o + 0.012), this.at(u1 - m, y0 + m, o + 0.012), this.at(u1 - m, y1 - m, o + 0.012), this.at(u0 + m, y1 - m, o + 0.012)], (u1 - u0) / (y1 - y0)); }

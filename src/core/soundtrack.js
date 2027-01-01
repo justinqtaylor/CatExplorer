@@ -3,7 +3,7 @@
 //   level.songs = { base: 'farm', places: { farm: [SONG, SONG], barn: [SONG] }, at: (player) => 'barn', loud: () => 1 }
 //
 // `base`: the place she is in when she is in no other one, out in the open. `at` may also answer null: then no song belongs there, and the tunes the game makes by itself (music.js) are heard as before.
-// There is always some music, unless it is switched off in the menu: one song follows the other after a breath, over and over, and on the pause screen as well. `loud`: how much of it there is, from 0 to 1, for a storm or a silence. Songs are in the `songs.js` of each level, and what they are is on the credits page (credits.js).
+// There is always some music, unless it is switched off in the menu: one song follows the other after a breath, over and over, and on the pause screen as well. `loud`: how much of it there is, from 0 to 1, for a storm or a silence. `pan`: from which side it comes, -1 to 1, and `breath`: how long it is quiet between two songs, if somebody plays them who can be seen. Songs are in the `songs.js` of each level, and what they are is on the credits page (credits.js).
 //
 // What it sounds like when she goes from one place to another:
 //   - Nothing changes before she has stayed for a moment, and a little longer when she goes out, so that running in and out of a barn is not heard.
@@ -24,7 +24,7 @@ export class Soundtrack {
   /** Has to be called while a click or a key is being handled: before that no browser lets anything be heard, and some of them want to see it for every single player. */
   unlock() {
     if (!this.ctx) {
-      const c = (this.ctx = new AudioContext({ latencyHint: 'playback' })); this.wall = c.createBiquadFilter(); this.wall.type = 'lowpass'; this.wall.frequency.value = 20000; this.out = c.createGain(); this.out.gain.value = 0; this.wall.connect(this.out).connect(c.destination);
+      const c = (this.ctx = new AudioContext({ latencyHint: 'playback' })); this.wall = c.createBiquadFilter(); this.wall.type = 'lowpass'; this.wall.frequency.value = 20000; this.out = c.createGain(); this.out.gain.value = 0; this.side = c.createStereoPanner?.() || c.createGain(); this.wall.connect(this.side).connect(this.out).connect(c.destination);
       for (let i = 0; i < 3; i++) { const el = document.createElement('audio'), air = c.createBiquadFilter(), gain = c.createGain(); el.preload = 'auto'; air.type = 'lowpass'; air.frequency.value = 20000; gain.gain.value = 0; c.createMediaElementSource(el).connect(air).connect(gain).connect(this.wall); this.decks.push({ el, air, gain, song: null, g: 0, to: 0, soft: true }); }
     }
     this.ctx.resume(); for (const d of this.decks) { if (d.song) { this.#play(d); continue; } d.el.src = silence(); d.el.play().then(() => { if (!d.song) d.el.pause(); }).catch(() => {}); }
@@ -46,7 +46,7 @@ export class Soundtrack {
     const d = this.now, was = this.place; this.place = place; if (!d) return; if (place && places[place]?.includes(d.song)) return; const at = d.el.currentTime; if (at > d.song.end - 15) this.#ended(was, true); else { this.left.set(d.song, { at, t: this.t }); d.to = 0; this.now = null; }
   }
   /** `short`: it was not quite over yet, or could not be played */
-  #ended(place, short) { this.turn[place] = (this.turn[place] || 0) + 1; this.rest[place] = this.t + BREATH; if (this.now) { this.now.to = 0; this.now.done = !short; } this.now = null; }
+  #ended(place, short) { this.turn[place] = (this.turn[place] || 0) + 1; this.rest[place] = this.t + (this.breath ?? BREATH); if (this.now) { this.now.to = 0; this.now.done = !short; } this.now = null; }
   /** She leaves for another level: the page is loaded afresh, so what is playing is written down */
   leave() { const d = this.now || this.decks.find((k) => k.song); if (d) this.last = { name: d.song.name, at: d.el.currentTime }; try { if (this.last) sessionStorage.setItem(KEEP, JSON.stringify(this.last)); } catch { /* then it is quiet while the level loads */ } }
   /** While a level loads: `first` is the song it begins with, and simply goes on when it is there. A level without one has the last song of the level before, from `all`. No browser plays anything before the first click on a page it does not know yet; then it begins with that click. */
@@ -64,7 +64,7 @@ export class Soundtrack {
   }
   /** With every picture, on the pause screen as well. `speaks`: somebody is talking. `dark`: the picture is fading out, she is about to be somewhere else */
   update(dt, { level, player, state, speaks, dark }) {
-    const A = this.audio, S = level.songs, c = this.ctx; this.t += dt; if (this.beat && state !== 'loading') { clearInterval(this.beat); this.beat = 0; } const play = state === 'play' || state === 'dialog' || state === 'cutscene' || state === 'snap', on = !!S && A.music; this.places = S?.places;
+    const A = this.audio, S = level.songs, c = this.ctx; this.t += dt; if (this.beat && state !== 'loading') { clearInterval(this.beat); this.beat = 0; } const play = state === 'play' || state === 'dialog' || state === 'cutscene' || state === 'snap', on = !!S && A.music; this.places = S?.places; this.breath = S?.breath; /* somebody who plays in front of her takes longer between two songs */ this.side?.pan?.setTargetAtTime(play ? S?.pan?.() || 0 : 0, c?.currentTime ?? 0, 0.1);
     const at = !S ? null : play ? S.at(player) : state === 'pause' ? this.asked : S.base ?? this.asked; /* before it begins, the song from the loading screen stays */ if (at !== this.asked) { this.asked = at; this.since = 0; } else this.since += dt; if (at !== this.place && (this.place === undefined || this.since > (at === S?.base || at === null ? 2.6 : 1.1))) this.#go(at, S?.places || {});
     A.own = !!S && this.fails < 3 && ((this.place !== null && this.place !== undefined) || this.decks.some((k) => k.song && k.g > 0.4)); /* if the songs do not load, the old tunes are there again */ if (play && !this.plays && this.now?.el.paused) this.#play(this.now); /* somebody has stopped it with a key of the computer */ this.plays = play; if (!c || document.hidden) return;
     if (this.lull) { const L = this.lull; if (play && !L.gone) { L.gone = this.t; L.music.end(); } else if (!L.gone && A.music && c.state === 'running') L.music.schedule(c.currentTime + 0.9); L.all.gain.setTargetAtTime(A.music && !L.gone ? 0.62 : 0, c.currentTime, L.gone ? 1.1 : 0.3); if (L.gone && this.t - L.gone > 7) { L.all.disconnect(); this.lull = null; } }
@@ -72,7 +72,7 @@ export class Soundtrack {
     for (const k of this.decks) {
       if (!k.song) continue; const v = k.to > k.g ? 1 / (k.soft ? BACK : 0.25) : -1 / (k.done ? 0.5 : OUT); k.g = clamp(k.g + v * dt, Math.min(k.g, k.to), Math.max(k.g, k.to)); const g = Math.sin((k.g * Math.PI) / 2) ** (k.to ? 1 : 1.6) * k.level, f = k.to && !k.soft ? 20000 : 700 * 28 ** k.g; k.gain.gain.setTargetAtTime(g, c.currentTime, 0.03); k.air.frequency.setTargetAtTime(f, c.currentTime, 0.05); if (!k.to && k.g <= 0) { k.el.pause(); k.song = null; k.soft = true; }
     }
-    const pause = state === 'pause', want = A.volume * (A.staged || dark ? 0 : Math.min(play ? A.room : 1, speaks ? 0.62 : 1) * (S?.loud?.() ?? 1) * (pause ? 0.5 : 1)); this.bus = damp(this.bus, want, want < this.bus ? 3.2 : 1.6, dt); this.out.gain.setTargetAtTime(this.bus, c.currentTime, 0.03); this.dull = damp(this.dull, pause ? 0 : 1, 5, dt); this.wall.frequency.setTargetAtTime(850 * 23.5 ** this.dull, c.currentTime, 0.03);
+    const pause = state === 'pause', want = A.volume * A.part * (A.staged || dark ? 0 : Math.min(play ? A.room : 1, speaks ? 0.62 : 1) * (S?.loud?.() ?? 1) * (pause ? 0.5 : 1)); this.bus = damp(this.bus, want, want < this.bus ? 3.2 : 1.6, dt); this.out.gain.setTargetAtTime(this.bus, c.currentTime, 0.03); this.dull = damp(this.dull, pause ? 0 : 1, 5, dt); this.wall.frequency.setTargetAtTime(850 * 23.5 ** this.dull, c.currentTime, 0.03);
   }
 }
 let quiet; /** A twentieth of a second of nothing */

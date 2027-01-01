@@ -38,7 +38,7 @@ One tower with a shaft through the middle. The shaft is 7 m wide, has a ladder a
 | 6 · Garden | The highest room of the ship: beds of soil, vegetables, three real trees, a fish tank, mist in the morning | nothing yet: a closed hatch |
 | 5 · Commons | Galley, two long tables, a corner with sofas, a round window to the side | the room is finished, and ten people are in it |
 | 4 · Cabins | Twelve doors, some of them ajar. What people took along from Earth | nothing yet: a closed hatch |
-| 3 · Laboratory and sick bay | Microscopes, samples, a scale | nothing yet: a closed hatch |
+| 3 · Laboratory and sick bay | Microscopes, samples, a scale | opens last, once Matti is home: a complete checkup with Dr. Sen |
 | 2 · Cargo hold | Crates in nets, a small shuttle, the inner airlock. She arrives here | the room is finished. There are seven open boxes, and two people work there |
 | 1 · Engines | The drive, warm pipes, the lever | nothing yet: a closed hatch |
 
@@ -134,8 +134,8 @@ No action comes twice, neither from this level nor from the other four. A star m
 | | Where | |
 |---|---|---|
 | ★ **A drop of water** | Commons | Under way she presses the tap, and it runs for twelve seconds: she can drink from it, for no points. While the ship drifts the same water comes out as a wobbling ball. She taps it, it breaks into five, and she drinks them out of the air. What is left over falls down when the weight comes back. 28 points, about two pauses |
-| ★ **Nothing falls** | Commons | Six mugs stand on round mats that hold them. Pushed off the table under way, a mug falls to the floor. While the ship drifts it hangs in the air, and when the engines come on again it comes down. 3 points for a mug that hangs in the air and 3 for one that comes down, 36 in all |
-| ★ **Boxes** | Cargo hold | Seven open boxes of different sizes. A cat fits into all of them, some better than others. She turns round once and settles, and only then it counts. She stays in it when the ship begins to drift. 35 points |
+| ★ **Nothing falls** | Commons | Six mugs stand on round mats that hold them. Pushed off the table under way, a mug falls to the floor. While the ship drifts it hangs in the air, and when the engines come on again it comes down. 2 points for a mug that hangs in the air and 2 for one that comes down, 24 in all |
+| ★ **Boxes** | Cargo hold | Seven open boxes of different sizes. A cat fits into all of them, some better than others. She turns round once and settles, and only then it counts. She stays in it when the ship begins to drift. 28 points |
 | ★ **The red dot** | Shaft | A little survey drone measures the walls with a red point of light. It has never been hunted before. She catches the point five times, on the gallery in front of the commons, and then the drone puts out its lamp. 15 points |
 | ★ **Juno's hoops** | Shaft | Five hoops tied to the railings, from the deck above the commons down to the cargo hold. While the ship drifts they float out into the shaft as far as their threads let them, and she flies through. 2 points each and 6 for all five in one pause. A quick cat needs about 20 of the 75 seconds. 16 points (the tap gives 28 since then, so that the sum stays the same but for 8) |
 | ★ **A game of chess** | Commons | Somebody left in March, and it is still his move. She sits down on his stool and pushes a man, the woman on the other side answers, four times. 16 points |
@@ -144,7 +144,7 @@ No action comes twice, neither from this level nor from the other four. A star m
 | ★ **The ship’s log** | Commons | It is on the tablet that lies on the table with the model ship, a heavy one with rubber corners and two buttons. She swipes to the next entry with a paw. Whoever was on watch has written down what happened in the hold that night: a blue light at six minutes past two that was gone after nine seconds, four kilos more on board, nobody missing, and two people who say that it is a cat. The captain has not been woken up for it. After the accident it goes on. 5 points |
 | ★ **The girl with the book** | Commons | Four chapters of a book about how to meet a cat, see below. 18 points |
 | **Loose parts** | Engines | Tomek's toolbox was open when the engines stopped. She catches the parts in the air and pushes them into the net |
-| **The warm place** | Laboratory | The top of the big computer is the warmest place on board. She has to drift up there |
+| **The warm place** | Laboratory | The top of the big computer is the warmest place on board. She climbs up over the wooden cabinet beside it (built on December 31, 2026) |
 | ★ **Something in the hold** | Bridge | The captain looks round twice, and must not see a cat. She hides, see "Quests". 24 points |
 | ★ **Keys** | Bridge | She lies down on the keyboard under the big window. Letters fill the screen, outside the shutters come down slowly, and they show a film: a gray day at a pond, with real rain running down the glass. The room gets as light as on such a day. The captain knows what it is: the pond behind the shipyard, filmed on their last day, so that they would have some weather. It stops after half a minute, when she presses another key, or when she leaves the bridge. While the captain counts, the keys are not offered, and while the film runs the engines do not rest. 10 points, once; the film can be seen as often as she likes |
 | **Ladybugs** | Garden | Hana counts them every evening. One is always missing |
@@ -543,7 +543,7 @@ This part plays on Salt Cay, not on the ship. It is described here because it on
 
 As in every level (`src/levels/naps.js`), there are places to lie down until she purrs, and a quest that keeps track of them.
 
-- **On the ship, nine** (`ship/beds.js`): the open box and the flat one up high in the hold, the nest in the apple tree, the captain's cushion, the bench under the round window, the blue sofa, the folded blanket on the warm cabinet on the bridge, the bench under the big window, and the blanket on the warm pipes in the engine room, which only counts once that is open. **No points for them.** Nobody asks her to lie down while the captain has a question, and not from the alarm until the engines run again.
+- **On the ship, eleven** (`ship/beds.js`): the open box and the flat one up high in the hold, the nest in the apple tree, the captain's cushion, the bench under the round window, the blue sofa, the folded blanket on the warm cabinet on the bridge, the bench under the big window, the blanket on the warm pipes in the engine room, Juno's tent in the cabins and the warm computer in the laboratory. The last three only count once those decks are open. **No points for them.** Nobody asks her to lie down while the captain has a question, and not from the alarm until the engines run again.
 - **On the small world, six** (`planet/beds.js`): a fallen leaf near the shuttle, the flat grass where a large animal slept, a hollow in the moss beside the arch, a dry one of the warm stones, petals under the tall trees, and half a round stone. Two points each and four for the last one. They are things like the rocks, so she stands on what is drawn. The place where somebody else has lain (see the thread) is on no list: it is a surprise.
 
 ### Thirteen days, all seven scenes built on 2026-12-29
@@ -617,7 +617,7 @@ What stays, `stays.js`:
 
 ## More of the ship, once Matti is home
 
-Nothing on board was new when she came back, and the meter could nearly be filled before she had left. So the goal is higher now, and decks that were closed until then open one after the other as soon as Matti sits in the commons (`hom_done`). The engine room is the first (December 31, 2026). The cabins and the laboratory follow.
+Nothing on board was new when she came back, and the meter could nearly be filled before she had left. So the goal is higher now, and decks that were closed until then open one after the other as soon as Matti sits in the commons (`hom_done`). The engine room is the first, the cabins are the second and the laboratory is the third (all on December 31, 2026).
 
 ### The engine room, built on 2026-12-31
 
@@ -633,7 +633,7 @@ Nothing on board was new when she came back, and the meter could nearly be fille
 ## Not decided yet
 
 - Where does the portal lead after this?
-- Tabby gets a quarter more for everything. So that she doesn't fill the meter on board either, everything on board together has to stay below 510 points, also with the cabins and the laboratory: 510 and a quarter is still less than the goal of 650.
+- Tabby gets a quarter more for everything. So that she doesn't fill the meter on board either, everything on board together has to stay below 510 points, also with the cabins and the laboratory (about 507 now): 510 and a quarter is still less than the goal of 650.
 - Is there a moment when the engines stop and it was not planned?
 
 ## The orb, built on 2026-12-29
@@ -666,3 +666,36 @@ The ship is Level 5 for everybody who steps through the portal of the Christmas 
 - **While she carries one of Renzo's jars** nobody calls her, so the log leads to Renzo first and goes back to the other quest afterward.
 - **The mail:** once the dish is turned (`dish`), those who were waiting for a letter have other lines (`MAIL` in `words.js`).
 - **A meter that fills up on board:** the portal opens in front of her once she has landed (`opensLater`).
+
+### The cabins, built on 2026-12-31
+
+- **How it opens.** In a calm moment, 45 seconds after the cat has met Tomek (`hom_done` and `met_tomek`). The captain says over the loudspeaker that the cat may go to the cabins now, too, and Juno adds that hers is open. That is the quest *The cabins* (2 points for going in).
+- **What it is.** Deck 4, between the commons and the laboratory. A passage with a red runner goes round the shaft, with five doors. Three of them stand open: Juno's (straight ahead), Matti's (to the left) and Emil's (to the right, with a chair in front of it). Every cabin has a berth with curtains under a round window that shows the same stars as in the commons.
+- **Juno's mouse** (10 points, `mouse.js`). Made of felt, with a key in its back. A paw winds it up, then it runs through the passage and Juno's cabin for 24 seconds. It turns round if the cat stands in its way. She can catch it three times, and each time it is faster.
+- **Four pictures from Earth** (12 points, `photos.js`). Old prints beside the doors, each from somebody else on board. They are painted when the deck opens, from the pictures of Levels 1 to 4, with the player's own cat in them, and again when she changes what she wears. Nobody explains it. Juno has three lines about it afterwards.
+- **A visit to Emil** (10 points, `emil.js`). He writes letters at his desk again, one to everybody on board. She sits down beside the sheet and can take the one for Ruth up to the commons in her mouth (quest *A letter for Ruth*).
+- **Also there:** the tent in Juno's cabin, the tenth place to curl up.
+- **Files.** `cabins.js` (the deck and what opens it), `cabins.json` (what stands where), `mouse.js`, `photos.js`, `emil.js`. Model and light: `tools/ship/cabins.py`.
+
+### The laboratory, built on 2026-12-31
+
+- **How it opens.** In a calm moment, one minute after the cat has been in the cabins (`hom_done` and `cab_in`). The captain says over the loudspeaker that the laboratory is open and that the doctor would like to meet the cat, and Dr. Sen adds that it's only a checkup. That is the quest *The laboratory* (2 points for going in).
+- **What it is.** Deck 3, one wide room in mint green and cream: the examination table right across from the door, a bed behind a curtain under a round window, a long workbench with bottles, seedlings under a lamp, a big old computer with tape reels, and a chair on rails.
+- **Dr. Sen** (`sen.js`) stands behind the table and makes notes. She only starts to speak when the cat hops up to her, and she asks before she examines her. "Not now" is fine, she asks again next time.
+- ***A complete checkup*** (24 points). One part comes after the other, and the quest says which. She can leave after any of them and go on later.
+  1. The scale at the end of the table (4). It shows what she weighs with everything she wears and carries (`burden` in `beach/scale.js`). Cali 9.5 pounds, Tabby 10.2.
+  2. Reflexes: a red dot on the floor, three times (2 each).
+  3. The microscope with one of her own hairs (4). Afterwards there are three more slides, just to look at (`slides.js`).
+  4. The chair on rails (5). On a scale nothing weighs anything while the engines rest, so a ship needs another way: the chair swings on springs, and the heavier she is, the slower it goes. Dr. Sen asks Tomek to stop the engines for it. The time of one swing in the game really follows from her weight.
+  5. The certificate (5), which she keeps (`health` in `core/pockets.js`).
+- **Also there:** the warm computer, the eleventh place to curl up.
+- **Files.** `lab.js` (the deck and what opens it), `lab.json` (what stands where), `sen.js`, `slides.js`. Model and light: `tools/ship/lab.py`. Furniture at the outer wall has to stand close to it, or she drops into the gap behind it.
+
+### Three things to do while everything floats, and turning on the spot, built on 2027-01-01
+
+Points on board stay the same in sum: boxes now give 28 and mugs 24, which makes room for these.
+
+- **The cheese** (`cheese.js`, 8 points). A jar on the bar in the galley. While the ship drifts she bats it open, twelve cubes come out, and she catches them with her mouth as she floats. Kevin eats what ends up on the floor. The jar is full again once nobody is on the deck, and Renzo says something about it.
+- **The ball** (`ball.js`, 8 points). It lies next to Juno. While the ship drifts, batting it starts a rally with her. Every hit pushes the cat back a little. One, four and eight in a row count.
+- **The pillow** (`pillow.js`, 3 points). On the laundry cart in the passage of the cabins. The third bat opens it: 220 feathers, which hang in the air while the ship drifts and come down when the engines run. It is tidied away when nobody is there.
+- **Turning on the spot** (`src/entities/steps.js`). Feet used to slide round with the body. Now they stay planted and step over one after the other, and head and shoulders lead. Used by the crew (`ship/figure.js`, `turns` in `ship/crew.js`), the people of the market, Provincetown and Race Point (`entities/crowdfolk.js`), Kevin (`kevinMoves.js`), fox and ibex (`wild.js`) and the town's dogs (paws in diagonal pairs).

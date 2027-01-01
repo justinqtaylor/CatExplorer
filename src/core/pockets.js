@@ -27,6 +27,8 @@ export const KEEPSAKES = {
   tuft: { name: 'A tuft of fur', about: 'Cream and gray. You haven’t met anybody with fur like that', plain: true }, // from the small world outside, levels/planet/yarn.js
   bubble: { name: 'An air bubble maker', about: 'Puts a bubble of air around you that you can breathe in. For spacewalks, and anywhere else without air' }, // from outside that ship; with it, src/levels/beach/dive opens
   cog: { name: 'A small cogwheel', about: 'On a piece of blue tape. One part left over', plain: true }, // from the ship as well, its picture is in levels/ship/song.js
+  health: { name: 'Your health certificate', about: 'Signed by Dr. Sen. The result: a healthy cat', plain: true }, // from the laboratory of the ship, levels/ship/sen.js
+  flyer: { name: 'A card for tonight\u2019s show', about: 'Anita Napp and Flo Tide, nine o\u2019clock, upstairs at the Post Office Cafe', plain: true }, // from the sidewalk in Provincetown, levels/town/drag.js
   ribbon: { name: 'The blue ribbon', about: 'For the long round, on the back of a baby donkey', plain: true },
   tag: { name: 'A luggage tag', about: 'From Grand Turk to Salt Cay, once round the island' },
   dollar: { name: 'A sand dollar', about: 'All in one piece. Dug out of the sand', hung: 'With five little teeth inside. It hangs on one of the four strings beside Mr. Lightbourne\u2019s chair, and it is still yours', plain: true },

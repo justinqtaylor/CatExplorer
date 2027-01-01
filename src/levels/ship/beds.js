@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Naps } from '../naps.js';
 import { place, ROOMS } from './furnish.js';
-import { spot as below } from './below.js';
+import { cabin, lab, spot as below } from './below.js';
 
 // The comfortable places on the ship, see naps.js. There are no points for them, because the ship has as many as it may have (see goal.js): there is the list, and an achievement for all of them.
 // Half of them have toys of their own, and only count what she does there.
@@ -25,6 +25,8 @@ export function shipNaps(level) {
     spot({ id: 'bow', name: 'The bench under the big window', hint: 'On the bridge, in the middle under the big window', ask: 'Curl up under the stars' }, on('bridge', 'l0', 0, 0.585, 0.27 - 1.36 / 2, -PI / 2), 0.35, 0.22),
     { id: 'mat', name: 'The captain\u2019s cushion', hint: 'On the bridge, next to the captain\u2019s chair. It\u2019s there once the captain knows her', own: true, at: () => toy('hold')?.lie ?? new V(0, -99, 0), inside: (p) => p.host && p.host === toy('hold') && p.host.lying },
     spot({ id: 'pipes', name: 'The blanket on the warm pipes', hint: 'In the engine room, on the warm pipes to the left of the door', ask: 'Curl up on the warm pipes', behind: 'hom_done', secret: 'On a deck that isn\u2019t open yet' }, below('bundle', 0.30, 0.49, 0, -PI / 2), 0.45, 0.3),
+    spot({ id: 'tent', name: 'Juno\u2019s tent', hint: 'In the cabin straight across from the door to the shaft, under the striped blanket', ask: 'Curl up in the tent', behind: 'cab_call', secret: 'On a deck that isn\u2019t open yet' }, cabin('tent', 0, 0.11, 0.0, -PI / 2), 0.2, 0.22),
+    spot({ id: 'warm', name: 'The warm computer', hint: 'In the laboratory, on top of the big computer. The wooden cabinet next to it is the way up', ask: 'Curl up on the warm computer', behind: 'lab_call', secret: 'On a deck that isn\u2019t open yet' }, lab('machine', -0.11, 1.685, 0.0, -PI / 2), 0.4, 0.3),
   ];
-  return new Naps(level, spots, { points: 0, calm: () => level.drift.phase === 'way' && !level.asking && !level.parting, about: 'There are nine good places on board to lie down. Try each of them until you purr.' });
+  return new Naps(level, spots, { points: 0, calm: () => level.drift.phase === 'way' && !level.asking && !level.parting, about: 'There are eleven good places on board to lie down. Try each of them until you purr.' });
 }

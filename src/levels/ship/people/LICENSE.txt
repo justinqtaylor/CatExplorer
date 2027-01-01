@@ -1,7 +1,7 @@
 What is in this folder and where it comes from
 
 The people were made from avatars and movements of the Microsoft Rocketbox Avatar Library, https://github.com/microsoft/Microsoft-Rocketbox.
-  Avatars: Business_Male_07, Female_Child_01, Male_Adult_04, Male_Adult_08, Male_Adult_09, Male_Adult_12, Male_Adult_13, Male_Adult_14, Female_Adult_04, Female_Adult_08, Female_Adult_12, Female_Adult_17, Medical_Female_01, Wood_Male_01, Sports_Female_02 (the gardener, tools/ship/hana.py), and for the captain Pilot_Female_02 with the head of Business_Female_01.
+  Avatars: Business_Male_07, Female_Child_01, Male_Adult_04, Male_Adult_08, Male_Adult_09, Male_Adult_12, Male_Adult_13, Male_Adult_14, Female_Adult_04, Female_Adult_08, Female_Adult_12, Female_Adult_17, Medical_Female_01, Medical_Female_02, Wood_Male_01, Sports_Female_02 (the gardener, tools/ship/hana.py), and for the captain Pilot_Female_02 with the head of Business_Female_01.
   Movements (moves.bin): the ones that are named in tools/ship/moves.py: walking, standing, looking about, reading, and sitting at a table, on a chair and at ease.
 Faces, hair, clothes and pictures were changed. The striped apron, the knitted sweater, the hair of the child the gray beard, the mustache and the lines on the faces are our own work (tools/ship/people.py).
 The library comes with this license:

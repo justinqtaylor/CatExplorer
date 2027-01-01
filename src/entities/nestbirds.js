@@ -6,8 +6,8 @@ import { STONE, TERN } from './shorebirds.js';
 
 const unit = (...a) => { const l = Math.hypot(...a); return a.map((v) => v / l); };
 /** Wilson's plover: the color of dry sand above, white below, one broad dark band across the breast, a white collar, a heavy black bill and pinkish legs. */
-const PLOVER = (() => {
-  const W = hex(0xf4f0e8), P = hex(0xe2dccf), S = hex(0x8f7a60), S2 = hex(0xa8947a), D = hex(0x6d5a45), K = hex(0x1b1613), B = hex(0x2e2119), O = hex(0xc79a8c), E = [0.0190, 0.1085, 0.0810];
+const plover = (c = {}) => {
+  const W = hex(0xf4f0e8), P = hex(0xe2dccf), S = c.S ?? hex(0x8f7a60), S2 = c.S2 ?? hex(0xa8947a), D = c.D ?? hex(0x6d5a45), K = c.K ?? hex(0x1b1613), B = c.B ?? hex(0x2e2119), O = c.O ?? hex(0xc79a8c), E = [0.0190, 0.1085, 0.0810];
   const cape = [[0, 0.087, -0.098, 0.008, 0.004, 0.006, 0.008], [0, 0.087, -0.074, 0.019, 0.012, 0.016, 0.009], [0, 0.084, -0.040, 0.0305, 0.024, 0.030, 0.0095], [0, 0.081, -0.004, 0.0375, 0.036, 0.042, 0.0095], [0, 0.083, 0.022, 0.0370, 0.038, 0.043, 0.0085], [0, 0.088, 0.040, 0.0310, 0.033, 0.036, 0.0075]], low = (t) => lerp(1.50, 1.74, smooth(0, 0.5, t)) - 0.40 * smooth(0.72, 1, t);
   const back = (x, z) => { const a = n(x * 260 + z * 140 + 3, z * 210); return { c: mix(S, D, a * 0.75), r: mix(S2, P, 0.25 + 0.4 * n(x * 90, z * 90 + 5)) }; };
   return {
@@ -35,7 +35,11 @@ const PLOVER = (() => {
     tail: { ...STONE.tail, col: () => [(t) => mix(S, D, smooth(0.2, 0.9, t)), K, W] },
     wing: { ...STONE.wing, cover: (t, q) => [mix(mix(S, D, 0.5 * q), W, smooth(0.80, 0.90, q) * 0.8), W], quill: () => [(t) => mix(W, mix(D, K, 0.5), smooth(0.10, 0.35, t)), mix(D, K, 0.5), W] },
   };
-})();
+};
+const PLOVER = plover();
+/** A piping plover: as pale as dry sand, with a narrow black band and an orange bill; and one of its chicks, all down and legs */
+const PIPING = plover({ S: hex(0xc9bda6), S2: hex(0xd6ccb8), D: hex(0xb3a58c), B: hex(0x3a332c), O: hex(0xe0922e) }), CHICK = plover({ S: hex(0xcfc2a8), S2: hex(0xdcd2bd), D: hex(0xa8987c), K: hex(0xcbbfa8), B: hex(0xc2b49a), O: hex(0xd79a4a) });
+
 
 /** A least tern in its nesting dress: a black cap with a white wedge on the forehead, a yellow bill with a black point, pale gray above, white below, yellow legs. Half as long as a royal tern. */
 const LEAST = (() => {
@@ -61,5 +65,7 @@ const LEAST = (() => {
 
 /** update(dt, s): like all the birds in shorebirds.js. */
 export const makePlover = () => new Bird(PLOVER, 'wplover', { reach: 0.32, far: 7, rate: 7.0, stride: 0.055, swing: 0.60, span: 0.25, arch: [0.10, -0.06, -0.08], beat: [0.75, 0.35, 0.30], legs: 0.6 });
+export const makePiping = () => new Bird(PIPING, 'pplover', { reach: 0.32, far: 7, rate: 7.0, stride: 0.055, swing: 0.60, span: 0.25, arch: [0.10, -0.06, -0.08], beat: [0.75, 0.35, 0.30], legs: 0.6 });
+export function makePipingChick() { const b = new Bird(CHICK, 'pchick', { reach: 0.32, far: 7, rate: 8.0, stride: 0.055, swing: 0.75, span: 0.1, arch: [0.10, -0.06, -0.08], beat: [0.4, 0.2, 0.2], legs: 0.6 }); b.group.scale.setScalar(0.5); return b; }
 /** Half the size of the model it is made of: scale 0.5 is built in. */
 export function makeLeast() { const b = new Bird(LEAST, 'ltern', { reach: 0.75, far: 8, rate: 3.8, stride: 0.075, swing: 0.55, span: 0.6, arch: [0.16, -0.10, -0.12], beat: [0.70, 0.40, 0.34], legs: 0.6 }); b.group.scale.setScalar(0.5); return b; }

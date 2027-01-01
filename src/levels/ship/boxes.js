@@ -48,7 +48,7 @@ export class Boxes extends Toy {
     if (t > 2.7 && !this.told) { this.told = true; p.happy = 2; level.sound.card(0.4); this.#settled(b, p); } p.model.purr = damp(p.model.purr || 0, t > 2.7 ? 0.8 : 0, 2, dt);
     if (t > 0.5 && (mv.mag > 0.4 || input.hit('jump') || (t > 0.8 && input.hit('act')))) this.#off(p, mv); return true;
   }
-  #settled(b, p) { if (b.done) { this.game.hud.pop(0, b.words, p.pos); return; } b.done = true; this.game.note('box_' + b.id); this.earn(5, b.words, p.pos); }
+  #settled(b, p) { if (b.done) { this.game.hud.pop(0, b.words, p.pos); return; } b.done = true; this.game.note('box_' + b.id); this.earn(4, b.words, p.pos); }
   /** From the front, a little to one side, and from high enough to see what is in the box: on the side that is nearer to where one looks from now, if there is room */
   #look(b) {
     const { rig } = this.game, look = b.sit.clone(); look.y += 0.24; const free = (w) => { const c = Math.cos(b.high), y = Math.sin(b.high); for (let d = 0.6; d <= 2.3; d += 0.15) { a.set(look.x + Math.sin(w) * c * d, look.y + y * d, look.z + Math.cos(w) * c * d); if (this.level.physics.solid(a.x, a.y, a.z, 0.1) || this.list.some((k) => k !== b && a.y < k.mid.y + 0.25 && this.#over(k, a, 0.2))) return false; } return true; }, far = (w) => Math.abs(Math.atan2(Math.sin(w - rig.yaw), Math.cos(w - rig.yaw)));

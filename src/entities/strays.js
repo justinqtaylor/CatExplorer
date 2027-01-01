@@ -1,5 +1,6 @@
+import * as THREE from 'three';
 import { CatModel } from './catModel.js';
-import { LOOKS } from './cats.js';
+import { LOOKS, tabbyCoat } from './cats.js';
 import { clamp, lerp, smooth } from '../core/util.js';
 
 // Four cats that live on the island and belong to nobody: lean, sun-bleached, and in no hurry. Coats are written like those in cats.js: one call, one hair.
@@ -60,4 +61,12 @@ export function makeStray(kind, shells = 7) {
   const m = new CatModel({ look: STRAYS[kind], shells }); if (kind === 0) notch(m, 1); m.mesh.frustumCulled = false; const fine = [m.fur, ...m.ears.flatMap((e) => e.children.slice(2))].filter(Boolean);
   /** Single hairs only from close by. */
   m.detail = (d) => { const near = d < 13; if (near !== m.fineOn) { m.fineOn = near; fine.forEach((q) => { q.visible = near; }); } }; return m;
+}
+
+/** Old Sharktooth of Provincetown (levels/town/sharktooth.js): a big gray tomcat with broad dark stripes and heavy cheeks, both ears torn, and one tooth that stands out over his lip */
+function oldTom(h, o) { tabbyCoat(h, o); const l = (o[0] + o[1] + o[2]) / 3, k = clamp((l - 100) * 1.95 + 116, 18, 236), t = [1.045, 1, 0.93]; for (let i = 0; i < 3; i++) o[i] = (o[i] - l) * 0.6 + k * t[i]; }
+LOOKS.sharktooth = look(oldTom, [98, 94, 88, 80], GOLD, [122, 86, 78], { h: 0.064, w: 0.0345, in: [176, 140, 130], rim: [120, 112, 104], back: [[92, 88, 84], [70, 66, 63], [112, 107, 101]], tuft: [200, 192, 182] }, { lid: [66, 61, 57], pale: [150, 143, 133], body: { chest: 0.006, waist: 0.003, hips: 0.002, neck: 0.010, leg: 0.003, tail: 0.003, head: 0, cheek: 0.006, thigh: 0.52 } });
+export function makeSharktooth(shells = 7) {
+  const m = new CatModel({ look: 'sharktooth', shells }); notch(m, 1, 0.66, 0.02, 0.011); notch(m, -1, 0.5, 0.014, 0.008); m.mesh.frustumCulled = false; const g = new THREE.ConeGeometry(0.0042, 0.034, 10, 6), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const t = (0.017 - p.getY(i)) / 0.034; p.setZ(i, p.getZ(i) - 0.006 * (1 - t) ** 2); } g.computeVertexNormals(); const tooth = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: '#efe6cf', roughness: 0.3 })); tooth.rotation.set(Math.PI - 0.16, 0, 0.06); tooth.position.set(0.0165, -0.0155, 0.1165); tooth.castShadow = tooth.receiveShadow = true; m.bones.head.add(tooth); m.tooth = tooth;
+  const fine = [m.fur, ...m.ears.flatMap((e) => e.children.slice(2))].filter(Boolean); m.detail = (d) => { const near = d < 13; if (near !== m.fineOn) { m.fineOn = near; fine.forEach((q) => { q.visible = near; }); } }; return m;
 }

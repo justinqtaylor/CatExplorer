@@ -46,8 +46,8 @@ const REACH = [30, 105], M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E 
 /** One group per shape; which trees are in it is picked anew for every picture. So no tree behind her costs anything, and each changes its shape by itself. */
 export class Trees {
   /** spots: [x, y, z, height, crown]; bushes: [x, y, z, size]; low: for slow computers */
-  constructor(scene, spots, bushes, low) {
-    this.reach = REACH.map((r) => r * (low ? 0.6 : 1)); this.lots = []; const bark = barkMaterial(), R = rng(9), mats = { elm: leaf('elm', { sway: 0.012, crown: 0.9, mul: [1.55, 1.42, 1.15], shine: 0.35 }), maple: leaf('maple', { sway: 0.012, crown: 0.9, mul: [1.5, 1.4, 1.1], shine: 0.35 }) }, sets = KINDS.map(() => []);
+  constructor(scene, spots, bushes, low, { mul, reach = REACH } = {}) {
+    this.reach = reach.map((r) => r * (low ? 0.6 : 1)); this.lots = []; const bark = barkMaterial(), R = rng(9), mats = { elm: leaf('elm', { sway: 0.012, crown: 0.9, mul: mul || [1.55, 1.42, 1.15], shine: 0.35 }), maple: leaf('maple', { sway: 0.012, crown: 0.9, mul: mul || [1.5, 1.4, 1.1], shine: 0.35 }) }, sets = KINDS.map(() => []);
     for (const [x, y, z, h, w] of spots) { const k = h > 10.6 ? (R() < 0.7 ? 1 : 2) : h > 8.6 ? (R() < 0.5 ? 2 : 0) : 0, d = KINDS[k][2], s = h / d.h, sx = s * clamp((w * 1.5) / (s * d.w), 0.6, 1.25), g = R.range(0.78, 1.06); sets[k].push([x, y, z, sx, s, sx, R() * 6.28, g * R.range(0.92, 1.1), g, g * R.range(0.8, 1), h * 0.62]); }
     KINDS.forEach(([name, seed, o, n], i) => { const at = (part, size, limbs) => treeShape(seed, { ...o, n: Math.round(n * part), size, limbs: Math.round(o.limbs * limbs) }); this.#lot(scene, sets[i], [at(1, 1.25, 1), at(0.3, 2.25, 0.7), at(0.13, 3.3, 0.35)], bark, mats[name]); });
     const bush = (n, size) => ({ leaf: treeShape(77, { h: 1.6, w: 1.15, clear: 0.05, r: 0.05, n, size, limbs: 5 }).leaf }), low3 = [bush(46, 0.95), bush(20, 1.4), bush(9, 2)], two = { elm: [], maple: [] };

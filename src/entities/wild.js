@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { buildCreature, instantiate, furShells } from '../world/creature.js';
 import { patch } from '../world/materials.js';
 import { once } from './animals.js';
+import { Steps } from './steps.js';
 import { clamp, damp, lerp, smooth, wrapAngle, TAU } from '../core/util.js';
 
 const V = THREE.Vector3, Q = THREE.Quaternion, both = (f) => [f(1, 'l'), f(-1, 'r')].flat();
@@ -111,7 +112,7 @@ class Beast {
     const { mesh, bones, skeleton } = instantiate(model, hide(name, env, paint)), f = new THREE.SkinnedMesh(model.shell, pelt(name, env, paint, fur)); f.bind(skeleton, mesh.bindMatrix); f.receiveShadow = true; f.boundingSphere = mesh.boundingSphere; mesh.add(f);
     this.b = bones; this.mesh = mesh; this.group = new THREE.Group(); this.group.add(mesh); this.spec = spec; this.rest = model.bones; const L = (n, s, sole, bend) => new Leg(model.bones, bones, [n, n + '2', n + '3'], [s * sole[0], sole[1], sole[2]], bend);
     this.legs = [L('fl', 1, spec.front, -1), L('fr', -1, spec.front, -1), L('bl', 1, spec.hind, 1), L('br', -1, spec.hind, 1)]; this.tails = Object.keys(bones).filter((n) => /^t\d/.test(n)).map((n) => bones[n]);
-    this.eyes = new Eyes(name, env, bones.head, model.bones.head.pos, spec.eyes); this.p = spec.poses.stand.slice(); this.t = Math.random() * 60; this.phase = Math.random(); this.v = 0; this.yaw = 0; this.spin = 0; this.aw = 1; this.chew = 0; this.gaze = { x: 0, y: 0, tx: 0, ty: 0, next: 1 }; this.blink = 2; this.ear = [0, 1].map(() => ({ next: Math.random() * 4, a: 0 })); this.lastY = null; this.vy = 0; this.feet = [0, 0, 0, 0]; /* how far in front of its place each foot is, for stance.js */
+    this.eyes = new Eyes(name, env, bones.head, model.bones.head.pos, spec.eyes); this.p = spec.poses.stand.slice(); this.t = Math.random() * 60; this.phase = Math.random(); this.v = 0; this.yaw = 0; this.steps = new Steps([[0, 3], [1, 2]], { secs: 0.2 * Math.sqrt(spec.size), far: 0.24, most: 0.62 }); this.aw = 1; this.chew = 0; this.gaze = { x: 0, y: 0, tx: 0, ty: 0, next: 1 }; this.blink = 2; this.ear = [0, 1].map(() => ({ next: Math.random() * 4, a: 0 })); this.lastY = null; this.vy = 0; this.feet = [0, 0, 0, 0]; /* how far in front of its place each foot is, for stance.js */
     this.M = [0, 1].map(() => ({ m: new THREE.Matrix4(), inv: new THREE.Matrix4(), q: new Q(), pitch: 0 })); this.q = Array.from({ length: 12 }, () => new Q()); /* without weight: how much of it, and how hard it paddles */ this.light = 0; this.paddle = 0;
   }
   /** Ease every number of the pose towards the one asked for. */
@@ -133,8 +134,8 @@ class Beast {
   /** One tick. chew: the jaw works away on something. soles: how much higher or lower the ground is under each paw, see stance.js. */
   update(dt, { speed = 0, pose = 'stand', look = null, chew = false, soles = null } = {}) {
     dt = Math.min(dt, 0.05); this.soles = soles; const { b, q: n, spec: S, tails } = this, N = tails.length, u = S.size, w = Math.sqrt(u), t = (this.t += dt), P = this.blend(dt, pose), [y, z, pitch, waist, hips, neck, head, curl, , roll, , , heel, lid] = P;
-    // Bigger animals take slower strides, so the sums are done at the speed of an animal with a fox's legs. Turning on the spot takes small steps too
-    const yaw = this.group.rotation.y, spin = dt ? Math.abs(wrapAngle(yaw - this.yaw)) / dt : 0; this.yaw = yaw; const up = pose === 'stand' || pose === 'crouch'; this.v = damp(this.v, up ? speed : 0, 9, dt); this.spin = damp(this.spin, up && spin < 9 ? Math.min(spin * 0.22, 0.6) : 0, 6, dt); const v = Math.max(this.v / w, this.spin), go = smooth(0.04, 0.5, v), run = smooth(3, 4.6, v), trot = smooth(0.6, 1.3, v) * (1 - run), f = (v < 1 ? 1.1 + v * 0.7 : lerp(1.55 + v * 0.42, 2.1 + v * 0.17, run)) / w, duty = lerp(lerp(0.62, 0.44, trot), lerp(0.34, 0.2, smooth(4, 9, v)), run), travel = Math.min(this.v * duty / f, 0.44 * u);
+    // Bigger animals take slower strides, so the sums are done at the speed of an animal with a fox's legs. On the spot the feet stay where they stand, and step over (steps.js)
+    const yaw = this.group.rotation.y; this.yaw = yaw; const up = pose === 'stand' || pose === 'crouch'; this.v = damp(this.v, up ? speed : 0, 9, dt); this.steps.update(dt, yaw, up && this.v < 0.12 && !this.light ? 1 : 0); const v = this.v / w, go = smooth(0.04, 0.5, v), run = smooth(3, 4.6, v), trot = smooth(0.6, 1.3, v) * (1 - run), f = (v < 1 ? 1.1 + v * 0.7 : lerp(1.55 + v * 0.42, 2.1 + v * 0.17, run)) / w, duty = lerp(lerp(0.62, 0.44, trot), lerp(0.34, 0.2, smooth(4, 9, v)), run), travel = Math.min(this.v * duty / f, 0.44 * u);
     this.phase = (this.phase + dt * f * (go > 0.01 ? 1 : 0)) % 1; const ph = this.phase * TAU, G = this.group.position.y; this.vy = damp(this.vy, dt && this.lastY !== null ? clamp((G - this.lastY) / dt, -9, 9) : 0, 14, dt); this.lastY = G; this.light = damp(this.light, pose === 'float' || pose === 'ball' || pose === 'nap' ? 1 : 0, 2.5, dt); if (this.light < 1e-3) this.light = 0;
     // In a leap the body follows the arc: nose up on the way up, nose down on the way down
     const leap = S.leaps ? smooth(0.35, 0.9, heel) : 0, breath = Math.sin(t * lerp(2.4, 1.3, 1 - lid)), rock = Math.sin(ph - 0.6) * run, wave = Math.sin(ph + 0.6) * run, stiff = S.stiff;
@@ -154,6 +155,7 @@ class Beast {
     this.legs.forEach((L, i) => {
       const hind = i > 1, M = this.M[hind ? 1 : 0], [x, , z] = L.sole, d = near(walk[i], diag[i]), off = lerp(lerp(walk[i], d, Math.min(1, trot + run)), near(d, race[i]), run) + 2, [dz, dy, toe] = this.stride(off, duty, travel, (lerp(0.05, hind ? 0.085 : 0.11, run) + trot * 0.025) * u, hind ? 0.7 : 1.35, run * 0.14 * u);
       let X = x * (1 - go * 0.25), Y = dy * go + P[15] + (this.soles ? this.soles[i] / this.group.scale.y : 0) + (hind ? Math.max(0, -P[12]) * (this.spec.heel || 0) : 0), Z = z + P[hind ? 11 : 10] + dz * go, T = toe * go + P[hind ? 12 : 14]; this.feet[i] = (Z - z) * this.group.scale.z;
+      { const w = this.steps.off[i], up = this.steps.up[i]; if (w || up) { const c = Math.cos(w), s = Math.sin(w), x0 = X; X = x0 * c + Z * s; Z = Z * c - x0 * s; Y += up * 0.045 * u; T += up * 0.35; } }
       if (this.light > 0) { const k = this.light, l = i % 2, h = this.paddle * k, w = this.t * 6.8 + l * Math.PI + (hind ? 1.9 : 0); Y += ((Math.sin(this.t * (0.63 + i * 0.09) + i * 1.9) * 0.016) * k + Math.max(0, Math.sin(w)) * 0.055 * h) * u; Z += ((Math.sin(this.t * (0.5 + i * 0.08) + i * 2.6) * 0.024) * k + Math.cos(w) * 0.06 * h) * u; X += (l ? -1 : 1) * (0.008 + Math.sin(this.t * 0.44 + i * 2.2) * 0.01) * k * u; T += Math.sin(this.t * 0.7 + i * 1.3) * 0.2 * k - (0.2 + Math.cos(w) * 0.4) * h; }
       if (leap > 0.01) { v2.set(x, -0.33, hind ? -0.24 : 0.2).applyMatrix4(M.m); X = lerp(X, v2.x, leap); Y = lerp(Y, Math.max(0, v2.y), leap); Z = lerp(Z, v2.z, leap); T = lerp(T, hind ? 0.9 : 0.3, leap); }
       // Curled up, the legs shrink away inside the curl, where nobody can see them

@@ -37,7 +37,7 @@ export class Player {
 
   update(dt, input, camYaw) {
     const { level, audio } = this.game, m = input.move, mag = Math.min(1, Math.hypot(m.x, m.y));
-    const s = Math.sin(camYaw), c = Math.cos(camYaw), wx = m.x * c - m.y * s, wz = -m.x * s - m.y * c;
+    const s = Math.sin(camYaw), c = Math.cos(camYaw), side = this.game.rig?.upside ? -m.x : m.x, wx = side * c - m.y * s, wz = -side * s - m.y * c;
     this.swatT -= dt; this.happy = Math.max(0, this.happy - dt); this.wiggle = false;
     if (this.host) {
       this.lastLanding = null;
@@ -133,7 +133,7 @@ export class Player {
     // While she goes to and fro at somebody's legs the view stays where it is
     const R = this.rub; this.steady = R ? damp(this.steady, 1, 1.6, dt) : 0; if (R) this.sway.set((R.mid.x - this.pos.x) * this.steady, 0, (R.mid.z - this.pos.z) * this.steady); else this.sway.multiplyScalar(Math.exp(-3.5 * dt));
     this.tuck = this.#tucked(dt); g.position.x -= Math.sin(this.yaw) * this.tuck; g.position.z -= Math.cos(this.yaw) * this.tuck;
-    if (dt > 0) this.model.update(dt, { pose: this.pose, speed: this.host ? this.hostSpeed || 0 : this.sliding ? 0 : Math.max(this.speed, Math.abs(this.turn) * 0.9), grounded: down, slope: this.slope, lean: R ? -R.side * R.lean * 0.13 : -this.turn * smooth(3, 8, this.speed) * 0.22, turn: this.turn, wiggle: this.wiggle, happy: this.happy > 0 });
+    if (dt > 0) this.model.update(dt, { pose: this.pose, speed: this.host ? this.hostSpeed || 0 : this.sliding ? 0 : Math.max(this.speed, Math.abs(this.turn) * 0.9), grounded: down, slope: this.slope, lean: R ? -R.side * R.lean * 0.13 : -this.turn * smooth(3, 8, this.speed) * 0.22, turn: this.turn, wiggle: this.wiggle, curl: this.host?.curls, way: this.host?.curlTo || (Math.sin((this.host?.view?.yaw ?? this.game.rig.yaw) - this.yaw) < 0 ? 1 : -1), /* she curls up so that one sees her face */ happy: this.happy > 0 });
   }
   /** Her head reaches much further forward than the circle that bumps into things. So in front of a wall she is drawn a little further back, by as much as her head would be in it. */
   #tucked(dt) {
@@ -157,7 +157,9 @@ export class CameraRig {
   snap(p) { this.hides = this.peek = this.thin = this.veil = this.stay = this.deep = this.over = this.climb = this.spin = this.less = 0; this.was = undefined; this.focus.copy(p.pos); this.focus.y += 0.5; this.yaw = p.yaw + Math.PI; this.pitch = 0.24; this.dist = this.wantDist; }
   update(dt, input, p, physics, set) {
     const moved = Math.abs(input.lookX) + Math.abs(input.lookY) > 0; this.idle = moved ? 0 : this.idle + dt;
-    this.yaw -= input.lookX * 0.0023 * set.sens; this.pitch = clamp(this.pitch + input.lookY * 0.0019 * set.sens * (set.invert ? -1 : 1), -0.32, 1.3);
+    // The whole picture can turn over, for as long as somebody asks for it with every picture (town/overtoys.js). Left is right then, and up is down
+    this.turned = clamp((this.turned || 0) + (this.roll ? dt : -dt) / 1.5); this.roll = 0; const Z = smooth(0, 1, this.turned), way = (this.upside = this.turned > 0.5) ? -1 : 1;
+    this.yaw -= way * input.lookX * 0.0023 * set.sens; this.pitch = clamp(this.pitch + way * input.lookY * 0.0019 * set.sens * (set.invert ? -1 : 1), -0.32, 1.3);
     this.wantDist = clamp(this.wantDist + input.zoom * 0.35, 1.5, 7);
     // Drift gently behind the cat when the player is not steering the camera: never fast, hardly at all when running sideways, and not when running this way
     let turn = 0; const own = p.host?.free, ride = p.host?.chase && !own; if (this.idle > (p.host ? 0.7 : 1.2) && p.speed > 1.5 && (!p.host || ride || own)) { const d = wrapAngle(p.yaw + Math.PI - this.yaw), ahead = ride ? 1 : smooth(-0.35, 0.75, input.move.y - Math.abs(input.move.x) * 0.25), most = ride ? 1.7 : 0.75; turn = clamp(d * (ride ? 2.4 : 1.1), -most, most) * ahead * smooth(p.host ? 0.7 : 1.2, 2.4, this.idle); this.pitch = damp(this.pitch, 0.26, 0.5, dt); }
@@ -167,7 +169,7 @@ export class CameraRig {
     const T = this.v.set(p.pos.x + p.sway.x, p.pos.y + (p.stalking ? 0.38 : 0.52), p.pos.z + p.sway.z); if (shot) T.copy(shot.look); else T.y = Math.min(T.y, physics.ceiling(p.pos.x, p.pos.z, p.pos.y + 0.3) - 0.16); // not up inside a low roof
     this.focus.x = damp(this.focus.x, T.x, 16, dt); this.focus.z = damp(this.focus.z, T.z, 16, dt); this.focus.y = damp(this.focus.y, T.y, 9, dt);
     this.room = damp(this.room || 0, p.game.level.indoors?.(p.pos) || 0, 3, dt); const max = shot ? shot.dist : this.wantDist * (1 - this.room * 0.26) * (p.stalking ? 0.8 : 1) * (1 + smooth(5, 9, p.speed) * 0.14) * (1 - this.lean * 0.4), sy = Math.sin(this.yaw), cy = Math.cos(this.yaw), F = this.focus; this.deep = clamp((this.deep || 0) + (this.walls?.inside(F.x, F.y, F.z) ? dt : -dt * 2), 0, 0.4); this.lost = this.deep > (this.lost ? 0.05 : 0.25);
-    const W = this.lost || shot ? null : this.walls; // while she is in a heap of hay, look at the heap from outside; and a fixed view has been chosen by hand
+    const fixed = shot && !shot.loose, W = this.lost || fixed ? null : this.walls; // while she is in a heap of hay, look at the heap from outside; and a fixed view has been chosen by hand
     // How far back the view can go from the focus, or from `up` above it, or from where it will be `on` seconds from now: as far as the boxes allow, and as far as nothing that is drawn stands in between
     const vx = p.vel.x, vz = p.vel.z, ax = (on, t) => (vx * Math.cos(t) + vz * Math.sin(t)) * on, az = (on, t) => (vz * Math.cos(t) - vx * Math.sin(t)) * on;
     const clear = (a, side = 0, up = 0, on = 0, arc = 0) => {
@@ -179,7 +181,7 @@ export class CameraRig {
     let lift = 0; const H = p.host?.brim || physics.heightAt; if (F.y > H(F.x, F.z)) for (let d = 0.8; d <= max; d += 0.2) lift = Math.max(lift, Math.atan2(H(F.x + sy * d, F.z + cy * d) + 0.24 - F.y, d) - this.pitch);
     lift = Math.min(lift, 0.95, Math.max(0, 1.4 - this.pitch)); const L0 = this.lift || 0, rise = clamp((lift - L0) * 5, -0.55, 1.15); this.rise = damp(this.rise || 0, rise, 12, dt); this.lift = Math.max(0, L0 + this.rise * dt); this.peek = damp(this.peek || 0, this.hides > 0.25 ? 0.6 : 0, this.hides > 0.25 ? 2.2 : 0.9, dt); const pt = Math.min(Math.max(this.pitch, 1.4), this.pitch + this.lift + this.peek);
     // A wall close behind: there is no room back there, so the view climbs and looks over the cat instead of pressing against her
-    const back = clear(pt); let over = shot ? 0 : smooth(1.2, 0.35, back) * smooth(1.35, 0.9, pt) * 0.8, top = 9; if (over > 0.01 || this.over > 0.01) { top = physics.ceiling(F.x, F.z, F.y - 0.1) - F.y; if (W) top = W.ray(F.x, F.y, F.z, 0, 1, 0, Math.min(top, 1.2)); top = Math.max(0, top - 0.24); for (let h = 0.1; h <= Math.min(top, 0.85); h += 0.1) if (physics.solid(F.x + sy * 0.12, F.y + h, F.z + cy * 0.12, 0.04)) { top = h - 0.1; break; } over = Math.min(over, top); } this.climb = damp(this.climb || 0, clamp((over - (this.over || 0)) * 9, -0.8, Math.max(0.3, 1.4 - Math.max(0, this.rise))), 14, dt); this.over = Math.max(0, (this.over || 0) + this.climb * dt); const up = Math.min(this.over, top);
+    const back = clear(pt); let over = fixed ? 0 : smooth(1.2, 0.35, back) * smooth(1.35, 0.9, pt) * 0.8, top = 9; if (over > 0.01 || this.over > 0.01) { top = physics.ceiling(F.x, F.z, F.y - 0.1) - F.y; if (W) top = W.ray(F.x, F.y, F.z, 0, 1, 0, Math.min(top, 1.2)); top = Math.max(0, top - 0.24); for (let h = 0.1; h <= Math.min(top, 0.85); h += 0.1) if (physics.solid(F.x + sy * 0.12, F.y + h, F.z + cy * 0.12, 0.04)) { top = h - 0.1; break; } over = Math.min(over, top); } this.climb = damp(this.climb || 0, clamp((over - (this.over || 0)) * 9, -0.8, Math.max(0.3, 1.4 - Math.max(0, this.rise))), 14, dt); this.over = Math.max(0, (this.over || 0) + this.climb * dt); const up = Math.min(this.over, top);
     const free = up > 0.02 ? Math.min(back, clear(pt, 0, up)) : back, cp = Math.cos(pt), dx = sy * cp, dy = Math.sin(pt), dz = cy * cp, Y = F.y + up;
     // Something in between: come closer quickly, but not in one jump unless the camera would be inside it. So look at where she is going to be and which way the view will have turned by then, find the moment when something comes in between, and be as close as that by then, at an even speed
     const w = (this.spin = damp(this.spin || 0, clamp(wrapAngle(this.yaw - (this.was ?? this.yaw)) / Math.max(dt, 1e-3), -5, 5), 15, dt)); this.was = this.yaw; const fast = Math.abs(w) > 0.5, goes = !p.host && p.speed > 1.5; let soft = free, need = 0, most = max;
@@ -188,7 +190,7 @@ export class CameraRig {
       for (const on of AHEAD) { let v = at(on), t = on; if (v < was - 0.3) { let a = t0, b = on; for (let k = 0; k < 5; k++) { const m = (a + b) / 2, q = at(m); if (q < was - 0.3) { b = m; v = Math.min(v, q); } else a = m; } t = a; } /* a corner is closest right when it comes in */ need = Math.max(need, (this.dist - v) / Math.max(t - 0.02, 0.035)); most = Math.min(most, v + PULL * t); was = v; t0 = on; }
     }
     if (!fast) for (const s of goes ? [-0.13, 0.13] : [-0.13, 0.13, -0.28, 0.28]) { const v = clear(pt, s, up); soft = Math.min(soft, Math.max(free * 0.62, lerp(max, v, Math.abs(s) < 0.2 ? 0.85 : 0.5))); } // and feelers to both sides
-    this.dip = damp(this.dip || 0, shot?.dip || 0, 2.5, dt); const c = this.cam.position, D = Math.max(this.dist, 2.4), tilt = Math.min(1.45, Math.atan2(D * dy - 0.12 + this.dip, D * cp) + this.over * (0.85 + Math.max(0, 0.15 - pt))), put = (d) => c.set(F.x + dx * d, Y + dy * d, F.z + dz * d); this.cam.quaternion.setFromEuler(TILT.set(-tilt, this.yaw, 0)); // the same angle from near and far
+    this.dip = damp(this.dip || 0, shot?.dip || 0, 2.5, dt); const c = this.cam.position, D = Math.max(this.dist, 2.4), tilt = Math.min(1.45, Math.atan2(D * dy - 0.12 + this.dip, D * cp) + this.over * (0.85 + Math.max(0, 0.15 - pt))), put = (d) => c.set(F.x + dx * d, Y + dy * d, F.z + dz * d); this.cam.quaternion.setFromEuler(TILT.set(-tilt + Z * 0.27, this.yaw, Z * Math.PI)); // the same angle from near and far
     if (soft < this.dist) this.dist = Math.max(soft, damp(this.dist, soft, fast || goes ? 13 : 5, dt), this.dist - 13 * dt); this.pull = damp(this.pull || 0, need > PULL ? Math.min(need * 1.04, 14) : 0, 60, dt); this.dist = Math.max(0.3, this.dist - this.pull * dt); if (free < this.dist) { const d = damp(this.dist, free, 13, dt); this.dist = physics.solid(F.x + dx * d, Y + dy * d, F.z + dz * d, 0.06) || (put(d), this.#cuts(physics)) ? free : d; } else if (Math.min(soft, most) > this.dist) this.dist = Math.min(most, damp(this.dist, soft, 2.6, dt));
     // In a room a post or a chair can stand between her and the camera for as long as the player likes. Then the view comes round to this side of it, without haste
     let want = 0; if (W && this.room > 0.3) { put(this.dist); const x = c.x - p.pos.x, y = c.y - p.pos.y - 0.3, z = c.z - p.pos.z, l = Math.hypot(x, y, z) || 1, h = Math.min(W.ray(F.x, Y, F.z, dx, dy, dz, this.dist), (W.ray(p.pos.x, p.pos.y + 0.3, p.pos.z, x / l, y / l, z / l, l) / l) * this.dist); if (h < this.dist - 0.04) want = Math.min(this.dist - 0.42, this.dist - h + 0.2);
@@ -201,7 +203,7 @@ export class CameraRig {
     shared.uCatWay.value.set(Math.sin(p.yaw), 0, Math.cos(p.yaw));
     // Nobody wants to see a cat from the inside
     { const s = Math.sin(p.yaw), k = Math.cos(p.yaw), m = p.model.group, q = m.position, t = clamp((c.x - q.x) * s + (c.z - q.z) * k, -0.3, 0.38); m.visible = Math.hypot(c.x - q.x - s * t, c.y - q.y - 0.3, c.z - q.z - k * t) > (m.visible ? 0.3 : 0.34); }
-    const f = shot?.fov ?? lerp(54, 63, smooth(5, 9, p.speed)) + (p.host?.wide || 0); this.cam.fov = damp(this.cam.fov, f, 4, dt); this.cam.near = lerp(0.045, 0.08, smooth(0.5, 1.5, this.dist)); this.cam.updateProjectionMatrix();
+    const f = shot?.fov ?? lerp(54, 63, smooth(5, 9, p.speed)) + (p.host?.wide || 0) + Z * 14; this.cam.fov = damp(this.cam.fov, f, 4, dt); this.cam.near = lerp(0.045, 0.08, smooth(0.5, 1.5, this.dist)); this.cam.updateProjectionMatrix();
   }
   /** Would something cut through the picture here? Looks along the edges and the diagonals of the small pyramid between the eye and the front of the picture. */
   #cuts(physics) {

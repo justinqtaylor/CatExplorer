@@ -11,36 +11,41 @@ export function fan(M, T) { for (let i = 0, N = M.far ? 3 : T.n; i < N; i++) { c
 export const tip = (b, S, x, up = 0) => { const c = Math.cos(x), s = Math.sin(x), y = S.hip[1] - S.pivot[1], z = S.hip[2] - S.pivot[2]; b.body.rotation.x = x; b.body.position.set(0, S.hip[1] - (y * c - z * s) + up, S.hip[2] - (y * s + z * c)); };
 
 // ---- Laughing gull ----
-const GULL = (() => {
-  const W = hex(0xf2f0eb), P = hex(0xd6d8da), G = hex(0x686c73), Gl = hex(0x7d8188), K = hex(0x121215), H = hex(0x1c1b1e), R = hex(0x5a1612), Rd = hex(0x2c0d0c), M1 = hex(0xb43a20), E = [0.0388, 0.4145, 0.1500], bd = ['body', 1], hd = ['head', 1];
+/** c: other colors, for other gulls. H hood, HK its darker feathers, G back, Gl its lighter feathers, R and Rd the bill, M1 inside of it, leg, iris */
+const gull = (c = {}) => {
+  const W = hex(0xf2f0eb), P = hex(0xd6d8da), G = c.G ?? hex(0x686c73), Gl = c.Gl ?? hex(0x7d8188), K = hex(0x121215), H = c.H ?? hex(0x1c1b1e), R = c.R ?? hex(0x5a1612), Rd = c.Rd ?? hex(0x2c0d0c), M1 = c.M1 ?? hex(0xb43a20), E = [0.0388, 0.4145, 0.1500], HK = c.HK ?? K, bd = ['body', 1], hd = ['head', 1];
   const cape = [[0, 0.262, -0.255, 0.026, 0.012, 0.014, 0.019], [0, 0.262, -0.205, 0.050, 0.030, 0.034, 0.022], [0, 0.262, -0.130, 0.074, 0.060, 0.064, 0.024], [0, 0.266, -0.040, 0.0885, 0.077, 0.086, 0.024], [0, 0.274, 0.035, 0.0890, 0.080, 0.090, 0.021], [0, 0.290, 0.085, 0.0750, 0.067, 0.084, 0.018], [0, 0.305, 0.110, 0.0610, 0.050, 0.070, 0.016]];
   const S = {
     pivot: [0, 0.235, 0], neck: [0, 0.300, 0.085], head: [0, 0.385, 0.118], jaw: [0, 0.4025, 0.168], eye: E, hip: [0.036, 0.170, 0.006], toe: 0.006, lean: 0.22,
     line: [[0, 0.224, -0.262, 0.012, 0.009, 0.010, 0.020], [0, 0.222, -0.220, 0.036, 0.022, 0.028, 0.022], [0, 0.227, -0.140, 0.064, 0.050, 0.052, 0.025], [0, 0.241, -0.050, 0.083, 0.082, 0.087, 0.025], [0, 0.257, 0.030, 0.085, 0.092, 0.106, 0.023], [0, 0.286, 0.083, 0.074, 0.076, 0.096, 0.020], [0, 0.326, 0.106, 0.057, 0.056, 0.070, 0.015], [0, 0.358, 0.114, 0.048, 0.047, 0.0490, 0.010], [0, 0.386, 0.119, 0.0465, 0.048, 0.0460, 0.007], [0, 0.4060, 0.140, 0.0440, 0.0445, 0.0430, 0.007], [0, 0.4060, 0.171, 0.0290, 0.0285, 0.0270, 0.006], [0, 0.4030, 0.187, 0.0120, 0.0120, 0.0130, 0.006]],
     make(M) {
-      M.loft(S.line, 30, 6, (t, up, x, y, z) => { const v = n(x * 90, z * 90 + y * 50); if (y + 0.10 * (z - 0.12) > 0.367) return [mix(H, K, v * 0.6), hex(0x2d2a2c), DOWN]; const back = smooth(0.35, 0.60, up) * smooth(0.52, 0.44, t + (1 - up) * 0.10) * smooth(-0.200, -0.170, z); return [mix(W, G, back), mix(mix(W, P, 0.35), Gl, back), t > 0.60 ? DOWN : SMALL]; }, hang(0.42, 0.64, 0.74));
-      if (!M.far) M.coat(S.line, (t, up, x, y, z) => { const e = y + 0.10 * (z - 0.12) - 0.367; return e < -0.002 || e > 0.010 ? null : { base: 0.0004, l: 0.015, w: 0.012, c: mix(H, K, 0.5), r: H, pat: EDGE, kind: HAIR, lift: 0.0012, soft: 0.95 }; }, hang(0.42, 0.64, 0.74), { step: 0.45, gap: 0.55, seed: 2 });
+      M.loft(S.line, 30, 6, (t, up, x, y, z) => { const v = n(x * 90, z * 90 + y * 50); if (y + 0.10 * (z - 0.12) > 0.367) return [mix(H, HK, v * 0.6), c.H ? HK : hex(0x2d2a2c), DOWN]; const back = smooth(0.35, 0.60, up) * smooth(0.52, 0.44, t + (1 - up) * 0.10) * smooth(-0.200, -0.170, z); return [mix(W, G, back), mix(mix(W, P, 0.35), Gl, back), t > 0.60 ? DOWN : SMALL]; }, hang(0.42, 0.64, 0.74));
+      if (!M.far) M.coat(S.line, (t, up, x, y, z) => { const e = y + 0.10 * (z - 0.12) - 0.367; return e < -0.002 || e > 0.010 ? null : { base: 0.0004, l: 0.015, w: 0.012, c: mix(H, HK, 0.5), r: H, pat: EDGE, kind: HAIR, lift: 0.0012, soft: 0.95 }; }, hang(0.42, 0.64, 0.74), { step: 0.45, gap: 0.55, seed: 2 });
       // Bill: two halves, dark red outside, bright inside
       M.loft([[0, 0.4070, 0.176, 0.0118, 0.0110, 0.0030, 0.01], [0, 0.4070, 0.197, 0.0088, 0.0088, 0.0026, 0.01], [0, 0.4058, 0.223, 0.0064, 0.0072, 0.0026, 0.01], [0, 0.4015, 0.242, 0.0046, 0.0062, 0.0036, 0.01], [0, 0.3925, 0.2505, 0.0006, 0.0008, 0.0008, 0.01]], 12, 3, (t, up) => [up < -0.55 ? M1 : mix(R, Rd, smooth(0.2, 0.9, up) * 0.6 + smooth(0.55, 0.9, t) * 0.6), R, BARE], () => hd);
       M.loft([[0, 0.4030, 0.172, 0.0112, 0.0034, 0.0100, 0.01], [0, 0.4025, 0.200, 0.0082, 0.0032, 0.0074, 0.01], [0, 0.4010, 0.226, 0.0058, 0.0030, 0.0078, 0.01], [0, 0.3980, 0.2400, 0.0008, 0.0008, 0.0010, 0.01]], 12, 3, (t, up) => [up > 0.55 ? M1 : mix(R, Rd, smooth(0.6, 0.9, t) * 0.7), R, BARE], () => ['jaw', 1]);
-      M.eye(E, 0.0072, [0.020, 0.012, 0.010], hd); M.lid(E, 0.0082, hex(0x2a2628), ['lid', 1]); M.ring([E[0] + 0.0022, E[1], E[2] + 0.0015], 0.0094, 0.0016, (a) => (Math.abs(Math.cos(a)) > 0.42 && Math.sin(a) < 0.80 ? hex(0xf4f2ee) : H), hd);
+      M.eye(E, 0.0072, c.iris ?? [0.020, 0.012, 0.010], hd); M.lid(E, 0.0082, c.H ?? hex(0x2a2628), ['lid', 1]); M.ring([E[0] + 0.0022, E[1], E[2] + 0.0015], 0.0094, 0.0016, (a) => (Math.abs(Math.cos(a)) > 0.42 && Math.sin(a) < 0.80 ? hex(0xf4f2ee) : H), hd);
       both((s, k) => {
         const F = ['fold' + k, 1], low = (t) => lerp(1.72, 2.12, smooth(0.0, 0.45, t)) - 0.55 * smooth(0.75, 1, t), top = (t) => 0.30 + 0.25 * smooth(0.7, 1, t); M.shell(cape, s, top, low, 0.012, (t, up, x, y, z) => { const v = n(z * 60, y * 90); return [mix(G, Gl, v * 0.5), mix(Gl, P, 0.25)]; }, F);
         M.row(s, { n: 8, a: [0.084, 0.240, -0.040], b: [0.058, 0.300, -0.090], da: [0.20, 0.16], db: [0.10, -0.12], l: [0.150, 0.165], w: 0.044, col: () => [(t) => mix(mix(G, Gl, 0.3), W, smooth(0.93, 0.975, t)), W, W] }, F);
         M.row(s, { n: 7, a: [0.052, 0.226, -0.165], b: [0.036, 0.262, -0.160], da: [0.20, 0.06], db: [0.14, 0.03], l: [0.225, 0.120], w: 0.030, tip: 0.8, up: 0.0014, on: 0.7, col: (q) => [(t) => mix(K, W, smooth(0.985, 1, t) * (q > 0.25 ? 0.7 : 0.2)), K, hex(0x55565a)] }, F);
       });
       if (!M.far) M.coat(cape, (t, up, x, y, z, side) => { const g = Math.acos(clamp(up, -1, 1)); if (g < 0.34 || g > lerp(1.66, 2.02, smooth(0.0, 0.45, t)) - 0.55 * smooth(0.75, 1, t)) return null; const c = mix(G, Gl, n(z * 50 + 3, y * 60) * 0.6); return { l: 0.034 + 0.012 * smooth(0.6, 0, t), w: 0.026, c, r: mix(Gl, P, 0.22), pat: EDGE, lift: 0.003, soft: 0.8, W: ['fold' + (side > 0 ? 'l' : 'r'), 1] }; }, () => bd, { step: 0.62, gap: 0.80, seed: 4 });
-      legs(M, S, [[0.176, 0.0170], [0.150, 0.0105, 0.004], [0.108, 0.0062, 0.010], [0.090, 0.0060, 0.013], [0.080, 0.0076, 0.0135], [0.066, 0.0056, 0.011], [0.030, 0.0052, 0.004], [0.0105, 0.0068]], hex(0x4a1a16), K, 0.056, true); wing(M, S); fan(M, S.tail); return M;
+      legs(M, S, [[0.176, 0.0170], [0.150, 0.0105, 0.004], [0.108, 0.0062, 0.010], [0.090, 0.0060, 0.013], [0.080, 0.0076, 0.0135], [0.066, 0.0056, 0.011], [0.030, 0.0052, 0.004], [0.0105, 0.0068]], c.leg ?? hex(0x4a1a16), c.leg ?? K, 0.056, true); wing(M, S); fan(M, S.tail); return M;
     },
     tail: { at: [0, 0.224, -0.225], n: 12, fan: 0.17, wide: 0.022, broad: 0.034, drop: -0.06, long: (e) => 0.118 - 0.006 * e, col: () => [W, W, P] },
     wing: { at: [0.056, 0.306, 0.070], elbow: 0.155, wrist: 0.315, chord: 0.118, arm: 0.120, size: 0.024, NS: 17, broad: 0.054, point: 0.10, sharp: 0.62, dark: true, bars: 0, curve: -0.08, lead: (t) => 0.082 * Math.sin(Math.PI * clamp(t / 0.56) ** 0.95), hand: (q) => 0.180 + 0.100 * q, cover: (t, q) => { const o = smooth(0.30, 0.40, t); return [mix(mix(G, Gl, 0.2 + 0.5 * q), K, o * 0.75), mix(W, G, o * 0.55)]; }, quill: (far, q) => (far ? [(t) => mix(mix(G, K, 0.35 + 0.65 * smooth(0, 0.35, q)), K, smooth(0.1, 0.45, t)), K, mix(hex(0x9a9ca0), K, smooth(0.1, 0.8, q))] : [(t) => mix(mix(G, Gl, 0.4), W, smooth(0.88, 0.96, t)), W, W]) },
   };
   return S;
-})();
+};
+const GULL = gull();
+/** The big gray one of every harbor, and the one with the black back: both with a white head, a yellow bill and pink legs */
+const HERRING = gull({ H: hex(0xf3f1ec), HK: hex(0xdcdad4), G: hex(0x9da3a8), Gl: hex(0xaeb3b7), R: hex(0xd9a52c), Rd: hex(0xc08a22), leg: hex(0xc99a8e), iris: [0.50, 0.42, 0.16] }), BLACKBACK = gull({ H: hex(0xf4f2ee), HK: hex(0xdddbd6), G: hex(0x2b2c2f), Gl: hex(0x3a3b3e), R: hex(0xd9a52c), Rd: hex(0xc08a22), leg: hex(0xc79f95), iris: [0.34, 0.28, 0.14] });
+
 const GLIDE = { arch: [0.20, -0.16, -0.12], beat: [0.55, 0.32, 0.28] };
 /** A laughing gull: black hood, dark red bill, gray back, and sure of itself. */
-export function makeGull() {
-  const S = GULL, { group, b } = rig('gull', BONES(S), S.make, { mid: 0.25, reach: 0.80, near: 9 }); let ph = Math.random() * 9, t = Math.random() * 60, open = 0, yaw = 0, air = 0, hit = 0;
+export function makeGull(kind) {
+  const S = kind === 'herring' ? HERRING : kind === 'black' ? BLACKBACK : GULL, { group, b } = rig(kind ? 'gull_' + kind : 'gull', BONES(S), S.make, { mid: 0.25, reach: 0.80, near: 9 }); let ph = Math.random() * 9, t = Math.random() * 60, open = 0, yaw = 0, air = 0, hit = 0;
   const me = { group, bones: b, get look() { return yaw; },
     /** s: { yaw, pitch: where the head points, cry: 0..1, wings: 0..1, fast: beats, walk, dip: bows forward, turn: how quickly the head follows, legs: they trail behind in the air } */
     pose(dt, s) {

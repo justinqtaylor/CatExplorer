@@ -1,0 +1,49 @@
+import * as THREE from 'three';
+import { clamp, damp, dampAngle, smooth, TAU } from '../../core/util.js';
+import { K } from '../town/matter.js';
+import { Toy } from '../toy.js';
+import { Heap } from './boats.js';
+import { Plot } from './kit.js';
+
+// The wreck pole: it stands in for the mast of a ship, and the crew of the station practiced on it how to bring people ashore over a rope. In summer they still show it to visitors, and a cat may have a ride.
+
+const V3 = THREE.Vector3, PI = Math.PI, tmp = new V3(), tmp2 = new V3(), Y = new V3(0, 1, 0);
+/** Where the mast stands; how high the platform and the rope are; how long the way out and the way back take */
+const AT = [115.9, -103.8], DECK = 5.2, TOP = 7.5, OUT = 9.5, BACK = 6.2, HANG = 1.18;
+
+export class Drill extends Toy {
+  constructor(level, kit) {
+    super(level, 'buoy'); level.activities.push({ id: 'buoy', name: 'The rescue pole', hint: 'On the sand east of the old station, a tall pole with a rope. The ranger knows what it\u2019s for', cap: 12, got: 0, again: true });
+    const H = level.heightAt, S = level.station, a = S.at(23.6, 3), m = [AT[0], H(...AT), AT[1]], dx = a[0] - m[0], dz = a[2] - m[2], l = Math.hypot(dx, dz), P = new Plot(kit, m[0], m[2], Math.atan2(dz, dx), m[1]), ga = H(a[0], a[2]); this.P = P; this.dir = new V3(dx / l, 0, dz / l); /* u: from the mast to the station */
+    // ---- The mast, its platform, its slanted yard, and the ropes that hold it ----
+    const W = '#a08a68', D = '#7c6a50', R = '#cbbd98'; P.drum(0, 0, 0.19, 0.15, -0.5, DECK, W, K.pole, 14); P.drum(0, 0, 0.15, 0.09, DECK, 10.4, W, K.pole, 14); P.drum(0, 0, 0.13, 0.02, 10.4, 10.52, '#e6e2d6', K.paint, 14); P.solid(-0.17, 0.17, -0.17, 0.17, -0.5, 10.4);
+    const r = 1.32; for (let i = 0; i < 8; i++) { const p = (k, q, y) => P.at(Math.cos(((k + 0.5) / 8) * TAU) * q, Math.sin(((k + 0.5) / 8) * TAU) * q, y); P.quad(p(i, r, DECK), p(i + 1, r, DECK), P.at(0, 0, DECK), P.at(0, 0, DECK), '#a79472', K.plank, [[0, 0], [1, 0], [0.5, 1.2], [0.5, 1.2]]); P.quad(p(i + 1, r, DECK - 0.07), p(i, r, DECK - 0.07), P.at(0, 0, DECK - 0.07), P.at(0, 0, DECK - 0.07), D, K.board); P.quad(p(i, r, DECK - 0.1), p(i + 1, r, DECK - 0.1), p(i + 1, r, DECK), p(i, r, DECK), D, K.board); if (i % 2) P.rod([[0, 0, DECK - 1.1], [Math.cos(((i + 0.5) / 8) * TAU) * r * 0.9, Math.sin(((i + 0.5) / 8) * TAU) * r * 0.9, DECK - 0.09]], 0.035, D, K.board, 6); /* a rail, open toward the rope */ const mid = ((i + 1) / 8) * TAU; if (Math.cos(mid) < 0.8) { const q = (k, y) => [Math.cos(((k + 0.5) / 8) * TAU) * r * 0.96, Math.sin(((k + 0.5) / 8) * TAU) * r * 0.96, y]; P.rod([q(i, DECK), q(i, DECK + 0.72)], 0.026, D, K.board, 6); P.rod([q(i + 1, DECK), q(i + 1, DECK + 0.72)], 0.026, D, K.board, 6); for (const y of [0.36, 0.7]) P.rod([q(i, DECK + y), q(i + 1, DECK + y)], 0.016, R, K.paint, 6); } }
+    { const c = P.at(0, 0); level.physics.addCylinder({ x: c[0], z: c[2], r, top: m[1] + DECK, bottom: m[1] + DECK - 0.1 }).foot = 'hard'; } P.rod([[-0.5, -1.9, 7.3], [0.5, 1.9, 8.7]], 0.055, W, K.board, 8); for (let y = 0.35; y < DECK - 0.1; y += 0.33) P.rod([[-0.19, -0.16, y], [-0.19, 0.16, y]], 0.014, '#4b4a48', K.steel, 6);
+    for (const [u, v] of [[-5.5, -4.5], [-5.5, 4.5], [1.5, -6.6], [1.5, 6.6]]) { const g = P.at(u, v), y = H(g[0], g[2]) - m[1]; P.rod([[0, 0, 9.3], [u, v, y + 0.1]], 0.014, R, K.paint, 6); P.rod([[u, v, y - 0.3], [u * 1.04, v * 1.04, y + 0.4]], 0.045, D, K.board, 6); }
+    // ---- The legs the rope goes over on the other side, and where it is tied down ----
+    const A = new Plot(kit, a[0], a[2], P.turn, ga), top = 3.0; for (const s of [-1, 1]) A.rod([[0, s * 0.85, -0.2], [0, -s * 0.14, top + 0.28]], 0.05, W, K.board, 8); A.rod([[0, 0, top], [4.4, 0, 0.1]], 0.018, R, K.paint, 6); A.both(4.1, 4.9, -0.4, 0.4, -0.2, 0.14, D, K.board); A.solid(-0.1, 0.1, -0.9, 0.9, 0, 1.2, 'thin'); this.A = new V3(a[0], ga + top, a[2]); this.B = new V3(m[0], m[1] + TOP, m[2]).addScaledVector(this.dir, 0.14); this.land = new V3(a[0], ga, a[2]).addScaledVector(this.dir, -1.6); this.land.y = H(this.land.x, this.land.z); this.nest = new V3(m[0], m[1] + DECK, m[2]).addScaledVector(this.dir, 0.85); this.crewAt = [A.at(-0.4, 1.35), A.at(0.75, 1.5)]; this.juneAt = A.at(1.5, -2.1); this.face = Math.atan2(-this.dir.x, -this.dir.z);
+    // ---- What moves: the ring with short trousers of canvas under it, its pulley, and the ropes ----
+    const h = new Heap(), ring = 0.3; h.add(new THREE.TorusGeometry(ring, 0.072, 14, 44).rotateX(PI / 2), '#e9e2d0'); for (let i = 0; i < 4; i++) { const q = (i / 4) * TAU + PI / 4; h.add(new THREE.TorusGeometry(ring, 0.076, 14, 8, 0.3).rotateX(PI / 2).rotateY(q - 0.15), '#b8a67c'); h.rod([Math.cos(q) * ring, 0.06, Math.sin(q) * ring], [0, HANG - 0.17, 0], 0.011, '#cbbd98'); } h.add(new THREE.CylinderGeometry(ring - 0.03, 0.235, 0.3, 28, 1, true).translate(0, -0.13, 0), '#cdbf9c'); h.add(new THREE.CircleGeometry(0.236, 28).rotateX(-PI / 2).translate(0, -0.2, 0), '#b9ab88'); for (const s of [-1, 1]) h.add(new THREE.CylinderGeometry(0.12, 0.125, 0.3, 20, 1, true).translate(s * 0.118, -0.4, 0), '#c8ba96'); h.box(0.07, 0.2, 0.1, 0, HANG - 0.07, 0, '#7c6a50'); h.add(new THREE.CylinderGeometry(0.06, 0.06, 0.09, 18).rotateX(PI / 2).translate(0, HANG + 0.03, 0), '#4b4a48'); this.ring = h.mesh({ roughness: 0.85 }); level.scene.add(this.ring);
+    const rope = (q, hex) => { const g = new THREE.CylinderGeometry(q, q, 1, 8, 1).translate(0, 0.5, 0), x = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: hex, roughness: 0.95 })); x.castShadow = x.receiveShadow = true; x.userData.noWall = true; x.frustumCulled = false; level.scene.add(x); return x; }; this.ropes = [rope(0.02, '#c9ba92'), rope(0.02, '#c9ba92'), rope(0.011, '#ddd1ae'), rope(0.011, '#ddd1ae')];
+    this.k = 0; this.to = 0; this.v = 0; this.sway = 0; this.pull = 0; this.pos = new V3(); this.look = new V3(); this.view = { look: this.look, yaw: 0, pitch: 0.3, dist: 5.2 }; this.#place(0);
+  }
+  /** Where the pulley is: the rope gives a little under it */
+  #at(k, out) { const s = 0.075 + k * 0.895; out.lerpVectors(this.A, this.B, s); out.y -= 1.5 * s * (1 - s); return out; }
+  #stretch(m, a, b) { const l = a.distanceTo(b); m.position.copy(a); m.scale.set(1, l, 1); m.quaternion.setFromUnitVectors(Y, tmp2.copy(b).sub(a).divideScalar(l)); }
+  #place(t) { const p = this.#at(this.k, tmp), R = this.ropes; this.#stretch(R[0], this.A, p); this.#stretch(R[1], p, this.B); const q = p.clone(); q.y -= 0.12; this.#stretch(R[2], this.A.clone().setY(this.A.y - 0.35), q); this.#stretch(R[3], q, this.B.clone().setY(this.B.y - 0.3)); const a = this.sway * Math.sin(t * 2.3) * 0.13, b = this.sway * Math.sin(t * 1.7 + 1) * 0.07; this.ring.position.set(p.x, p.y, p.z); this.ring.rotation.set(0, this.face, 0); this.ring.rotateX(-this.v * 0.05 + b); this.ring.rotateZ(a); this.ring.translateY(-HANG); this.pos.set(0, -0.19, 0).applyQuaternion(this.ring.quaternion).add(this.ring.position); }
+  markers() { return [{ pos: this.land.clone().setY(this.land.y + 1.4), label: 'The rescue pole' }]; }
+  target(p) {
+    if (p.host || this.rest > 0 || (this.k > 0.001 && this.k < 0.999)) return null; const high = p.pos.y > this.nest.y - 0.6; if (high !== this.k > 0.5 || p.pos.distanceTo(high ? this.nest : this.land) > (high ? 1.9 : 2.3)) return null; return { pos: this.look.copy(this.ring.position), label: high ? 'Ride back down' : 'Climb into the ring', range: 2.6, weight: -0.1, act: () => this.ride(p) };
+  }
+  ride(p) { this.from = p.pos.clone(); this.t = 0; this.to = this.k > 0.5 ? 0 : 1; this.sat = false; p.attach(this); this.game.audio.jump(); this.view.yaw = Math.atan2(this.dir.z, -this.dir.x) + 0.5; }
+  control(dt, p) {
+    const t = (this.t += dt), u = smooth(0, 0.7, t); if (u >= 1 && !this.sat) { this.sat = true; this.sway = 1; this.game.audio.creak(); } p.pos.copy(this.pos); if (u < 1) { p.pos.lerpVectors(this.from, this.pos, u); p.pos.y += Math.sin(u * PI) * 0.3; } p.pose = u < 1 ? 'rise' : 'sit'; p.hostSpeed = 0; p.happy = 1; const way = this.face + (this.to ? 0 : PI); p.yaw = dampAngle(p.yaw, way, u < 1 ? 8 : 2.5, dt); this.look.copy(p.pos); this.look.y += 0.75; if (Math.abs(this.k - this.to) > 1e-4 || t < 2) return true;
+    const e = this.to; this.rest = 1.6; p.yaw = way; const s = e ? -1 : 1, q = e ? this.nest : this.land; p.pos.copy(this.pos).setY(Math.max(this.pos.y, q.y + 0.3)); p.vel.set(this.dir.x * s * (e ? 0.7 : 2.1), e ? 1.6 : 2.6, this.dir.z * s * (e ? 0.7 : 2.1)); this.game.audio.jump(); const G = this.game; this.earn(4, e ? 'Up at the mast' : 'Brought ashore', p.pos); G.note(e ? 'bu_up' : 'bu_down'); if (!e) this.june?.cheer?.(); return false;
+  }
+  get on() { return this.cat.host === this; }
+  update(dt) {
+    this.rest = Math.max(0, (this.rest || 0) - dt); const p = this.cat, L = this.level, was = this.k; if (!this.on && this.k === this.to) { const high = p.pos.y > this.nest.y - 0.6 && p.pos.distanceTo(this.nest) < 3, low = p.pos.distanceTo(this.land) < 15; if (high) this.to = 1; else if (low) this.to = 0; }
+    const d = Math.sign(this.to - this.k), go = d && (!this.on || this.t > 1.5), left = Math.abs(this.to - this.k), want = go ? Math.min(1 / (d > 0 ? OUT : BACK), 0.012 + left * 0.9) * (this.on ? 1 : 1.3) : 0; this.v = damp(this.v, want * 10, want * 10 > this.v ? 2 : 6, dt); if (d) { this.k = clamp(this.k + d * (this.v / 10) * dt); if (Math.abs(this.to - this.k) < 0.002) this.k = this.to; } this.sway = damp(this.sway, this.k !== was ? 0.8 : 0.15, 0.6, dt); this.moving = this.k !== was ? d : 0; this.haul = (this.haul || 0) + Math.abs(this.k - was) * 34; this.#place(L.time);
+    if (this.moving && p.pos.distanceTo(this.ring.position) < 30) { this.tic = (this.tic || 0) + Math.abs(this.k - was) * 34; if (this.tic > 0.9) { this.tic = 0; this.game.audio.hiss({ f0: 1100, f1: 800, t: 0.07, g: 0.014, q: 3 }); if (Math.random() < 0.2) this.game.audio.creak(); } }
+  }
+}

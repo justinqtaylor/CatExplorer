@@ -24,6 +24,9 @@ function face() {
   g.font = '600 30px Arial, Helvetica, sans-serif'; g.fillText('POUNDS', 0, r * 0.29); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 }
 
+/** What she has on her, and in her mouth, as [pounds, name]. The doctor on the ship needs it as well (ship/sen.js) */
+export const burden = (G) => { const m = G.player.model, l = G.outfit.now.filter((k) => WORN[k]).map((k) => WORN[k]); if (m.held) l.push([MOUTH, 'something in her mouth']); return l; };
+
 export class Scale extends Toy {
   /** `at`: where the platform is, `turn`: how the terminal stands, `dial`: the middle of the face, both in the world. */
   constructor(level, at, dial, turn) {

@@ -6,7 +6,7 @@ import { shared } from '../../world/materials.js';
 const BASE = import.meta.env.BASE_URL + 'town/';
 export const L = { shingle: 0, board: 1, peel: 2, roof: 3, brick: 4, paver: 5, asphalt: 6, concrete: 7, stone: 8, plank: 9, lawn: 10, soil: 11, sand: 12, bark: 13 };
 /** uPc, uPn: colors and reliefs. uGh: how high the ground is, uGr: the part of the map that is in it. uSky: the sky, from the horizon (bottom) to the top; uSkyA: what to multiply by, how far it is turned */
-export const SCAN = { uPc: { value: null }, uPn: { value: null }, uGh: { value: null }, uGr: { value: new THREE.Vector4() }, uSky: { value: null }, uSkyA: { value: new THREE.Vector2(6, 0) } };
+export const SCAN = { uPc: { value: null }, uPn: { value: null }, uGh: { value: null }, uGr: { value: new THREE.Vector4() }, uPw: { value: null }, uSky: { value: null }, uSkyA: { value: new THREE.Vector2(6, 0) } };
 let info = null; const v3 = (m) => `vec3(${m.map((v) => v.toFixed(4)).join(',')})`;
 
 export async function loadScans(renderer, low) {
@@ -15,7 +15,8 @@ export async function loadScans(renderer, low) {
     const d = new Uint8Array(S * S * 4 * n); await Promise.all(info.names.map(async (_, i) => d.set((await pixels(`${BASE}s${i}${kind}.avif`, { w: S, h: S })).d, S * S * 4 * i)));
     const t = new THREE.DataArrayTexture(d, S, S, n); t.format = THREE.RGBAFormat; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = Math.min(low ? 2 : 8, renderer.capabilities.getMaxAnisotropy()); if (color) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; renderer.initTexture(t); t.image.data = null; return t;
   };
-  const [c, r, sky] = await Promise.all([stack('c', true), stack('n', false), new THREE.TextureLoader().loadAsync(BASE + 'sky.avif')]); SCAN.uPc.value = c; SCAN.uPn.value = r;
+  const shops = async () => { const Z = low ? 512 : 1024, d = new Uint8Array(Z * Z * 4 * 8); await Promise.all([0, 1, 2, 3, 4, 5, 6, 7].map(async (i) => d.set((await pixels(`${BASE}w${i}.avif`, { w: Z, h: Z })).d, Z * Z * 4 * i))); const t = new THREE.DataArrayTexture(d, Z, Z, 8); t.format = THREE.RGBAFormat; t.wrapS = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; renderer.initTexture(t); t.image.data = null; return (SCAN.uPw.value = t); };
+  const [c, r, sky] = await Promise.all([stack('c', true), stack('n', false), new THREE.TextureLoader().loadAsync(BASE + 'sky.avif'), shops()]); SCAN.uPc.value = c; SCAN.uPn.value = r;
   sky.wrapS = THREE.RepeatWrapping; sky.generateMipmaps = false; sky.minFilter = THREE.LinearFilter; sky.needsUpdate = true; SCAN.uSky.value = sky; return info;
 }
 /** Turns the sky so that its sun stands where the sun of the level is seen from above, and says how high it stands. */

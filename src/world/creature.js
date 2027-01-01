@@ -251,7 +251,7 @@ export function peltMaterial({ map, uv, layered, cell = 0.0015, texel = 0.00086,
         reflectedLight.directDiffuse *= mix(.62, 1., open);
         #if NUM_DIR_LIGHTS > 0
         { // A soft streak of shine across the hairs, and sun that comes through the outermost ones
-          vec3 Ld = directLight.direction, V = geometryViewDir, T = normalize(vTan + normalize(vNormal)*.35 + hv*.10); float a = dot(T, Ld), b = dot(T, V), nv = abs(dot(normalize(vNormal), V)), kk = pow(max(0., sqrt(1.-a*a)*sqrt(1.-b*b) - a*b), 9.);
+          vec3 Ld = directLight.direction, V = geometryViewDir, T = normalize(vTan + normalize(vNormal)*.35 + hv*.10); float a = dot(T, Ld), b = dot(T, V), nv = min(1., abs(dot(normalize(vNormal), V))), kk = pow(max(0., sqrt(max(0., 1.-a*a))*sqrt(max(0., 1.-b*b)) - a*b), 9.);
           reflectedLight.directSpecular += directLight.color * kk * ${sheen.toFixed(3)} * (.3 + vSh) * mix(vec3(1.), diffuseColor.rgb*2., .5) * open * smoothstep(-.25, .35, dot(normalize(vNormal), Ld));
           reflectedLight.directDiffuse += directLight.color * diffuseColor.rgb * ${(glow / 3.14).toFixed(3)} * vSh * pow(1. - nv, 2.) * (.25 + pow(max(0., dot(-V, Ld)*.5+.5), 3.)*2.2);
         }

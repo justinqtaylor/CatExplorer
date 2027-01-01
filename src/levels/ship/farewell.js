@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { clamp, damp, dampAngle, smooth, wrapAngle } from '../../core/util.js';
+import { turns } from './crew.js';
 import { Toy } from '../toy.js';
 import { DECK, P, STEP, level as floorAt, where } from './plan.js';
 import { child, guest, radio } from './guests.js';
@@ -134,7 +135,7 @@ export class Farewell extends Toy {
     const a = W.c.getPointAt(Math.min(1, (W.s + Math.min(0.35, left)) / W.L), v), yaw = Math.atan2(a.x - f.pos.x, a.z - f.pos.z), off = Math.abs(wrapAngle(yaw - f.yaw)), dx = p.pos.x - f.pos.x, dz = p.pos.z - f.pos.z, d = Math.hypot(dx, dz), stop = d < 1.0 && Math.abs(p.pos.y - f.pos.y) < 1.2 && (dx * Math.sin(yaw) + dz * Math.cos(yaw)) / (d || 1) > 0.35 && !p.host, most = who === 'matti' ? 3.6 : 1.4;
     // The cat in the way: he waits, says so, and in the end he goes round her as well as he can
     if (stop) { W.held += dt; M.gaze = Math.max(M.gaze, 0.6); if (who === 'matti' && W.held > 1.4 && !W.said && !this.crew.list.some((s) => s.word > 0) && !this.game.hud.open) { W.said = true; M.say(SAY.past); } } else W.held = Math.max(0, W.held - dt * 0.4); if (W.held > most) M.wall.on = false; else if (d > 0.8) M.wall.on = true;
-    W.v = damp(W.v, (stop && W.held < most ? 0 : Math.min(W.most, 0.25 + left * 1.3)) * (off < 0.9 ? 1 : 0.12), 4, dt); const step = Math.min(W.v * dt, left); W.s += step; W.c.getPointAt(Math.min(1, W.s / W.L), v); f.pos.x = v.x; f.pos.z = v.z; f.yaw = dampAngle(f.yaw, yaw, W.most > 1.5 ? 8 : 5.5, dt); M.step = step; M.pace = W.v; M.home.yaw = f.yaw; L.physics.move(M.wall, v.x, v.z);
+    W.v = damp(W.v, (stop && W.held < most ? 0 : Math.min(W.most, 0.25 + left * 1.3)) * (off < 0.9 ? 1 : 0.12), 4, dt); const step = Math.min(W.v * dt, left); W.s += step; W.c.getPointAt(Math.min(1, W.s / W.L), v); f.pos.x = v.x; f.pos.z = v.z; if (W.most > 1.5) f.yaw = dampAngle(f.yaw, yaw, 8, dt); else { turns(M, f, wrapAngle(yaw - f.yaw), dt, 2.6); if (off < 0.9) f.lead = 0; } M.step = step; M.pace = W.v; M.home.yaw = f.yaw; L.physics.move(M.wall, v.x, v.z);
   }
   /** To the hook with his jacket, back to the hatch, and out: along the gallery, into the lift and down to the shuttle. If she comes along she sees all of it. As soon as she is on another deck he is gone */
   #leave() { const M = this.crew.matti; M.rail = null; this.#walk('matti', WAYS.hook, 2.88); this.going = { k: 'hook', lost: 0, all: 0, t: 0 }; }

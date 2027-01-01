@@ -85,7 +85,7 @@ export class Meadow {
   }
   /** Nothing grows where these are: [place on the ball, how wide], or nothing at all. `beds` are the same, for ever: they are only looked at while she is not far from them. */
   clear(list) { this.given = list || []; this.#flats(); }
-  beds = []; given = []; #flats() { const L = [...this.given, ...this.beds.filter(([p]) => p.distanceToSquared(this.cat.value) < 4900)]; this.bare.value = Math.min(FLAT, L.length); L.slice(0, FLAT).forEach(([p, r], i) => this.flat.value[i].set(p.x, p.y, p.z, r)); }
+  beds = []; given = []; #flats() { const P = this.level.parked?.position, L = [...(P && P.distanceToSquared(this.cat.value) < 4900 ? (this.under ||= [-1.7, 0, 1.7].map((z) => [new V(0, -1.13, z).applyQuaternion(this.level.parked.quaternion).add(P), 1.35])) : []) /* nothing grows through the floor of the shuttle */, ...this.given, ...this.beds.filter(([p]) => p.distanceToSquared(this.cat.value) < 4900)]; this.bare.value = Math.min(FLAT, L.length); L.slice(0, FLAT).forEach(([p, r], i) => this.flat.value[i].set(p.x, p.y, p.z, r)); }
   /** Far fewer of them on a weak computer, and only close by. */
   sizes(low) {
     const thin = low ? 0.16 : this.fine ? 0.85 : 0.7; if (this.thin === thin) return; this.thin = thin; this.reach.value = low ? 0.6 : 1; for (const k of this.kinds) for (const m of k.meshes) { m.removeFromParent(); m.geometry.dispose(); m.material.dispose(); } this.kinds = Object.entries(KINDS).map(([name, k], i) => {

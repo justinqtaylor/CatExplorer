@@ -7,7 +7,7 @@ import { DECK } from './plan.js';
 // The survey drone hangs in the shaft in front of the commons and measures the walls with a point of red light. It runs over the gallery, rests for a moment, and runs on when somebody comes too near. She can catch it: five times, and then the drone has had enough and puts out its lamp.
 
 const V = THREE.Vector3, v = new V(), Y = DECK.commons.y, HIGH = 1.7, SAY = ['Got it', 'And again', 'It\u2019s quick', 'Not quick enough', 'The drone has given up'];
-const PIP = { vertexShader: 'varying vec2 vP; void main(){ vP = position.xz; vec4 p = projectionMatrix*modelViewMatrix*vec4(position, 1.); p.z -= .0006*p.w; gl_Position = p; }', fragmentShader: 'uniform float uK; varying vec2 vP; void main(){ float r = length(vP); if (r > 1.) discard; float core = smoothstep(.52, .40, r), halo = pow(1. - r, 2.2); gl_FragColor = vec4(mix(vec3(2.6, .04, .02), vec3(3.2, .16, .10), core), (core + halo*.55)*uK); }' };
+export const PIP = { vertexShader: 'varying vec2 vP; void main(){ vP = position.xz; vec4 p = projectionMatrix*modelViewMatrix*vec4(position, 1.); p.z -= .0006*p.w; gl_Position = p; }', fragmentShader: 'uniform float uK; varying vec2 vP; void main(){ float r = length(vP); if (r > 1.) discard; float core = smoothstep(.52, .40, r), halo = pow(1. - r, 2.2); gl_FragColor = vec4(mix(vec3(2.6, .04, .02), vec3(3.2, .16, .10), core), (core + halo*.55)*uK); }' };
 
 export class Dot extends Toy {
   constructor(level) {

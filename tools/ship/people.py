@@ -219,6 +219,24 @@ def captain(pics=True):
             bare, up, low, foot = parts(n); s = blur(bare.astype(np.float32), 2)[..., None]; c = c * (1 - s) + c * np.array([.80, .735, .695], np.float32) * s; c = worn(dye(c, up, A(.36, .37, .36), 1.1), up, .35, 2); c = worn(dye(c, low, A(.060, .058, .056), .9), low, .2, 3); return np.clip(c, 0, 1).astype(np.float32), np.where(bare, .54, .87).astype(np.float32)
         pictures('captain', face(o, paint, .15, True), clothes(n, dress), 1024, 1024, 512); strands('captain', o, lambda c: np.clip(gray(c, .85) * 1.75 + .06, 0, 1), far=500)
     return near
+# ---- Dr. Amrita Sen, 50: a white coat that is no longer quite white, a stethoscope, dark hair tied back with some gray at the temples
+def sen(pics=True):
+    n = 'Medical_Female_02'; b = build.load(n, 'body'); s_ = build.load(n, 'stetoskop'); s_.mat[:] = 'body'; s_.uv = np.broadcast_to(np.array([452 / 2048, 1 - 440 / 2048]), s_.uv.shape).copy()  # of dark rubber: a place on her shoes
+    def shape(c, h):  # a rounder face, a fuller nose, and what 50 years do along the jaw
+        for x, y, r, d, a in [(818, 740, .018, (.0008, 0, .0004), .0016), (960, 712, .008, (.0014, 0, .0006), 0), (850, 900, .018, (.0006, -.0008, 0), .0014), (985, 838, .008, (0, 0, .0008), .0006)]: c.push(x, y, r, np.array(d, float), a)
+    f = b.join(s_).join(head(n, .42, .04, shape)); keys = list(f.k); f = f.join(loose_hair(n)); f.avatar = n; f.refine(f.mat == 'head'); near = done('sen', f, ['body', 'head', 'opacity'], dict(body=1500, head=900, opacity=9999), keys)
+    if pics:
+        TONE = np.array([.735, .600, .515], np.float32); eye = np.hypot(PX - 538, PY - 1903)
+        def paint(c, h, rough):
+            L = lum(c); hair = smooth(.34, .20, blur(L, 4)) * np.clip(1 - 1.6 * spot(1024, 640, 330, 300, 3), 0, 1) * (PY < 1010) * smooth(1, 0, spot(520, 740, 80, 110, 3) + spot(1528, 740, 80, 110, 3)); back = (PX > 1000) & (PY > 1260) & (L < .5) & (PY > 1640) | (PX > 1690) & (PY > 1240); hair = blur(np.maximum(hair, back.astype(np.float32)), 3)[..., None]; inner = blur(((PX < 760) & (PY > 1200) & (PY > 1130 + (PX - 190) * .85)).astype(np.float32), 4)[..., None]; s = (1 - hair) * (1 - inner); c = aged(.26, True)(c, h, rough); c = c * (1 - s) + c * TONE * s
+            lips = np.clip(1.2 * spot(1024, 836, 100, 26, 2), 0, 1)[..., None]; c = c * (1 - .20 * lips * np.array([.3, 1, .8], np.float32)); under = np.clip(spot(870, 634, 70, 20, 2) + spot(1178, 634, 70, 20, 2), 0, 1)[..., None]; c = c * (1 - .13 * under)
+            c = c * (1 - hair) + c * np.array([.52, .47, .45], np.float32) * hair; temple = hair[..., 0] * np.clip(spot(720, 420, 120, 210, 3) + spot(1328, 420, 120, 210, 3) + .5 * spot(1024, 150, 420, 90, 3), 0, 1); hairs(c, 91, 1500, temple ** 1.5, lambda x, y, q: np.arctan2(y - 760, x - 1024) + q.normal(0, .10, np.shape(x)), (40, 90), (.5, 1.0), lambda q: np.array([.40, .385, .37]) * q.uniform(.35, 1.05))
+            brow = np.clip(1.4 * (spot(880, 512, 105, 17, 2) + spot(1168, 512, 105, 17, 2)), 0, 1)[..., None]; c = c * (1 - .42 * brow); iris = smooth(46, 38, eye)[..., None]; g = lum(c)[..., None]; c = c * (1 - iris) + g * np.array([.92, .56, .34], np.float32) * iris; return np.clip(c, 0, 1).astype(np.float32)
+        def dress(c, rough, _):
+            L = lum(c); r_, b_ = c[..., 0], c[..., 2]; skin_ = blur(((r_ > b_ * 1.18) & (L > .30) & ((PY < 560) | (np.abs(PX - 1015) < 90) & (PY < 1060))).astype(np.float32), 2)[..., None]; shirt = (b_ > r_ * 1.10) & (L > .25) & (PY > 950); coat = (L > .42) & ~shirt & (skin_[..., 0] < .3); badge = (PX > 1090) & (PX < 1345) & (PY < 145)
+            g = lum(c)[..., None]; c = c * (1 - skin_) + (c * .72 + g * np.array([1.12, .98, .88], np.float32) * .28) * TONE * skin_; c = worn(dye(c, shirt, A(.150, .050, .070), 1.2), shirt, .25, 2); c = worn(dye(c, coat, A(.62, .60, .545), 1.05), coat, .22, 3); w = blur(badge.astype(np.float32), 1.5)[..., None]; c = c * (1 - w) + np.array([.80, .79, .74], np.float32) * w; bar_ = ((PX > 1175) & (PX < 1275) & ((np.abs(PY - 45) < 7) | (np.abs(PY - 65) < 4)))[..., None]; c = np.where(bar_, np.array([.12, .25, .30], np.float32), c); return np.clip(c, 0, 1).astype(np.float32), np.where(skin_[..., 0] > .5, .54, .86).astype(np.float32)
+        pictures('sen', face(n, paint, .2, True), clothes(n, dress), 1024, 1024, 512); strands('sen', n, lambda c: np.clip(c * np.array([.55, .50, .48], np.float32), 0, 1))
+    return near
 PICS = True
 CREW = dict(
     table1=lambda: hand_('table1', 'Male_Adult_08', (.24, .115, .060), (.050, .052, .050), smile=.15),
@@ -233,7 +251,7 @@ CREW = dict(
     tomek=lambda: hand_('tomek', 'Male_Adult_14', (.300, .175, .048), (.052, .066, .078), over=mustached, smile=.32, lids=.05, p=1.1, wear=.42, clad=(906, 1610, 1732)),
     rack=lambda: hand_('rack', 'Female_Adult_12', (.27, .075, .060), None, [(1150, 1240, 90, 110)], smile=.3, p=.9),
     watch=lambda: hand_('watch', 'Wood_Male_01', (.175, .165, .145), (.070, .062, .055), over=lambda c, h, r: capped(aged(.25)(c, h, r), (.042, .052, .072)), smile=.25, lids=.06, p=1.1))
-MAKE = dict(renzo=renzo, juno=juno, captain=captain, **{k: (lambda pics=True, f=f: (globals().__setitem__('PICS', pics), f())[1]) for k, f in CREW.items()})
+MAKE = dict(renzo=renzo, juno=juno, captain=captain, sen=sen, **{k: (lambda pics=True, f=f: (globals().__setitem__('PICS', pics), f())[1]) for k, f in CREW.items()})
 if __name__ == '__main__':
     if sys.argv[1:] == ['suits']: suits(); sys.exit()
     for n in [x for x in sys.argv[1:] if x[0] != '-'] or MAKE: MAKE[n]('-g' not in sys.argv)

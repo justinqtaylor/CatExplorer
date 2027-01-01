@@ -1,0 +1,94 @@
+import * as THREE from 'three';
+import { clamp, rng } from '../../core/util.js';
+import { K } from './matter.js';
+import { block, C, Face, rod, WHITE } from './kit.js';
+import { Sheet } from './rooms.js';
+
+// Front gardens along Bradford Street and the outer ends of Commercial Street, as the photos of both show them: steps up to the door, hydrangeas along the wall, a path, and toward the sidewalk a picket fence, a clipped hedge or split rails with roses.
+// `level.doorsteps` comes from houses.js: the wall of each house that looks at the street, and where its door is.
+const BLUE = ['#6f8fdc', '#7f86d6', '#93a8e2'], HYDRANGEA = [BLUE, BLUE, BLUE, ['#9a78cc', '#b08bd6', '#8f74c4'], ['#d68fb4', '#c97aa6', '#e0a9c4'], ['#ece9dd', '#e2e4d0', '#f2efe6']], ROSE = ['#c23a52', '#e39aa8', '#d8607a', '#f0e6dc'], PAIL = ['#3c5a4e', '#7d4038', '#35495c', '#3a3a3c'];
+
+/** How far inside a road, a sidewalk or a yard of asphalt a place lies, in meters (negative: outside, down to -2) */
+export function paving(level, ways) {
+  const [X, Z, W, D] = level.town.rect, c = document.createElement('canvas'); c.width = W; c.height = D; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(ways.image, 0, 0, W, D); const px = g.getImageData(0, 0, W, D).data, at = (i, j, n) => { const k = (clamp(j, 0, D - 1) * W + clamp(i, 0, W - 1)) * 4; return n === 0 ? px[k] : Math.max(px[k], px[k + 1], px[k + 2]); };
+  return (x, z, roadOnly = false) => { const u = x - X - 0.5, v = z - Z - 0.5, i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, n = roadOnly ? 0 : 1; return (((at(i, j, n) * (1 - a) + at(i + 1, j, n) * a) * (1 - b) + (at(i, j + 1, n) * (1 - a) + at(i + 1, j + 1, n) * a) * b) / 255 - 0.5) * 4; };
+}
+
+/** What the boards over the shop windows say, by what is in the window */
+const NAMES = { [K.goods]: ['Pottery & Glass', 'Hardware', 'Lamps & Shades', 'Soap & Candles', 'Kitchenware', 'Beads & Shells', 'Antiques', 'Tea & Spices', 'Kites & Toys', 'Baskets', 'Secondhand', 'Garden Supply'], [K.clothes]: ['T-Shirts', 'Knitwear', 'Beachwear', 'Hats & Shirts', 'Linen Shirts', 'Sweatshirts', 'Vintage Clothes'], [K.gallery]: ['Gallery', 'Paintings & Prints', 'Picture Framing', 'Photographs', 'Art Supplies'], [K.cafe]: ['Coffee', 'Bakery', 'Breakfast All Day', 'Chowder House', 'Juice & Sandwiches', 'Wine Bar'], [K.books]: ['Books', 'Used Books', 'Maps & Books', 'Comics & Records'] }, INKS = ['#efe8d6', '#efe8d6', '#e6cf93', '#f4f1e8'], FACES = ['700 1em Georgia, serif', '600 1em "Gill Sans", "Trebuchet MS", sans-serif', 'italic 700 1em Georgia, serif', '800 1em "Arial Narrow", Arial, sans-serif'];
+
+export function yards(level, way, ways, { bag, hedge, bushes }) {
+  const ph = level.physics, H = level.heightAt, taken = new Map(), key = (x, z) => Math.floor(x / 1.2) + ',' + Math.floor(z / 1.2); level.walks = []; level.yards = 0; const free_ = []; /* nothing may stand between a door and the street */
+  const sheet = new Sheet(1536), used = {}, n0 = level.scene.children.length;
+  for (const s of level.doorsteps || []) {
+    const R = rng(s.id * 31 + 7), o0 = s.at(0, 0, 0), ou = s.at(1, 0, 0), t = [ou[0] - o0[0], ou[2] - o0[2]], f = new Face({ ...level.place, B: bag(o0[0], o0[2]) }, [o0[0], o0[2]], t, s.half, s.base), at = (u, o) => { const p = f.at(u, 0, o); return [p[0], p[2]]; }, ground = (u, o) => H(...at(u, o)), free = (u, o, r = 0.25) => { const [x, z] = at(u, o), y = H(x, z); return !ph.solid(x, y + 0.5, z, r) && !ph.solid(x, y + 1.2, z, r); };
+    // How far it is to the sidewalk, from a place along the wall
+    const reach = (u) => { for (let o = 0.35; o < 15; o += 0.2) { const [x, z] = at(u, o); if (way(x, z) > -0.12) return o; if (o > 0.9 && !free(u, o, 0.1)) return -o; } return 99; }, gap = reach(s.u); if (!s.far) { const a = at(s.u, 0), b = at(s.u, 12); free_.push([a[0], a[1], b[0], b[1], s.shop ? 1.1 : 0.9]); } const room = gap < 0 ? -gap : gap;
+    // ---- Steps up to the door, or a flat stone in front of it
+    const rise = s.base - 0.04 - ground(s.u, 0.5); let out = 0; if (rise > 0.1 && rise < 1.6) { const n = Math.min(Math.ceil(rise / 0.19), 8), run = 0.3, w = s.shop ? 0.85 : 0.72, tint = R.pick(['#a79f92', '#8d8577', '#9c6a55', '#b9b2a4']), k = tint === '#9c6a55' ? K.brick : K.stone; if (n * run < room + 0.5) { for (let i = 0; i < n; i++) { const y1 = -0.04 - (rise * i) / n, o1 = 0.5 + i * run; f.box(s.u - w, s.u + w, -rise - 0.3, y1, i ? o1 - run : 0, o1, tint, k); f.solid(s.u - w, s.u + w, -rise - 0.3, y1, i ? o1 - run : 0, o1); } out = 0.5 + (n - 1) * run; if (rise > 0.55) for (const e of [-1, 1]) { const top = f.at(s.u + e * (w - 0.05), 0.85, 0.12), low = f.at(s.u + e * (w - 0.05), 0.85 - rise * 0.86, out - 0.08), a = f.at(s.u + e * (w - 0.05), -0.04, 0.12), b = f.at(s.u + e * (w - 0.05), -rise * 0.86, out - 0.08); rod(f.B, [a, top, low, b], 0.022, '#2c2d2e', K.paint, 5); } } } else if (rise <= 0.1 && room > 1) { f.box(s.u - 0.6, s.u + 0.6, -0.4, -0.02, 0, 0.55, '#a29a8d', K.stone); out = 0.55; }
+    if (s.sells !== null && s.sells !== undefined && NAMES[s.sells]) { const L = NAMES[s.sells], i = (used[s.sells] = (used[s.sells] ?? Math.floor(R() * L.length)) + 1), caps = i % 3 === 0, t = caps ? L[i % L.length].toUpperCase() : L[i % L.length], font = FACES[i % 4], ink = s.plate[0] + s.plate[1] > 0.5 ? '#2a2620' : INKS[i % 4], w = Math.min(s.half * 1.3, 0.34 + t.length * (caps ? 0.25 : 0.2)); sheet.put([f.at(-w / 2, 2.43, 0.095), f.at(w / 2, 2.43, 0.095), f.at(w / 2, 2.85, 0.095), f.at(-w / 2, 2.85, 0.095)], t + font[0] + ink, (g, W, D) => { g.fillStyle = ink; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = font.replace('1em', `${D * (caps ? 0.6 : 0.72)}px`); g.fillText(t, W / 2, D * 0.53, W * 0.97); }, { px: 110, set: 'plain' }); }
+    if (s.shop) { if (room > 2.2 && room < 90) walk(out); continue; } if (s.far) { base(); continue; }
+    // ---- A little roof over the door, and a lamp beside it
+    if (R() < 0.45 && s.half > 1.9 && s.eave > 3 && room > 1.9) { const w = 0.95, d = 1.05, y = 2.42; f.box(s.u - w - 0.1, s.u + w + 0.1, y, y + 0.14, 0, d + 0.1, WHITE); f.box(s.u - w - 0.17, s.u + w + 0.17, y + 0.14, y + 0.2, 0, d + 0.17, '#55524e'); for (const e of [-1, 1]) { const yy = Math.min(-0.04, ground(s.u + e * w, d) - s.base) - 0.1; if (out < d + 0.05) f.box(s.u + e * (w + 0.02) - 0.14, s.u + e * (w + 0.02) + 0.14, yy - 0.2, yy + 0.24, d - 0.16, d + 0.12, '#a79f92', K.stone); f.box(s.u + e * w - 0.055, s.u + e * w + 0.055, yy, y, d - 0.075, d + 0.035, WHITE); f.solid(s.u + e * w - 0.06, s.u + e * w + 0.06, yy, y, d - 0.08, d + 0.04, 'thin'); } f.solid(s.u - w - 0.17, s.u + w + 0.17, y, y + 0.2, 0, d + 0.17); }
+    f.box(s.u + 0.86, s.u + 0.98, 1.72, 1.98, 0.03, 0.17, '#2b2b2c'); f.box(s.u + 0.88, s.u + 0.96, 1.75, 1.92, 0.17, 0.175, '#f3e3b8');
+    base(); if (room < 1.9 || gap < 0 || gap > 14) continue; level.yards++;
+    // ---- What stands toward the sidewalk. It follows the edge of the paving and ends where a drive or the neighbor begins
+    const kind = R.pick(['picket', 'picket', 'picket', 'picket', 'hedge', 'hedge', 'hedge', 'rail', 'rail', 'flowers', 'none']), L = -s.half - R.range(0.6, 2.4), E = s.half + R.range(0.6, 2.4), line = []; for (let u = L; u <= E + 0.01; u += 0.5) { const r = reach(u), o = r - (kind === 'hedge' ? 0.75 : 0.4); line.push(r > 1.7 && r < 15 && Math.abs(r - gap) < 3 && free(u, o, 0.3) && !taken.has(key(...at(u, o))) ? [u, o] : null); }
+    for (let i = 0; i < line.length; i++) if (line[i]) { const q = [-1, 0, 1].map((e) => line[i + e]).filter(Boolean); line[i] = [line[i][0], q.reduce((a, b) => a + b[1], 0) / q.length]; }
+    const gate = kind === 'hedge' ? 0.85 : 0.65, runs = []; let run = []; for (const p of line) { if (p && Math.abs(p[0] - s.u) > gate) { if (run.length && run[run.length - 1][0] < s.u && p[0] > s.u) { runs.push(run); run = []; } run.push(p); } else if (run.length) { runs.push(run); run = []; } } if (run.length) runs.push(run);
+    const open = line.find((p) => p && Math.abs(p[0] - s.u) <= 0.26); if (open) walk(out, open[1] + 0.5); else if (gap < 9) walk(out, gap);
+    for (const r of runs) { if (r.length < (kind === 'hedge' ? 5 : 3)) continue; for (const p of r) taken.set(key(...at(...p)), s.id); const tall = R.range(0.78, 0.98), first = r[0], last = r[r.length - 1];
+      if (kind === 'picket') { const pts = [...r]; /* along the side of the lot back to the house */ for (const [p, e, put] of [[first, -1, 'unshift'], [last, 1, 'push']]) if (Math.abs(p[0]) > s.half + 0.2 && Math.sign(p[0]) === e) { let ok = true; for (let o = p[1]; o > 0.5; o -= 0.4) if (!free(p[0], o, 0.15) || way(...at(p[0], o)) > -0.1) ok = false; if (ok) pts[put]([p[0], 0.35]); } picket(f, pts, tall, s.id % 5 === 0 ? C('#c9c4b6') : WHITE); if (R() < 0.45) roses(r, 0.55, 0.45); }
+      else if (kind === 'hedge') { const h = R.range(0.62, 0.9); for (let i = 2; i < r.length; i += 2) { const a = at(...r[i - 2]), b = at(...r[Math.min(i, r.length - 1)]); hedge({ x: a[0], z: a[1] }, { x: b[0], z: b[1] }, h, 0.36, R.pick(['#5f7f3c', '#567a3a', '#668542'])); } }
+      else if (kind === 'rail') { rail(f, r); roses(r, 0.5, 0.75); }
+      else if (kind === 'flowers') { const c = R.pick(HYDRANGEA); for (const p of r) if (R() < 0.62) bush(p[0], p[1] - 0.2, R.range(0.55, 0.82), R.pick(c)); } }
+    // ---- A few lots have a mailbox at the gate
+    if (open && R() < 0.3 && kind !== 'hedge') { const u = s.u + 0.95, o = open[1] + 0.05, y = ground(u, o) - s.base, c = R.pick(PAIL); f.box(u - 0.045, u + 0.045, y - 0.2, y + 1.02, o - 0.045, o + 0.045, '#8f8677', K.slat); f.box(u - 0.1, u + 0.1, y + 1.02, y + 1.24, o - 0.24, o + 0.24, c); f.box(u + 0.1, u + 0.112, y + 1.1, y + 1.3, o + 0.02, o + 0.06, '#b3322c'); f.solid(u - 0.1, u + 0.1, y, y + 1.24, o - 0.24, o + 0.24, 'thin'); }
+
+    /** Hydrangeas and green bushes along the foot of the wall */
+    function base() { const c = R() < 0.62 ? R.pick(HYDRANGEA) : null, some = R() < 0.16 ? 0 : 0.78; for (let u = -s.half + 0.55; u < s.half - 0.4; u += R.range(0.85, 1.15)) { if (Math.abs(u - s.u) < 1.3 || R() > some) continue; const [x, z] = at(u, 0.72); if (way(x, z) > -0.55 || !free(u, 0.72, 0.2)) continue; bush(u, 0.66, R.range(0.5, 0.78), c && R() < 0.85 ? R.pick(c) : null); } }
+    function bush(u, o, size, bloom) { const [x, z] = at(u, o); bushes.push({ x, z, y: H(x, z), s: size, bloom: bloom && new THREE.Color(bloom).multiplyScalar(1.25) }); }
+    function roses(r, size, much) { const c = R.pick(ROSE); for (const p of r) if (R() < much) bush(p[0] + R.range(-0.1, 0.1), p[1] - 0.28, size * R.range(0.8, 1.25), c); }
+    /** From the door to the sidewalk; before a shop it is as wide as the windows. Painted into the ground below */
+    function walk(from, to = room) { if (to - from < 0.3) return; const w = s.shop ? Math.min(s.half - 0.1, 5.4) : 0.55, a = at(s.u, s.shop ? -0.2 : from - 0.1), b = at(s.u, to + 0.6); level.walks.push([a[0], a[1], b[0], b[1], w, s.shop || s.id % 3 ? 1 : 2]); }
+  }
+  sheet.build(level.scene); level.now.objs.push(...level.scene.children.slice(n0)); level.doorsteps = null; paint(level, ways); roadside(level, way, { bag, hedge, bushes, taken, free: free_ });
+}
+
+/** Lays the garden paths and the brick before the shops into the map of the ways: it holds how far it is to the edge of the brick (green) and of other paving (blue) */
+function paint(level, ways) {
+  const im = ways.image, [X, Z, W] = level.town.rect, c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); const D = g.getImageData(0, 0, c.width, c.height), k = c.width / W;
+  for (const [ax, az, bx, bz, w, ch] of level.walks) { const l = Math.hypot(bx - ax, bz - az) || 1, ux = (bx - ax) / l, uz = (bz - az) / l, r = w + 2.2, lo = (v, o) => Math.max(0, Math.floor((v - r - o) * k)), hi = (v, o, n) => Math.min(n, Math.ceil((v + r - o) * k)); for (let j = lo(Math.min(az, bz), Z); j < hi(Math.max(az, bz), Z, c.height); j++) for (let i = lo(Math.min(ax, bx), X); i < hi(Math.max(ax, bx), X, c.width); i++) { const x = (i + 0.5) / k + X - ax, z = (j + 0.5) / k + Z - az, t = x * ux + z * uz, s = Math.abs(z * ux - x * uz), d = Math.min(w - s, t, l - t), v = Math.round(clamp(d / 4 + 0.5, 0, 1) * 255), q = (j * c.width + i) * 4 + ch; if (v > D.data[q]) D.data[q] = v; } }
+  g.putImageData(D, 0, 0); ways.image = c; ways.needsUpdate = true;
+}
+
+/** Between the gardens: shrubs, hedges and fences along both streets wherever there is grass beside the sidewalk, with gaps here and there. Not in the park below the tower, and not around the town hall */
+function roadside(level, way, { bag, hedge, bushes, taken, free }) {
+  const ph = level.physics, H = level.heightAt, R = rng(4711), [X, Z, W, D] = level.town.rect, hall = level.town.houses[571], key = (x, z) => Math.floor(x / 1.2) + ',' + Math.floor(z / 1.2), walks = [...free, ...level.walks.map(([a, b, c, d, w]) => [a, b, c, d, w + 0.9])], away = (x, z) => x < X + 30 || x > X + W - 30 || z < Z + 30 || z > Z + D - 30 || Math.hypot(x + 14, z + 76) < 52 || Math.hypot(x - hall[0], z - hall[1]) < 34 || (x > 205 && x < 330 && z > -165 && z < 40);
+  const ok = (x, z) => { const y = H(x, z); if (y < 2 || away(x, z) || way(x, z) > -0.3 || ph.solid(x, y + 0.5, z, 0.4) || ph.solid(x, y + 1.4, z, 0.3)) return false; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) if (taken.has(key(x + a * 1.2, z + b * 1.2))) return false; return !walks.some(([a, b, c, d, w]) => { const l = (c - a) ** 2 + (d - b) ** 2 || 1, t = clamp(((x - a) * (c - a) + (z - b) * (d - b)) / l, 0, 1); return Math.hypot(x - a - (c - a) * t, z - b - (d - b) * t) < w; }); };
+  for (const s of level.town.streets) for (const side of [-1, 1]) {
+    let run = [], want = 4; const done = () => { if (run.length > 3) grow(run); run = []; want = R.range(5, 17); };
+    for (let i = 1; i < s.line.length; i++) { const [a, b] = s.line[i - 1], [c, d] = s.line[i], l = Math.hypot(c - a, d - b), ux = (c - a) / l, uz = (d - b) / l; for (let t = 0; t < l; t += 0.6) { const x = a + ux * t, z = b + uz * t; let q = null; for (let o = 3; o < 8.5; o += 0.2) { const px = x - uz * o * side, pz = z + ux * o * side; if (way(px, pz) < -0.45) { if (ok(px, pz)) q = [px, pz, -uz * side, ux * side, o]; break; } } if (!q || (run.length && Math.abs(run[run.length - 1][4] - q[4]) > 1.2)) { done(); if (!q) continue; } run.push(q); if (run.length * 0.6 > want) { done(); t += R() < 0.3 ? R.range(3, 8) : R.range(0.6, 1.6); } } } done();
+  }
+  function bush(x, z, size, bloom) { if (ok(x, z)) bushes.push({ x, z, y: H(x, z), s: size, bloom: bloom && new THREE.Color(bloom).multiplyScalar(1.25) }); }
+  function grow(r) {
+    const a = r[0], b = r[r.length - 1], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz), y = H(a[0], a[1]), f = new Face({ ...level.place, B: bag(a[0], a[1]) }, [a[0], a[1]], [dx / l, dz / l], l, y), local = (p) => [(p[0] - a[0]) * (dx / l) + (p[1] - a[1]) * (dz / l), (p[0] - a[0]) * f.out[0] + (p[1] - a[1]) * f.out[1]], kind = R.pick(['shrubs', 'shrubs', 'shrubs', 'shrubs', 'hedge', 'hedge', 'picket', 'picket', 'rail', 'flowers']);
+    if (kind === 'hedge') { const h = R.range(0.65, 1), t = R.pick(['#5f7f3c', '#567a3a', '#668542']); for (let i = 2; i < r.length; i += 2) hedge({ x: r[i - 2][0], z: r[i - 2][1] }, { x: r[i][0], z: r[i][1] }, h, 0.38, t); }
+    else if (kind === 'picket') picket(f, r.filter((_, i) => i % 2 === 0 || i === r.length - 1).map(local), R.range(0.8, 1), WHITE); else if (kind === 'rail') rail(f, r.map(local));
+    if (kind === 'hedge') return; const c = R.pick(HYDRANGEA), rose = R.pick(ROSE), wild = kind === 'shrubs'; for (const p of r) { const o = wild ? R.range(0.1, 0.7) : R.range(0.55, 0.9), m = R.range(-0.25, 0.25), x = p[0] + p[2] * o + p[3] * m, z = p[1] + p[3] * o - p[2] * m; if (wild) { if (R() < 0.8) bush(x, z, R.range(0.75, 1.35), R() < 0.14 ? R.pick(c) : null); if (R() < 0.6) bush(x + p[2] * 1.2, z + p[3] * 1.2, R.range(1, 1.8), null); } else if (R() < (kind === 'flowers' ? 0.7 : 0.5)) bush(x, z, R.range(0.5, 0.8), kind === 'rail' ? rose : R.pick(c)); }
+  }
+}
+
+/** White pickets with pointed tops, two rails behind them, posts with a cap. Each picket is two flat pieces: one sees no more of it */
+function picket(f, pts, h, tint) {
+  const H = f.env.H, B = f.B, P = pts.map(([u, o]) => { const p = f.at(u, 0, o); return [p[0], p[2]]; });
+  for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < 0.05) continue; const d = [(b[0] - a[0]) / l, (b[1] - a[1]) / l], m = [-d[1], d[0]], n = Math.max(1, Math.round(l / 0.145)), yaw = Math.atan2(-d[1], d[0]), seg = Math.max(1, Math.round(l / 2));
+    for (let k = 0; k < n; k++) { const t = (l * (k + 0.5)) / n, x = a[0] + d[0] * t, z = a[1] + d[1] * t, y = H(x, z), w = 0.037, q = (e, yy, o) => [x + d[0] * e * w + m[0] * o, y + yy, z + d[1] * e * w + m[1] * o]; for (const o of [0.012, -0.012]) { const e = o > 0 ? -1 : 1, s = Math.sign(o); void s; B.quad(q(e, 0.07, o), q(-e, 0.07, o), q(-e, h - 0.07, o), q(e, h - 0.07, o), [[0, 0], [0.07, 0], [0.07, 1], [0, 1]], tint, K.paint); B.quad(q(e, h - 0.07, o), q(-e, h - 0.07, o), q(0, h, o), q(0, h, o), [[0, 0], [0.07, 0], [0.03, 0.07], [0.03, 0.07]], tint, K.paint); } }
+    for (let k = 0; k < seg; k++) { const t = (l * (k + 0.5)) / seg, x = a[0] + d[0] * t, z = a[1] + d[1] * t, y = H(x, z); for (const v of [0.22, h - 0.28]) block(B, x - m[0] * 0.03, z - m[1] * 0.03, yaw, l / seg / 2, 0.016, y + v, y + v + 0.07, tint); f.env.ph.addBox({ x, z, hx: l / seg / 2, hz: 0.05, yaw, top: y + h, bottom: y - 0.2, tag: 'thin' }); }
+  }
+  let since = 9; P.forEach((p, i) => { if (i) since += Math.hypot(p[0] - P[i - 1][0], p[1] - P[i - 1][1]); if (since < 1.9 && i < P.length - 1) return; since = 0; const y = H(...p), yaw = f.yaw; block(B, p[0], p[1], yaw, 0.05, 0.05, y - 0.2, y + h + 0.09, tint); block(B, p[0], p[1], yaw, 0.068, 0.068, y + h + 0.09, y + h + 0.12, tint); });
+}
+/** Split rails, gray from the weather */
+function rail(f, pts) {
+  const H = f.env.H, G = ['#9d968a', '#8c857a', '#a79f91']; let last = null; pts.forEach((p, i) => { if (i % 4 && i < pts.length - 1) return; const q = f.at(p[0], 0, p[1]), y = H(q[0], q[2]), c = [q[0], y, q[2]]; block(f.B, q[0], q[2], f.yaw + i, 0.06, 0.055, y - 0.2, y + 0.98, G[i % 3], K.slat); if (last) { const l = Math.hypot(c[0] - last[0], c[2] - last[2]), yaw = Math.atan2(-(c[2] - last[2]), c[0] - last[0]); for (const v of [0.38, 0.78]) rod(f.B, [[last[0], last[1] + v + 0.03, last[2]], [(c[0] + last[0]) / 2, (c[1] + last[1]) / 2 + v, (c[2] + last[2]) / 2], [c[0], c[1] + v - 0.02, c[2]]], 0.042, G[(i + 1) % 3], K.slat, 5); f.env.ph.addBox({ x: (c[0] + last[0]) / 2, z: (c[2] + last[2]) / 2, hx: l / 2, hz: 0.05, yaw, top: Math.max(c[1], last[1]) + 0.84, bottom: Math.min(c[1], last[1]), tag: 'thin' }); } last = c; });
+}

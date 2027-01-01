@@ -1,26 +1,26 @@
 """The people on Commercial Street: python -I summer.py [names] [write]. Runs where the avatars lie, with OUT set to public/town. Each is put together: a head from one avatar, a top and legs from others, all in the skin of the head; hats, sunglasses, beards and bags are made here.
 The fourth channel of the picture says what is cloth, so that the game can dye it and print on it, and what is hair. Writes folk.bin and one picture (face left, clothes right) for each. Moves and storage are those of crowd.py"""
 import sys, os, pickle; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import numpy as np, cv2, build, skin, market as M, crowd as C
+import numpy as np, cv2, build, skin, market as M, crowd as C, drag, jake
 from figure import *
 from market import A, X, Y, Z, D, TAU, band, turned, hide, roll, give, tree, shoot, smooth, bell, unit
 from PIL import Image
 from scipy.ndimage import binary_opening, binary_closing, label
 # pieces: garment (0 as it is, 1 top, 2 hair, 3 hat, 4 band of the hat, 5 legs, 6 shoes, 7 bag), 255: the picture / 254: plain cloth / 253: dark glass, -, how much it shines
-C.PIECE = dict(head=(2, 255, 1, .22), body=(0, 255, 1, .14), top=(1, 255, 1, .04), legs=(5, 255, 1, .05), shoe=(6, 255, 1, .14), hat=(3, 254, 1, .04), straw=(3, 252, 1, .10), hatband=(4, 254, 1, .05), glass=(0, 253, 1, .85), frame=(4, 254, 1, .5), bag=(7, 254, 1, .04)); C.PICS = ('head', 'body', 'top', 'legs', 'shoe'); C.FILE = 'folk.bin'; OUT = C.OUT; N = 1024
+C.PIECE = dict(head=(2, 255, 1, .22), body=(0, 255, 1, .14), top=(1, 255, 1, .04), legs=(5, 255, 1, .05), shoe=(6, 255, 1, .14), hat=(3, 254, 1, .04), straw=(3, 252, 1, .10), hatband=(4, 254, 1, .05), glass=(0, 253, 1, .85), frame=(4, 254, 1, .5), bag=(7, 254, 1, .04), **drag.PIECES); C.PICS = ('head', 'body', 'top', 'legs', 'shoe'); C.FILE = 'folk.bin'; OUT = C.OUT; N = 1024
 MA, FA, SM, SF = 'Male_Adult_%s', 'Female_Adult_%s', 'Sports_Male_%s', 'Sports_Female_%s'
 C.CAST = dict(
     m1=(MA % '01', dict(hat='cap', glass=0)),                                                     # polo, shorts: the father
     m2=(MA % '04', dict(top=MA % '16', legs=MA % '01', hat=None, glass=1)),                         # curls and a beard, T-shirt, shorts
     m3=(MA % '08', dict(top=MA % '11', legs=SM % '04', beard=(.17, .10, .06), glass=1)),             # short camp shirt, short shorts, full beard
-    m4=(MA % '09', dict(legs=MA % '01', hat='bucket')),                                            # long black hair, T-shirt, bucket hat
+    m4=(MA % '09', dict(legs=MA % '01', hat='bucket', over=1)),                                            # long black hair, T-shirt, bucket hat
     m5=(MA % '11', dict(legs=MA % '01', beard=(.30, .16, .08))),                                   # red hair, camp shirt
-    m6=(MA % '12', dict(top=SM % '04', legs=MA % '01', glass=1)),                                  # tank top, shorts
+    m6=(MA % '12', dict(top=SM % '04', legs=MA % '01', glass=1, over=1)),                          # tank top, shorts
     m7=(MA % '14', dict(top=MA % '11', legs=MA % '01', beard=(.62, .60, .57), hat='straw', glass=0)),# sixty, white beard, straw hat, camp shirt
-    m8=(MA % '16', dict(legs=SM % '04')),                                                          # blond, T-shirt, short shorts
+    m8=(MA % '16', dict(legs=SM % '04', over=1)),                                                          # blond, T-shirt, short shorts
     m9=(SM % '04', dict(beard=(.10, .07, .05), hat='back')),                                       # tank top, cap turned round
     w1=(FA % '01', dict(legs=FA % '12', glass=1)),                                                 # shirt and cut-offs
-    w2=(FA % '03', dict(legs='Female_Party_02')),                                                  # black bob, strap top, short skirt
+    w2=(FA % '03', dict(legs='Female_Party_02', over=1)),                                                  # black bob, strap top, short skirt
     w3=(FA % '08', dict(legs=FA % '12', hat='bucket')),                                            # T-shirt, cut-offs, bucket hat
     w4=(FA % '12', dict(top=FA % '08', legs=FA % '12')),                                           # fringe, T-shirt, shorts
     w5=(FA % '13', dict(top=FA % '17', legs=FA % '13', glass=1)),                                  # short blond hair, jeans
@@ -28,7 +28,9 @@ C.CAST = dict(
     w7=(SF % '02', dict(legs=FA % '12')),                                                          # tank top, shorts
     w8=('Female_Party_02', dict(top=FA % '08', legs='Female_Party_02', glass=1)),                  # curls, T-shirt, skirt
     w9=(FA % '11', dict(top=SF % '02', legs=FA % '12')),                                           # tank top, shorts
-    k1=('Male_Child_01', dict(top='Male_Child_02', legs='Male_Child_02', hat='cap')), k2=('Male_Child_02', {}), k3=('Female_Child_01', {}))
+    k1=('Male_Child_01', dict(top='Male_Child_02', legs='Male_Child_02', hat='cap')), k2=('Male_Child_02', {}), k3=('Female_Child_01', {}),
+    q1=('Male_Adult_08', {}), q2=('Male_Adult_12', {}),                                               # Anita Napp and Flo Tide, see drag.py
+    j1=(SM % '04', dict(top=MA % '08', legs=MA % '14', jake=1, smile=.75)))                          # Jake Wildwood, see jake.py
 
 def raster(uv, val, size):
     """Paints a number for each triangle into the layout of the picture"""
@@ -50,6 +52,13 @@ def body(avatar):
     q = small(np.clip(pic, 0, 1), N); hm = raster(f.uv[hand], np.ones(hand.sum()), N) > .5; like, mid = skinlike(lab(q), hm); sk = binary_closing(binary_opening(like, iterations=2), iterations=4); lb, n = label(sk); sk = (sk & (np.bincount(lb.ravel())[lb] > 900)) | hm
     if avatar == 'Male_Child_02': y, x = np.mgrid[0:N, 0:N] / N; sk = ((x < .31) | (x > .69)) & ((y > .232) & (y < .428 + (np.abs(np.where(x < .5, x, 1 - x) - .145) / .155) ** 2 * .04) | (y > .612)) & (lab(q)[..., 0] > 8) & ~(raster(f.uv[f.mat == 'shoe'], np.ones((f.mat == 'shoe').sum()), N) > .5) | hm  # his shirt has the color of his skin
     return f, pic, cv2.resize(cv2.GaussianBlur(sk.astype(np.float32), (0, 0), 1.), (2048, 2048)), np.median(skin.lin(q[hm]), 0)
+def under(b, g, gap=.007):
+    """Shirt and shorts of two different bodies: where the shirt hangs over the shorts, these stay a little inside of it all the way round"""
+    from scipy.interpolate import griddata; from scipy.ndimage import gaussian_filter
+    arm = b.w[:, [i for i, k in enumerate(b.bones) if any(q in k for q in ('UpperArm', 'Forearm', 'Twist', 'Hand', 'Finger', 'Clavicle'))]].sum(1); i = np.unique(b.t[b.mat == 'top']); i = i[(arm[i] < .1)]; lo = b.v[i, 1].min(); i = i[b.v[i, 1] < lo + .30]; P = b.v[i]; z0 = (P[:, 2].min() + P[:, 2].max()) / 2
+    th = np.arctan2(P[:, 0], P[:, 2] - z0); rr = np.hypot(P[:, 0], P[:, 2] - z0); nb = 72; k = np.round((th + np.pi) / (2 * np.pi) * nb).astype(int) % nb; hem = np.array([np.sort(P[k == j, 1])[:2].mean() if (k == j).sum() else np.nan for j in range(nb)]); ok = ~np.isnan(hem); A = np.arange(nb); hem = np.interp(A, A[ok], hem[ok], period=nb); hem = np.minimum.reduce([np.roll(hem, d) for d in range(-5, 6)])
+    gy = np.linspace(lo, lo + .28, 40); ga = np.linspace(-np.pi, np.pi, 145); T3 = np.concatenate([th - 2 * np.pi, th, th + 2 * np.pi]); Y3 = np.tile(P[:, 1], 3); R3 = np.tile(rr, 3); G = np.stack(np.meshgrid(ga, gy, indexing='ij'), -1); R = griddata((T3 * .15, Y3), R3, (G[..., 0] * .15, G[..., 1]), 'linear'); N_ = griddata((T3 * .15, Y3), R3, (G[..., 0] * .15, G[..., 1]), 'nearest'); R = np.where(np.isnan(R), N_, R); R = np.minimum(R, gaussian_filter(R, (1.5, 1), mode=('wrap', 'nearest')))
+    u = np.unique(g.t[g.mat == 'legs']); q = g.v[u]; a = np.arctan2(q[:, 0], q[:, 2] - z0); d = np.hypot(q[:, 0], q[:, 2] - z0); h = np.interp((a + np.pi) / (2 * np.pi) * nb, A, hem, period=nb); ia = np.clip(np.round((a + np.pi) / (2 * np.pi) * 144).astype(int), 0, 144); iy = np.clip(np.round((q[:, 1] - lo) / .28 * 39).astype(int), 0, 39); most = R[ia, iy] - gap; s = np.clip((q[:, 1] - h + .045) / .035, 0, 1); new = np.where(d > most, d + (most - d) * s, d); k = new / np.maximum(d, 1e-5); g.v[u, 0] = q[:, 0] * k; g.v[u, 2] = z0 + (q[:, 2] - z0) * k; print('under', len(u), 'moved', int((k < .999).sum()), 'most', round(float((d - new).max()), 3), 'hem', round(float(hem.min()), 3), round(float(hem.max()), 3))
 def paint_beard(c, tone, full=1.):
     """Beard and moustache, hair by hair, in the layout all the men's faces share"""
     from skin import hairs, blur, lum; n = 2048; PX, PY = skin.X, skin.Y; m = np.zeros((n, n), np.float32); jaw = [(640, 700), (668, 800), (720, 880), (800, 925), (870, 850), (905, 800), (950, 772), (1024, 768)]; under = [(1024, 1040), (900, 1030), (780, 990), (690, 905), (640, 800), (622, 700)]
@@ -76,25 +85,41 @@ def shades(f, up):
         ear = A(s * .079, y + .004, f.head[f.b('Head')][2] + .005); roll(f, np.stack([A(s * (w + .026), y + .004, z - .013), A(s * .072, y + .005, z - .045), ear]), .0019, 'frame', (1, 1, 1), lambda Q: np.tile(Y, (len(Q), 1)), False, 0, step=.02, seg=5, bone='Head')
     roll(f, np.stack([A(-.010, y + .002, z), A(0, y + .005, z + .002), A(.010, y + .002, z)]), .0019, 'frame', (1, 1, 1), lambda Q: np.tile(Z, (len(Q), 1)), False, 0, step=.006, seg=5, bone='Head')
 
+def star(who):
+    """One of the two performers"""
+    f, face, full = drag.make(who, None, body); T = {}
+    for i, n in enumerate(f.bones):
+        if n not in C.BONES: p = f.par[i]; T[n] = f.bones[p] if p >= 0 else 'Pelvis'
+    T.pop('Pelvis', 0); f.merge(T); f.w = f.w[:, [f.b(n) for n in C.BONES]]; f.head = f.head[[f.b(n) for n in C.BONES]]; f.par = [C.BONES.index(f.bones[p]) if p >= 0 else -1 for p in [f.par[f.b(n)] for n in C.BONES]]; f.bones = C.BONES
+    f.ao = build.ambient(f, rays=40) ** .85; hh = np.unique(f.t[f.mat == 'head']); f.ao[hh] = 1 - (1 - f.ao[hh]) * .5; [f.ao.__setitem__(f.mat_i(g), np.maximum(f.ao[f.mat_i(g)], lo)) for g, lo in (('satin', .85), ('body', .6), ('glove', .6), ('wig', .35))]; print(who, 'fine', len(f.t), 'tall', round(float(f.v[:, 1].max()), 2), {m: int((f.mat == m).sum()) for m in np.unique(f.mat)}, flush=True)
+    near, far, H = C.lower(f, drag.NEAR, ('jaw', 'blink')), C.lower(f, drag.FAR, ()), 512; im = np.concatenate([small(face, H), small(np.clip(full, 0, 1), H)], 1); im = np.dstack([im, np.ones((H, 2 * H))]); os.makedirs('look', exist_ok=True); Image.fromarray((np.clip(face, 0, 1) * 255).astype(np.uint8)).save(f'look/{who}_face.jpg', quality=90); Image.fromarray((np.clip(im, 0, 1) * 255 + .5).astype(np.uint8)).save(f'{OUT}f_{who}.avif', quality=72, subsampling='4:4:4', speed=3)
+    return dict(near=near, far=far, head=f.head, par=f.par, woman=True, child=False, mean=dict(top=1., legs=1., shoe=1., hair=1.))
 def make(who, avatar, S):
+    if who in drag.LOOKS: return star(who)
     TP, LG = S.get('top', avatar), S.get('legs', avatar); b, ptop, stop, mtop = body(TP); face = skin.load(avatar, 'head_color*'); ok = skin.lum(face) > .006; woman = avatar.startswith('Female') or avatar.startswith('Sports_F'); child = 'Child' in avatar
     tone = np.median(skin.lin(face[600:760, 760:900].reshape(-1, 3)), 0); dyed = lambda p, s, m: skin.srgb(np.clip(skin.lin(p) * (1 - s[..., None] + s[..., None] * np.clip(tone / np.maximum(m, 1e-3), .15, 5)), 0, 1)); full, sk = dyed(ptop, stop, mtop), stop
     if LG != TP:
-        g, pl, sl, ml = body(LG); m = np.isin(g.mat, ['legs', 'shoe']); r = cv2.dilate(raster(g.uv[m], np.ones(m.sum()), 2048), np.ones((9, 9))); r = r * (1 - raster(b.uv[~np.isin(b.mat, ['legs', 'shoe'])], np.ones((~np.isin(b.mat, ['legs', 'shoe'])).sum()), 2048) * .999 > .5) if False else r; full = np.where(r[..., None] > .5, dyed(pl, sl, ml), full); sk = np.where(r > .5, sl, sk); g.keep(m); b.keep(~np.isin(b.mat, ['legs', 'shoe'])); b.join(g)
-    h = build.load(avatar, 'head'); K = dict(h.k); [K.setdefault(k, np.zeros_like(h.v)) for k in ('jaw', 'blinkL', 'blinkR', 'smileL', 'smileR')]; h.v += S.get('smile', .5) * (K['smileL'] + K['smileR']); h.k = dict(jaw=K['jaw'] * .5, blink=K['blinkL'] + K['blinkR']); f = b.join(h); f.woman, f.child = woman, child; f.tint = np.ones((len(f.v), 3)); C.curl(f, S.get('curl', (.30, .40, .28)))
+        g, pl, sl, ml = body(LG); m = np.isin(g.mat, ['legs', 'shoe']); r = cv2.dilate(raster(g.uv[m], np.ones(m.sum()), 2048), np.ones((9, 9))); r = r * (1 - raster(b.uv[~np.isin(b.mat, ['legs', 'shoe'])], np.ones((~np.isin(b.mat, ['legs', 'shoe'])).sum()), 2048) * .999 > .5) if False else r; full = np.where(r[..., None] > .5, dyed(pl, sl, ml), full); sk = np.where(r > .5, sl, sk); g.keep(m); b.keep(~np.isin(b.mat, ['legs', 'shoe'])); under(b, g) if S.get('over') else None; b.join(g)
+    h = build.load(avatar, 'head'); K = dict(h.k); [K.setdefault(k, np.zeros_like(h.v)) for k in ('jaw', 'blinkL', 'blinkR', 'smileL', 'smileR')]; h.v += S.get('smile', .5) * (K['smileL'] + K['smileR']); h.k = dict(jaw=K['jaw'] * .5, blink=K['blinkL'] + K['blinkR']); f = b.join(h); f.woman, f.child = woman, child; f.tint = np.ones((len(f.v), 3)); jake.hands(f) if S.get('jake') else C.curl(f, S.get('curl', (.30, .40, .28)))
     # Hair in the picture of the head: over the forehead and to the sides, and not like skin
     face = skin.fill(np.clip(M.rosy(face, .55, woman), 0, 1).astype(np.float32), ok, 48); q = small(face, N); L = lab(q); at = np.zeros((N, N), bool); at[300:380, 380:450] = True; like, mid = skinlike(L, at, 1.1); py, px = np.mgrid[0:N, 0:N]; zone = (py < 430) & ~((np.abs(px - 512) < 175) & (py > 235)) | ((py > 640) & (px > 380) & ~((np.abs(px - 512) < 330) & (py < 800))); hair = zone & ~like & (np.abs(px - 512) > 0); hair = binary_opening(binary_closing(hair, iterations=2), iterations=3); hair = cv2.GaussianBlur(hair.astype(np.float32), (0, 0), 3)
+    if S.get('jake'): face = jake.face(face); full, sk = jake.tee(full, sk); jake.things(f)
     if S.get('beard'): face, bm = paint_beard(face, S['beard'])
     hat = S.get('hat'); cap(f, hat == 'back') if hat in ('cap', 'back') else brim(f, hat == 'straw') if hat else None; shades(f, 0) if S.get('glass') else None
     lin = skin.lum(skin.lin(small(full, N))); cl = 1 - small(sk, N); mean = {}
-    for g in ('top', 'legs', 'shoe'): m = f.mat == g; r = (raster(f.uv[m], np.ones(m.sum()), N) > .5) & (cl > .9); mean[g] = round(float(np.clip(lin[r].mean(), .004, 1)), 4) if r.sum() > 200 else .2
+    for g in ('top', 'legs', 'shoe'):
+        m = f.mat == g; r = (raster(f.uv[m], np.ones(m.sum()), N) > .5) & (cl > .9); mean[g] = round(float(np.clip(lin[r].mean(), .004, 1)), 4) if r.sum() > 200 else .2
+        # dark shorts: the cloth counts, not its light cuff
+        if g == 'legs' and r.sum() > 200 and mean[g] < .12: mean[g] = round(float(np.clip(np.median(lin[r]), .012, 1)), 4)
+    if mean['legs'] < .12: # dark shorts with a light cuff: dyed in a light color the cuff would glow, so it is only a little lighter than the cloth
+        m = f.mat == 'legs'; on = cv2.dilate(raster(f.uv[m], np.ones(m.sum()), full.shape[0]), np.ones((9, 9))) > .5; w = skin.lin(np.clip(full, 0, 1)); l = skin.lum(w); top = mean['legs'] * 1.8; k = np.where(on & (sk < .5) & (l > top), (top + (l - top) * .05) / np.maximum(l, 1e-4), 1.); full = skin.srgb(w * k[..., None])
     r = hair > .9; mean['hair'] = round(float(np.clip(skin.lum(skin.lin(q))[r].mean(), .004, 1)), 4) if r.sum() > 200 else .1
     T = {}
     for i, n in enumerate(f.bones):
         if n not in C.BONES: p = f.par[i]; T[n] = f.bones[p] if p >= 0 else 'Pelvis'
     T.pop('Pelvis', 0); f.merge(T); f.w = f.w[:, [f.b(n) for n in C.BONES]]; f.head = f.head[[f.b(n) for n in C.BONES]]; f.par = [C.BONES.index(f.bones[p]) if p >= 0 else -1 for p in [f.par[f.b(n)] for n in C.BONES]]; f.bones = C.BONES
     f.ao = build.ambient(f, rays=40) ** .85; hh = np.unique(f.t[f.mat == 'head']); f.ao[hh] = 1 - (1 - f.ao[hh]) * .72; print(who, avatar, 'fine', len(f.t), 'tall', round(float(f.v[:, 1].max()), 2), {m: int((f.mat == m).sum()) for m in np.unique(f.mat)}, mean, flush=True)
-    near = C.lower(f, {'head': 1500, 'body+top+legs+shoe': 2300, 'hat': 420, 'straw': 520, 'hatband': 160, 'glass': 60, 'frame': 170}, ('jaw', 'blink')); far = C.lower(f, {'head': 230, 'body+top+legs+shoe': 520, 'hat': 80, 'straw': 90, 'hatband': 40, 'glass': 12}, ()); H = 512
+    near = C.lower(f, {'head': 1500, 'body+top+legs+shoe': 2300, 'hat': 420, 'straw': 520, 'hatband': 160, 'glass': 170, 'frame': 900 if S.get('jake') else 430, 'bag': 190}, ('jaw', 'blink')); far = C.lower(f, {'head': 230, 'body+top+legs+shoe': 520, 'hat': 80, 'straw': 90, 'hatband': 40, 'glass': 12, 'bag': 24, **({'frame': 120} if S.get('jake') else {})}, ()); H = 512
     im = np.dstack([np.concatenate([small(face, H), small(skin.fill(np.clip(full, 0, 1).astype(np.float32), C.lum_ok(full), 24), H)], 1), np.concatenate([1 - .5 * small(hair, H), 1 - .5 * small(cl, H)], 1)]); os.makedirs('look', exist_ok=True); Image.fromarray((np.clip(im, 0, 1) * 255 + .5).astype(np.uint8)).save(f'{OUT}f_{who}.avif', quality=64, subsampling='4:2:0', speed=3); a = im[..., 3:] * 2 - 1; Image.fromarray((np.clip(np.concatenate([im[..., :3], im[..., :3] * a + (1 - a) * np.array([.1, .9, .3])], 1), 0, 1) * 255).astype(np.uint8)).save(f'look/{who}.jpg')
     return dict(near=near, far=far, head=f.head, par=f.par, woman=f.woman, child=f.child, mean=mean)
 if __name__ == '__main__':

@@ -21,7 +21,8 @@ const V = THREE.Vector3, tmp = new V(), D = new V(), flat = (a, b) => Math.hypot
 export const KEEP = 'catexplorer_corn'; const UP = 0.42, AWAKE = new Set(['play', 'dialog', 'cutscene']);
 
 export class Corn extends Toy {
-  exit = ['Click', 'Get off'];
+  /** How to get off. Out at sea there is no getting off, so nothing is said there */
+  get exit() { const a = this.rider; return a && !a.inside && a.over > 0.35 && this.runner.water(a.pos.x, a.pos.z) !== SEA + POND ? false : ['Click', 'Get off']; }
   constructor(level) {
     super(level, 'corn'); level.corn = this; const G = this.game, s = level.scene, low = G.settings.quality === 'low'; this.free = true; this.rest = 0; this.feet = new V(); this.t = 0; this.saveT = 0; this.group = new THREE.Group(); s.add(this.group);
     this.runner = new Runner(level); this.sounds = new Sounds(G); this.gate = new Gate(s, SPOT, level.heightAt, { lum: photo.on ? 1.0 : 1.1, over: true }); this.shine = new Shine(level, this.gate, photo.on ? 1.6 : 1.1); this.trail = new Trail(this.group, photo.on ? 1.0 : 1.2);

@@ -244,7 +244,7 @@ export function buildPlants(level, M, quality) {
     const inMeadow = i < N * 0.3, x = inMeadow ? PLACES.meadow.x + R.range(-19, 19) : R.range(-130, 110), z = inMeadow ? PLACES.meadow.z + R.range(-17, 17) : R.range(-120, 110), h = H(x, z);
     if (C(x, z, 1) < 0.4 || C(x, z, 2) > 0.12 || C(x, z, 3) > 0.02 || h < 1) continue; let best = -1, bk = '';
     names.forEach((n, j) => { const v = noise2(x * 0.075 + j * 37 + 50, z * 0.075 + j * 53 + 50) - (n === 'foxglove' ? 0.12 : 0); if (v > best) { best = v; bk = n; } });
-    if (best < (inMeadow ? 0.45 : 0.66) || (bk === 'foxglove' && R() > 0.3)) continue; fL[bk].push({ x, y: h, z, s: R.range(0.7, 1.25), ry: R() * TAU, rx: R.range(-0.15, 0.15), rz: R.range(-0.15, 0.15) });
+    if (best < (inMeadow ? 0.45 : 0.66) || (bk === 'foxglove' && R() > 0.3)) continue; const one = { x, y: h, z, s: R.range(0.7, 1.25), ry: R() * TAU, rx: R.range(-0.15, 0.15), rz: R.range(-0.15, 0.15) }; if (Math.hypot(x - ft.x - Math.sin(2.55) * 1.25, z - ft.z - Math.cos(2.55) * 1.25) > 0.8) fL[bk].push(one); /* not through the cat who sleeps in the moss under the fairy tree (beds.js) */
   }
   // Shuffled, so that lower graphics settings can thin them evenly by drawing fewer
   const sh = rng(31); for (const n in fL) { const l = fL[n]; for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(sh() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } const g = scatterTiled(F[n], fm, l, 45, { cast: false }); level.flowers.push(...g.children.map((m) => [m, m.count])); level.scene.add(g); }

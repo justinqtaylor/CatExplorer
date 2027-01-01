@@ -99,7 +99,7 @@ export class Captain extends Toy {
   /** The engines may rest again, but not in this very moment */
   #go() { const D = this.level.drift; this.calm = 0; if (this.level.film?.rests === false) return; /* the film goes on, and keys.js does the same when it is over */ this.level.still = false; if (D.phase === 'way') D.t = Math.min(D.t, D.wait - 15); }
   /** One after the other, while the cat goes where she likes */
-  #lines(list, then) { this.line = list.filter((k) => !k[0].away); /* after the case he is not there anymore, table.js */ this.then = then; this.gap = 0.25; }
+  #lines(list, then) { this.line = list.filter((k) => !k[0].away && k[0].deck === 'bridge'); /* after the case he is not there anymore, table.js */ this.then = then; this.gap = 0.25; }
   /** She crouches where she is, and the view shows her and the captain. It still works without this, but then one does not see what the captain does */
   #nook(p) {
     const s = this.soul, f = s.f.pos, c = p.pos.clone(), h = v.set(f.x, F + 1.3, f.z).clone(), ph = this.level.physics, look = c.clone().setY(Math.max(F + 1, c.y + 0.45)), a = Math.atan2(c.x - f.x, c.z - f.z), view = { yaw: a, pitch: 0.3, dist: 2, dip: 0.3, fov: 56, soft: true, look }, T = new V(c.x, c.y + 0.25, c.z), free = (o, t) => { const d = o.distanceTo(t); for (let k = 0.1; k < d - 0.25; k += 0.08) { w.lerpVectors(o, t, k / d); if (ph.solid(w.x, w.y, w.z, 0.04, true)) return 0; } return 1; };

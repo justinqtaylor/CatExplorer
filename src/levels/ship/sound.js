@@ -5,7 +5,7 @@ import { where } from './plan.js';
 // Everything is made from noise and plain tones, as in the other levels. The beds hang on the game's own sound, so they stop with it.
 
 /** How loud the drive and the air are in each place */
-const LEVEL = { engines: [0.120, 0.024], hold: [0.088, 0.028], shaft: [0.076, 0.023], door: [0.068, 0.021], commons: [0.060, 0.017], bridge: [0.054, 0.015] };
+const LEVEL = { engines: [0.120, 0.024], cabins: [0.056, 0.016], lab: [0.064, 0.021], hold: [0.088, 0.028], shaft: [0.076, 0.023], door: [0.068, 0.021], commons: [0.060, 0.017], bridge: [0.054, 0.015] };
 
 export class Sound {
   constructor(level) { this.level = level; this.drive = 0; this.air = 0; this.run = 0; this.turn = 1; }

@@ -18,7 +18,7 @@ class Arm {
   update(dt) {
     const k = this.quick || 7; this.at.x = damp(this.at.x, this.to.x, k, dt); this.at.y = damp(this.at.y, this.to.y, k, dt); this.at.z = damp(this.at.z, this.to.z, k, dt); this.look.lerp(this.aim, 1 - Math.exp(-6 * dt)).normalize(); this.grip = damp(this.grip, this.open, 9, dt);
     // Two bars and a point: the elbow goes out and down, like that of somebody rowing
-    const hand = w.copy(this.at).addScaledVector(this.look, -HAND), d = v.copy(hand).sub(this.root), l = clamp(d.length(), 0.35, UP + LOW - 0.02); d.normalize(); hand.copy(this.root).addScaledVector(d, l); const c = (UP * UP + l * l - LOW * LOW) / (2 * l), h = Math.sqrt(Math.max(0, UP * UP - c * c)); x.set(this.side * 0.9, -0.55, -0.35).addScaledVector(d, -x.dot(d)); x.addScaledVector(d, -x.dot(d)).normalize(); const elbow = new V().copy(this.root).addScaledVector(d, c).addScaledVector(x, h);
+    const hand = w.copy(this.at).addScaledVector(this.look, -HAND), d = v.copy(hand).sub(this.root), l = clamp(d.length(), 0.35, UP + LOW - 0.02); d.normalize(); hand.copy(this.root).addScaledVector(d, l); const c = (UP * UP + l * l - LOW * LOW) / (2 * l), h = Math.sqrt(Math.max(0, UP * UP - c * c)); (this.high ? x.set(this.side * 0.75, 0.8, -0.1) /* on the ground they are bent upwards, like the legs of a grasshopper */ : x.set(this.side * 0.9, -0.55, -0.35)).addScaledVector(d, -x.dot(d)); x.addScaledVector(d, -x.dot(d)).normalize(); const elbow = new V().copy(this.root).addScaledVector(d, c).addScaledVector(x, h);
     const end = hand.clone(); Arm.#along(this.a, this.root, elbow); Arm.#along(this.b, elbow, end); this.h.position.copy(end); this.h.quaternion.setFromUnitVectors(Y, this.look); for (const f of this.f) { f.rotation.x = 0.12 + this.grip * 0.75; f.e.rotation.x = -0.2 - this.grip * 0.35; }
   }
 }
@@ -42,7 +42,7 @@ export class Tern {
   update(dt, move) {
     this.t += dt; for (const a of this.arms) {
       if (a.sw > 0) { a.sw -= dt; const t = 1 - a.sw / 0.62, h = a.hit, s = a.side, back = smooth(0, 0.3, t), on = smooth(0.3, 0.52, t), home = smooth(0.62, 1, t); a.to.set(h.x + s * (0.75 * back - 1.25 * on) * (1 - home) + s * 0.6 * home, h.y + 0.25 * back * (1 - on), h.z - 0.35 * back + 0.35 * on); a.aim.set(-s * (0.3 + 0.5 * on), -0.1, 0.8).normalize(); a.open = 0.7; a.quick = 16; a.busy = 0; }
-      else if ((a.busy = (a.busy || 0) - dt) <= 0) { const s = Math.sin(this.t * 0.9 + a.side) * 0.03; a.to.set(a.side * 1.02 - (move?.x || 0) * 0.05, -0.92 + s - (move?.y || 0) * 0.05, 3.05 - (move?.z || 0) * 0.08); a.aim.set(-a.side * 0.12, -0.06, 1).normalize(); a.open = 0.45; a.quick = 5; }
+      else if ((a.busy = (a.busy || 0) - dt) <= 0) { const s = Math.sin(this.t * 0.9 + a.side) * 0.03; a.to.set(a.side * 1.02 - (move?.x || 0) * 0.05, -0.92 + s - (move?.y || 0) * 0.05, 3.05 - (move?.z || 0) * 0.08); a.aim.set(-a.side * 0.12, -0.06, 1).normalize(); a.open = 0.45; a.quick = 5; if (a.high) { a.to.set(a.side * 1.12, -0.78 + s * 0.3, 3.0); a.aim.set(-a.side * 0.1, -0.12, 1).normalize(); } }
       a.update(dt); }
   }
 }

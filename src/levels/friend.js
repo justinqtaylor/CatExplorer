@@ -9,6 +9,7 @@ const V = THREE.Vector3, tmp = new V();
 
 /** The cat you did not choose is asleep in the round white bed, with room for one more. */
 export class Friend extends Toy {
+  curls = 0.6; curlTo = 1; // there is not room for two that curl up all the way
   /** `at` is the middle of the bed on the floor, `yaw` the way the sleeper faces. `cloth`: what the bed is made of, if not white fleece; its pattern is laid on in meters. */
   constructor(level, at, yaw, cloth) {
     super(level, 'friend'); this.at = at; this.yaw = yaw; this.t = 0; this.up = 0; const g = (this.bed = new THREE.Group()); g.position.copy(at); g.rotation.y = yaw;
@@ -36,6 +37,6 @@ export class Friend extends Toy {
     this.pile.update(dt); const m = this.model; if (!m || this.game.state === 'choose') return; const p = this.cat, d = p.pos.distanceTo(this.at); m.group.visible = d < 70; if (m.fur) m.fur.visible = d < 16; if (d > 45) return; this.up = Math.max(0, this.up - dt); // from further off than that nobody can tell single hairs
     // Lifts its head when the other one comes and goes, and blinks at it
     if (d < 1.6 && !this.near) this.up = Math.max(this.up, 2.4); this.near = d < 1.6; const a = Math.atan2(p.pos.x - this.at.x, p.pos.z - this.at.z) - this.yaw; m.lookT.yaw = this.up > 0 ? Math.max(-1, Math.min(1, Math.atan2(Math.sin(a), Math.cos(a)))) : 0; m.lookT.pitch = 0; m.purr = p.host === this ? 1 : 0.25;
-    m.update(dt, { pose: this.up > 0 ? 'loaf' : 'sleep', speed: 0, grounded: true, happy: true }); this.#lie(0, 0);
+    m.update(dt, { pose: this.up > 0 ? 'loaf' : 'sleep', speed: 0, grounded: true, happy: true, curl: this.curls }); this.#lie(0, 0);
   }
 }

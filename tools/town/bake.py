@@ -57,7 +57,8 @@ def bake(PX, PZ, PH, H, R, V0, E1, E2, C, nlo, nhi, na, nb, SUN, SC, SKY, AZ, RX
             o[6] = n / 8
     return O
 def clean(O): # points inside a wall take the light of those around them
-    ok = (O[..., 7] < .28).astype(np.float32); F = O[..., :7] * ok[..., None]; K = np.array([1, 2, 1], np.float32); K = K[:, None, None] * K[None, :, None] * K[None, None, :]; K[1, 1, 1] = 14; W = ok.copy()
+    ok = ((O[..., 7] < .28) & (O[..., 1] > .006)).astype(np.float32); # pitch dark: the closed space between a ceiling and its roof
+    F = O[..., :7] * ok[..., None]; K = np.array([1, 2, 1], np.float32); K = K[:, None, None] * K[None, :, None] * K[None, None, :]; K[1, 1, 1] = 14; W = ok.copy()
     for it in range(9):
         w = convolve(W, K, mode='nearest' if not it else 'constant'); G = np.stack([convolve(F[..., i], K, mode='nearest' if not it else 'constant') for i in range(7)], -1) / np.maximum(w, 1e-6)[..., None]
         if not it: F = np.where(ok[..., None] > 0, G, 0); K[1, 1, 1] = 0; continue
