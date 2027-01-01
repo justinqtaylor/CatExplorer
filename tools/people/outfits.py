@@ -30,6 +30,12 @@ def openshirt(f, g, sk, gap=.055, off=.011):
     c = g.uv.mean(1); n = sk.shape[0]; bare = sk[np.clip(((1 - c[:, 1]) * n).astype(int), 0, n - 1), np.clip((c[:, 0] * n).astype(int), 0, n - 1)] > .5; g.keep((g.mat == 'top') & ~bare)
     for _ in range(2): c = g.v[g.t].mean(1); g.refine((np.abs(c[:, 0]) < .16) & (c[:, 2] > -.02) & (armed(g)[g.t].mean(1) < .2), k=.3)
     _, N = g.normals(); nk = g.head[g.b('Neck')][1]; ar = armed(g); g.v = g.v + N * (off + .006 * smooth(1.15, .9, g.v[:, 1]) * (ar < .3))[:, None]; hw = lambda y: gap * (1 + .55 * smooth(1.20, .85, y)) + .012 * np.sin(y * 17) * smooth(1.25, 1.0, y); c = g.v[g.t].mean(1); front = (c[:, 2] > 0) & (ar[g.t].mean(1) < .2) & (c[:, 1] < nk + .02); g.keep(~(front & (np.abs(c[:, 0]) < hw(c[:, 1])))); i = (np.abs(g.v[:, 0]) < hw(g.v[:, 1])) & (g.v[:, 2] > 0) & (armed(g) < .2) & (g.v[:, 1] < nk - .01); g.v[i, 0] = np.sign(g.v[i, 0] + 1e-9) * hw(g.v[i, 1])
+    # What the shirt covers goes, or it shows through when the arms move; a hand's breadth stays at the edges
+    e = np.sort(np.concatenate([g.t[:, [0, 1]], g.t[:, [1, 2]], g.t[:, [2, 0]]]), 1); q = np.round(g.v * 2e4).astype(np.int64); _, one = np.unique(q, axis=0, return_inverse=True); one = one.ravel(); e = np.sort(one[e], 1); u, cnt = np.unique(e, axis=0, return_counts=True); rim = np.zeros(one.max() + 1, bool); rim[u[cnt == 1].ravel()] = True
+    from scipy.spatial import cKDTree as KD
+    mid = g.v[g.t].mean(1); c = f.v[f.t].mean(1); d, _ = KD(np.concatenate([g.v, mid])).query(c); edge, _ = KD(g.v[rim[one]]).query(c); gone = np.isin(f.mat, ['top', 'body']) & (d < .045) & (edge > .035) & (armed(f)[f.t].mean(1) < .5); print('under the shirt', {str(k): (int((gone & (f.mat == k)).sum()), int((f.mat == k).sum())) for k in np.unique(f.mat)}); f.keep(~gone)
+    # on the arms it stays whole, a little closer to the skin
+    _, Nf = f.normals(); i = np.unique(f.t[f.mat == 'top']); i = i[armed(f)[i] > .3]; f.v[i] -= Nf[i] * (.012 * smooth(.3, .6, armed(f)[i]))[:, None]
     g.mat[:] = 'over'; g.tint = np.ones((len(g.v), 3)); f.tint = np.ones((len(f.v), 3)); f.join(g); f.tint = np.ones((len(f.v), 3))
 def overalls(f):
     """Bib, back and straps, with the trousers that are there"""

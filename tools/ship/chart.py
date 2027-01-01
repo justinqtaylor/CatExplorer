@@ -1,4 +1,4 @@
-"""The map that Matti draws, and the island on it: python chart.py [out] [-l: only a look, as jpg]. Writes chart.avif (the sheet), island.png (the line round the cat: how strong it is in red, and in green when it is drawn, from 0 to 1) and chart.json (the size of the sheet and the way of the pencil) into src/levels/ship/data.
+"""The map that Matti draws, and the nebula on it: python chart.py [out] [-l: only a look, as jpg]. Writes chart.avif (the sheet), island.png (the line round the cat: how strong it is in red, in green when it is drawn, from 0 to 1, and in blue the wash of color) and chart.json (the size of the sheet and the way of the pencil) into src/levels/ship/data.
 All places are in millimeters from the upper left corner, as whoever reads it sees it. What is on it is part of the case (MYSTERY.md): the way of the ship, a thin line to a small world without a name, the dish, and a note beside it."""
 import sys, os, json, math, numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
@@ -48,10 +48,14 @@ def chart():
         if not free(p, 4) or np.hypot(*(ways - p).T).min() < 13 or r > 1.7 and not free(p + (9, 0), 9): continue
         s.dot(p, r, INK, 235)
         if r > 1.7: s.ring(p, r + 2.2, .4); s.say(str(q.integers(100, 999)), p[0] + r + 4, p[1] - 5.6, 5.6, a=200)
-    # Ice: a cloud of small dots and a few lumps. The thin line goes round it
-    for _ in range(1500): p = np.array([742, 318]) + q.normal(0, 1, 2) * [150, 74]; abs(p[0] - 742) < 340 and p[1] < 545 and p[1] > 126 and free(p, 1) and s.dot(p, q.uniform(.4, 1.), INK, 215)
-    for _ in range(26): c = np.array([742, 318]) + q.normal(0, 1, 2) * [120, 62]; c = c if free(c, 8) else c + (0, 44); n = q.integers(5, 8); t = np.sort(q.uniform(0, TAU, n)); r = q.uniform(2.2, 6.) * q.uniform(.7, 1.1, n); P = np.stack([c[0] + r * np.cos(t) * 1.25, c[1] + r * np.sin(t)], 1); s.poly(P, (244, 240, 228)); s.line(np.r_[P, P[:1]], .45); s.line([P[0], c, P[2]], .3)
-    s.say('ice, very slow', 800, 450, 14, turn=-9)
+    # A field of ice that drifts about in front of the small world: crumbs, and lumps with edges. It must not look like a lake, so there is no blue and no shore. The thin line goes round it
+    for _ in range(1100): p = np.array([742, 318]) + q.normal(0, 1, 2) * [150, 74]; abs(p[0] - 742) < 340 and p[1] < 545 and p[1] > 126 and free(p, 1) and s.dot(p, q.uniform(.4, 1.), INK, 215)
+    lumps = []
+    for k in range(900):
+        c = np.array([742, 318]) + q.normal(0, 1, 2) * [150, 74]; z = 15 * .965 ** len(lumps) + 2.4
+        if len(lumps) > 62 or not free(c, z + 3) or not (132 < c[1] < 535 and abs(c[0] - 742) < 330) or any(np.hypot(*(c - o)) < (z + y) * 1.25 for o, y in lumps) or np.hypot(*(ways - c).T).min() < z + 7: continue
+        lumps.append((c, z)); n = q.integers(6, 9); t = (np.arange(n) + q.uniform(-.28, .28, n)) * TAU / n; r = z * q.uniform(.72, 1.06, n); P = np.stack([c[0] + r * np.cos(t) * 1.25, c[1] + r * np.sin(t)], 1); s.poly(P, (244, 240, 228)); s.line(np.r_[P, P[:1]], .45); e = c + q.normal(0, .16, 2) * z; [s.line([P[j], e], .35) for j in (0, 2, 4)]; [s.line([P[2] + (e - P[2]) * u, P[3] + (e - P[3]) * u], .25) for u in (.2, .4, .6)]
+    s.say('drifting ice', 806, 450, 14, turn=-9)
     # The way of the ship: it begins at the small sun, and every tick is a year
     s.line(way[14:], 2.5, INK, 255, hand=.25); L = np.r_[0, np.cumsum(np.hypot(*np.diff(way, axis=0).T))]
     for k in range(1, 12):
@@ -80,7 +84,7 @@ def chart():
     base -= sum(np.exp(-((y - c + 2.5 * n1[:, :1].T.mean()) / 1.1) ** 2) * a for c, a in ((172, 5), (341, 7), (517, 4), (700, 6)))[:, None, None] * [1, 1, 1.1]
     # Washes of water color: the ice, the dark round it, the planet and the sun at home
     X, Y = np.meshgrid(x, y); n3 = noise(w_, h_, 90, 8)
-    for (cx, cy, rx, ry), tint, a in (((620, 440, 900, 560), (200, 212, 212), .34), ((742, 318, 350, 190), (166, 200, 214), .62), ((64, 66, 74, 60), (236, 206, 150), .55), ((1168, 806, 90, 70), (240, 206, 128), .7)): u = np.hypot((X - cx) / rx, (Y - cy) / ry) + n3 * .07; k = np.clip((1 - u) / .10, 0, 1); k = k * k * (3 - 2 * k) * a * (.86 + .14 * np.clip(1 - np.abs(u - .93) / .06, 0, 1) + .05 * n1); base = base * (1 - k[..., None]) + np.array(tint) * k[..., None]
+    for (cx, cy, rx, ry), tint, a in (((620, 440, 900, 560), (200, 212, 212), .34), ((742, 318, 350, 190), (214, 211, 206), .0), ((64, 66, 74, 60), (236, 206, 150), .55), ((1168, 806, 90, 70), (240, 206, 128), .7)): u = np.hypot((X - cx) / rx, (Y - cy) / ry) + n3 * .07; k = np.clip((1 - u) / .10, 0, 1); k = k * k * (3 - 2 * k) * a * (.86 + .14 * np.clip(1 - np.abs(u - .93) / .06, 0, 1) + .05 * n1); base = base * (1 - k[..., None]) + np.array(tint) * k[..., None]
     d = np.hypot(X - 330, Y - 716); base -= (np.exp(-((d - 39) / 1.5) ** 2) * (10 + 6 * n1) + np.exp(-(np.maximum(0, d - 38) / 4) ** 2) * (d < 40) * 2.5)[..., None].clip(0) * [.5, .9, 1.5]  # where a mug stood
     grain = np.clip(.80 + .22 * noise(w_, h_, 1.3, 5), 0, 1)
     for col, (img, _) in sorted(s.l.items(), key=lambda k: 0 if k[0] == PALE else 1 if k[0][0] > 200 else 2):
@@ -88,17 +92,21 @@ def chart():
     return Image.fromarray(np.clip(base, 0, 255).astype(np.uint8))
 
 def island():
-    """The line round the cat, and outside of it two thin ones, as mapmakers draw water"""
+    """The line round the cat. It is a map of stars, so what has an outline on it is a nebula: fine dots, closer together toward the line and fading away outside of it, and a wash of color in clouds"""
     P = even(np.r_[ROUND, ROUND[:1]], 1.5) + CAT; n = len(P); m = n - 1; E = np.stack([np.convolve(np.r_[P[:m, k][-6:], P[:m, k], P[:m, k][:6]], np.hanning(9) / np.hanning(9).sum(), 'same')[6:-6] for k in (0, 1)], 1); lo, hi = np.floor(E.min(0) - 26), np.ceil(E.max(0) + 26); k_ = 2.0; w, h = (int(v) for v in np.round((hi - lo) * k_)); q2 = np.random.default_rng(4)
     j = E + np.stack([np.convolve(q2.normal(0, 1, m + 12), np.ones(13) / 13, 'valid') for _ in (0, 1)], 1)[:m] * .9; i = Image.new('L', (w * 3, h * 3), 0); d = ImageDraw.Draw(i); d.line([tuple((p - lo) * k_ * 3) for p in np.r_[j, j[:4]]], fill=255, width=round(4.8 * k_ * 3), joint='curve'); line = np.asarray(i.resize((w, h), Image.LANCZOS), np.float32) / 255
     fill = Image.new('L', (w, h), 0); ImageDraw.Draw(fill).polygon([tuple((p - lo) * k_) for p in E], fill=255); inside = np.asarray(fill) > 127
     yy, xx = np.mgrid[0:h, 0:w]; best = np.full((h, w), 1e9, np.float32); arg = np.zeros((h, w), np.float32)
     for a in range(0, m, 2): dd = np.hypot(xx / k_ + lo[0] - E[a, 0], yy / k_ + lo[1] - E[a, 1]).astype(np.float32); g = dd < best; best[g] = dd[g]; arg[g] = a / m
-    wob = noise(w, h, 60, 9); water = sum(np.clip(1 - np.abs(best - c - wob * .5) / b, 0, 1) * a for c, b, a in ((9.5, 1.3, .85), (16.5, 1.1, .62), (23, 1., .42))) * ~inside * (np.sin(arg * 260 + np.floor(best / 6.7) * 2) > -.86); grain = np.clip(.78 + .25 * noise(w, h, 1.2, 6), 0, 1); R = np.clip(np.maximum(line, water) * grain, 0, 1); G = np.where(best > 4.8, .86 + .14 * arg, .85 * arg)
-    return Image.fromarray(np.stack([R * 255, G * 255, 0 * R], -1).clip(0, 255).astype(np.uint8)), dict(size=[W / 1000, H / 1000], cat=[c / 1000 for c in CAT], isle=[round(float(v) / 1000, 4) for v in (*lo, *(hi - lo))], way=[[round(float(v) / 1000, 4) for v in p] for p in even(np.r_[E, E[:1]], 12)])
+    wob = noise(w, h, 60, 9); cl = np.clip(.5 + .30 * noise(w, h, 90, 11) + .22 * noise(w, h, 34, 12), 0, 1); dens = np.where(inside, .25 + .75 * np.exp(-best / 26), .8 * np.exp(-(best / 11) ** 2)) * (.25 + .95 * cl); q3 = np.random.default_rng(7); dots = Image.new('L', (w * 3, h * 3), 0); dd_ = ImageDraw.Draw(dots)
+    for _ in range(15000):
+        x_, y_ = q3.uniform(0, w - 1), q3.uniform(0, h - 1)
+        if q3.random() < dens[int(y_), int(x_)] * .62: r_ = q3.uniform(.45, 1.05) * k_ * 1.5; dd_.ellipse([x_ * 3 - r_, y_ * 3 - r_, x_ * 3 + r_, y_ * 3 + r_], fill=int(q3.uniform(140, 235)))
+    water = np.asarray(dots.resize((w, h), Image.LANCZOS), np.float32) / 255; rim = np.clip(np.minimum(np.minimum(xx, w - 1 - xx), np.minimum(yy, h - 1 - yy)) / 22., 0, 1); B = np.where(inside, .55 + .45 * np.exp(-best / 30), np.exp(-(best / 15) ** 2)) * (.30 + .85 * cl) * rim; grain = np.clip(.78 + .25 * noise(w, h, 1.2, 6), 0, 1); R = np.clip(np.maximum(line, water) * grain, 0, 1); G = np.where(best > 4.8, .86 + .14 * arg, .85 * arg)
+    return Image.fromarray(np.stack([R * 255, G * 255, B * 255], -1).clip(0, 255).astype(np.uint8)), dict(size=[W / 1000, H / 1000], cat=[c / 1000 for c in CAT], isle=[round(float(v) / 1000, 4) for v in (*lo, *(hi - lo))], way=[[round(float(v) / 1000, 4) for v in p] for p in even(np.r_[E, E[:1]], 12)])
 
 c = chart(); i, how = island()
 if '-l' in sys.argv:
-    c.convert('RGB').save(OUT + '/chart.jpg', quality=93); o = c.copy(); a = np.asarray(o, np.float32); x, y, w, h = how['isle']; b = np.asarray(i.resize((round(w * 1000 * K), round(h * 1000 * K)), Image.BILINEAR), np.float32) / 255; X, Y = round(x * 1000 * K), round(y * 1000 * K); k = b[..., :1] * .85; a = a.copy(); p = a[Y:Y + b.shape[0], X:X + b.shape[1]]; p[:] = p * (1 - k) + np.array([52, 50, 50]) * k; Image.fromarray(a.astype(np.uint8)).save(OUT + '/island.jpg', quality=93)
+    c.convert('RGB').save(OUT + '/chart.jpg', quality=93); o = c.copy(); a = np.asarray(o, np.float32); x, y, w, h = how['isle']; b = np.asarray(i.resize((round(w * 1000 * K), round(h * 1000 * K)), Image.BILINEAR), np.float32) / 255; X, Y = round(x * 1000 * K), round(y * 1000 * K); k = b[..., :1] * .85; a = a.copy(); p = a[Y:Y + b.shape[0], X:X + b.shape[1]]; p[:] = p * (1 - b[..., 2:] * (1 - np.array([.83, .73, .87]))) * (1 - k) + np.array([52, 50, 50]) * k; Image.fromarray(a.astype(np.uint8)).save(OUT + '/island.jpg', quality=93)
 else:
     c.save(OUT + '/chart.avif', quality=58, speed=6, subsampling='4:2:0'); i.save(OUT + '/island.png', optimize=True); json.dump(how, open(OUT + '/../chart.json', 'w'), separators=(',', ':')); print({n: os.path.getsize(OUT + '/' + n) // 1024 for n in ('chart.avif', 'island.png')}, 'kB')

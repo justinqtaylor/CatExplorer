@@ -8,12 +8,12 @@ import { lit } from './air.js';
 import { R, apart } from './ball.js';
 import FACE from './matti.jpg?url';
 
-// Matti is alive. The cabin of Tern 1 is built to come loose by itself, and its small thrusters brought him down here. Since then he has been sitting beside the flat stone at the highest point, pressing the button of his broken radio twice whenever the ship comes over.
-// mat_seen: he has called out to her. mat_found: she has talked to him. mat_home: he is on board again (ship/home.js), and then only the cabin and the parachute are left up here.
+// Matti is alive. The front of Tern 1 is an escape pod that launches by itself. Its small thrusters brought him to the planet, its round back wall took the heat on the way down, and the parachute opened in the air. Since then he has been sitting beside the flat stone at the highest point, pressing the button of his broken radio twice whenever the ship comes over.
+// mat_seen: he has called out to her. mat_found: she has talked to him. mat_home: he is on board again (ship/home.js), and then only the escape pod and the parachute are left up here.
 // Once she has talked to him he waits at the stone for as long as something can still be done there with his pencil. Otherwise he goes and sits down in Tern 2, while she is somewhere else, and flies up with her.
 
 const V = THREE.Vector3, Q = THREE.Quaternion, PI = Math.PI, v = new V(), w = new V(), UP = new V(0, 1, 0), VOICE = 132;
-/** Beside the stone, in its own frame (story.js): where he sits, where the cabin lies and which way her nose points, and the middle of the parachute */
+/** Beside the stone, in its own frame (story.js): where he sits, where the escape pod lies and which way her nose points, and the middle of the parachute */
 const HIM = [-2.75, 1.5], POD = [-6.1, -1.9, -0.62], CLOTH = [-9.2, 1.9, 2.9], SEAT = 0.40;
 const PORTRAIT = `<svg class="cameo" viewBox="0 0 100 120" aria-hidden="true"><defs><clipPath id="cameo-matti"><ellipse cx="50" cy="60" rx="41" ry="51"/></clipPath></defs><image href="${FACE}" x="0" y="0" width="100" height="120" clip-path="url(#cameo-matti)"/><ellipse cx="50" cy="60" rx="41" ry="51" fill="none" stroke="#caa95c" stroke-width="2.4"/></svg>`;
 const SAID = {
@@ -21,7 +21,7 @@ const SAID = {
   meet: [
     ['Matti', 'It\u2019s you! Did you fly down here all by yourself?'],
     ['Matti', 'I\u2019m all right. My shoulder hurts a little, but I can walk.'],
-    ['Matti', 'There was a bang behind me, and then the cabin came loose. It\u2019s built to do that. The small thrusters weren\u2019t strong enough to get me back to the ship, so I came down here instead.'],
+    ['Matti', 'There was a bang behind me, and the escape pod launched with me inside. Its thrusters are too small to get back to the ship, so I steered for the planet and opened the parachute once I was down in the air.'],
     ['Matti', 'The microphone\u2019s broken, only the button still works. I\u2019ve been pressing it twice every time the ship comes over.'],
     ['Juno', 'Matti, is that you? I can hear you!'],
     ['Matti', 'Yes, it\u2019s me. I can hear you, too, over the cat\u2019s radio.'],
@@ -78,7 +78,7 @@ export class Matti extends Toy {
       const m = new THREE.Mesh(new THREE.PlaneGeometry(0.98, 0.245), lit(new THREE.MeshStandardMaterial({ color: new THREE.Color(0.055, 0.13, 0.27), alphaMap: null, map: null, roughness: 0.6, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), 'name1', { uniforms: { tName: { value: t } }, vertHead: 'varying vec2 vN;', vert: 'vN = uv;', head: 'varying vec2 vN; uniform sampler2D tName;', color: 'diffuseColor.a = texture2D(tName, vN).a*.92; if (diffuseColor.a < .02) discard;' })); m.position.set(1.186, 0.12, 0.02); m.rotation.y = PI / 2; m.renderOrder = 1; m.userData.noWall = true; m.receiveShadow = true; g.add(m); }
     const solid = mergeOf(wall([[CUT - 0.07, 0.001], [CUT - 0.07, 1], [0.8, 1], [1.02, 1], [1.95, 0.62], [1.95, 0.001]], 18)); this.level.things.later('pod', solid, g);
   }
-  /** The parachute lies where the wind has left it, over the rock beside the cabin, with its lines still tied to it */
+  /** The parachute lies where the wind has left it, over the rock beside the pod, with its lines still tied to it */
   #cloth() {
     const [cx, cz, S] = CLOTH, n = 72, rows = 20, pos = [], col = [], ix = [], h = this.high, A = [0.62, 0.155, 0.030], B = [0.62, 0.60, 0.53], ground = (a, b) => h(a, b);
     for (let j = 0; j <= rows; j++) for (let i = 0; i <= n; i++) { const a = (i / n) * 2 * PI, k = j / rows, r = S * k * (1 + 0.10 * Math.sin(a * 2 + 0.6) + 0.06 * Math.sin(a * 5)), x = cx + Math.cos(a) * r * 1.15, z = cz + Math.sin(a) * r, fold = Math.abs(Math.sin(a * 8 + 1.4 * Math.sin(k * 5 + a))) ** 1.5 * 0.17 * smooth(0.05, 0.5, k) * (1 - 0.45 * smooth(0.8, 1, k)), air = 0.30 * Math.exp(-((x - cx - 0.8) ** 2 + (z - cz + 0.4) ** 2) / 0.9) + 0.16 * Math.exp(-((x - cx + 1.1) ** 2 + (z - cz - 0.9) ** 2) / 0.5); pos.push(x, ground(x, z) + 0.035 + fold + air * (1 - k * 0.5) + (j === rows ? -0.05 : 0), z); const gore = Math.floor((i / n) * 12) % 2, c = k < 0.10 || gore ? B : A; col.push(...c); }

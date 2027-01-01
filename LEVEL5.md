@@ -226,10 +226,10 @@ After the first hour on board the level becomes a **murder mystery**, a quiet on
 
 ### Matti is alive, built on 2026-12-30
 
-The user's wish: he is found alive on the small world, with early hints, so that it isn't stressful. The cabin of *Tern 1* comes loose by itself, and he landed on his small world with it.
+The user's wish: he is found alive on the small world, with early hints, so that it isn't stressful. The front of *Tern 1* is an escape pod that launches by itself, and he landed on his small world in it. The parachute opened only in the planet's air.
 
 - **The hints:** right after the light his radio clicks twice (`clicks`, `farewell.js`), again and again, and from then on people say that they are looking for him. The dish outside hears that the clicks come from the small light.
-- **Up there** (`planet/matti.js`): the cabin, the parachute and Matti beside the flat stone at the highest point. Notes `mat_seen`, `mat_found` (15 points). He puts his pencil to use if she has it with her, and otherwise sits down in Tern 2 while she is somewhere else. Quests `planet:matti`, then `planet:home`.
+- **Up there** (`planet/matti.js`): the escape pod, the parachute and Matti beside the flat stone at the highest point. Notes `mat_seen`, `mat_found` (15 points). He puts his pencil to use if she has it with her, and otherwise sits down in Tern 2 while she is somewhere else. Quests `planet:matti`, then `planet:home`.
 - **The flight** (`space/home.js`): he sits beside her. At the large round window she can switch the lamp off and on, and that is his wink for Juno (`mat_wink`). It is not needed, the hatch is always open. Note `mat_flew`, quest `space:home`.
 - **On board** (`ship/home.js`): `mat_home` is written as soon as she is on the ship again, also if she came through the portal without him. He sits at the long table with his soup, in his jacket, with Juno and the captain behind him; she jumps onto the table in front of him (`hom_done`, 15 points, quest `ship:home`). When nobody looks he goes back to the model ship. Everybody has other words (`HOME` in `words.js`), `crew.grave` is off, the bridge counts 63 again.
 - **The order:** finding him comes before the map in every list (`ship:clicks`, `space:clicks`, `planet:matti`). The map goes on once he has been visited.

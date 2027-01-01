@@ -85,7 +85,7 @@ export class Computer extends Scene {
   }
   /** What stands over the lines of a page. Each: what, and what about it */
   get facts() {
-    const G = this.game, ok = this.ready, n = this.checks ?? (ok ? 9 : 0); if (this.page === 'mail') return G.noted('dish') ? [['CONNECTION', 'EARTH'], ['LAST LETTER', 'TODAY'], ['', 'FOUR YEARS OF MAIL HAVE COME IN']] : [['CONNECTION', 'NONE'], ['LAST LETTER', '1,461 DAYS AGO'], ['', 'THE DISH HAS TO BE TURNED BY HAND,'], ['', 'FROM OUTSIDE. TERN 2 CAN DO THAT']];
+    const G = this.game, ok = this.ready, n = this.checks ?? (ok ? 9 : 0); if (this.page === 'mail') return G.noted('dish') ? [['CONNECTION', 'EARTH'], ['LAST LETTER', 'TODAY'], ['', 'A WHOLE YEAR OF MAIL HAS COME IN']] : [['CONNECTION', 'NONE'], ['LAST LETTER', '371 DAYS AGO'], ['', 'THE DISH HAS TO BE TURNED BY HAND,'], ['', 'FROM OUTSIDE. TERN 2 CAN DO THAT']];
     return [['PIN', n > 0 ? 'IN' : '-'], ['AIR', n > 1 ? 'FULL' : '-'], ['PILOT', n > 2 ? 'FLIES HERSELF' : '-'], ['CARD', n > 3 ? 'CREW, NIGHT WATCH' : '-'], ['HATCH', n > 4 ? 'OPENS WITH YOUR CARD' : 'LOCKED']];
   }
   #draw() {
