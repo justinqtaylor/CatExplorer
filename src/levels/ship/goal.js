@@ -1,5 +1,5 @@
 /** How much the meter of Level 5 holds. It is one meter for the ship, for what is outside and for the small world, and it is more than the ship can give before the story is over: the portal stands on the small world, and nowhere else.
- *  Everything on board together has to stay below 510 points: Tabby gets a quarter more for everything, and must not fill it there either. */
+ *  Everything there is on board before she can leave it (about 435 points) has to stay below 520: Tabby gets a quarter more for everything, and must not fill it there either. */
 const GOAL = 650, FORMER = 500;
 /** Whoever had filled it when it held less keeps it that way */
 export const goal = (game) => { if (!game.noted('more') && game.progress.points >= FORMER) return FORMER; game.progress.notes.add('more'); return GOAL; };

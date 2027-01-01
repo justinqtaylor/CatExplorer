@@ -51,7 +51,7 @@ export class Logbook extends Toy {
   }
   /** The list with what is new, or the entry that she is reading. `o`: how far it has been swiped to the side */
   #sheet(i, o) {
-    const x = this.pen, L = this.list, F = this.fresh; x.save(); x.translate(o, 0); if (i < 0) L.slice(-7).forEach((e, k) => { const y = 112 + k * 52, n = F.includes(e); if (n) { x.fillStyle = AMBER; x.beginPath(); x.arc(30, y, 7, 0, 7); x.fill(); } say(x, e.at, 52, y, n ? AMBER : DIM, 30, 'left', 700); say(x, e.row, 158, y, n ? AMBER : DIM, 28); });
+    const x = this.pen, L = this.list, F = this.fresh; x.save(); x.translate(o, 0); if (i < 0) L.slice(-7).forEach((e, k) => { const y = 112 + k * 52, n = F.includes(e); if (n) { x.fillStyle = AMBER; x.beginPath(); x.arc(30, y, 7, 0, 7); x.fill(); } say(x, e.at, 176, y, n ? AMBER : DIM, 27, 'right', 700); say(x, e.row, 196, y, n ? AMBER : DIM, 27); });
     else { const e = this.now[i], words = e.text.replace(/^Day 4018\. /, '').split(' '); say(x, e.at, 26, 124, AMBER, 60, 'left', 700); let l = '', y = 192; x.font = `500 28px ${MONO}`; for (const w of words) { if (x.measureText(l + w).width > CW - 60) { say(x, l, 28, y, AMBER, 28); l = ''; y += 38; } l += w + ' '; } say(x, l, 28, y, AMBER, 28); }
     x.restore();
   }

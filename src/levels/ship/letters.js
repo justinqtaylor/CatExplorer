@@ -5,7 +5,7 @@ import * as THREE from 'three';
 const W = 0.112, H = 0.158, PX = 4600, FONT = '"Courier New", Courier, monospace';
 export const SHEET = { W, H };
 /** What the two of them say. The first one is read aloud, so it is not longer than that */
-export const FIRST = ['DAY 4011', '', 'Dear Mama,', '', 'You asked me if the pear', 'tree is still standing.', 'It is, and it\u2019s in bloom.', 'The whole yard is white.', '', 'I\u2019m fine. I still have your', 'blue bowl, and I use it', 'every day. You don\u2019t have', 'to worry about me.'], NEXT = ['DAY 4041', '', 'Dear Mama,', '', 'the pears are so heavy', 'this year that we have', 'to prop up the branches.'];
+export const FIRST = ['DAY 4011', '', 'Dear Mama,', '', 'your letter came today,', 'and you asked me if the', 'pear tree is still', 'standing. It is, and', 'it\u2019s in bloom.', '', 'I\u2019m fine. I still have your', 'blue bowl, and I use it', 'every day. You don\u2019t have', 'to worry about me.'], NEXT = ['DAY 4041', '', 'Dear Mama,', '', 'the blossoms are falling', 'now, and the whole yard', 'is white.'];
 
 function print(lines, folds) {
   const c = document.createElement('canvas'); c.width = Math.round(W * PX); c.height = Math.round(H * PX); const x = c.getContext('2d'), w = c.width, h = c.height; let s = 11; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647 - 0.5) * 2; x.fillStyle = '#efe9da'; x.fillRect(0, 0, w, h); for (let i = 0; i < 900; i++) { x.fillStyle = `rgba(120,100,70,${0.02 + 0.03 * Math.abs(rnd())})`; x.fillRect((rnd() + 1) * w / 2, (rnd() + 1) * h / 2, 3, 1.5); }

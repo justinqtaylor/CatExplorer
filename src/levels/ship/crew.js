@@ -16,7 +16,7 @@ import { Hair, tuck, gather } from './hair.js';
 // While the engines rest everybody holds on: toes under a loop, a hand on an edge. Only the child lets go, because she was born here, and the two who walk pull themselves along the rail under the ceiling.
 
 const V3 = THREE.Vector3, Q4 = THREE.Quaternion, v = (x, y, z) => new V3(x, y, z), a = v(), b = v(), c = v(), q = new Q4(), E = new THREE.Euler(), PI = Math.PI;
-const turn = (x, y, z) => new Q4().setFromEuler(new THREE.Euler(x, y, z)), polar = (deg, r) => { const w = (deg * PI) / 180; return v(Math.sin(w) * r, 0, Math.cos(w) * r); };
+const turn = (x, y, z) => new Q4().setFromEuler(new THREE.Euler(x, y, z)), LEAN = v(), N1 = v(), N2 = v(), N3 = v(), W4 = new Q4(), polar = (deg, r) => { const w = (deg * PI) / 180; return v(Math.sin(w) * r, 0, Math.cos(w) * r); };
 
 /** Where everybody is: `on` is [side, how far from the middle, how far along], `out`: looks toward the hull. `sit`: how high the seat is. `glass`: sees in the big window what is behind. `turned`: turns round for the picture. `voice` in hertz */
 const PLACE = {
@@ -35,6 +35,8 @@ const RING = 5.45, ROUND = {
 };
 const RAIL = { d: 6.4, y: 2.86 };
 
+/** How a right hand with a pencil lies on a page (see `scribe`): where the fingers point and where the back of the hand does */
+export const onPage = (out, to, lift = 0) => { LEAN.set(0.6, 0.7, 0.2 - lift).normalize(); N1.set(...out).normalize(); N2.set(...to).addScaledVector(N1, -N1.dot(N2.set(...to))).normalize(); N3.set(0, 0, 1).addScaledVector(LEAN, -LEAN.z).normalize(); q.setFromRotationMatrix(M.makeBasis(a.crossVectors(N1, N2), N1, N2)); W4.setFromRotationMatrix(M.makeBasis(a.crossVectors(LEAN, N3), LEAN, N3)).invert(); q.multiply(W4); const z = N2.set(0, 0, 1).applyQuaternion(q).toArray(), y = N1.set(0, 1, 0).applyQuaternion(q).toArray(); return [z, y]; };
 /** A way through the room: points every few centimeters, with the corners rounded */
 class Way {
   constructor(list) {
@@ -57,6 +59,8 @@ class Soul {
   thing(name, stays) { const o = this.level.picture.piece(name, this.deck, stays ? undefined : this.f.S.solid); o.matrixAutoUpdate = true; return o; }
   /** A hand goes to a place. at: the wrist; z: along the fingers; y: the back of the hand */
   hand(s, at, z, y, curl, pole) { const A = (this['A' + s] ||= { at: v(), z: v(), y: v() }); A.at.copy(at); A.z.set(...z); A.y.set(...y); A.pole = pole; A.quick = this.fast; this.f.arms[s] = A; if (curl) this.f.curl[s] = curl; }
+  /** The pencil writes at `at`, on a page that faces `out`, and the fingers point to `to` on it. The side of the hand lies on the page then, and the pencil leans back over the thumb. lift: how far the wrist comes off the page */
+  scribe(at, out, to, pole, lift = 0) { const [z, y] = onPage(out, to, lift); this.tip('R', at, z, y, this.f.nib, null, pole); }
   /** A hand goes where the tip of what it holds has to be */
   tip(s, at, z, y, off, curl, pole) { const x = b.set(...y).cross(c.set(...z)).normalize(), Y = a.crossVectors(c.normalize(), x); q.setFromRotationMatrix(M.makeBasis(x, Y, c)); this.hand(s, G.copy(at).sub(H.copy(off).applyQuaternion(q)), z, y, curl, pole); }
   let(s) { delete this.f.arms[s]; this.f.curl[s] = [0.35, 0.3, 0.3]; }
@@ -82,7 +86,7 @@ class Soul {
   update(dt) {
     const { f, level } = this, D = level.drift, g = D.weight; this.t += dt; this.#heed(dt); this.word = Math.max(0, this.word - dt); this.k = 1 - g; this.float = damp(this.float, D.phase === 'drift' ? 1 : 0, D.phase === 'drift' ? 0.9 : 3.2, dt) * (D.floating ? 1 : 0.94); if (this.float < 0.002) this.float = 0;
     f.talk = damp(f.talk, this.word > 0.25 ? 1 : 0, 9, dt); f.wonder = damp(f.wonder || 0, this.awe > 0.25 ? 0.55 : 0, 5, dt); f.gape = damp(f.gape || 0, this.awe > 0.6 ? 0.10 : 0, 4, dt); f.glad = this.crew.grave ? 0 : this.talks || this.word > 0 ? 0.85 : this.awe > 0 && this.awe < 0.75 ? 0.8 : this.gaze > 0 ? 0.55 : 0.15; const p = level.cat; this.cat ||= v(); const o = this.other > 0 ? ((this.other -= dt), this.pal) : p; this.cat.set(o.pos.x, o.pos.y + (o === p ? 0.3 : 0.2), o.pos.z); f.look = this.heeds || ((this.gaze > 0 || this.word > 0) && !this.shy ? this.cat : this.sees || null); /* heeds: whom these words are for. sees: where everybody looks just now, see farewell.js */
-    const n = this.float, t = this.t * 0.6 + this.ph; f.free = n; f.tip.setFromEuler(E.set(Math.sin(t) * 0.05 * n, Math.sin(t * 0.7 + 1) * 0.04 * n, Math.sin(t * 0.83 + 2) * 0.06 * n)); f.rise = 0; (this.role || DO[this.who])(this, dt, n, f); if (this.P.on) this.wall.b0 = this.wall.b1 = this.floor + (this.P.sit || 0) + f.rise * 0.8;
+    const n = this.float, t = this.t * 0.6 + this.ph; f.free = n; f.tip.setFromEuler(E.set(Math.sin(t) * 0.05 * n - 0.2 * Math.sin(Math.min(1, (this.jolt || 0) * 1.3) * 3.14) /* a start, see sheet.js */, Math.sin(t * 0.7 + 1) * 0.04 * n, Math.sin(t * 0.83 + 2) * 0.06 * n)); f.rise = 0; (this.role || DO[this.who])(this, dt, n, f); if (this.P.on) this.wall.b0 = this.wall.b1 = this.floor + (this.P.sit || 0) + f.rise * 0.8;
   }
 }
 /** How a mug stands in a right hand: upright, with its handle to the front */
@@ -159,14 +163,14 @@ export const DO = {
   },
   // The captain writes something down, looks out at the planet, and writes on. Her chair turns with her (captain.js says where to), and its foot stays as it stands
   captain(s, dt, n, f) {
-    if (!s.book) { s.chair = s.thing('boss'); s.foot_ = s.thing('bossfoot'); s.book = s.thing('log'); f.group.add(s.chair, s.foot_, s.book); s.pen = f.hold('R', s.thing('pencil'), v(0.006, -0.028, 0.092), PEN); s.off = v(0, 0, 0.085).applyQuaternion(PEN).add(v(0.006, -0.028, 0.092)); s.u = 0.3; s.lap = 1; }
+    if (!s.book) { s.chair = s.thing('boss'); s.foot_ = s.thing('bossfoot'); s.book = s.thing('log'); f.group.add(s.chair, s.foot_, s.book); s.pen = f.pen(s.thing('pencil')); s.u = 0.3; s.lap = 1; }
     if (!s.under) { s.railed ||= 0; s.under = s.level.physics.colliders.filter((k) => Math.hypot(k.x - f.pos.x, k.z - f.pos.z) < 0.05 && k.b0 > s.floor - 0.1 && k.b0 < s.floor + 2); }
     if (s.sweep != null) { f.yaw = s.sweep; s.spin = 0; } else { const d = wrapAngle((s.head || 0) - f.yaw); s.spin = damp(s.spin || 0, clamp(d * 1.8, -1.2, 1.2), 5, dt); f.yaw += Math.abs(s.spin * dt) > Math.abs(d) ? d : s.spin * dt; }
     const to = s.slide || 0, off = to - s.railed; if (off) { s.roll = damp(s.roll || 0, clamp(off * 2.5, -0.5, 0.5), 5, dt); s.railed = Math.abs(off) < 0.004 ? to : s.railed + s.roll * dt; f.pos.x = s.railed; for (const k of s.under) s.level.physics.move(k, f.pos.x, f.pos.z); } if (f.look === s.cat && !s.talks && !s.other && Math.cos(Math.atan2(s.cat.x - f.pos.x, s.cat.z - f.pos.z) - f.yaw) < 0) f.look = MIRROR.copy(s.cat).setZ(2 * PANE - s.cat.z); s.turns = s.sweep != null || s.counts || s.puts || Math.abs(s.spin) > 0.15; f.doze = damp(f.doze || 0, s.counts || (n > 0.3 && !(s.word > 0) && s.gaze <= 0 && !(s.level.picture.panels?.late > 1)) ? 1 : 0, 4, dt); /* she closes her eyes whenever the engines rest, until the case is closed */ if (s.ahead) f.look = s.ahead;
     f.world(P2.set(0.2, 1.05, 0.47)); LAMPS.uBook.value.set(P2.x, P2.y, P2.z, 0.085); // the lamp on the arm of her chair shines on the book, and on her face
     s.foot_.rotation.y = -f.yaw; f.rise = 0.035 * n + Math.sin(s.t * 0.5) * 0.008 * n; const busy = s.gaze > 0 || s.word > 0 || s.turns || n > 0.1; if (!busy || s.u % 1 > 0.02) s.u = (s.u + dt / 19) % 1; const up = smooth(0.62, 0.66, s.u) * smooth(0.98, 0.94, s.u), write = busy ? 0 : 1 - up; s.on = damp(s.on || 0, write, 4, dt); f.bow = 0.10 * s.on * (1 - n); const y = 0.725 + f.rise, z = 0.30;
     s.book.position.set(0.02, y + 0.05 * n, z); s.book.rotation.set(-0.42 - 0.3 * n, 0.05, 0, 'YXZ'); s.hand('L', G.set(0.225, y - 0.015 + 0.05 * n, z - 0.03), [-0.62, 0.15, 0.75], [0.2, -0.85, 0.35], [0.4, 0.3, 0.3]);
-    s.pen.visible = !s.puts; if (s.puts) { f.local(s.puts, T); s.hand('R', G.set(Math.max(-0.52, T.x + 0.02), Math.max(0.5, T.y + 0.09), T.z - 0.1), [-0.5, -0.35, 0.75], [0, 0.9, 0.35], [0.4, 0.3, 0.3]); } else if (n > 0.12 || s.sweep != null) s.hand('R', G.set(-0.292, 0.725, 0.10), [-0.05, -0.12, 1], [0, 1, 0.1], [0.75, 0.6, 0.1]); else { const w = (s.t * 0.16) % 1, row = Math.floor(s.t * 0.16) % 4; T.set(-0.03 - 0.115 * w - 0.01, y + 0.030 - row * 0.008 + 0.02 * (1 - s.on), z + 0.055 - row * 0.021 + Math.sin(s.t * 13) * 0.0035 * s.on); s.fast = false; s.tip('R', T.clone(), [0.55, -0.48, 0.70], [0.1, 0.75, 0.55], s.off, [0.78, 0.7, 0]); }
+    s.pen.visible = !s.puts; if (s.puts) { f.local(s.puts, T); s.hand('R', G.set(Math.max(-0.52, T.x + 0.02), Math.max(0.5, T.y + 0.09), T.z - 0.1), [-0.5, -0.35, 0.75], [0, 0.9, 0.35], [0.4, 0.3, 0.3]); } else if (n > 0.12 || s.sweep != null) s.hand('R', G.set(-0.292, 0.725, 0.10), [-0.05, -0.12, 1], [0, 1, 0.1], [0.75, 0.6, 0.1]); else { const w = (s.t * 0.16) % 1, row = Math.floor(s.t * 0.16) % 4; T.set(-0.03 - 0.115 * w - 0.01, y + 0.030 - row * 0.008 + 0.02 * (1 - s.on), z + 0.055 - row * 0.021 + Math.sin(s.t * 13) * 0.0035 * s.on); s.fast = false; s.scribe(T.clone(), [0, 0.913, -0.408], [0.62, 0.32, 0.71]); }
     s.foot('L', 0.085, 0.235, 0.27, 0.05); s.foot('R', -0.085, 0.235, 0.27, 0.05); if (!f.look && !s.turns) f.look = up > 0.5 || n > 0.1 ? SKY : f.world(P2.set(-0.06, y, z));
   },
   // On watch: he types, reads what the screens say, and now and then he looks at the planet through his glasses. They are on a cord, so while the ship drifts they hang in the air in front of him
@@ -183,8 +187,8 @@ export const DO = {
 };
 /** Where the big window is. What is behind her she sees in it, as in a mirror */
 const PANE = 11.4, MIRROR = v();
-/** How a pencil lies in a right hand, and where the planet is, seen from the captain's chair */
-const PEN = turn(0.95, 0.25, 0), SKY = v(0.71, DECK.bridge.y + 1.27, 11.9);
+/** Where the planet is, seen from the captain's chair */
+const SKY = v(0.71, DECK.bridge.y + 1.27, 11.9);
 /** Where the book lies on the floor, beside the girl */
 const LAY = v(0.45, 0.012, 0.335);
 const P1 = v(-0.9, -0.55, -0.3), P2 = v(), P3 = v(), P4 = v();

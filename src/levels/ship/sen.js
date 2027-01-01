@@ -5,6 +5,7 @@ import { POUNDS, burden } from '../beach/scale.js';
 import { Toy } from '../toy.js';
 import { Glow } from '../beach/glow.js';
 import { aside, stand } from './crew.js';
+import { HUG } from './figure.js';
 import { Seat } from './talk.js';
 import { lab } from './below.js';
 import { DECK } from './plan.js';
@@ -33,13 +34,12 @@ export const weight = (G) => (POUNDS[G.who] || CATS[G.who]?.pounds || 10) + burd
 
 /** What she does, called by crew.js: she looks at the cat and makes notes. s.points: where she points with her pen */
 function examines(s, dt, n, f) {
-  if (!s.board) { s.board = s.thing('board'); f.group.add(s.board); s.u = 0; s.pen = f.hold('R', s.thing('pencil'), new V(0.006, -0.028, 0.092), PEN); s.dot = 0; } const busy = !aside(s, dt, n, f); f.bow = 0.04; f.rise = 0.10 * n + Math.sin(s.t * 0.5 + 1) * 0.015 * n; s.u = (s.u + dt / 11) % 1; s.dot = damp(s.dot, s.points && busy ? 1 : 0, 6, dt);
-  s.board.position.set(0.1, 1.10 + f.rise, 0.33); s.board.rotation.set(0.95, 0.12, 0, 'YXZ'); s.hand('L', a.set(0.17, 0.98 + f.rise, 0.215), [-0.2, 0.55, 0.8], [0.2, -0.8, 0.55], [0.4, 0.4, 0.2]); if (!busy) return;
+  if (!s.board) { s.board = s.thing('board'); f.group.add(s.board); s.u = 0; s.pen = f.pen(s.thing('pencil')); s.dot = 0; } const busy = !aside(s, dt, n, f); f.bow = 0.04; f.rise = 0.10 * n + Math.sin(s.t * 0.5 + 1) * 0.015 * n; s.u = (s.u + dt / 11) % 1; s.dot = damp(s.dot, s.points && busy ? 1 : 0, 6, dt);
+  s.board.position.set(0.1, 1.10 + f.rise, 0.33); s.board.rotation.set(0.95, 0.12, 0, 'YXZ'); { const H = HUG.board, Q = s.board.quaternion, to = ([i, o, d], e = 0, z = 0) => b.set(e - i, -d, z - o).applyQuaternion(Q); f.hugs = 'board'; s.hand('L', a.copy(to([H.at[0], H.at[1], H.at[2] + 0.045], 0.12, -0.004)).add(s.board.position), to(H.z).toArray(), to(H.y).toArray(), [0.4, 0.4, 0.2]); } if (!busy) return;
   if (s.dot > 0.05) { const t = f.local(s.points || s.pointed, b); (s.pointed ||= new V()).copy(s.points || s.pointed); const l = Math.max(0.3, Math.hypot(t.x + 0.2, t.z)), x = (t.x + 0.2) / l, z = t.z / l; s.hand('R', a.set(-0.02, 1.11, 0.26).lerp(b.set(-0.20 + x * 0.34, 1.12, 0.16 + z * 0.34), s.dot), [x, -0.35 * s.dot, z], [0.1, 1, 0.3], [0.7, 0.7, 0]); }
-  else { const w = smooth(0.35, 0.40, s.u) * smooth(0.95, 0.9, s.u), row = Math.floor(s.u * 26) % 4; s.hand('R', a.set(-0.015 + 0.05 * w * Math.sin(s.t * 1.7), 1.125 - row * 0.012 * w + f.rise + (1 - w) * 0.02 + 0.003 * w * Math.sin(s.t * 12), 0.245), [0.42, 0.05, 0.9], [-0.3, 0.9, -0.1], [0.62, 0.7, 0]); if (!f.look && w > 0.5) f.look = f.world(b.set(0.06, 1.12, 0.36)); }
+  else { const w = smooth(0.35, 0.40, s.u) * smooth(0.95, 0.9, s.u), row = Math.floor(s.u * 26) % 4; const Q_ = s.board.quaternion; /* along the lines of the sheet */ a.set(-0.02 + 0.05 * w * Math.sin(s.t * 1.7), 0.05 - row * 0.012 * w + 0.003 * w * Math.sin(s.t * 12), -0.008 - 0.02 * (1 - w)).applyQuaternion(Q_).add(s.board.position); s.scribe(a.clone(), b.set(0, 0, -1).applyQuaternion(Q_).toArray(), b.set(0.62, 0.78, 0).applyQuaternion(Q_).toArray()); if (!f.look && w > 0.5) f.look = f.world(b.set(0.06, 1.12, 0.36)); }
   stand(s, n, f);
 }
-const PEN = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.95, 0.25, 0));
 
 /** Digits on the small screen of the scale: what stands on it, and 0.0 while nothing weighs anything */
 class Screen {

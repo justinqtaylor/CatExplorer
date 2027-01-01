@@ -4,10 +4,10 @@ import { soft, text } from './notebook.js';
 // Everything is a list of strokes in millimeters, from the upper left corner of the left page (see notebook.js).
 
 /** The evening, line by line. The third one is missing in the ship's log */
-const ROWS = [['18:40', 'he leaves'], ['18:52', 'last heard'], ['19:05', 'his voice'], ['19:16', 'the flash']];
+const ROWS = [['6:40', 'he leaves'], ['6:52', 'last heard'], ['7:05', 'his voice'], ['7:16', 'the flash']];
 export const low = (i) => 52.5 + i * 28.5, row = (i) => [...text(ROWS[i][0], 31, low(i), 6, 40 + i), ...text(ROWS[i][1], 73, low(i), 6, 60 + i)], struck = (i) => [soft([[29, low(i) - 4.6], [58, low(i) - 5.8], [96, low(i) - 3.6], [138, low(i) - 5.4]])], title = () => text('That evening', 31, 24, 6, 3);
 /** Under the first of the three questions, once it is known */
-export const answer = () => [...text('In the pause before', 180, 60, 5, 90), ...text('he left, at 18:24.', 180, 68, 5, 91)];
+export const answer = () => [...text('In the pause before', 180, 60, 5, 90), ...text('he left, at 6:24.', 180, 68, 5, 91)];
 
 const ring = (x, y, r, ry = r, n = 9) => Array.from({ length: n + 1 }, (_, i) => [x + Math.sin((i / n) * 6.283) * r, y + Math.cos((i / n) * 6.283) * ry]), pts = (s) => s.split('|').map((q) => q.split(' ').map((p) => p.split(',').map(Number)));
 /** Somebody: 20 wide and 38 high, the feet at 0 */
@@ -43,6 +43,6 @@ export const around = (x, y, w, h) => { const r = w / 2, k = r * 0.5, top = y - 
 /** How far it is from here to home: the ship, the earth, and a line with a mark for each year. All of it lies across both pages */
 export const SHIP = 50, HOME = 252, WAY = 88, year = (k) => SHIP + ((HOME - SHIP) * k) / 4;
 export const way = () => [...text('A letter', 31, 24, 6, 5), ...text('4 years', 180, 24, 6, 6), ...pts('-9,-6 5,-6 9,0 5,6 -9,6 -9,-6|-9,-4 -13,-7|-9,4 -13,7|-3,-6 -3,6|3,-6 3,6').map((l) => l.map(([a, b]) => [SHIP - 8 + a, WAY + b])), ring(HOME + 11, WAY, 10, 10, 14), soft([[HOME + 5, WAY - 7], [HOME + 9, WAY - 3], [HOME + 8, WAY + 2], [HOME + 12, WAY + 6]]), soft([[HOME + 15, WAY - 8], [HOME + 14, WAY - 3], [HOME + 19, WAY]]), [[SHIP + 4, WAY], [HOME - 2, WAY - 0.4]], ...[1, 2, 3].map((k) => [[year(k), WAY - 5], [year(k) + 0.4, WAY + 5]]), ...text('here', SHIP - 18, WAY + 20, 5, 7), ...text('home', HOME - 6, WAY + 24, 5, 8), ...['1', '2', '3'].flatMap((t, i) => text(t, year(i + 1) - 1.5, WAY + 14, 4, 20 + i))];
-/** Where her question is now, and how long the way there and back takes */
-export const now = () => [[[year(0.6) - 3, WAY - 3], [year(0.6) + 3, WAY + 3]], [[year(0.6) + 3, WAY - 3], [year(0.6) - 3, WAY + 3]], ring(year(0.6), WAY, 6.5, 6, 12)];
-export const there = () => [soft([[year(0.75), WAY - 14], [year(1.6), WAY - 23], [year(2.6), WAY - 23], [year(3.85), WAY - 12]]), [[year(3.85), WAY - 12], [year(3.7), WAY - 18]], [[year(3.85), WAY - 12], [year(3.7), WAY - 11]], ...text('4', 160, WAY - 27, 6, 24)], back = () => [soft([[year(3.8), WAY + 34], [year(2.6), WAY + 46], [year(1.4), WAY + 46], [year(0.15), WAY + 32]]), [[year(0.15), WAY + 32], [year(0.32), WAY + 32]], [[year(0.15), WAY + 32], [year(0.22), WAY + 39]], ...text('4', 160, WAY + 60, 6, 25)], who = () => text('So who wrote it?', 170, 192, 6.5, 26);
+/** Where the answer is now, and how long the two ways take: her question from halfway out, and the answer all the way */
+export const now = () => [[[year(0.34) - 3, WAY - 3], [year(0.34) + 3, WAY + 3]], [[year(0.34) + 3, WAY - 3], [year(0.34) - 3, WAY + 3]], ring(year(0.34), WAY, 6, 6, 12)];
+export const there = () => [soft([[year(2.05), WAY - 13], [year(2.5), WAY - 21], [year(3.3), WAY - 21], [year(3.85), WAY - 12]]), [[year(3.85), WAY - 12], [year(3.7), WAY - 18]], [[year(3.85), WAY - 12], [year(3.7), WAY - 11]], ...text('2', year(2.88), WAY - 26, 6, 24)], back = () => [soft([[year(3.8), WAY + 34], [year(2.6), WAY + 46], [year(1.4), WAY + 46], [year(0.15), WAY + 32]]), [[year(0.15), WAY + 32], [year(0.32), WAY + 32]], [[year(0.15), WAY + 32], [year(0.22), WAY + 39]], ...text('4', 160, WAY + 60, 6, 25)], who = () => text('So who wrote it?', 170, 192, 6.5, 26);

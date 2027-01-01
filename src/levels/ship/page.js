@@ -42,20 +42,22 @@ export class PageScene extends Scene {
 
   // ---- her paw on something
   /** She puts her paw on something, until `done`. spots: [{ at, r, label, says, then }] in millimeters. cols: how many stand next to each other, or 0 if they lie anywhere: then each key goes to the nearest one in that direction. bare: without the print of her paw. on: where a place is in the room, if it is not one on the page. yaw: which way is up there */
+  /** A line that does not have to be clicked away first: whoever already goes on to the next place with W or S has read it. keep: it stays on the screen all the same */
+  #until(said, keep) { let was = null; return (dt, input) => { if (said()) return true; const m = input.move, k = [m.x, m.y].map((v) => (Math.abs(v) > 0.5 ? Math.sign(v) : 0)), goes = !!was && (k.some((v, i) => v && v !== was[i]) || !!input.zoom); was = k; if (!goes || !this.tell.on?.line) return false; if (keep) { this.tell.on = null; this.tell.word = 0; } else this.tell.stop(); this.keyed = true; return true; }; }
   *picks_(p, ask, spots, cols, done, { on = (x, y, o) => this.spot(x, y, o), yaw = this.crew.juno.f.yaw, hint, bare } = {}) {
-    const R = this.ring, I = this.ink, lay = () => { const k = spots[this.mark]; this.size = k.r; on(k.at[0], k.at[1], I); (this.eyes ||= new V()).copy(I); }; this.mark = clamp(this.mark, 0, spots.length - 1); this.picks = true; lay(); R.position.copy(I); R.rotation.y = yaw; R.visible = true; R.material.opacity = 0; this.rounds(spots[this.mark].r, 1); this.game.hud.hint(hint || (cols > 1 ? 'W A S D goes from one to the next, and a click puts her paw there' : 'W and S go from line to line, and a click puts her paw there'), 5); yield this.say([ask], null, { last: 'Choose' });
+    const R = this.ring, I = this.ink, lay = () => { const k = spots[this.mark]; this.size = k.r; on(k.at[0], k.at[1], I); (this.eyes ||= new V()).copy(I); }; this.mark = clamp(this.mark, 0, spots.length - 1); this.picks = true; lay(); R.position.copy(I); R.rotation.y = yaw; R.visible = true; R.material.opacity = 0; this.rounds(spots[this.mark].r, 1); this.game.hud.hint(hint || (cols > 1 ? 'W A S D goes from one to the next, and a click puts her paw there' : 'W and S go from line to line, and a click puts her paw there'), 5); this.keyed = false; yield this.#until(this.say([ask], null, { last: 'Choose' }), true);
     while (!done()) {
-      let push = [1, 1], t = 0; yield (dt, input) => { // one step for each press of a key
+      let push = this.keyed ? [0, 0] : [1, 1], t = this.keyed ? 0.2 : 0; this.keyed = false; yield (dt, input) => { // one step for each press of a key
         t += dt; const m = input.move, x = Math.abs(m.x) > 0.5 ? Math.sign(m.x) : 0, y = Math.abs(m.y) > 0.5 ? Math.sign(m.y) : 0, n = spots.length, z = Math.sign(input.zoom || 0); let k = this.mark; if (!cols) { if ((x && x !== push[0]) || (y && y !== push[1])) k = nearest(spots, k, x, -y); } else if (y && y !== push[1]) { const to = k - y * cols; if (to >= 0 && to < n) k = to; else if (to >= n && Math.floor(k / cols) < Math.floor((n - 1) / cols)) k = n - 1; } if (x && x !== push[0] && cols > 1 && Math.floor((k + x) / cols) === Math.floor(k / cols) && k + x < n && k + x >= 0) k += x; if (z) k = clamp(k + z, 0, n - 1); push = [x, y];
         if (k !== this.mark) { this.mark = k; this.game.audio.tick(1); lay(); } if (this.game.state === 'play') this.game.hud.prompt(spots[k].label); this.idle = t > 12; if (t < 0.25 || !input.hit('act')) return false; this.idle = false; p.swat(); return true;
-      }; yield wait(0.18); this.level.sound.tap(); const k = spots[this.mark]; this.print.position.copy(I); this.print.rotation.y = yaw - 0.25 + (this.mark % 3) * 0.2; this.stamp = bare ? 0 : 3.2; yield wait(0.45); k.then?.(); if (k.says) yield this.say([k.says], null, { last: 'Continue' });
+      }; yield wait(0.18); this.level.sound.tap(); const k = spots[this.mark]; this.print.position.copy(I); this.print.rotation.y = yaw - 0.25 + (this.mark % 3) * 0.2; this.stamp = bare ? 0 : 3.2; yield wait(0.45); k.then?.(); this.game.hud.hush(); if (k.says) yield this.#until(this.say([k.says], null, { last: 'Continue' }));
     } R.visible = false; this.picks = false;
   }
   /** The ring is as large as what it goes round. k: at once, or a little further each time */
   rounds(r, k) { const S = this.ring.scale, [a, b] = r; S.set(S.x + (a / 1000 - S.x) * k, 1, S.z + (b / 1000 - S.z) * k); }
   /** She has got up, or it is over */
-  clears() { this.ring.visible = this.print.visible = false; this.stamp = 0; }
+  clears() { this.game.hud.hush(); this.ring.visible = this.print.visible = false; this.stamp = 0; }
   paws(dt) {
-    const R = this.ring; if (this.on && R.visible) { R.material.opacity = damp(R.material.opacity, this.tell.on ? 0.25 : 0.75 + 0.2 * Math.sin(this.level.time * 4), 8, dt); R.position.lerp(this.ink, 1 - Math.exp(-14 * dt)); this.rounds(this.size, 1 - Math.exp(-14 * dt)); } if (this.stamp > 0) { this.stamp -= dt; this.print.material.opacity = 0.62 * smooth(0, 1.4, this.stamp); this.print.visible = this.stamp > 0; }
+    const R = this.ring; if (this.on && R.visible) { R.material.opacity = damp(R.material.opacity, this.tell.on ? 0.55 : 0.75 + 0.2 * Math.sin(this.level.time * 4), 8, dt); R.position.lerp(this.ink, 1 - Math.exp(-14 * dt)); this.rounds(this.size, 1 - Math.exp(-14 * dt)); } if (this.stamp > 0) { this.stamp -= dt; this.print.material.opacity = 0.62 * smooth(0, 1.4, this.stamp); this.print.visible = this.stamp > 0; }
   }
 }

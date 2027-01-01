@@ -17,12 +17,11 @@ const SAY = {
   more: ['I\u2019ve still got a lot of letters to write.', 'I sleep at night now, but I\u2019m not used to it yet.', 'Juno wants me to teach her how to type.', 'Renzo brings the soup himself, and he always stays until I\u2019ve finished it.', 'You can stay as long as you like. I write better when somebody\u2019s here.'], float: ['I\u2019ve got a clip on the paper, and the rest can float.'],
 }, RUTH = ['From Emil? He\u2019s signed it himself this time.', 'Thank you for bringing it up. I\u2019m going to sit down with it.'];
 
-const PEN = new Q().setFromEuler(new THREE.Euler(0.95, 0.25, 0)), TIP = new V(0, 0, 0.085).applyQuaternion(PEN).add(new V(0.006, -0.028, 0.092));
 /** What he does, called by crew.js: one line after the other, and now and then he stops and thinks */
 function writes(s, dt, n, f) {
-  if (!s.nib) { if (s.glass) s.glass.visible = false; s.nib = f.hold('R', s.thing('pencil'), new V(0.006, -0.028, 0.092), PEN); s.u = 0; } const busy = s.gaze > 0 || s.word > 0 || n > 0.1; if (!busy) s.u = (s.u + dt / 26) % 1; const think = smooth(0.70, 0.74, s.u) * smooth(0.99, 0.95, s.u), on = busy || think > 0.5 ? 0 : 1; s.on += (on - s.on || 0) * Math.min(1, dt * 4);
+  if (!s.nib) { if (s.glass) s.glass.visible = false; s.nib = f.pen(s.thing('pencil')); s.u = 0; } const busy = s.gaze > 0 || s.word > 0 || n > 0.1; if (!busy) s.u = (s.u + dt / 26) % 1; const think = smooth(0.70, 0.74, s.u) * smooth(0.99, 0.95, s.u), on = busy || think > 0.5 ? 0 : 1; s.on += (on - s.on || 0) * Math.min(1, dt * 4);
   f.rise = 0.06 * n + Math.sin(s.t * 0.5) * 0.010 * n; f.bow = 0.15 * (1 - n) * (1 - think * 0.6); const w = (s.t * 0.17) % 1, row = Math.floor(s.t * 0.17) % 5; a.set(0.115 - 0.15 * w, 0.774 + 0.022 * (1 - s.on), 0.575 - row * 0.022 + Math.sin(s.t * 12) * 0.0035 * s.on); s.fast = false;
-  if (n > 0.3) { s.edge('L', 0.26, 0.76, 0.33); s.edge('R', -0.26, 0.76, 0.33); } else { s.tip('R', a.clone(), [0.42, -0.50, 0.76], [0.1, 0.75, 0.55], TIP, [0.78, 0.7, 0]); s.hand('L', b.set(0.235, 0.782, 0.42), [-0.45, -0.06, 0.88], [0, 1, 0.05], [0.18, 0.24, 0.35]); }
+  if (n > 0.3) { s.edge('L', 0.26, 0.76, 0.33); s.edge('R', -0.26, 0.76, 0.33); } else { s.scribe(a.clone(), [0, 1, 0], [0.62, 0, 0.78]); s.hand('L', b.set(0.235, 0.782, 0.42), [-0.45, -0.06, 0.88], [0, 1, 0.05], [0.18, 0.24, 0.35]); }
   s.foot('L', 0.11, 0.1 + 0.03 * n, 0.30, 0.1 * n); s.foot('R', -0.11, 0.1 + 0.05 * n, 0.24, 0.1 * n); if (!f.look) f.look = f.world(think > 0.5 ? a.set(0.5, 1.35, 1.6) : a.set(0.02, 0.76, 0.52));
 }
 

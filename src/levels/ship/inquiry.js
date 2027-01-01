@@ -3,6 +3,7 @@ import { clamp, damp, dampAngle, smooth, wrapAngle } from '../../core/util.js';
 import { GOLD, Glow } from '../beach/glow.js';
 import { Scene, wait } from './scene.js';
 import { DO, aside, stand } from './crew.js';
+import { HUG } from './figure.js';
 import { DECK, where } from './plan.js';
 import { place } from './furnish.js';
 import { Ribbon } from './ribbon.js';
@@ -25,7 +26,7 @@ export const OUT = new V(-Math.cos(W105), 0, Math.sin(W105)), ALONG = new V(Math
 const SLAT = VENT.clone().addScaledVector(ALONG, 0.05).addScaledVector(OUT, 0.034).setY(VENT.y + 0.03);
 /** The two hooks for the pins of the two shuttles, on the beam of the rack in front of the woman who counts */
 const HOOKS = { at: new V(0.50, Y + 1.22, 11.575), yaw: PI };
-const PEN = turn(0.95, 0.25, 0), PEN_AT = new V(0.006, -0.028, 0.092), PEN_TIP = new V(0, 0, 0.085).applyQuaternion(PEN).add(PEN_AT), DRIVER = turn(1.2, 0.35, 0), DRIVER_AT = new V(0, -0.035, 0.075), DRIVER_TIP = new V(0, 0, 0.1).applyQuaternion(DRIVER).add(DRIVER_AT), PALM = [new V(0.012, -0.036, 0.088), turn(0, 0, PI / 2)], PINCH = [new V(0.022, -0.045, 0.135), turn(PI, 0, 0)];
+const DRIVER = turn(1.2, 0.35, 0), DRIVER_AT = new V(0, -0.035, 0.075), DRIVER_TIP = new V(0, 0, 0.1).applyQuaternion(DRIVER).add(DRIVER_AT), PALM = [new V(0.012, -0.036, 0.088), turn(0, 0, PI / 2)], PINCH = [new V(0.022, -0.045, 0.135), turn(PI, 0, 0)];
 
 const SAY = {
   call: 'Can you come here for a moment?', radio: 'This is Juno. Can the cat come to the commons for a moment? I\u2019m next to the door to the shaft.',
@@ -71,17 +72,17 @@ function counts(s, dt, n, f) {
 const KL = new V(0.2, -0.75, 1), KR = new V(-0.2, -0.75, 1);
 
 /** The girl with her notebook. Where it lies: on her knees, on the floor beside her, or turned round in front of the cat (`at`). She writes with a pencil */
-const POSE = { knees: [new V(0, 0.395, 0.25), turn(-0.72, 0, 0).multiply(turn(0, PI, 0))], side: [new V(-0.44, 0.012, 0.26), turn(0, PI + 0.45, 0)], show: [new V(-0.10, 0.010, 0.67), new Q()] };
+const POSE = { knees: [new V(0, 0.427, 0.226), turn(-0.70, 0, 0).multiply(turn(0, PI, 0))], side: [new V(-0.44, 0.012, 0.26), turn(0, PI + 0.45, 0)], show: [new V(-0.10, 0.010, 0.67), new Q()] };
 function writes(s, dt, n, f) {
   const free = !f.look, B = s.note; DO.juno(s, dt, n, f); if (!B) return; const G = B.group, at = s.at_, want = n > 0.05 ? 'knees' : s.puts || 'side'; if (s.at_ !== want) { s.at_ = want; (s.fromP ||= new V()).copy(G.position); (s.fromQ ||= new Q()).copy(G.quaternion); s.lie = at ? 0 : 1; } s.lie = Math.min(1, s.lie + dt / 1.1); const k = smooth(0, 1, s.lie), [p, q] = POSE[want]; T1.copy(p); if (want === 'knees') { T1.x += f.side; T1.y += f.rise; T1.z += f.back - 0.05; if (s.lay < 0.98) T1.y -= 0.016; /* under the big book */ }
   G.position.lerpVectors(s.fromP, T1, k); G.position.y += Math.sin(k * PI) * 0.09; G.quaternion.slerpQuaternions(s.fromQ, q, k); const mine = want === 'knees' && k > 0.9 && s.lay > 0.9 && n < 0.05 && !s.pet, moves = k < 1 || want === 'show';
-  if (mine !== !!s.pens) { s.pens = mine; if (mine) f.hold('R', (s.pen ||= s.thing('pencil')), PEN_AT, PEN); else if (f.held.R?.mesh === s.pen) f.drop('R'); }
+  f.hugs = mine ? 'book' : null; if (mine !== !!s.pens) { s.pens = mine; if (mine) f.pen(s.pen ||= s.thing('pencil')); else if (f.held.R?.mesh === s.pen) f.drop('R'); }
   const onto = (x, z, up = 0, out = b) => out.set(x, 0.006 + up, z).applyQuaternion(G.quaternion).add(G.position); if (mine) {
-    f.bow = 0.24; const wr = B.busy, idle = s.talks || s.word > 0 || s.gaze > 0; s.on = damp(s.on || 0, wr || (!idle && s.t % 11 < 6.5) ? 1 : 0, 5, dt); const r = Math.floor(s.t / 11) % 3, u = (s.t * 0.5) % 1; if (wr) onto(B.pen.x, B.pen.z, B.pen.y - 0.004); else onto(-0.10 + 0.075 * u, 0.048 + r * 0.012 + Math.sin(s.t * 15) * 0.0022 * s.on, 0.018 * (1 - s.on) + (u > 0.94 || u < 0.06 ? 0.008 : 0)); s.fast = wr; s.tip('R', b.clone(), [0.52, -0.50, 0.68], [0.1, 0.75, 0.55], PEN_TIP, [0.78, 0.7, 0]); s.hand('L', onto(-0.150, 0.02, -0.018, c), [-0.30, 0.55, 0.75], [0.45, -0.65, 0.6], [0.3, 0.3, 0.3]); if (free || wr) f.look = f.world(onto(wr ? B.pen.x : -0.05, wr ? B.pen.z : 0.02, 0, P2)); s.fast = false;
+    f.bow = 0.24; const wr = B.busy, idle = s.talks || s.word > 0 || s.gaze > 0; s.on = damp(s.on || 0, wr || (!idle && s.t % 11 < 6.5) ? 1 : 0, 5, dt); const r = Math.floor(s.t / 11) % 3, u = (s.t * 0.5) % 1; if (wr) onto(B.pen.x, B.pen.z, B.pen.y - 0.004); else onto(-0.10 + 0.075 * u, 0.048 + r * 0.012 + Math.sin(s.t * 15) * 0.0022 * s.on, 0.018 * (1 - s.on) + (u > 0.94 || u < 0.06 ? 0.008 : 0)); s.fast = wr; s.scribe(b.clone(), N_.set(0, 1, 0).applyQuaternion(G.quaternion).toArray(), N_.set(-0.62, 0, -0.78).applyQuaternion(G.quaternion).toArray()); s.hand('L', onto(HUG.book.at[0] - EDGE, HUG.book.at[2] + 0.004, HUG.book.at[1] - 0.006 - UNDER, c), N_.set(...HUG.book.z).applyQuaternion(G.quaternion).toArray(), N_.set(...HUG.book.y).applyQuaternion(G.quaternion).toArray(), [0.3, 0.3, 0.3]); if (free || wr) f.look = f.world(onto(wr ? B.pen.x : -0.05, wr ? B.pen.z : 0.02, 0, P2)); s.fast = false;
   } else if (moves && k < 1) { f.bow = 0.18 + 0.34 * (want === 'show' || s.wasShow ? 1 : 0.3) * Math.sin(k * PI); onto(0, 0.09, 0, c); const d = Math.min(1, 0.52 / Math.max(0.01, Math.hypot(c.x, c.z))); s.hand('R', b.set(c.x * d - 0.09, Math.max(0.07, c.y + 0.03), c.z * d - 0.05), [0.15, -0.3, 0.92], [0, 0.92, 0.3], [0.4, 0.5, 0.2]); if (want !== 'side') s.hand('L', c.set(c.x * d + 0.11, Math.max(0.07, c.y + 0.03), c.z * d - 0.05), [-0.15, -0.3, 0.92], [0, 0.92, 0.3], [0.4, 0.5, 0.2]); }
   s.wasShow = want === 'show';
 }
-const P2 = new V();
+const P2 = new V(), N_ = new V(), EDGE = 0.151, UNDER = 0.004; // of the notebook: how far its cover goes out, and down below the page
 
 export class Inquiry extends Scene {
   constructor(level) {
