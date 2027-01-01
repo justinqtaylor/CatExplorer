@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { rng, smooth, TAU } from '../../core/util.js';
 import { blanket, hollow, napActivity, Naps, strew, thatch } from '../naps.js';
+import { facing } from './canteen.js';
 import { F as GAL } from './gallery.js';
 import { along } from './street.js';
 import { pierAt, WALK } from './wharf.js';
@@ -8,7 +9,7 @@ import { pierAt, WALK } from './wharf.js';
 // The comfortable places in Provincetown, see naps.js. What is not there already is put there here: a towel somebody forgot, a hat nobody can wear, a heap of nets.
 
 const V = THREE.Vector3, PI = Math.PI;
-export const TOWN_NAPS = 8;
+export const TOWN_NAPS = 9;
 export const townNapActivity = () => ({ ...napActivity(TOWN_NAPS), got: 0 });
 const cloth = (w, h, draw, o = {}) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return new THREE.MeshStandardMaterial({ map: t, bumpMap: t, bumpScale: 1.2, roughness: 0.95, side: THREE.DoubleSide, ...o }); };
 const nub = (g, w, h, n, k = 0.1) => { const R = rng(3); for (let i = 0; i < n; i++) { g.fillStyle = R() < 0.5 ? `rgba(255,255,255,${k})` : `rgba(0,0,0,${k})`; g.fillRect(R() * w, R() * h, R.range(1, 3), R.range(1, 3)); } };
@@ -43,5 +44,7 @@ export function townNaps(level) {
 
   // Grass that somebody else has slept in, at the foot of the tower
   { const x = -69.5, z = -121.5, y = level.heightAt(x, z), a = new V(x, y, z), g = group(a, 0.4), cols = [0x8f9a4e, 0xb3a763, 0x6f8240, 0xc6b878, 0x7d8a45], bed = mesh(hollow(0.46, 0.13, 9, 0.35), thatch(cols, { w: 4, l: 120, n: 2600, seed: 6 })); g.add(bed); strew(bed, 0.46, 520, new THREE.PlaneGeometry(0.005, 0.17), new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.9 }), cols, 12, { from: 0.3, lie: [0.7, 1.7], size: [0.5, 1.1] }); spots.push({ id: 'grass', name: 'The bed in the grass', hint: 'Up on the hill, beside the tower', at: a.clone().setY(a.y + 0.03), yaw: 2.4, soft: 'straw', ask: 'Curl up in the grass', view: from(a, 0.9, 0.3, 2.6) }); }
-  return new Naps(level, spots, { about: 'There are eight good places for a cat to sleep in this town, and most of them belong to somebody else. Lie down in each of them until you purr.' });
+  // A beach bag as big as they come, with a towel in it, beside a table on the sand behind the Canteen
+  { const p = level.canteen.yard.at(61.55, 6.15), a = new V(...p), yaw = facing(-0.55, -1), g = group(a, yaw), m = straw(), b = mesh(new THREE.LatheGeometry([[0.02, 0.008], [0.26, 0.008], [0.3, 0.03], [0.325, 0.12], [0.335, 0.2], [0.35, 0.265], [0.342, 0.272], [0.325, 0.2], [0.315, 0.12], [0.28, 0.035]].map(([x, y]) => new THREE.Vector2(x, y)), 56), m); m.map.repeat.set(5, 2); b.scale.set(1.3, 1, 1); const q = b.geometry.attributes.position; for (let i = 0; i < q.count; i++) { const x = q.getX(i), y = q.getY(i), z = q.getZ(i); if (y > 0.1) q.setY(i, y + 0.03 * Math.sin(Math.atan2(z, x) * 2 + 0.6) * (y / 0.27)); } b.geometry.computeVertexNormals(); g.add(b, mesh(blanket(0.62, 0.42, 41, { high: 0.06 }), towel(), 0, 0.1, 0)); const rope = plain('#c9a15a'); for (const e of [-1, 1]) { const h = mesh(new THREE.TorusGeometry(0.17, 0.014, 7, 26, PI), rope, 0, 0.225, e * 0.345); h.rotation.x = e * 1.95; g.add(h); } box(a, a.y, 0.34, 0.26, a.y + 0.135, yaw); spots.push({ id: 'bag', name: 'The beach bag', hint: 'On the sand behind the Canteen, toward the beach', at: a.clone().setY(a.y + 0.14), yaw: yaw + PI / 2, ask: 'Curl up in the beach bag', view: from(a, yaw + 0.35, 0.42, 2.4, 0.34) }); }
+  return new Naps(level, spots, { about: 'There are nine good places for a cat to sleep in this town, and most of them belong to somebody else. Lie down in each of them until you purr.' });
 }

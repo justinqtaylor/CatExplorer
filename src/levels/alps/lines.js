@@ -94,6 +94,11 @@ export const LINES = {
       L('What do you have there? It says “Honorary penguin”, so I think I will sit down again.'),
       L('Penguins in the snow, and this explains the missing cheese.'),
     ],
+    // Only a slim cat can have found it, see under.js. He takes it back after the first line
+    loco: [
+      L('My locomotive! I put it down for a moment when I built the floor, and in the evening I had nailed the boards over it.'),
+      L('I always knew where it was, but the gap is too small for me. Look, it still runs. You can wind it up whenever you like.'),
+    ],
     // He takes it back after the first line
     sock: [
       L('That is my sock, and I have looked for it since October. Why is it full of nuts?'),
@@ -238,6 +243,8 @@ export const LINES = {
     L('The carving can wait. It has been patient with me so far.'),
   ],
   // Time to get down
+  // Once for each of the two cats
+  coats: { cali: L('You weigh almost nothing, Büsi, so tonight there is more milk.', 'Büsi'), tabby: L('You are softer than you look, and you look very soft.') },
   lapEnd: [
     L('So, now I need my legs back, and down you go.'),
     L('Hopp, down you go, because we must both keep our reputations.', 'Hopp'),

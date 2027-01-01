@@ -5,6 +5,7 @@ import { Hermit, STROKE, CAMEO } from '../../entities/hermit.js';
 import { befriend, shins } from '../../entities/rub.js';
 import { LapSeat, Toy } from '../toy.js';
 import { LINES, ONCE } from './lines.js';
+import { heard, own } from '../../core/bycat.js';
 
 const V = THREE.Vector3, tmp = new V();
 /** Before the next chapter: this many seconds outside, and at some point this many metres from the door. Shorter once the portal is open. */
@@ -36,7 +37,7 @@ export class Urs extends LapSeat {
     const k = level.hut, at = (d) => ({ x: S.pos.x + Math.sin(S.yaw) * d, z: S.pos.z + Math.cos(S.yaw) * d }), y = S.pos.y; level.physics.addCylinder({ ...at(-0.05), r: 0.34, top: y + 1.55, bottom: y, tag: 'nocam' }); this.knees = level.physics.addBox({ ...at(0.4), hx: 0.24, hz: 0.2, top: this.pos.y + 0.02, bottom: y, yaw: S.yaw, tag: 'nocam' });
     befriend(this, shins(this.g, y, 0.5), { known: () => this.trust >= 3 });
     this.view = { yaw: S.yaw + 0.55, pitch: 0.2, dist: 2.35, dip: 0.42, look: new V(S.pos.x + Math.sin(S.yaw) * 0.2, y + 1.02, S.pos.z + Math.cos(S.yaw) * 0.2) };
-    const next = () => this.pick('lap'); this.words = { get first() { return next(); }, more: { length: 1, get 0() { return next(); } }, done: null }; this.milk = new Milk(level, this); this.model = new Sitting(level, this);
+    const this_ = this, next = () => this.pick('lap'); this.words = { get first() { return next(); }, more: { length: 1, get 0() { const m = own(this_.game, 'urs', LINES.coats); if (m) { heard(this_.game, 'urs'); return m; } return next(); } }, done: null }; this.milk = new Milk(level, this); this.model = new Sitting(level, this);
     const W = level.weather; W.when('warning', () => this.#call()); W.when('storm', () => { this.after = 9; }); W.when('clear', () => { this.after = W.round && this.home ? 1 : 0; if (this.rang) this.missed = true; this.rang = false; });
   }
   get home() { return this.level.hut.inside(this.cat.pos) > 0.4; }
@@ -133,6 +134,7 @@ export class Urs extends LapSeat {
   /** Talks about the find at the head of the queue. It leaves the queue when he has come to the end. */
   #find() {
     const G = this.game, P = G.past; if (this.shown >= FINDS || !this.#show()) return false; this.shown++; const id = this.#waiting()[0], again = id && P.has(id), step = again ? [] : this.#step(), T = again ? [this.pick('sockAgain')].filter(Boolean) : id ? [...LINES.things[id]] : [];
+    if (id === 'loco') T.splice(1, 0, () => { P.add('loco'); G.lose('loco'); G.audio.trill(); this.earn(4, 'His locomotive is back', this.pos); });
     if (id === 'sock') T.splice(1, 0, () => { P.add('sock'); G.lose('sock'); G.audio.trill(); this.level.secrets.find('sock', this.pos); this.earn(4, 'A pair again', this.pos); });
     this.tell([...T, ...step], () => { if (id) P.add(id); if (step.length) this.said.add('steps'); }); return true;
   }

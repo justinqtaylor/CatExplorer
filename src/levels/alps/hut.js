@@ -23,6 +23,8 @@ export const HUT = {
   bunk: { x0: 1.15, z1: -1.5, y: 0.75 }, shelfY: 1.72, rack: { z0: -1.2, z1: 0.25, x: 2.9, y: 1.58 }, chimney: { x: -2.75, z: -1.95, y: 5.6 },
   pile: { x0: 3.62, x1: 4.62, z0: -3.3, z1: -1.1, y: 1.5 }, lamp: [0.35, 2.3, 0],
 };
+/** A stone is missing in the foundation, on the side with the wood: its middle, how wide and how high. See under.js */
+export const GAP = { z: 0.3, w: 0.46, h: 0.53 };
 const H = HUT, TILT = Math.atan(H.pitch), V2 = (p) => new THREE.Vector2(...p);
 /** Height of the underside of the roof above local z. */
 export const roofUnder = (z) => H.ridge - H.pitch * Math.abs(z);
@@ -242,11 +244,15 @@ function walls(k, W, R) {
 /** Knee-high granite in rough courses, the floor, and a slab for a doorstep. */
 function base(k, W, R) {
   const { X, F, base: y1, floor: fl } = H, hw = 0.68; let seed = 1;
-  for (const [a, b, c, d] of [[-X, X, -F, -F + 0.24], [-X, -hw, F - 0.24, F], [hw, X, F - 0.24, F], [-X, -X + 0.24, -F, F], [X - 0.24, X, -F, F]]) k.add(W.mortar, boxGeo(b - a, y1 + 0.58, d - c), (a + b) / 2, (y1 - 0.62) / 2, (c + d) / 2);
+  for (const [a, b, c, d] of [[-X, X, -F, -F + 0.24], [-X, -hw, F - 0.24, F], [hw, X, F - 0.24, F], [-X, -X + 0.24, -F, F], [X - 0.24, X, -F, GAP.z - GAP.w / 2], [X - 0.24, X, GAP.z + GAP.w / 2, F]]) k.add(W.mortar, boxGeo(b - a, y1 + 0.58, d - c), (a + b) / 2, (y1 - 0.62) / 2, (c + d) / 2);
   for (const [ax, az, bx, bz] of [[-X, F, -hw + 0.04, F], [hw - 0.04, F, X, F], [X, F, X, -F], [X, -F, -X, -F], [-X, -F, -X, F]]) {
     const L = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / L, dz = (bz - az) / L, ry = Math.atan2(-dz, dx);
-    for (let c = az === bz && az > 0 ? 0 : 1; c < 3; c++) for (let t = c % 2 ? -0.1 : 0.04; t < L - 0.12;) { const w = Math.min(R.range(0.32, 0.62), L - t + 0.08), h = [0.3, 0.25, 0.22][c]; k.add(W.granite, boulder(w, h, 0.26, seed++), ax + dx * (t + w / 2) + dz * -0.02, [-0.02, 0.24, 0.455][c] + R.range(-0.01, 0.01), az + dz * (t + w / 2), R.range(-0.05, 0.05), ry + R.range(-0.05, 0.05), R.range(-0.04, 0.04)); t += w * 0.96; }
+    for (let c = az === bz && az > 0 ? 0 : 1; c < 3; c++) for (let t = c % 2 ? -0.1 : 0.04; t < L - 0.12;) {
+      const w = Math.min(R.range(0.32, 0.62), L - t + 0.08), h = [0.3, 0.25, 0.22][c]; let m = t + w / 2, v = w; if (c > 0 && ax === X && bx === X) { /* beside the gap the stones are shorter */ const a = az + dz * m - w / 2, b = a + w, g0 = GAP.z - GAP.w / 2, g1 = GAP.z + GAP.w / 2; if (b > g0 && a < g1) { const p = g0 - a, q = b - g1, z = p > q ? a + p / 2 : b - q / 2; v = Math.max(p, q) + 0.02; m = (z - az) / dz; } }
+      const at = [ax + dx * m + dz * -0.02, [-0.02, 0.24, 0.455][c] + R.range(-0.01, 0.01), az + dz * m, R.range(-0.05, 0.05), ry + R.range(-0.05, 0.05), R.range(-0.04, 0.04)]; if (v > 0.07) k.add(W.granite, boulder(v, h, 0.26, seed), ...at); seed++; t += w * 0.96;
+    }
   }
+  k.add(W.mortar, boxGeo(0.24, y1 + 0.02 - GAP.h, GAP.w + 0.02), X - 0.12, (y1 + GAP.h) / 2, GAP.z); k.add(W.dark ||= new THREE.MeshBasicMaterial({ color: 0x0b0705 }), boxGeo(0.01, GAP.h + 0.3, GAP.w + 0.02), X - 0.225, GAP.h / 2 - 0.14, GAP.z);
   k.solid(H.ix * 2 + 0.4, H.iz * 2 + 0.4, 0, 0, fl, -0.6); k.add(W.mortar, boxGeo(H.ix * 2, 0.04, H.iz * 2), 0, fl - 0.065, 0); for (let i = 0; i < 25; i++) { const z = -2.4 + i * 0.2, cut = R.range(-1.6, 1.8); for (const [a, b] of [[-H.ix, cut], [cut + 0.004, H.ix]]) bar(k, W.floor, b - a, 0.05, 0.196, (a + b) / 2, fl - 0.05, z, { c: 0.005 }); }
   k.box(W.beam, 1.24, 0.16, 0.36, 0, fl - 0.16, 2.67, { solid: false }); k.solid(1.24, 0.5, 0, 2.7, fl, -0.6); k.add(W.granite, boulder(1.75, 0.24, 0.66, 77, 6, 7), 0, 0.0, 3.16, 0, 0.03, 0); k.solid(1.62, 0.6, 0, 3.16, 0.11, -0.4);
   for (const [a, b, c, d] of [[-3.25, -0.62, 2.46, 2.5], [0.62, 3.25, 2.46, 2.5], [-3.25, 3.25, -2.5, -2.46]]) bar(k, W.beam, b - a, 0.1, 0.04, (a + b) / 2, fl, (c + d) / 2); for (const s of [-1, 1]) bar(k, W.beam, 0.04, 0.1, 5, s * 3.23, fl, 0);

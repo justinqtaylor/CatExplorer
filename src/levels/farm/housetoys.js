@@ -1,3 +1,4 @@
+import { own, heard } from '../../core/bycat.js';
 import * as THREE from 'three';
 import { clamp, damp, dampAngle, lerp, rng, smooth, TAU } from '../../core/util.js';
 import { Kit, boxGeo } from '../../world/kit.js';
@@ -116,14 +117,15 @@ export class Heights extends Toy {
 // ---------------------------------------------------------------- the old lady
 
 const KIND = ['Good kitty.', 'Ah, you\u2019re a grand wee thing, so you are.', 'Warm yourself there by the fire, pet.', 'Good kitty, aren\u2019t you the great company?'];
+const COATS = { cali: 'Would you look at the colors on you, like a wee patchwork quilt.', tabby: 'Would you feel the coat on you, soft as a new lamb.' };
 const CROSS = ['Ah now, mind the good china!', 'That was my mother\u2019s, you little rascal.', 'Would you ever get down out of that!', 'Well, I never liked that one anyway.'];
 
 export class Lap extends LapSeat {
   constructor(level) {
     super(level, 'lap'); level.lap = this; const k = level.cottage, C = H.chair, M = level.M; this.g = new Granny(M, level.env); this.g.group.position.copy(k.world(C.x, H.floor, C.z)); this.yaw = k.yaw + C.yaw; this.g.group.rotation.y = this.yaw; level.scene.add(this.g.group); this.g.group.updateMatrixWorld(true); this.g.group.traverse((o) => { if (o.isMesh) o.receiveShadow = true; });
-    k.solid(0.66, 0.6, C.x - Math.sin(C.yaw) * 0.12, C.z - Math.cos(C.yaw) * 0.12, 1.5, 0, C.yaw, 'nocam'); this.knees = k.solid(0.42, 0.34, C.x + Math.sin(C.yaw) * 0.36, C.z + Math.cos(C.yaw) * 0.36, 0.76, 0, C.yaw, 'nocam'); this.g.lap(this.pos); this.secs = STROKE; this.words = { first: KIND[0], more: KIND.slice(1), done: 'There now, off you go and mind yourself.' }; this.cross = 0; befriend(this, shins(this.g, k.world(0, H.floor, 0).y, 0.5)); this.view = { yaw: this.yaw + 0.62, pitch: 0.2, dist: 2.35, dip: 0.42, look: k.world(C.x + Math.sin(C.yaw) * 0.2, 1.05, C.z + Math.cos(C.yaw) * 0.2) };
+    k.solid(0.66, 0.6, C.x - Math.sin(C.yaw) * 0.12, C.z - Math.cos(C.yaw) * 0.12, 1.5, 0, C.yaw, 'nocam'); this.knees = k.solid(0.42, 0.34, C.x + Math.sin(C.yaw) * 0.36, C.z + Math.cos(C.yaw) * 0.36, 0.76, 0, C.yaw, 'nocam'); this.g.lap(this.pos); this.secs = STROKE; this.words = { first: KIND[0], get more() { const m = own(level.game, 'lap', COATS); return m ? [m, ...KIND.slice(1)] : KIND.slice(1); }, done: 'There now, off you go and mind yourself.' }; this.cross = 0; befriend(this, shins(this.g, k.world(0, H.floor, 0).y, 0.5)); this.view = { yaw: this.yaw + 0.62, pitch: 0.2, dist: 2.35, dip: 0.42, look: k.world(C.x + Math.sin(C.yaw) * 0.2, 1.05, C.z + Math.cos(C.yaw) * 0.2) };
   }
-  speak(text) { this.talk = Math.max(1.4, this.game.audio.murmur(text)); if (!this.game.audio.ctx) this.talk = 2; this.game.hud.say('The Old Lady', text, this.talk + 2.6); this.gap = this.talk + 5; }
+  speak(text) { if (text === COATS[this.game.who]) heard(this.game, 'lap'); this.talk = Math.max(1.4, this.game.audio.murmur(text)); if (!this.game.audio.ctx) this.talk = 2; this.game.hud.say('The Old Lady', text, this.talk + 2.6); this.gap = this.talk + 5; }
   /** She has opinions about the crockery. */
   tut(o) { if (this.gap > 0 || this.cat.host || !o.shards || o.holds) return; this.speak(CROSS[this.cross++ % CROSS.length]); this.gap = 14; }
   markers() { return [{ pos: tmp.copy(this.pos).setY(this.pos.y + 0.3).clone(), label: 'A warm lap' }]; }

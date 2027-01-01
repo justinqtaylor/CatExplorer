@@ -1,3 +1,4 @@
+import { own, heard } from '../../core/bycat.js';
 import * as THREE from 'three';
 import { clamp, damp, dampAngle, lerp, smooth } from '../../core/util.js';
 import { Ursu } from '../../entities/ursu.js';
@@ -31,7 +32,7 @@ export class Wool extends Stall {
   /** With the spellbook in her pocket there is something else to talk about, see lesson.js */
   greet(p) { if (this.given || !this.lesson.due) { super.greet(p); return; } this.idle_ = false; this.lesson.begin(this.known ? [] : this.me.first, !this.game.noted('thx_wool')); }
   markers() { const y = this.hot; return [{ pos: this.head, label: this.sign }, ...(y ? [{ pos: y.pos, label: 'A ball of yarn' }] : [])]; }
-  more() { return this.hot ? [this.me.how[0]] : this.activity.got < 15 || this.idle ? [this.pick('gone')] : [this.pick('back')]; }
+  more() { const m = this.n ? own(this.game, 'wool', this.me.coats) : null; if (m) { heard(this.game, 'wool'); return [m]; } return this.hot ? [this.me.how[0]] : this.activity.got < 15 || this.idle ? [this.pick('gone')] : [this.pick('back')]; }
   start() { this.idle = true; if (!this.yarn) this.lay(); }
   get snug() { return true; }
   doing(dt, p) { if (this.lesson.phase) { this.lesson.doing(dt, p); return; } p.pose = this.t > 3 ? 'loaf' : 'sit'; p.model.purr = damp(p.model.purr || 0, 0.7, 1.5, dt); }

@@ -13,6 +13,7 @@ export const KEEPSAKES = {
   pin: { name: 'Summit pin', about: 'The Tooth, 2,158 metres' },
   quartz: { name: 'A rock crystal', about: 'You can see your paw through it' }, // from the warm rock in the Alps
   sock: { name: 'A grey sock', about: 'Still smells of squirrel, and somebody must have the other one' },
+  loco: { name: 'A tin locomotive', about: 'The long-nosed kind, with a key in its side. It was under somebody’s floor', plain: true }, // levels/alps/under.js
   wood: { name: 'A wooden cat', about: 'Carved by Urs, who took eleven years over the ears' },
   fox: { name: 'A wooden fox', about: 'Also by Urs. It looks as if it is stepping onto a train' },
   letter: { name: 'A letter from Urs', about: 'It came through the ring of ice to Salt Cay' },

@@ -1,3 +1,4 @@
+import { fluff } from '../core/bycat.js';
 import * as THREE from 'three';
 import { clamp, damp, dampAngle, smooth } from '../core/util.js';
 
@@ -28,7 +29,7 @@ export class LapSeat extends Toy {
   sit(p) { this.from = p.pos.clone(); this.t = 0; this.paid = 0; this.g.stroke = 0; const a = this.activity; this.need = Math.max(3, Math.ceil((a.cap - a.got) / 3)); this.full = false; p.attach(this); this.line = 0; this.game.audio.jump(); }
   control(dt, p, input, mv) {
     this.t += dt; const u = smooth(0, 0.55, this.t), t = this.t, more = this.words.more; this.g.lap(this.pos); p.pos.lerpVectors(this.from, this.pos, u); p.pos.y += Math.sin(u * Math.PI) * 0.35; p.yaw = dampAngle(p.yaw, this.yaw + Math.PI / 2, u < 1 ? 6 : 9, dt); p.pose = t < 0.55 ? 'rise' : t < 0.95 ? 'stand' : t < 1.7 ? 'loaf' : 'sleep'; p.happy = 1; this.on = t > 0.9; p.model.purr = damp(p.model.purr || 0, t > 1.2 ? 1 : 0, 2, dt);
-    if (t > 1.5 && this.line === 0) { this.line = 1; this.speak(this.words.first); } const n = Math.floor(this.g.stroke + 0.35); this.#clock(); if (n > this.paid) { this.paid = n; if (n <= this.need && !this.capped) this.earn(3, ['Pet, pet', 'Purring', 'Pure contentment'][n % 3], p.pos); this.game.particles.sparkle(tmp.copy(p.pos).setY(p.pos.y + 0.5), 4, [2.4, 1.3, 1.4], 0.35); if (n % 3 === 0 && n < this.need && this.talk <= 0) { this.speak(more[(this.line++ - 1) % more.length]); } }
+    if (t > 1.5 && this.line === 0) { this.line = 1; this.speak(this.words.first); } const n = Math.floor(this.g.stroke + 0.35); this.#clock(); if (n > this.paid) { this.paid = n; if (n <= this.need && !this.capped) this.earn(3, ['Pet, pet', 'Purring', 'Pure contentment'][n % 3], p.pos); this.game.particles.sparkle(tmp.copy(p.pos).setY(p.pos.y + 0.5), 4, [2.4, 1.3, 1.4], 0.35); fluff(this.game, p.pos); if (n % 3 === 0 && n < this.need && this.talk <= 0) { this.speak(more[(this.line++ - 1) % more.length]); } }
     if (t > 0.9 && (mv.mag > 0.4 || input.hit('jump') || (input.hit('act') && !this.paw?.(p)))) { const a = this.yaw + 0.15; p.yaw = a; p.vel.set(Math.sin(a) * 2.6, 3.4, Math.cos(a) * 2.6); return false; } return true;
   }
   /** Counts down the petting, then says plainly that it is over. */

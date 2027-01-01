@@ -39,7 +39,7 @@ export class Warmth {
   constructor(level) { this.level = level; this.v = 1; this.show = 0; this.told = false; this.lantern = halo(level, new V(0, -99, 0), 1.5); this.lantern.visible = false; this.core = halo(level, new V(0, -99, 0), 0.35); this.core.visible = false; this.rescues = 0; this.exposed = this.leak = this.lost = 0; frostPicture(); }
   /** How sheltered a place is: 1 by the stove, in a nook or with a rock overhead, a bit under a tree or beside a rock, 0 in the open. */
   shelter(p) {
-    const L = this.level; if (L.warm.on(p) || L.hut.inside(p) > 0.4 || L.cave.k > 0.4 || L.nooks.some((n) => Math.hypot(p.x - n.x, p.z - n.z) < n.r && Math.abs(p.y - n.y) < 1.4)) return 1; const rock = L.physics.lee(p.x, p.y, p.z); if (rock > 1) return 1; let s = rock ? 0.55 : 0; for (const t of L.lowTrees) { const d = Math.hypot(p.x - t.x, p.z - t.z); if (d < t.skirt) s = Math.max(s, 0.55); } return s;
+    const L = this.level; if (L.warm.on(p) || L.under?.k || L.hut.inside(p) > 0.4 || L.cave.k > 0.4 || L.nooks.some((n) => Math.hypot(p.x - n.x, p.z - n.z) < n.r && Math.abs(p.y - n.y) < 1.4)) return 1; const rock = L.physics.lee(p.x, p.y, p.z); if (rock > 1) return 1; let s = rock ? 0.55 : 0; for (const t of L.lowTrees) { const d = Math.hypot(p.x - t.x, p.z - t.z); if (d < t.skirt) s = Math.max(s, 0.55); } return s;
   }
   /** The nearest place to hide, for the marker. */
   #nearest(p) {
