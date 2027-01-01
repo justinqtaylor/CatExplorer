@@ -12,11 +12,11 @@ The ship has no gravity of its own. What holds everybody to the floor is the pus
 
 **Why the engines still run although the ship has arrived:** without them there would be no floor. She flies a small circle beside the planet, 850 km across and 10,300 km away from it, once around in 22 minutes, and the push points to the middle of that circle. (The game never says how long one round takes, because the sky outside the windows stands still.) They wait up there because of the storms on the planet, which end on day 4031, in thirteen days. The circle faces the planet like a wheel, so the planet always stands in the same windows. The engines rest because they have to cool down, 75 seconds each time. While the cat is outside in the shuttle, Tomek leaves them off, or the ship would fly away from her. A shuttle needs forty minutes once past the planet and back. Every new line, screen and picture has to fit this.
 
-Every few minutes the engines rest. A soft two-note chime sounds everywhere, the lamps along the handrails turn from white to amber, people take hold of something, and ten seconds later **everything that is not tied down floats**. So does the cat. Six seconds before the weight comes back the same two notes sound the other way round.
+Every eight minutes the engines rest. A soft two-note chime sounds everywhere, the lamps along the handrails turn from white to amber, people take hold of something, and ten seconds later **everything that is not tied down floats**. So does the cat. Six seconds before the weight comes back the same two notes sound the other way round.
 
 | | Under way | Drifting |
 |---|---|---|
-| How long | about 3 minutes | about 75 seconds |
+| How long | about 8 minutes | about 75 seconds |
 | The cat | walks, runs and jumps as always | pushes off from whatever is under her paws and glides until she touches something. The camera decides the direction. A slow paddle with all four legs turns her and brakes her a little, so she is never stuck in the middle of a room |
 | Things | fall when they are pushed | hang in the air, turn, bump into each other |
 | What it opens | the floors | the tops of cupboards, the ducts, the whole shaft from bottom to top |
@@ -255,7 +255,7 @@ The first of Juno's three questions. `when.js` is the story, `drawn.js` what is 
 - **When:** about a minute after the third question has been written down, in which nothing else happens. Juno calls, through the room or over the loudspeaker. She can say *Not now*.
 - **What there is to do** (*When?*, 10 points in seven steps): lie under the long table and listen, put a paw on an answer and on a line in the notebook, ring up the engine room and meow, put a paw on those who were not there, go from the bridge to the hatch of the empty airlock and back while the engines rest, pull on the drone's paper strip, and carry a piece of it to Juno in her mouth. Afterwards the answer stands under the first question, in the notebook and in the menu.
 - **Choosing on the page:** W A S D or the wheel, and a click puts her paw there. A wrong one costs nothing, and Juno says why it does not fit.
-- **The one pause that is longer:** for this the intercom on the bridge always gets her a pause, and it has 105 seconds instead of 75 (`drift.more`). A good way takes 60 seconds with Shift and 80 without. Down twice in time, or three tries, is enough. While the clock runs nobody else begins to talk.
+- **The one pause that waits for her:** for this the intercom on the bridge always gets her a pause, and it lasts until she is back. The clock counts up and shows how long she took, so nobody can be too late. A good way takes 60 seconds with Shift and 80 without; above 75 Juno says that a person with hands is faster. After five minutes the story goes on without it. While the clock runs nobody else begins to talk.
 - **The drone** comes to the gallery and holds still there (`stay` in `dot.js`), and the red dot is off as long as it does.
 - **Nothing can get lost.** The strip hangs there until she takes it, and then it stays in her mouth until it lies on the page, also after a reload.
 - **After a reload** it goes on from the last of these notes: `when_call` Juno has called, `when_ask` she helps, `when_ears` she has listened, `when_line` the wrong line is found, `when_phone` she has rung, `when_who` it is clear who was not there, `when_run` it can be done, `when_strip` it is in her mouth, `when_done` Juno has thanked her.

@@ -2,10 +2,10 @@ import * as THREE from 'three';
 import { clamp, damp, lerp, smooth } from '../../core/util.js';
 import { deckAt, where } from './plan.js';
 
-// When the engines rest. What holds everybody to the floor is their push, so every few minutes nothing has any weight for a while. It is announced ten seconds before, and it ends softly.
+// When the engines rest. What holds everybody to the floor is their push, so every eight minutes nothing has any weight for a while, and sooner if somebody asks for it. It is announced ten seconds before, and it ends softly.
 
 /** Seconds: until the first time, under way after that, from the chime until it begins, without weight, how long before its end one hears of it, and until all of it is back */
-export const TIMES = { first: 110, way: 300, warn: 10, float: 75, soon: 6, back: 2.2, least: 40 };
+export const TIMES = { first: 110, way: 480, warn: 10, float: 75, soon: 6, back: 2.2, least: 40 };
 const V3 = THREE.Vector3, Q4 = THREE.Quaternion, UP = new V3(0, 1, 0), a = new V3(), b = new V3(), f = new V3(), u = new V3(), n = new V3(), was = new V3(), q = new Q4(), a4 = new Q4(), E = new THREE.Euler(), M = new THREE.Matrix4();
 
 export class Drift {
