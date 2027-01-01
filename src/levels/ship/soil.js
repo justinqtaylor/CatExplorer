@@ -12,7 +12,7 @@ const V = THREE.Vector3, PI = Math.PI, a = new V(), b = new V(), M = new THREE.M
 const BED = PLAN.things.find((o) => o.id === 'soft'), W = BED.size[0] - 0.07, D = BED.size[2] - 0.07, BASE = BED.size[1] - 0.032, AT = place(BED.on, 'garden'), YAW = AT.yaw, S = Math.sin(YAW), C = Math.cos(YAW); // told from the middle of the bed: x along the wall, z away from the shaft
 const world = (x, y, z, out = new V()) => out.set(AT.x + C * x + S * z, Y + y, AT.z - S * x + C * z), local = (p, out) => { const x = p.x - AT.x, z = p.z - AT.z; return out.set(C * x - S * z, p.y - Y, S * x + C * z); };
 const NX = 1024, NZ = 512, SX = NX / W, SZ = NZ / D, SPADE = [0.94, 0.25], DEEP = -0.095, HEAP = 0.066;
-const SAY = { dig: ['You\u2019ve got soil on your nose. That bed\u2019s all yours, nothing\u2019s planted there yet.', 'Did you dig that hole? Good. I\u2019ve been meaning to do something with that bed for weeks.'], worm: ['Did you meet one of my earthworms? They do most of the work in here.', 'There are earthworms in that bed. I brought the first ones on board in a lunch box.'] };
+const SAY = { dig: ['You\u2019ve got soil on your nose. That bed\u2019s all yours, nothing\u2019s planted there yet.', 'Did you dig that hole? Good, I\u2019ve been meaning to do something with that bed for weeks.'], worm: ['Did you meet one of my earthworms? They do most of the work in here.', 'There are earthworms in that bed. I brought the first ones on board in a lunch box.'] };
 export const CARD = () => ({ id: 'dig', name: 'The empty bed', hint: 'Dig in the empty bed. It\u2019s behind the apple tree in the garden, at the outer wall, with a small spade in it', cap: 2, got: 0 });
 
 /** What stops her there (set by garden.js), and the picture */

@@ -9,10 +9,10 @@ import P from './plan.json';
 
 const V = THREE.Vector3;
 const SAID = {
-  up: [['Matti', 'I can see the ship. It\u2019s the warm light straight ahead.'], 0.6, ['Captain Okoro', 'We can see you, too. Come home, both of you.'], 0.4, ['Juno', 'I\u2019m at the big round window, Matti! You have to wink when you get here!'], ['Matti', 'Twice. I know.']],
-  again: [['Matti', 'All right. Let\u2019s fly home.']],
+  up: [['Matti', 'I can see the ship. It\u2019s the warm light straight ahead.'], 0.6, ['Captain Okoro', 'We can see you, too, so come home, both of you.'], 0.4, ['Juno', 'I\u2019m at the big round window, Matti! You have to wink when you get here!'], ['Matti', 'Twice, I know.']],
+  again: [['Matti', 'All right, let\u2019s fly home.']],
   near: [['Juno', 'I can see your lamp! I\u2019m at the round window, above the rows of small ones!']],
-  wink: [['Juno', 'Two! That was two!'], ['Matti', 'I saw you, too.'], 0.4, ['Captain Okoro', 'The hatch is open. Come in whenever you\u2019re ready.']],
+  wink: [['Juno', 'Two! That was two!'], ['Matti', 'I saw you, too.'], 0.4, ['Captain Okoro', 'The hatch is open, so come in whenever you\u2019re ready.']],
 };
 
 export class Home extends Toy {

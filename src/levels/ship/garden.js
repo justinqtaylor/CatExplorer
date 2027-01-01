@@ -33,7 +33,7 @@ const free = (game) => game.noted('met_captain') || game.noted('hold_done');
 const card = () => ({ id: 'garden', name: 'The garden', hint: 'Look around in the garden. The lift stops there, one deck below the bridge', cap: 2, got: 0 });
 const all = () => [card(), CARD(), NINE(), NEST(), EMPTY(), MORNING()];
 export const cards = (game) => (free(game) ? all() : []);
-const SAY = { open: ['And I\u2019ve unlocked the garden for you. It\u2019s one deck down.', 'Hana looks after it, and she likes company.'], late: ['I\u2019ve unlocked the garden for you, too. It\u2019s one deck down.', 'Hana can\u2019t sleep either. She\u2019d like some company tonight.'] };
+const SAY = { open: ['And I\u2019ve unlocked the garden for you, one deck down.', 'Hana looks after it, and she likes company.'], late: ['I\u2019ve unlocked the garden for you, too. It\u2019s one deck down.', 'Hana can\u2019t sleep either, and she\u2019d like some company tonight.'] };
 
 // ---- What stops her
 const TRUNK = { apple: APPLE, birch: [[0, 0, 0.08, 0.08, 0.5, 2.6, 'nocam'], [0.08, 0.04, 0.07, 0.07, 2.6, 5, 'nocam']], lemon: [[0, 0, 0.065, 0.065, 0.5, 1.2, 'nocam']] };
@@ -137,7 +137,7 @@ async function halves(g, size, rest) {
 export class Garden extends Toy {
   constructor(level) {
     super(level, 'garden'); const G = this.game; this.free = this.out = free(G); this.told = G.noted('garden_told'); this.slit = new Slit(level); this.been = G.noted('garden_in'); this.toys = [(this.hana = new Hana(level)), (this.fish = new Fish(level)), (this.tree = new Tree(level)), (this.soil = new Soil(level)), (this.birds = new Birds(level)), (this.tomato = new Tomato(level))];
-    level.log.add({ id: 'ship:garden', title: 'The garden', from: 'the captain', act: 'garden', about: 'The captain has unlocked the garden for you. Hana looks after it, and she likes company.', begun: () => this.out && !!this.group, done: () => this.been, next: () => 'Take the lift to the garden. It\u2019s one deck below the bridge', marks: () => { const k = level.lead(new V(0, Y + 1, P.shaft.out), 'The garden'); return [{ x: k.pos.x, y: k.pos.y, z: k.pos.z, near: 1.8, label: k.label }]; } });
+    level.log.add({ id: 'ship:garden', title: 'The garden', from: 'the captain', act: 'garden', about: 'The captain has unlocked the garden for you. Hana looks after it, and she likes company.', begun: () => this.out && !!this.group, done: () => this.been, next: () => 'Take the lift to the garden, one deck below the bridge', marks: () => { const k = level.lead(new V(0, Y + 1, P.shaft.out), 'The garden'); return [{ x: k.pos.x, y: k.pos.y, z: k.pos.z, near: 1.8, label: k.label }]; } });
   }
   /** What the captain says about it, once */
   news() { if (!this.free || this.told) return []; this.told = true; this.game.note('garden_told'); return this.level.crew.grave ? SAY.late : SAY.open; }

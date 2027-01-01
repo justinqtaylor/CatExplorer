@@ -64,9 +64,9 @@ export class Crabs extends Toy {
   target(p) { let best = null, bd = 2.7; for (const c of this.list) { if (c.state === 'gone' || c.state === 'tapped' || c.state === 'off') continue; const d = p.pos.distanceTo(c.pos); if (d < bd) { bd = d; best = c; } } return best && { pos: best.pos, label: Math.abs(this.#off(best)) > 1.15 ? 'Tap the crab' : 'Mind the claws', range: 2.7, pounce: true, weight: 0.2 }; }
   #pinch(c, p) {
     const a = Math.atan2(p.pos.x - c.pos.x, p.pos.z - c.pos.z); c.snip = 0.4; c.calm = 1.5; p.vel.set(Math.sin(a) * 4, 4.2, Math.cos(a) * 4); p.grounded = false; p.lunging = false; p.lungeAim = null; p.flung = true; p.peak = p.pos.y; p.swatT = 0; const A = this.game.audio; A.tone({ f: 1900, f1: 1300, t: 0.05, g: 0.12, type: 'square' }); A.tone({ f: 2300, f1: 1500, t: 0.05, g: 0.1, type: 'square', delay: 0.07 }); this.level.later(0.08, () => A.meow(1)); this.game.particles.sparkle(tmp.copy(c.pos).setY(c.pos.y + 0.2), 6, [2.2, 1.2, 0.5], 0.6);
-    if (this.told++ < 2) this.game.hud.hint(this.told === 1 ? 'Ow. That end has claws' : 'It cannot pinch what is behind it', 3);
+    if (this.told++ < 2) this.game.hud.hint(this.told === 1 ? 'Ow, that end has claws' : 'It cannot pinch what is behind it', 3);
   }
-  #tap(c) { c.state = 'tapped'; c.t = 1.5; c.v = 0; const A = this.game.audio; A.tone({ f: 420, f1: 300, t: 0.06, g: 0.14, type: 'triangle' }); this.game.particles.sparkle(tmp.copy(c.pos).setY(c.pos.y + 0.15), 14); this.earn(4, ['Tapped a crab', 'It did not see that coming', 'From behind. Well done'][this.n++ % 3], tmp); }
+  #tap(c) { c.state = 'tapped'; c.t = 1.5; c.v = 0; const A = this.game.audio; A.tone({ f: 420, f1: 300, t: 0.06, g: 0.14, type: 'triangle' }); this.game.particles.sparkle(tmp.copy(c.pos).setY(c.pos.y + 0.15), 14); this.earn(4, ['Tapped a crab', 'It did not see that coming', 'From behind, well done'][this.n++ % 3], tmp); }
   update(dt) {
     const p = this.cat, L = this.level, ph = L.physics, T = L.tide;
     for (const c of this.list) {
@@ -112,7 +112,7 @@ export class Fritters extends Toy {
     else {
       this.yaw = dampAngle(this.yaw, Math.PI / 2, 3, dt); yaw = { sea: 1.45, chips: 0, back: -1.45 }[this.state]; pitch = { sea: 0, chips: 0.45, back: 0.05 }[this.state]; if (this.t < 0) { this.state = { sea: Math.random() < 0.35 ? 'chips' : 'back', chips: 'back', back: 'sea' }[this.state]; this.t = { sea: rnd(3.2, 4.8), chips: 1.2, back: rnd(1.7, 2.4) }[this.state]; if (this.state === 'back' && d < 12) A.tone({ f: 620, f1: 480, t: 0.09, g: 0.06, type: 'triangle' }); }
       // Does it see her? Only where the head points, and creeping helps a lot
-      const see = Math.abs(wrapAngle(to - G.look)) < 0.85, r = p.stalking ? (p.speed < 0.2 ? 1.5 : 2.3) : p.speed > 0.4 ? 6.5 : 4; if (((see && d < r) || (d < 1.6 && p.speed > 3 && !p.lunging)) && dy < 1.6 && !this.eat && !p.host) { this.seen += dt * (d < 2 ? 3 : 1.6); if (this.seen > 0.4) { this.seen = 0; this.#cross(2.6); if (!this.told) { this.told = true; this.game.hud.hint('It saw you. It cannot look everywhere at once, though', 4); } } } else this.seen = Math.max(0, this.seen - dt);
+      const see = Math.abs(wrapAngle(to - G.look)) < 0.85, r = p.stalking ? (p.speed < 0.2 ? 1.5 : 2.3) : p.speed > 0.4 ? 6.5 : 4; if (((see && d < r) || (d < 1.6 && p.speed > 3 && !p.lunging)) && dy < 1.6 && !this.eat && !p.host) { this.seen += dt * (d < 2 ? 3 : 1.6); if (this.seen > 0.4) { this.seen = 0; this.#cross(2.6); if (!this.told) { this.told = true; this.game.hud.hint('It saw you, but it cannot look everywhere at once', 4); } } } else this.seen = Math.max(0, this.seen - dt);
     }
     this.laugh = (this.laugh ?? 9) - dt; if (this.laugh < 0 && this.state !== 'cross') { this.laugh = rnd(14, 26); if (d < 30) this.#ha(0.5); } G.group.rotation.y = this.yaw; G.pose(dt, { yaw, pitch, cry, wings, dip, fast: wings ? 16 : 7, turn: this.state === 'cross' ? 12 : 5 });
   }

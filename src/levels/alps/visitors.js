@@ -12,11 +12,11 @@ const V = THREE.Vector3, tmp = new V(), flat = (a, b) => Math.hypot(a.x - b.x, a
 
 /** What he says to a dog. These are only for this, so his own story and his talks do not get any shorter. */
 const WORDS = {
-  hello: L('So, this time you bring a dog. Come here to me. There is room.'),
-  noise: L('That was only the wood in the stove. You do not like noise. I see it.'),
+  hello: L('So, this time you bring a dog. Come here to me, there is room.'),
+  noise: L('That was only the wood in the stove. I see that you do not like noise.'),
   snow: L('Up here it is quiet. When it snows, you hear nothing at all.'),
   thanks: L('He can stay at my feet as long as he likes. Thank you for bringing him.'),
-  again: [L('There he is. The place at my feet is free.'), L('It was a quiet day. Come and lie down.'), L('Good that you bring him. I carve, and he sleeps.')],
+  again: [L('There he is. The place at my feet is free.'), L('It was a quiet day, so come and lie down.'), L('Good that you bring him. I carve, and he sleeps.')],
 };
 
 /** Kevin has heard too many loud noises. He goes to the man by the stove, and when the wood cracks there is a hand on his head. Then he lies down at his feet. Later on he goes there straight away */

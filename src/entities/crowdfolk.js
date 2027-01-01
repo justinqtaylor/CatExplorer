@@ -7,7 +7,7 @@ import { Steps } from './steps.js';
 // Every frame the bones of whoever can be seen are worked out here and handed to the graphics card in one small picture, a row for each person. What they are made of and where they stand and walk is up to the level.
 
 const Q = THREE.Quaternion, V3 = THREE.Vector3;
-export const NB = 22, WIDE = NB * 3 + 7;
+export const NB = 22, WIDE = NB * 3 + 9;
 export const B = { pelvis: 0, spine: 1, spine1: 2, chest: 3, neck: 4, head: 5, L: { clav: 6, up: 7, lo: 8, hand: 9 }, R: { clav: 10, up: 11, lo: 12, hand: 13 } };
 let stock = null;
 
@@ -83,7 +83,7 @@ export class Person {
       const i = b * 4, x = G[i], y = G[i + 1], z = G[i + 2], w = G[i + 3], r00 = 1 - 2 * (y * y + z * z), r01 = 2 * (x * y - z * w), r02 = 2 * (x * z + y * w), r10 = 2 * (x * y + z * w), r11 = 1 - 2 * (x * x + z * z), r12 = 2 * (y * z - x * w), r20 = 2 * (x * z - y * w), r21 = 2 * (y * z + x * w), r22 = 1 - 2 * (x * x + y * y), hx = h[b * 3], hy = h[b * 3 + 1], hz = h[b * 3 + 2], tx = H[b * 3] - (r00 * hx + r01 * hy + r02 * hz), ty = H[b * 3 + 1] - (r10 * hx + r11 * hy + r12 * hz), tz = H[b * 3 + 2] - (r20 * hx + r21 * hy + r22 * hz), o = o0 + b * 12;
       D[o] = c * r00 + s * r20; D[o + 1] = c * r01 + s * r21; D[o + 2] = c * r02 + s * r22; D[o + 3] = c * tx + s * tz + P.x; D[o + 4] = k * r10; D[o + 5] = k * r11; D[o + 6] = k * r12; D[o + 7] = k * ty + P.y; D[o + 8] = c * r20 - s * r00; D[o + 9] = c * r21 - s * r01; D[o + 10] = c * r22 - s * r02; D[o + 11] = c * tz - s * tx + P.z;
     }
-    const W = this.wear, e = o0 + NB * 12, chat = this.talk > 0 ? (Math.abs(Math.sin(t * 8.1 + this.seed)) * 0.6 + Math.abs(Math.sin(t * 12.3 + this.seed * 2)) * 0.4) * this.talk : 0, extra = [W.quilt || 0, this.i, chat * 0.8, this.eye < 0 ? Math.sin(clamp(-this.eye / 0.15) * Math.PI) : 0, W.print || 0, W.motif || 0, W.more || 0]; ['coat', 'trim', 'hat', 'scarf', 'legs', 'shoe', 'glove'].forEach((n, j) => { const v = W[n] || W.trim; D[e + j * 4] = v[0]; D[e + j * 4 + 1] = v[1]; D[e + j * 4 + 2] = v[2]; D[e + j * 4 + 3] = extra[j]; });
+    const W = this.wear, e = o0 + NB * 12, chat = this.talk > 0 ? (Math.abs(Math.sin(t * 8.1 + this.seed)) * 0.6 + Math.abs(Math.sin(t * 12.3 + this.seed * 2)) * 0.4) * this.talk : 0, extra = [W.quilt || 0, this.i, chat * 0.8, this.eye < 0 ? Math.sin(clamp(-this.eye / 0.15) * Math.PI) : 0, W.print || 0, W.motif || 0, W.more || 0, W.cut || 0, W.weave || 0]; ['coat', 'trim', 'hat', 'scarf', 'legs', 'shoe', 'glove', 'second', 'sock'].forEach((n, j) => { const v = W[n] || W.trim; D[e + j * 4] = v[0]; D[e + j * 4 + 1] = v[1]; D[e + j * 4 + 2] = v[2]; D[e + j * 4 + 3] = extra[j]; });
   }
 }
 

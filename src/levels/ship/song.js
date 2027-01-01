@@ -32,9 +32,9 @@ const WHEEL = PI / 12, DRIFTS = 0.085, FLOAT = 0.42;
 
 const SAY = {
   call: 'If anybody sees the cat, can you send her down to the hold? It\u2019s nothing bad.', here: 'There you are! Come over here for a second.',
-  hands: 'Good, you\u2019re here. Somebody has to turn the crank. I\u2019ve only got two hands, and I\u2019m going to need them both.', renzo: 'He asked Renzo first.', fast: 'Renzo turns it much too fast.', ask: 'Will you turn it for us?', no: 'That\u2019s all right. We\u2019re not going anywhere.', go: 'Just keep turning. If you stop, we stop, too.', again: 'There you are again. Do you want to go on?',
-  practice: 'Have you been practicing?', mop: 'Only with a mop.', wait: 'No hurry. I\u2019m fine right here.', me: 'Me, too.', you: 'Did you do that?', owed: 'Tomek owed me one.', long: 'How long have we got?', until: 'Until the song\u2019s over. He\u2019s listening.',
-  finally: 'Finally.', bet: 'We had a bet on those two, the whole galley did.', won: 'Who won?', nobody: 'Nobody. We all said the first year.', soup: 'All right, let\u2019s go. There\u2019s soup.', yet: 'But it isn\u2019t over yet!', why: 'That\u2019s why we\u2019re going.',
+  hands: 'Good, you\u2019re here, because somebody has to turn the crank. I\u2019ve only got two hands, and I\u2019m going to need them both.', renzo: 'He asked Renzo first.', fast: 'Renzo turns it much too fast.', ask: 'Will you turn it for us?', no: 'That\u2019s all right, we\u2019re not going anywhere.', go: 'Just keep turning, because if you stop, we stop, too.', again: 'There you are again. Do you want to go on?',
+  practice: 'Have you been practicing?', mop: 'Only with a mop.', wait: 'No hurry, I\u2019m fine right here.', me: 'Me, too.', you: 'Did you do that?', owed: 'Tomek owed me one.', long: 'How long have we got?', until: 'Until the song\u2019s over, because he\u2019s listening.',
+  finally: 'Finally.', bet: 'We had a bet on those two, the whole galley did.', won: 'Who won?', nobody: 'Nobody, because we all said the first year.', soup: 'All right, let\u2019s go, there\u2019s soup.', yet: 'But it isn\u2019t over yet!', why: 'That\u2019s why we\u2019re going.',
   when: 'When did that happen?', idea: 'No idea.', part: 'There\u2019s always one part left over when I build something.', yours: 'This time it\u2019s yours.', thanks: 'And thank you for turning the crank.',
 };
 

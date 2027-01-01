@@ -22,7 +22,7 @@ const TX = 44, TZ = -36.6, PAD = [113.4, -18.1], SOCK = [84, 0, 15];
 export const AIRPORT_ACTIVITIES = [
   { id: 'flight', name: 'The seat beside the pilot', hint: 'At the airport, while the plane stands in front of the terminal with its door open', cap: 24, again: true },
   { id: 'bag', name: 'An open suitcase', hint: 'On the bench in front of the airport terminal', cap: 15, again: true },
-  { id: 'counter', name: 'The check-in counter', hint: 'Inside the airport terminal. A few small things stand on it', cap: 16 }, SCALE_ACTIVITY,
+  { id: 'counter', name: 'The check-in counter', hint: 'Inside the airport terminal, with a few small things on it', cap: 16 }, SCALE_ACTIVITY,
 ];
 
 // ---------------------------------------------------------------- asphalt

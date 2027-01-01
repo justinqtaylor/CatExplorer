@@ -218,7 +218,7 @@ const EDGES = [[1.42, 0, GUN + 0.24, -3.55, 1.3], [-1.42, 0, GUN + 0.24, -3.55, 
 /** The same up on the roof: the steering stand, and whoever sits behind it. From where to where, and how high. */
 const HIGH = [[-0.6, 0.4, -1.6, -1.0, 1.02], [-0.5, 0.3, -2.45, -1.75, 1.6]];
 
-export const BOAT_ACTIVITY = { id: 'boat', name: 'The dive boat', hint: 'At the end of Deane\u2019s Dock. The roof is warm', cap: 6 };
+export const BOAT_ACTIVITY = { id: 'boat', name: 'The dive boat', hint: 'At the end of Deane\u2019s Dock, where the roof is warm', cap: 6 };
 
 /** On board: a towel in the sun, and the end of a rope. */
 export class OnBoard extends Toy {

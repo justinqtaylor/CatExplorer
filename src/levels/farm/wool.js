@@ -52,14 +52,14 @@ export default class Wool extends Toy {
     if (s === 'wind') this.#wind(dt, p);
     if (s === 'knit') { // it goes into her knitting, row by row
       const u = clamp((t - 0.8) / 4.6); this.#stripe(u); this.size = 0.075 * (1 - smooth(0, 1, u)); this.g.rock.localToWorld(tmp.set(0.13, 0.7, 0.17)); B.lerp(tmp, 1 - Math.exp(-5 * dt)); L.eyes = null; if (u > 0 && u < 1 && (this.tick = (this.tick || 0) - dt) < 0) { this.tick = 0.16; A.tone({ f: rnd(2100, 2600), t: 0.02, g: 0.012, type: 'triangle' }); }
-      if (u >= 1) { this.state = 'end'; this.t = 0; this.group.visible = false; L.eyes = undefined; L.speak('There now. That went in lovely, thanks to you.'); this.game.note('sp_wool'); this.game.treat(3, 'A bright stripe', L.pos); p.happy = Math.max(p.happy, 4); A.trill(); if (this.level.spin === this.spin) this.level.spin = null; this.spin = null; }
+      if (u >= 1) { this.state = 'end'; this.t = 0; this.group.visible = false; L.eyes = undefined; L.speak('There now, that went in lovely, thanks to you.'); this.game.note('sp_wool'); this.game.treat(3, 'A bright stripe', L.pos); p.happy = Math.max(p.happy, 4); A.trill(); if (this.level.spin === this.spin) this.level.spin = null; this.spin = null; }
     }
     if (s === 'end' && t > 3) this.#off(); if (s !== 'end') this.#draw(dt);
   }
   #wind(dt, p) {
     const A = this.game.audio, slack = this.n >= MANY ? 0.9 : 1.7 - this.n * 0.12, L = this.lap; this.#held(this.ball); this.turn += dt * 8 * (1 - smooth(0.82, 1, this.tight)); for (const l of this.loops.slice(0, this.n)) l.k = damp(l.k, 0, 7, dt);
     if (this.t < 1.2 || (!this.n && L.talk > -0.6)) return; const was = this.tight; this.tight = Math.min(1, this.tight + dt / slack); if (this.n >= MANY) { if (this.tight >= 1) { this.state = 'knit'; this.t = 0; } return; }
-    if (this.tight >= 1) { if (was < 1) { this.wait = 0; A.tone({ f: 185, f1: 196, t: 0.35, g: 0.05, type: 'triangle', wet: 0.6 }); } this.wait += dt; if (this.wait > 5 && L.talk < -3 && !this.told) { this.told = true; L.speak('It\u2019s caught there, pet. Give it a tap.'); } }
+    if (this.tight >= 1) { if (was < 1) { this.wait = 0; A.tone({ f: 185, f1: 196, t: 0.35, g: 0.05, type: 'triangle', wet: 0.6 }); } this.wait += dt; if (this.wait > 5 && L.talk < -3 && !this.told) { this.told = true; L.speak('It\u2019s caught there, pet, so give it a tap.'); } }
     L.eyes = this.tight >= 1 || L.talk > 0 ? this.face.copy(p.pos).setY(p.pos.y + 0.4) : this.ball;
     if (this.pull && this.hit <= 0) { this.pull = false; this.tight = 0; const s = NOTES[this.n++]; this.size = lerp(0.045, 0.075, this.n / MANY); A.tone({ f: 392 * 2 ** (s / 12), t: 0.9, g: 0.05, wet: 1, type: 'triangle' }); A.tone({ f: 784 * 2 ** (s / 12), t: 0.5, g: 0.018, delay: 0.05, wet: 1, type: 'triangle' }); this.game.particles.sparkle(tmp.copy(this.Q).setY(this.Q.y + 0.08), 9, [2.4, 1.5, 0.5], 0.35); this.shake = 1; p.happy = Math.max(p.happy, 1); }
   }

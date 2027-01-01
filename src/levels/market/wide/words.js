@@ -9,12 +9,12 @@ export const STAND = 'DOBOARĂ CONSERVELE';
 /** The man with the tin cans */
 export const DORU = {
   name: 'Doru', unknown: 'The man with the tin cans', whom: 'the man with the tin cans', says: 'I am Doru', voice: 112, glad: 0.5, come: 'Hop up to the tin cans', sit: 'Play at the tin cans', visit: 'Visit Doru', treat: ['heart', 0.12, 0.968, 1.24, 1],
-  call: ['Poftiți, poftiți! Three balls, and down they come.', { 'Poftiți': 'step right up, please' }],
+  call: ['Pofti\u021bi, pofti\u021bi! Three balls, and down they come.', { 'Poftiți': 'step right up, please' }],
   first: ['I am Doru. The cans are empty and the balls are old socks, so nobody gets hurt here.'],
-  how: ['It is simple. I stack them, you push a ball. Three balls, and all the cans have to be off their feet.'],
-  back: ['There you are. The cans are standing again.', 'Back for more? I have only just stacked them.'],
-  won: [['All of them! Bravo. Now I will stack them another way.', { Bravo: 'well done' }], ['Down they come. One more, and it is not a tower this time.']],
-  lost: ['Some are still standing. I will put them up again, that costs nothing.', 'Nearly. Look at the ones at the bottom: they carry all the others.', 'So close. Once more?'],
+  how: ['It is simple, because I stack them and you push a ball. You have three balls, and all the cans have to be off their feet.'],
+  back: ['There you are, the cans are standing again.', 'Back for more? I have only just stacked them.'],
+  won: [['All of them, bravo! Now I will stack them another way.', { Bravo: 'well done' }], ['Down they come. One more, and it is not a tower this time.']],
+  lost: ['Some are still standing. I will put them up again, that costs nothing.', 'Nearly. Look at the ones at the bottom: they carry all the others.', 'So close! Once more?'],
   done: ['Three times, and not one can left standing! My boys need the whole evening for that.', 'Thank you. People stopped to watch, and that is what a stall like this lives on. Here, a gingerbread heart from Smaranda.'],
   again_: ['Another round, just for fun?', 'Stack them up', 'Not now'], bravo: ['Still the best paw on the square.'], after: ['Good to see you. Sit down, the cans will not run away.', 'People keep asking me about the cat who throws.'],
 };
@@ -25,12 +25,12 @@ export const ANA = {
   call: ['Look, Mihai, a cat! Does she want to play?'],
   first: ['I am Ana, and that is my brother Mihai. We are allowed to stay until the cans are packed up.'],
   how: [],
-  back: ['You came back! My mittens are wet already.', 'Mihai says cats do not like snow. I told him to wait and see.'],
+  back: ['You came back, and my mittens are wet already!', 'Mihai says cats do not like snow, but I told him to wait and see.'],
   play: 'Shall we throw some for you? We throw them high, and you catch them in the air.', yes: 'Throw!', no: 'Not now',
-  go: ['Ready? Run!'], slide: ['Mihai, look! She went the whole way!', 'That is our slide. We made it with our shoes, it took all afternoon.', 'Again! Do it again!'], well: ['You got {n} of them! Did you see that, Mihai?', '{N}! She jumps higher than you do, Mihai.'], poor: ['Not so many yet: {n}. We will throw them higher, then you have more time.', '{N}. Do not look at us, look where the shadow is!'],
+  go: ['Ready? Run!'], slide: ['Mihai, look, she went the whole way!', 'That is our slide. We made it with our shoes, it took all afternoon.', 'Again, do it again!'], well: ['You got {n} of them! Did you see that, Mihai?', '{N}! She jumps higher than you do, Mihai.'], poor: ['Not so many yet: {n}. We will throw them higher, then you have more time.', '{N}. Do not look at us, look where the shadow is!'],
   done: ['You catch better than my whole class. Mihai will not believe it even though he was there.', 'Thank you for playing with us. Nobody else here has time, they all have to sell something.'],
   after: ['Do you want to go on? We never want to stop.'], again_: ['Do you want to go on? We never want to stop.', 'Throw!', 'Not now'], bravo: ['One day I want to jump like that.'],
-  ball: { ask: 'Mihai has kicked our ball up onto the roof of one of the closed huts, and we are not allowed to climb. Can you get it down?', yes: ['It is red. It must be somewhere on the dark huts, on the side where the crates are.'], no: ['Then it has to wait until tomorrow.'], thanks: ['You did it! We heard it come down, and Mihai ran so fast that he fell into the snow.', 'Thank you! He has promised never to kick it again. He promises that every time.'] },
+  ball: { ask: 'Mihai has kicked our ball up onto the roof of one of the closed huts, and we are not allowed to climb. Can you get it down?', yes: ['It is red. It must be somewhere on the dark huts, on the side where the crates are.'], no: ['Then it has to wait until tomorrow.'], thanks: ['You did it! We heard it come down, and Mihai ran so fast that he fell into the snow.', 'Thank you! He has promised never to kick it again, but he promises that every time.'] },
 };
 
 /** What there is to find where nobody sells tonight: ask, the prompt; sign, what Sense says, never what it is; tell, once she is there; gain, over the points */

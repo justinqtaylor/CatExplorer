@@ -244,7 +244,7 @@ export class Pots extends Toy {
     for (const o of this.list) {
       if (o.state === 'up') { if (c.speed > 1 && c.pos.distanceTo(o.pos) < 0.33) this.push(o); continue; } if (o.state !== 'fall') continue;
       o.vel.y -= 14 * dt; o.pos.addScaledVector(o.vel, dt); o.g.position.copy(o.pos); o.g.rotation.x += o.spin.x * dt; o.g.rotation.z += o.spin.z * dt; const g = this.level.heightAt(o.pos.x, o.pos.z);
-      if (o.pos.y < g + 0.06) { o.state = 'broken'; this.level.scene.remove(o.g); this.game.audio.smash(); this.game.particles.dust(o.pos, 14, [0.25, 0.16, 0.1]); for (let i = 0; i < 14; i++) { const m = new THREE.Mesh(this.sg, this.level.M.clay); m.position.copy(o.pos).add(tmp.set(rnd(-0.1, 0.1), 0.05, rnd(-0.1, 0.1))); m.castShadow = true; this.level.scene.add(m); this.shards.push({ m, v: new V(rnd(-2, 2), rnd(1, 3), rnd(-2, 2)), t: 2 }); } this.earn(3, 'Oops. It just fell.', o.pos); }
+      if (o.pos.y < g + 0.06) { o.state = 'broken'; this.level.scene.remove(o.g); this.game.audio.smash(); this.game.particles.dust(o.pos, 14, [0.25, 0.16, 0.1]); for (let i = 0; i < 14; i++) { const m = new THREE.Mesh(this.sg, this.level.M.clay); m.position.copy(o.pos).add(tmp.set(rnd(-0.1, 0.1), 0.05, rnd(-0.1, 0.1))); m.castShadow = true; this.level.scene.add(m); this.shards.push({ m, v: new V(rnd(-2, 2), rnd(1, 3), rnd(-2, 2)), t: 2 }); } this.earn(3, 'Oops, it just fell.', o.pos); }
     }
     for (const s of this.shards) if (s.t > 0) { s.t -= dt; s.v.y -= 14 * dt; s.m.position.addScaledVector(s.v, dt); s.m.rotation.x += s.v.x * dt * 5; s.m.rotation.z += s.v.z * dt * 5; const g = this.level.heightAt(s.m.position.x, s.m.position.z) + 0.025; if (s.m.position.y < g) { s.m.position.y = g; s.v.y *= -0.3; s.v.x *= 0.6; s.v.z *= 0.6; } }
   }

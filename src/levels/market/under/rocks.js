@@ -75,7 +75,7 @@ export class Clip extends Thing {
   markers() { return this.got ? [] : super.markers(); }
   exit = 'Get up';
   start(p) {
-    const G = this.game, A = this.liz; if (this.got) return; if (!A) { G.hud.hint(G.pockets.has('anole') ? 'Something glints deep in the crack. No paw gets in there, but the lizard would fit' : 'Something glints deep in the crack. No paw gets in there. It would take somebody much smaller', 7); this.s = -1; this.t = Math.min(this.t, 2.4); return; }
+    const G = this.game, A = this.liz; if (this.got) return; if (!A) { G.hud.hint(G.pockets.has('anole') ? 'Something glints deep in the crack. No paw gets in there, but the lizard would fit' : 'Something glints deep in the crack, but no paw gets in there. It would take somebody much smaller', 7); this.s = -1; this.t = Math.min(this.t, 2.4); return; }
     this.quiet = true; this.busy = true; this.out = false; this.wait = 0; this.T.to(...at(0.74, 0, 0.90), this.P[1]); this.T.to(...at(CRACK, 0, 0.56), this.P[2]); this.T.to(...at(CRACK + 0.02, 0, -0.52), this.P[3]);
   }
   /** While the lizard is on its way, only the key that gets her up ends it */

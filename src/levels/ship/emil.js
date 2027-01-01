@@ -11,10 +11,10 @@ const V = THREE.Vector3, Q = THREE.Quaternion, PI = Math.PI, a = new V(), b = ne
 const CHAIR = cabin('seatE', 0, 0, 0), DESK = cabin('deskE', 0, 0, 0), SEAT = cabin('deskE', -0.19, 0.762, 0.10).at, A0 = DESK.yaw, SIT = 0.46;
 export const CARD = () => ({ id: 'emil', name: 'A visit to Emil', hint: 'In the cabins, behind the open door with the chair in front of it', cap: 10, got: 0 });
 const SAY = {
-  hello: ['Oh, it\u2019s you. Come on up. Just watch out for the ink.', 'I\u2019m writing to everybody on board. One letter each, and this time with my own name under it.', 'Matti\u2019s was the first. He read it right here, and then he stayed for supper.'],
-  ruth: ['Ruth\u2019s is finished, too. I\u2019ve had it lying here for three days.'], ask: 'Would you take it up to her?', yes: ['Thank you. She\u2019s usually in the commons.'], no: ['That\u2019s fine. It can wait a little longer.'], still: ['Ruth\u2019s letter is still lying here.'],
-  went: ['Ruth was here. She was angry for a while, and then she told me about her pear tree.', 'She\u2019s coming back tomorrow. Thank you for taking the letter up.'],
-  more: ['I\u2019ve still got a lot of letters to write.', 'I sleep at night now. I\u2019m not used to it yet.', 'Juno wants me to teach her how to type.', 'Renzo brings the soup himself. He always stays until I\u2019ve finished it.', 'You can stay as long as you like. I write better when somebody\u2019s here.'], float: ['I\u2019ve got a clip on the paper. The rest can float.'],
+  hello: ['Oh, it\u2019s you. Come on up, just watch out for the ink.', 'I\u2019m writing to everybody on board. One letter each, and this time with my own name under it.', 'Matti\u2019s was the first. He read it right here, and then he stayed for supper.'],
+  ruth: ['Ruth\u2019s is finished, too. I\u2019ve had it lying here for three days.'], ask: 'Would you take it up to her?', yes: ['Thank you, she\u2019s usually in the commons.'], no: ['That\u2019s fine, it can wait a little longer.'], still: ['Ruth\u2019s letter is still lying here.'],
+  went: ['Ruth was here. She was angry for a while, and then she told me about her pear tree.', 'She\u2019s coming back tomorrow, so thank you for taking the letter up.'],
+  more: ['I\u2019ve still got a lot of letters to write.', 'I sleep at night now, but I\u2019m not used to it yet.', 'Juno wants me to teach her how to type.', 'Renzo brings the soup himself, and he always stays until I\u2019ve finished it.', 'You can stay as long as you like. I write better when somebody\u2019s here.'], float: ['I\u2019ve got a clip on the paper, and the rest can float.'],
 }, RUTH = ['From Emil? He\u2019s signed it himself this time.', 'Thank you for bringing it up. I\u2019m going to sit down with it.'];
 
 const PEN = new Q().setFromEuler(new THREE.Euler(0.95, 0.25, 0)), TIP = new V(0, 0, 0.085).applyQuaternion(PEN).add(new V(0.006, -0.028, 0.092));

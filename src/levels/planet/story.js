@@ -18,14 +18,14 @@ import { GLSL_SKIN, skin } from './skin.js';
 const V = THREE.Vector3, v = new V(), w = new V();
 /** What he wrote next to each place, and what Juno says when it is crossed out */
 const GUESS = {
-  arch: ['A bridge', 'He wrote \u201ca bridge?\u201d But nobody built that. It\u2019s just rock with a hole in it.'],
-  peak: ['The highest place', 'He wrote \u201cthe highest place?\u201d and underlined it twice. He was right.'],
-  stones: ['Seven of something', 'He counted seven of something, but he couldn\u2019t tell what they were. They\u2019re stones! And there really are seven.'],
-  lake: ['A shadow', 'He thought this was a shadow. It\u2019s water!'],
+  arch: ['A bridge', 'He wrote \u201ca bridge?\u201d But nobody built that, it\u2019s just rock with a hole in it.'],
+  peak: ['The highest place', 'He wrote \u201cthe highest place?\u201d and underlined it twice, and he was right.'],
+  stones: ['Seven of something', 'He counted seven of something, but he couldn\u2019t tell what they were. They\u2019re stones, and there really are seven!'],
+  lake: ['A shadow', 'He thought this was a shadow, but it\u2019s water!'],
   trees: ['Trees', 'He wrote \u201ctrees?\u201d Are they trees?'],
-  steps: ['Stairs', 'He wrote \u201cstairs?\u201d and rubbed it out again. You can still read it. He was right.'],
-  balance: ['One rock or two', 'He couldn\u2019t tell if that\u2019s one rock or two. It\u2019s two! One\u2019s lying on top of the other.'],
-  round: ['Something asleep', 'He wrote \u201casleep?\u201d They\u2019re only round stones. I\u2019d have thought so too.'],
+  steps: ['Stairs', 'He wrote \u201cstairs?\u201d and rubbed it out again, but you can still read it. He was right.'],
+  balance: ['One rock or two', 'He couldn\u2019t tell if that\u2019s one rock or two. It\u2019s two, and one\u2019s lying on top of the other!'],
+  round: ['Something asleep', 'He wrote \u201casleep?\u201d They\u2019re only round stones, but I\u2019d have thought so too.'],
   needle: ['Something very thin', 'He only ever saw its shadow. He used that to work out how tall it must be.'],
 };
 /** What the card says about the two things that have no card of their own, and what it says once she's on an animal */
@@ -35,17 +35,17 @@ const STRIP = 50;
 /** So many of the nine have to be crossed out before the last card says where the map ends */
 const ENOUGH = 5;
 const SAID = {
-  on: [['Captain Okoro', 'There you are. We can hear you again.'], ['Juno', 'Matti\u2019s radio is clicking all the time now! It\u2019s louder than before. I think it\u2019s coming from the highest point.'], ['Juno', 'I\u2019ve got Matti\u2019s map here, too. There are nine places on it, and a question mark next to every one.'], ['Juno', 'You don\u2019t have to say anything. I can see where you are. When you get to one of them, I\u2019ll cross out the question mark.']],
-  home: [['Captain Okoro', 'There you are. We can hear you again.'], ['Matti', 'I\u2019ve got my map in front of me. You don\u2019t have to say anything, I can see where you are.']],
+  on: [['Captain Okoro', 'There you are, we can hear you again.'], ['Juno', 'Matti\u2019s radio is clicking all the time now, and it\u2019s louder than before! I think it\u2019s coming from the highest point.'], ['Juno', 'I\u2019ve got Matti\u2019s map here, too. There are nine places on it, and a question mark next to every one.'], ['Juno', 'You don\u2019t have to say anything, because I can see where you are. When you get to one of them, I\u2019ll cross out the question mark.']],
+  home: [['Captain Okoro', 'There you are, we can hear you again.'], ['Matti', 'I\u2019ve got my map in front of me. You don\u2019t have to say anything, I can see where you are.']],
   enough: [['Juno', 'That\u2019s five. He drew a thin line from each of them, and they all meet at the highest point.'], ['Noor', 'When he\u2019s finished a map he always puts his pencil down on it, right where it ends.']],
   have: [['Juno', 'You\u2019ve still got his pencil!']],
-  lost: [['Juno', 'But his pencil isn\u2019t here. It\u2019s still out there, over the roof of the bridge.'], ['Captain Okoro', 'You can come and get it. That stone isn\u2019t going anywhere.']],
-  name: [['Matti', 'So that\u2019s the end of my map. Now it needs a name.'], ['Matti', 'I didn\u2019t want to give it one before I\u2019d been here myself.'], ['Juno', 'You wrote something down, next to the island that looks like a cat. It\u2019s very small.'], ['Matti', 'I know. Read it out.'], ['Juno', 'It says: Ask the cat.']],
+  lost: [['Juno', 'But his pencil isn\u2019t here. It\u2019s still out there, over the roof of the bridge.'], ['Captain Okoro', 'You can come and get it, that stone isn\u2019t going anywhere.']],
+  name: [['Matti', 'So that\u2019s the end of my map, and now it needs a name.'], ['Matti', 'I didn\u2019t want to give it one before I\u2019d been here myself.'], ['Juno', 'You wrote something down, next to the island that looks like a cat. It\u2019s very small.'], ['Matti', 'I know, so read it out.'], ['Juno', 'It says: Ask the cat.']],
   last: [['Matti', 'Write that down.']], light: [['Matti', 'That\u2019s the light I saw when I flew past! I wanted to tell all of you about it.']],
-  back: [['Juno', 'You can come back, you know. The door doesn\u2019t close.']],
+  back: [['Juno', 'You can come back, you know, because the door doesn\u2019t close.']],
   ask: [['Juno', 'Do you think somebody\u2019s waiting for you on the other side?']],
   ride: [['Ines', 'Matti said he could walk around it before breakfast. He was right!']],
-  two: [['Dario', 'Noor wants to know if there\u2019s room for two chairs down there.'], ['Noor', 'That was him. He wants to know.']],
+  two: [['Dario', 'Noor wants to know if there\u2019s room for two chairs down there.'], ['Noor', 'That was him, and he wants to know.']],
 };
 const VOICE = { 'Captain Okoro': 172, Juno: 262, Matti: 132 }, HORN = medal('#4a5560', '<path d="M34 50h10l14-12v36L44 62H34z" fill="#efe6d0"/><path d="M65 46c4 5 4 15 0 20M72 40c7 9 7 23 0 32" stroke="#efe6d0" stroke-width="4" fill="none" stroke-linecap="round"/>');
 /** On the stone, from its middle: +z is the side from which one comes up. Where the pencil lies, and how near she has to be to have a part in the talk */
@@ -82,7 +82,7 @@ export class Story extends Toy {
 
   // ---- The card in the log, and the marks ----
   #next() {
-    const G = this.game; if (this.open) return this.#more(); if (G.noted('map_name')) return 'Stay by the stone for a moment'; if (this.down) return this.heard ? 'It needs a name. Go to the flat stone and answer' : 'Go to the flat stone and listen to the radio';
+    const G = this.game; if (this.open) return this.#more(); if (G.noted('map_name')) return 'Stay by the stone for a moment'; if (this.down) return this.heard ? 'It needs a name, so go to the flat stone and answer' : 'Go to the flat stone and listen to the radio';
     if (this.n < ENOUGH) { const p = this.#closest(); return `The nearest one is marked \u201c${GUESS[p.id][0].toLowerCase()}?\u201d`; }
     if (!this.has && this.#onTheWay) return 'Matti\u2019s map ends on the flat stone at the highest point, and his pencil belongs there. It\u2019s still drifting beside the ship. There\u2019s more of his map on the way back to Tern 2'; return this.has ? (this.matti.known ? 'Put his pencil down on the flat stone at the highest point' : 'Go up to the flat stone at the highest point. That\u2019s where the clicks are coming from, too') : 'Matti\u2019s map ends on the flat stone at the highest point, and his pencil belongs there. It\u2019s still drifting beside the ship, over the roof of the bridge, near the masts. It\u2019s white, with a brass ring and a small red eraser, and it glows a little';
   }

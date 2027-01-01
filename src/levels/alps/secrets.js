@@ -15,7 +15,7 @@ export class Secrets extends Toy {
   has(k) { return this.got.has(k); }
   #count() { if (this.got.size) this.activity.name = `Small secrets, ${this.got.size} of ${COUNT}`; }
   find(k, pos) {
-    if (this.got.has(k)) return false; this.got.add(k); const n = this.got.size, G = this.game; G.note('secret_' + k); if (n >= 4) G.award('secrets4'); if (n === COUNT) G.award('secrets7'); this.earn(2, ALL[k], pos); this.#count(); this.level.later(1.2, () => { G.hud.hint(n === COUNT ? 'That was the last secret. Nobody has ever found them all before' : `A secret! ${n} of ${COUNT}`, 4); G.audio.gain(n); }); return true;
+    if (this.got.has(k)) return false; this.got.add(k); const n = this.got.size, G = this.game; G.note('secret_' + k); if (n >= 4) G.award('secrets4'); if (n === COUNT) G.award('secrets7'); this.earn(2, ALL[k], pos); this.#count(); this.level.later(1.2, () => { G.hud.hint(n === COUNT ? 'That was the last secret, and nobody has ever found them all before' : `A secret! ${n} of ${COUNT}`, 4); G.audio.gain(n); }); return true;
   }
   markers() { const near = [['duck', this.duckAt, 'Something yellow in the ice'], ['bench', this.seat, 'A bench'], ['sheep', this.sheep.pos, 'Is that a sheep?']].filter(([k]) => !this.got.has(k) && !(k === 'bench' && this.level.urs.sends)); return near.map(([, pos, label]) => ({ pos, label })); }
 

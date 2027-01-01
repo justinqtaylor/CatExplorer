@@ -45,8 +45,8 @@ export class Warm extends Toy {
     const F = this.level.frame, G = this.game, s = this.s, t = (this.t += dt), k = smooth(0, 0.45, t), warm = !!s.dry; u.lerpVectors(this.from, s.top, k); F.here(u, p.pos); p.pos.y += Math.sin(k * Math.PI) * this.high * 0.9; p.vel.set(0, 0, 0); p.speed = p.hostSpeed = 0; p.yaw = dampAngle(p.yaw, this.way, 4, dt);
     p.pose = t < 0.45 ? (this.high > 0.12 ? 'rise' : 'walk') : t < 0.75 ? 'stand' : s === this.last && this.with > 2 ? 'sleep' : 'loaf'; p.model.purr = damp(p.model.purr || 0, warm && t > 1.6 ? 1 : 0, 1.6, dt); if (warm && t > 1.6) p.happy = 1;
     if (t > 0.6 && (mv.mag > 0.4 || input.hit('jump') || input.hit('act'))) return this.#up(p, mv);
-    if (!warm) { if (t > 2.3) { this.colds++; G.hud.hint(this.colds === 1 ? 'Cold, and wet with dew. A warm stone would be dry' : 'This one\u2019s cold too. Look for a stone without dew', 5); return this.#up(p, mv); } return true; }
-    if (t > 2.4 && !this.felt.has(s.dry)) { this.felt.add(s.dry); if (!this.done) { if (s === this.last) { this.earn(6, 'The last warm one', p.pos); G.hud.hint('This is the last warm one. The next ones are all cold', 5); } else { this.earn(5, 'Still warm', p.pos); G.hud.hint(this.felt.has(3 - s.dry) ? 'Warm. One more must be left, closest to the night' : 'Warm and dry. There may be another one, closer to the night', 5); } } }
+    if (!warm) { if (t > 2.3) { this.colds++; G.hud.hint(this.colds === 1 ? 'It\u2019s cold, and wet with dew. A warm stone would be dry' : 'This one\u2019s cold too, so look for a stone without dew', 5); return this.#up(p, mv); } return true; }
+    if (t > 2.4 && !this.felt.has(s.dry)) { this.felt.add(s.dry); if (!this.done) { if (s === this.last) { this.earn(6, 'The last warm one', p.pos); G.hud.hint('This is the last warm one, and the next ones are all cold', 5); } else { this.earn(5, 'Still warm', p.pos); G.hud.hint(this.felt.has(3 - s.dry) ? 'Warm. One more must be left, closest to the night' : 'Warm and dry. There may be another one, closer to the night', 5); } } }
     if (s === this.last) this.#together(dt); return true;
   }
   /** Down from it again: a step ahead, or where she wants to go */
@@ -67,7 +67,7 @@ export class Warm extends Toy {
   }
   /** Until both lie beside her. Then the quest is done, and she can stay as long as she likes. */
   #together(dt) {
-    const G = this.game, [a, b] = this.pair, lies = (o) => o.called?.lies && o.w.lie > 0.97; if (this.t > 8 && !this.told && !this.done) { this.told = 1; G.hud.hint('Somebody\u2019s coming. Stay a while', 5); } if (!this.made && this.pair.some((o) => apart(this.level.herd.spot(o, 0).normalize(), this.last.d) < 16)) { this.made = true; this.#room(); } if (!lies(a) || !lies(b)) return; this.with += dt;
+    const G = this.game, [a, b] = this.pair, lies = (o) => o.called?.lies && o.w.lie > 0.97; if (this.t > 8 && !this.told && !this.done) { this.told = 1; G.hud.hint('Somebody\u2019s coming, so stay a while', 5); } if (!this.made && this.pair.some((o) => apart(this.level.herd.spot(o, 0).normalize(), this.last.d) < 16)) { this.made = true; this.#room(); } if (!lies(a) || !lies(b)) return; this.with += dt;
     if (this.with > 1.2 && !this.done) { this.done = true; this.level.log.ended('planet:warm'); /* before the last points, or the log forgets which one she was following */ const k = this.activity; this.earn(Math.max(8, k.cap - k.got), 'Warm on all sides', this.cat.pos); G.note('warm'); G.hud.hint('They like this stone as well. From now on there\u2019s a place for you between them', 7); }
   }
   /** The view for the last stone: first toward the evening, where the first one comes from, and then along the three of them toward the planet with the ring. Whoever moves the mouse looks around as always. */

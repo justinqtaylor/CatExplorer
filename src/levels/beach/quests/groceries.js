@@ -18,16 +18,16 @@ const KINDS = Object.keys(NAMES), NEED = KINDS.length, WHO = 'The man with the b
 const LOOK = { who: 'shopper', tone: 'deep', old: 0.6, stout: 1.05, cut: 0.1, hair: { tint: [0.2, 0.19, 0.18], cut: 0.085 }, brow: [0.08, 0.075, 0.07], top: { color: '#d9a63a', print: '' }, bottom: { color: '#4b5140', print: '' }, size: 1.03 };
 const NUMBERS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
 const SAY = {
-  call: ['Good day, cat. Are you busy?', 'You again. Sit down a minute.'], bring: 'What have you got there?',
+  call: ['Good day, cat. Are you busy?', 'You again? Then sit down a minute.'], bring: 'What have you got there?',
   tell: ['You’re wondering why I have two empty boxes. My shopping comes over from Grand Turk on the plane.', 'Today there was a donkey on the runway, so the pilot went round the whole island once more, and on the way the cargo door came open.', 'Nine things fell out, from one end of the island to the other. With my bad knee I can only walk as far as that gate.', 'But you go everywhere. I have a bag here, sewn out of a flour sack, with a pocket on each side, like the ones the donkeys used to carry.'],
   hold: 'Hold still.',
-  tied: ['There. People have told me where they saw something come down. I’ve marked it for you, more or less.', 'Bring them one at a time or all together. I’m not going anywhere.'],
-  none: ['Nothing yet? There’s no hurry. Most of it won’t spoil.', 'Look around where people saw something fall. They weren’t close enough to say exactly where.', 'I just checked the boxes again. They’re still empty.'],
+  tied: ['There. I’ve marked where people saw something come down, more or less.', 'Bring them one at a time or all together. I’m not going anywhere.'],
+  none: ['Nothing yet? There’s no hurry, because most of it won’t spoil.', 'Look around where people saw something fall. They weren’t close enough to say exactly where.', 'I just checked the boxes again, and they’re still empty.'],
   look: 'Let me see what you have there.',
-  got: { peas: 'Pigeon peas! Then I can make peas and rice on Sunday.', beef: 'The corned beef. You could drop that tin from the moon.', milk: 'The milk powder. It got wet outside, but the lid kept it dry inside.', sugar: 'The sugar. It’s a bit lighter than it was when I paid for it.', crack: 'The crackers. Those are teeth marks, but I won’t ask whose.', bread: 'The bread! Most of it, anyway.', tea: 'The tea. There are thorns in the box, so I’ll look before I pour.', beans: 'The red beans. There’s sand all round the rim, but the can hasn’t leaked.', rice: 'The rice. There’s a hole in the bag, but most of it is still in there.' },
+  got: { peas: 'Pigeon peas! Then I can make peas and rice on Sunday.', beef: 'The corned beef. You could drop that tin from the moon.', milk: 'The milk powder. It got wet outside, but the lid kept it dry inside.', sugar: 'The sugar. It’s a bit lighter than it was when I paid for it.', crack: 'The crackers. Those are teeth marks, but I won’t ask whose.', bread: 'The bread, or most of it, anyway!', tea: 'The tea. There are thorns in the box, so I’ll look before I pour.', beans: 'The red beans. There’s sand all round the rim, but the can hasn’t leaked.', rice: 'The rice. There’s a hole in the bag, but most of it is still in there.' },
   left: (n) => (n === 1 ? 'One more, and I can go home and cook.' : `${NUMBERS[n]} still out there.`),
-  all: ['That’s all nine! I didn’t think I’d get everything back.', 'Now let me have the bag back. And this is for you. It was on the box when it left Grand Turk.'],
-  later: ['My cousin is coming with the cart to take me home. He said he’d be here soon, but that was a while ago.', 'I’m making peas and rice on Sunday. Come by if you like.', 'I’ve told the pilot to look at that door.'],
+  all: ['That’s all nine! I didn’t think I’d get everything back.', 'Now let me have the bag back, and this is for you. It was on the box when it left Grand Turk.'],
+  later: ['My cousin is coming with the cart to take me home. He said he’d be here soon, but that was a while ago.', 'I’m making peas and rice on Sunday, so come by if you like.', 'I’ve told the pilot to look at that door.'],
 };
 /** Where people saw something come down: the middle of the circle, a little beside the place itself, and how wide it is. */
 const SEEN = { peas: [1772, 2374, 48], beef: [1162, 1147, 28], milk: [914, 446, 55], sugar: [122, 1846, 48], crack: [-1922, 352, 60], bread: [-3028, 124, 48], tea: [-578, 922, 42], beans: [-2528, 602, 42], rice: [-640, 176, 50] };
@@ -80,7 +80,7 @@ export class Groceries extends Spot {
   /** Called by the thing that she has just taken. */
   stow(f) {
     const G = this.game; this.bag.push(f.kind); this.#pack(); G.audio.rustle(0.25); this.earn(2, NAMES[f.kind], f.at.distanceTo(this.cat.pos) < 60 ? tmp.copy(this.cat.pos).setY(this.cat.pos.y + 0.4).clone() : undefined); this.level.log.moved('groceries');
-    this.level.later(2.4, () => { if (G.state !== 'play') return; const n = this.out.length; if (!n) G.hud.hint('That was the last of them. The man at the airport is waiting', 6); else if (NEED - n === 1) G.hud.hint(`${n} more. The next place is marked on the map`, 5); });
+    this.level.later(2.4, () => { if (G.state !== 'play') return; const n = this.out.length; if (!n) G.hud.hint('That was the last of them, and the man at the airport is waiting', 6); else if (NEED - n === 1) G.hud.hint(`${n} more. The next place is marked on the map`, 5); });
   }
   #pack() { const w = this.cat.model.worn?.bag; if (!w) return; const l = this.bag.map((k) => this.by[k].o); for (const o of l) o.visible = true; w.fill(l); }
   /** Whoever walks about has it on. */

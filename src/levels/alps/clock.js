@@ -5,7 +5,7 @@ import { LONG, fan, nod } from '../../entities/anole.js';
 // The lizard and the cuckoo clock. The bird comes out and bobs, and to him that means something. He climbs up there and answers. How it works is in levels/visits.js.
 
 const V = THREE.Vector3, Q = THREE.Quaternion, tmp = new V(), X = new V(), Y = new V(), Z = new V(), m4 = new THREE.Matrix4(), flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-const LINE = { t: 'So. It goes back in before it is finished. In all these years that bird has never done this.', gloss: {} };
+const LINE = { t: 'So, it goes back in before it is finished. In all these years that bird has never done this.', gloss: {} };
 /** Up the wall, past the weights and round the case, in the measures of the clock: [x, y]. Then the edge of its roof, right above the little door: along the slope, and he stands on it */
 const WALL = [[-0.02, -0.95], [-0.06, -0.72], [-0.2, -0.42], [-0.225, 0.16]], SLOPE = 0.83, EDGE = [-0.075, 0.402, 0.203];
 /** He gets darker when he is excited. That way he can also be seen on the light wood */

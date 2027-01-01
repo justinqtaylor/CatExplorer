@@ -5,7 +5,7 @@ import { sniffs, woof } from '../../entities/kevinMoves.js';
 // Kevin and the penguins. They bow to say good day, and a dog bows when he wants to play. Neither of them knows that, and both are delighted. How it works is in levels/visits.js.
 
 const V = THREE.Vector3, PI = Math.PI, flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), to = (a, b) => Math.atan2(b.x - a.x, b.z - a.z);
-const LINE = { who: 'gaston', t: 'Quelle politesse! What good manners! Nobody has ever bowed so low to us.', gloss: { 'Quelle politesse': 'how polite' } };
+const LINE = { who: 'gaston', t: 'Quelle politesse, what good manners! Nobody has ever bowed so low to us.', gloss: { 'Quelle politesse': 'how polite' } };
 /** Has this moment of a scene just come? */
 const now = (s, t, at) => t >= at && t - s.dt < at;
 

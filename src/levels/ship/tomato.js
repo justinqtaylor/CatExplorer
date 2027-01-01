@@ -8,7 +8,7 @@ import PLAN from './garden.json';
 // If it gets as far as Hana's stool, she is glad about it. When the cat leaves the garden it is put back.
 
 const V = THREE.Vector3, at = (i, d, x, y) => { const q = place([i, d, x], 'garden', y); return new V(q.x, q.y, q.z); }, R = 0.034, HOME = at(2, 7.52, 0.62, R), STOOL = at(...PLAN.things.find((o) => o.id === 'stool').on, 0), Y = DECK.garden.y;
-const SAY = { here: 'Is that tomato for me? Thank you. I\u2019ll put it in the soup.', late: 'A tomato, for me? Thank you. I\u2019d forgotten to eat.' };
+const SAY = { here: 'Is that tomato for me? Thank you, I\u2019ll put it in the soup.', late: 'A tomato, for me? Thank you, I\u2019d forgotten to eat.' };
 
 /** A ripe one: flat at both ends, with soft ribs, a little yellow around the stalk, and the green star on top */
 function tomato() {

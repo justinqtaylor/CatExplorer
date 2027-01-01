@@ -12,19 +12,19 @@ import { Person, wear } from './wear.js';
 const V3 = THREE.Vector3, BASE = import.meta.env.BASE_URL + 'town/', KEY = 'catexplorer_canvas', PX = 400, WANT = 60, MOST = 320, v = new V3(), q = new V3(), o3 = new THREE.Object3D();
 const cameo = (f) => `<svg class="cameo" viewBox="0 0 100 120" aria-hidden="true"><defs><clipPath id="face-${f}"><ellipse cx="50" cy="60" rx="41" ry="51"/></clipPath></defs><image href="${BASE}${f}.avif" width="100" height="120" clip-path="url(#face-${f})"/><ellipse cx="50" cy="60" rx="41" ry="51" fill="none" stroke="#caa95c" stroke-width="2.4"/></svg>`;
 const DESK = [-2.5, 6.6], HELLO = [
-  'Hello there. Come in, look around. Paws are fine, the floor has seen worse.',
-  'I\u2019m Renata. This is the Spoonfish. Everything in here was made by somebody who lives in town.',
-  'That white pedestal by the window is empty. The sculptor is late again.',
+  'Hello there, come in and look around. Paws are fine, the floor has seen worse.',
+  'I\u2019m Renata, and this is the Spoonfish. Everything in here was made by somebody who lives in town.',
+  'That white pedestal by the window is empty because the sculptor is late again.',
   'And there\u2019s a canvas on the floor in the back, with paint out next to it. Walk on it all you like.',
 ];
 const ABOUT = [
-  ['The houses in the boats', ['That one\u2019s true. There used to be a village out on Long Point, at the end of the harbor.', 'Around 1850 people wanted to live in town, so they put about thirty houses on barges and floated them across the bay.', 'Some of them are still standing in the West End. They have a small blue sign by the door.']],
-  ['The gulls', ['Those are the founders. Somebody has to sit on the harbor board.', 'People tell me the eyes follow them around. I\u2019ve stopped looking.']],
-  ['The wave', ['It\u2019s 323 spoons. She collected them at yard sales for six years.', 'Her family eats a lot of soup with forks now.']],
-  ['Painters in this town', ['Charles Hawthorne opened a summer school for painters here in 1899. They stood on the beach with their easels, in all weather.', 'There have been painters in town ever since. It\u2019s the light. You have water on three sides.']],
+  ['The houses in the boats', ['That one\u2019s true, because there used to be a village out on Long Point, at the end of the harbor.', 'Around 1850 people wanted to live in town, so they put about thirty houses on barges and floated them across the bay.', 'Some of them are still standing in the West End. They have a small blue sign by the door.']],
+  ['The gulls', ['Those are the founders, because somebody has to sit on the harbor board.', 'People tell me the eyes follow them around, so I\u2019ve stopped looking.']],
+  ['The wave', ['It\u2019s 323 spoons, and she collected them at yard sales for six years.', 'Her family eats a lot of soup with forks now.']],
+  ['Painters in this town', ['Charles Hawthorne opened a summer school for painters here in 1899. They stood on the beach with their easels, in all weather.', 'There have been painters in town ever since, because of the light. You have water on three sides here.']],
 ];
 /** While she stands on the pedestal. V: the woman in lemons, W: the man in the straw hat, R: Renata */
-const ADMIRE = [['V', 'Oh, look. This one\u2019s new.'], ['W', 'The whiskers are very well done.'], ['V', 'Is it for sale?'], ['R', 'I\u2019m afraid not. It\u2019s only here on loan.']], AGAIN = [['W', 'It\u2019s back. I like it better on this side.'], ['V', 'If you wait long enough, it blinks.'], ['W', 'It reminds me of somebody.']];
+const ADMIRE = [['V', 'Oh, look, this one\u2019s new.'], ['W', 'The whiskers are very well done.'], ['V', 'Is it for sale?'], ['R', 'I\u2019m afraid not, it\u2019s only here on loan.']], AGAIN = [['W', 'It\u2019s back, and I like it better on this side.'], ['V', 'If you wait long enough, it blinks.'], ['W', 'It reminds me of somebody.']];
 const HZ = { V: 196, W: 122, R: 172 }, NAME = { V: 'A visitor', W: 'Another visitor', R: 'Renata' }, FACE = { V: 'visitor1', W: 'visitor2', R: 'renata' };
 /** The rounds the two visitors make: [u, d, which way they look there, or nothing where they only pass] */
 const ROUND = { V: [[-2.45, 5.2, 'L'], [-0.85, 4.3], [-0.8, 2.75, 'L'], [-0.85, 4.3], [-1.9, 6.4, 'B']], W: [[2.35, 2.9, 'R'], [1.75, 4.0], [1.75, 5.6], [2.3, 7.35, 'R'], [1.75, 5.6], [1.2, 6.3, 'B'], [1.75, 5.6], [1.75, 4.0]] };
@@ -118,7 +118,7 @@ export class Visit extends Toy {
 
   // ---- To click ----
   #far(p) { return Math.hypot(p.pos.x - this.R.pos.x, p.pos.z - this.R.pos.z); }
-  #open() { const G = this.game, met = G.noted('ga_hi'), S = { voice: HZ.R, who: () => 'Renata', face: () => cameo('renata') }, ask = { ask: met ? 'Which one would you like to hear about?' : 'Is there one you\u2019d like to hear about?', answers: [...ABOUT.map(([label, say]) => ({ label, then: () => [...say] })), { label: 'Just looking', then: () => ['Of course. Take your time.'] }] }; this.tell.begin(met ? [ask] : [...HELLO, ask], { ...S, end: () => { G.note('ga_hi'); this.rest = 0.5; }, left: () => { this.rest = 0.5; } }); this.ear.hold(this.R.pos); }
+  #open() { const G = this.game, met = G.noted('ga_hi'), S = { voice: HZ.R, who: () => 'Renata', face: () => cameo('renata') }, ask = { ask: met ? 'Which one would you like to hear about?' : 'Is there one you\u2019d like to hear about?', answers: [...ABOUT.map(([label, say]) => ({ label, then: () => [...say] })), { label: 'Just looking', then: () => ['Of course, take your time.'] }] }; this.tell.begin(met ? [ask] : [...HELLO, ask], { ...S, end: () => { G.note('ga_hi'); this.rest = 0.5; }, left: () => { this.rest = 0.5; } }); this.ear.hold(this.R.pos); }
   target(p) {
     const T = this.tell; if (p.host) return null; if (T.on) return { pos: p.pos, label: null, range: 9, weight: -9, act: () => T.click() }; if (!this.c || this.rest > 0 || !this.level.indoors(p.pos) || p.pos.distanceTo(this.mid) > 9) return null;
     if (!this.hanging && !this.show && this.#far(p) < 1.9) return { pos: (this.lip ||= new V3()).copy(this.R.pos).setY(this.R.pos.y + 1.2), label: this.game.noted('ga_hi') ? 'Talk to Renata' : 'Say hello', range: 1.9, weight: 0, act: () => this.#open() }; if (Math.hypot(p.pos.x - this.low.x, p.pos.z - this.low.z) < 1.5 && !(this.bat > 0)) return { pos: this.low, label: 'Bat the tin fish', range: 1.5, weight: 0.2, pounce: true, act: () => {} }; return null;

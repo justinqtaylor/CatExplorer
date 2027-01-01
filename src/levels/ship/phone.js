@@ -10,7 +10,7 @@ import { PHONE } from './cameos.js';
 const V = THREE.Vector3, v = new V(), w = new V(), COIL = 640, SIDES = 5;
 const SAY = ['Engine room.', 'Hello? Engine room. I can hear you breathing.'], THEN = ['Very funny. Who is this?', 'Was that... No. Do that again.', 'I\u2019m hanging up now, and then I\u2019m going to bed.'];
 /** The same on the evening after the light */
-const LATE = [['Engine room.', 'Hello? Is there any news?'], ['Is that the cat?', 'Say that again.', 'Thank you. It\u2019s been very quiet down here tonight.']];
+const LATE = [['Engine room.', 'Hello? Is there any news?'], ['Is that the cat?', 'Say that again.', 'Thank you, it\u2019s been very quiet down here tonight.']];
 
 export class Phone extends Page {
   constructor(level) {

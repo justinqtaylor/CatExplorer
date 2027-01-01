@@ -30,7 +30,7 @@ export class Wells extends Quest {
   }
   markers() { return this.list.filter((w) => !w.heard).map((w) => ({ pos: w.pos, label: 'A well' })); }
   update(dt) {
-    const G = this.game, p = this.cat, A = G.audio; if (this.frogs.length) this.#hop(dt); if (this.far > 60) return; this.greet(13, 'Four old wells. Press M to call into one'); this.wait -= dt; if (this.wait > 0 || (!this.done && this.list.some((w) => !w.heard && Math.hypot(w.x - p.pos.x, w.z - p.pos.z) < w.r + 3))) A.hark(); /* for what comes back */
+    const G = this.game, p = this.cat, A = G.audio; if (this.frogs.length) this.#hop(dt); if (this.far > 60) return; this.greet(13, 'There are four old wells. Press M to call into one'); this.wait -= dt; if (this.wait > 0 || (!this.done && this.list.some((w) => !w.heard && Math.hypot(w.x - p.pos.x, w.z - p.pos.z) < w.r + 3))) A.hark(); /* for what comes back */
     if (G.state !== 'play' || p.host || this.wait > 0 || !G.input.hit('meow')) return; const w = this.list.reduce((a, b) => (Math.hypot(b.x - p.pos.x, b.z - p.pos.z) < Math.hypot(a.x - p.pos.x, a.z - p.pos.z) ? b : a)); if (Math.hypot(w.x - p.pos.x, w.z - p.pos.z) > w.r + 1.1) return;
     this.wait = 1.9; const n = this.list.filter((q) => q.heard).length, last = !w.heard && n === 3 && !this.done; const back = (delay, g, k) => A.voice({ pitch: [400 * k, 640 * k, 590 * k, 380 * k], form1: [420, 900, 800, 460], form2: [1500, 1400, 1200, 900], t: 0.55, g, delay });
     if (last) { w.heard = true; for (let i = 0; i < 7; i++) this.#croak(0.9 + i * 0.36, 0.20, i % 2 ? 0.86 : 1); this.level.later(1.1, () => G.hud.hint('That was not an echo', 3)); this.level.later(3.1, () => this.#out(w)); this.wait = 6; return; }

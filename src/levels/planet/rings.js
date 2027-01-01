@@ -36,7 +36,7 @@ export class Rings extends Toy {
   #across() { const L = this.level, [a, b] = SHORES.map((s) => apart(s.stand, L.top)), far = SHORES[a > b ? 0 : 1]; if (far !== this.side && Math.min(a, b) > 62 && !this.reply && this.other !== L.herd.rider) { this.#move(far); this.#wait(); } }
   #keep() { keepRings(this.mine, v.copy(this.side.hoof).multiplyScalar(R), smooth(0, 1, this.kept)); }
   get there() { const a = this.other; return !!a.called?.stays && a.called.there && a.v < 0.1; }
-  #next() { return !this.answered && this.steps < ENOUGH ? 'Walk out on the salt' : !this.answered ? 'Stand still on the salt for a moment' : !this.crossed ? 'Somebody on the far shore answered you. Walk across the salt to them' : this.times ? 'Tap on the salt again, and wait for the answer' : 'Tap on the salt, and wait for the answer'; }
+  #next() { return !this.answered && this.steps < ENOUGH ? 'Walk out on the salt' : !this.answered ? 'Stand still on the salt for a moment' : !this.crossed ? 'Somebody on the far shore answered you, so walk across the salt to them' : this.times ? 'Tap on the salt again, and wait for the answer' : 'Tap on the salt, and wait for the answer'; }
   markers() { const C = this.level.compass; const s = this.side; return [this.answered ? { pos: C.place(s.hoof, 1.6, s, new V()), label: this.crossed ? 'The one who answers' : 'The far shore' } : { pos: C.place(s.enter, 1.4, s.enter, new V()), label: s.label }]; }
 
   /** Tapping is offered wherever she stands on the salt: it is a nice thing to do also when nobody is near. */
@@ -62,7 +62,7 @@ export class Rings extends Toy {
   }
   /** One answer has reached her. */
   #heard(r) {
-    const G = this.game, p = this.cat, d = apart(this.level.top, this.side.hoof); if (!this.answered) { this.answered = true; this.#lead(); this.earn(5, 'An answer from the far shore', p.pos); if (!this.#meet()) G.hud.hint('Somebody on the far shore answered you. Walk across the salt to them', 6); return; }
+    const G = this.game, p = this.cat, d = apart(this.level.top, this.side.hoof); if (!this.answered) { this.answered = true; this.#lead(); this.earn(5, 'An answer from the far shore', p.pos); if (!this.#meet()) G.hud.hint('Somebody on the far shore answered you, so walk across the salt to them', 6); return; }
     if (this.done || !r.tapped || !this.crossed || d > NEAR + 6) return; if (++this.times === 1) { this.mine = this.at.clone(); } if (this.times < TIMES) { this.earn(3, 'It answers', p.pos); G.hud.hint(this.times === 1 ? 'It answers the way you tap. Look, your rings stay where they meet' : 'Once more', 5); return; }
     this.done = true; this.level.log.ended('planet:rings'); /* before the last points, or the log forgets which one she was following */ const k = this.activity; this.earn(Math.max(8, k.cap - k.got), 'What the rings have drawn', p.pos); G.note('rings'); const m = this.mine.clone().normalize(), a = Math.round((((Math.atan2(m.z, m.y) * R + Math.PI * 2 * R) % (Math.PI * 2 * R)) - 560) * 5), l = Math.round((Math.asin(m.x) * R + 40) * 5); G.note('tapped' + (a * 1000 + l).toString(36));
     G.hud.hint('From now on it\u2019ll tap back whenever you tap on the salt', 7);

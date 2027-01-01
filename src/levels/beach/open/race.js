@@ -34,7 +34,7 @@ export class Race {
   #ahead(a, c) { return (a.pos.x - c.pos.x) * c.dir.x + (a.pos.z - c.pos.z) * c.dir.z; }
   update(dt, c) {
     this.t += dt; const G = this.home.game, F = this.home.foals; if (this.end) { this.#after(dt, c); return; }
-    if (this.phase === 'come') { if (this.list.some((a) => this.#ahead(a, c) > -3)) { this.phase = 'race'; this.t = 0; this.home.donkeys.bray(this.list[0], 1, 3, 26); this.home.say('Two of the wild ones. They want to know who is faster', 5); } else if (this.t > 16) return this.#stop(c); }
+    if (this.phase === 'come') { if (this.list.some((a) => this.#ahead(a, c) > -3)) { this.phase = 'race'; this.t = 0; this.home.donkeys.bray(this.list[0], 1, 3, 26); this.home.say('Two of the wild ones want to know who is faster', 5); } else if (this.t > 16) return this.#stop(c); }
     else if (this.t > SECS) { const first = this.list.every((a) => this.#ahead(a, c) < -0.4); this.home.earn(first ? 3 : 1, first ? 'Faster than the wild ones' : 'They were faster', c.pos.clone().setY(c.pos.y + 0.9)); if (first) this.home.cat.happy = 2; this.home.donkeys.bray(this.list[first ? 1 : 0], 1, 6, 30); return this.#stop(c); }
     this.slow = !c.riding || c.v < 5 ? this.slow + dt : 0; if (this.slow > 1.6 || (!c.riding && this.t > 0.3)) return this.#stop(c);
     for (const a of this.list) {

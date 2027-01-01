@@ -12,7 +12,7 @@ import { Spot, V, piece, plain, rnd } from './base.js';
 
 const HALF = Math.PI / 2, tmp = new V(), tmp2 = new V(), NEED = 5, N = 11, WHO = 'The hat maker';
 const LOOK = { who: 'weaver', woman: true, tone: 'deep', old: 0.75, stout: 0.95, hair: { tint: [0.2, 0.19, 0.18], cut: 0.09, bun: 0.036 }, hat: 'straw', hatColor: 0xe6cc95, band: 0xa8402e, trim: '#f4ead2', top: { color: '#9c4a3a', print: 'flowers' }, rings: true, size: 1.07 };
-const SAY = { call: ['Good day. You can look, but the straw isn’t for you.', 'You again. The hat fits, I see.'], miss: ['Too soon. It has to hang still first.', 'Nearly. Watch it, and wait.'], got: ['Now give it back, please. That’s going to be a hat.', 'Quick! Now let me have it.', 'I need that strip, cat.', 'One more, and the brim is done.'], done: ['This one’s too small for anybody else on the island. Hold still.'], more: ['This one is a proper size.', 'The straw gets softer when you play with it.', 'My grandmother had a cat like you.'] };
+const SAY = { call: ['Good day. You can look, but the straw isn’t for you.', 'You again, and I see the hat fits.'], miss: ['Too soon, it has to hang still first.', 'Nearly. Watch it, and wait.'], got: ['Now give it back, please, because that’s going to be a hat.', 'Quick, now let me have it!', 'I need that strip, cat.', 'One more, and the brim is done.'], done: ['This one’s too small for anybody else on the island. Hold still.'], more: ['This one is a proper size.', 'The straw gets softer when you play with it.', 'My grandmother had a cat like you.'] };
 
 export class Weaver extends Spot {
   constructor(level) {
@@ -53,7 +53,7 @@ export class Weaver extends Spot {
     if (t > 0.7 && input.hit('act') && (s === 'dance' || s === 'still')) { this.state = 'leap'; this.t0 = 0.5; this.hit = false; this.good = s === 'still'; A.jump(); } return !(t > 0.7 && this.state !== 'leap' && (input.hit('jump') || mv.mag > 0.5));
   }
   #got(p, tip) { const G = this.game; this.catches++; G.audio.rustle(0.3); G.particles.straw?.(tip, 8); p.happy = 2; this.earn(2, ['Got it', 'Quick paws', 'Caught again', 'That was a good one'][this.catches % 4], tip.clone()); if (this.talk <= 0 || this.catches === 1) this.speak(this.have ? 'more' : 'got'); }
-  #give(p) { const G = this.game; G.found({ icon: 'straw', title: 'A straw hat', text: 'Plaited out of the strips you caught. It is too small for anybody else.', then: () => { G.keep('straw'); this.n = 0; this.#grow(); p.happy = 4; } }); }
+  #give(p) { const G = this.game; G.found({ icon: 'straw', title: 'A straw hat', text: 'Plaited out of the strips you caught, and too small for anybody else.', then: () => { G.keep('straw'); this.n = 0; this.#grow(); p.happy = 4; } }); }
   released(p) { this.rest = 0.8; p.gaze = null; p.wiggle = false; p.hostSpeed = 0; this.state = null; this.line.visible = false; }
   /** The strip hangs from her hand. */
   #lay() { this.line.visible = true; for (const [i, q] of this.q.entries()) { q.p.copy(this.hand); q.p.y -= i * 0.045; q.o.copy(q.p); } }

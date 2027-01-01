@@ -44,7 +44,7 @@ export class Wood extends Toy {
   }
   #unwrap(p) {
     this.open = 0.001; p.yaw = Math.atan2(this.box.x - p.pos.x, this.box.z - p.pos.z); p.swat(); const G = this.game, L = this.level; G.audio.rustle(0.3); L.later(0.25, () => { G.particles.straw(this.box, 26, 0.6, 0.25); G.particles.sparkle(this.box, 22, [2.4, 1.9, 0.9], 0.8); G.audio.gain(5); });
-    L.later(0.95, () => { this.earn(5, 'It was for you after all', this.box); if (G.pockets.has('hat')) { G.hud.hint('Only a ribbon this time. You already have the hat', 4); L.secrets.find('hat'); return; } G.found({ icon: 'hat', title: 'You found a Santa hat!', text: 'It is knitted, and exactly the size of a cat. Somebody lights these candles every evening, and must have left it here for you.', then: () => { G.keep('hat'); p.happy = 3; L.secrets.find('hat'); } }); });
+    L.later(0.95, () => { this.earn(5, 'It was for you after all', this.box); if (G.pockets.has('hat')) { G.hud.hint('Only a ribbon this time, because you already have the hat', 4); L.secrets.find('hat'); return; } G.found({ icon: 'hat', title: 'You found a Santa hat!', text: 'It is knitted, and exactly the size of a cat. Somebody lights these candles every evening, and must have left it here for you.', then: () => { G.keep('hat'); p.happy = 3; L.secrets.find('hat'); } }); });
   }
 
   /** A dead tree with a tenant. */
@@ -71,12 +71,12 @@ export class Wood extends Toy {
   }
   update(dt) {
     const p = this.cat, L = this.level, d = flat(p.pos, PLACES.wood); this.t += dt; if (this.open && this.open < 1) { this.open = Math.min(1, this.open + dt * 1.6); const u = this.open, g = this.lid; g.position.set(this.box.x + u * 0.55, this.box.y - 0.03 + Math.sin(u * Math.PI) * 0.7 - u * 0.19, this.box.z - u * 0.4); g.rotation.set(u * 5.6, 0.6 + u, u * 0.35); }
-    if (!this.safe && (this.den.out || this.fox.old)) { this.safe = true; this.activity.hint = 'South-west of the hut. The pup is safe. There is still an owl, and a hollow tree'; }
+    if (!this.safe && (this.den.out || this.fox.old)) { this.safe = true; this.activity.hint = 'South-west of the hut. The pup is safe, but there is still an owl, and a hollow tree'; }
     this.fox.update(dt, p); this.den.update(dt, p); this.hollow.update(dt, p); const near = d < 70; this.owl.group.visible = near; if (!near) return;
     const fl = 0.9 + 0.12 * Math.sin(this.t * 9) * Math.sin(this.t * 5.3); this.shine.material.opacity = fl * lerp(0.62, 1, L.weather.amount); this.topGlow.material.opacity = 0.28 + 0.2 * L.weather.amount + 0.05 * Math.sin(this.t * 2); this.fir.top.rotation.y += dt * 0.08;
     // Whoever looks away first has lost
     const o = this.owlAt, od = flat(p.pos, o), still = od < 5.5 && p.speed < 0.25 && !p.host && this.game.state === 'play'; const face = still ? Math.abs(wrapAngle(Math.atan2(o.x - p.pos.x, o.z - p.pos.z) - p.yaw)) < 0.9 : false; this.stare = face ? this.stare + dt : 0; this.hootT = Math.max(0, (this.hootT || 0) - dt);
-    if (od < (p.speed > 4 ? 4.5 : 9) && !this.greeted && L.weather.phase !== 'storm') { this.greeted = true; this.hootT = 1.6; this.#hoot(); L.later(1.4, () => this.game.hud.hint('An owl! Look at it and keep quite still. Whoever blinks first loses', 5)); } if (this.stare > 3.2 && !this.won) { this.won = true; this.hootT = 1.8; this.#hoot(); this.once('owl', 3, 'The owl blinked first', o); }
+    if (od < (p.speed > 4 ? 4.5 : 9) && !this.greeted && L.weather.phase !== 'storm') { this.greeted = true; this.hootT = 1.6; this.#hoot(); L.later(1.4, () => this.game.hud.hint('An owl! Keep quite still and look at it, and whoever blinks first loses', 5)); } if (this.stare > 3.2 && !this.won) { this.won = true; this.hootT = 1.8; this.#hoot(); this.once('owl', 3, 'The owl blinked first', o); }
     if (still && face) p.gaze = o; else if (p.gaze === o) p.gaze = null; this.owl.update(dt, { look: od < 14 ? tmp.copy(p.pos).setY(p.pos.y + 0.4) : null, hoot: clamp(this.hootT) }); if (od < 30 && Math.random() < dt * 0.05) { this.hootT = 1.6; this.#hoot(0.4); }
   }
   #hoot(g = 1) { const A = this.game.audio; for (const [t, f, l] of [[0, 392, 0.32], [0.62, 370, 0.5]]) { A.tone({ f, f1: f * 0.94, t: l, g: 0.09 * g, delay: t, wet: 1, a: 0.06 }); A.tone({ f: f * 2, f1: f * 1.9, t: l, g: 0.012 * g, delay: t, wet: 1, a: 0.06 }); } }
@@ -99,7 +99,7 @@ class Vixen {
       else if (look && d < 14) this.yaw = dampAngle(this.yaw, Math.atan2(p.pos.x - this.pos.x, p.pos.z - this.pos.z), 1.8, dt); pose = this.v > 0.15 || this.mode === 'go' ? 'stand' : 'sit';
     } else {
       // At home: she worries about the hole until somebody has been down there
-      const at = D.out ? this.w.pup.pos : D.mouth, dm = flat(p.pos, D.mouth); if (!D.out && !this.old && play && dm < 7.5 && !this.told2) { this.told2 = true; this.#call(d); G.hud.hint('Her den! Her pup is too scared to come out, and she does not fit through the hole. You would', 6.5); }
+      const at = D.out ? this.w.pup.pos : D.mouth, dm = flat(p.pos, D.mouth); if (!D.out && !this.old && play && dm < 7.5 && !this.told2) { this.told2 = true; this.#call(d); G.hud.hint('Her den! Her pup is too scared to come out, and she does not fit through the hole, but you would', 6.5); }
       if (!D.out && !this.old && (this.cry -= dt) < 0 && d < 20 && play && !p.host) { this.cry = rnd(4, 8); this.w.pup.whine(smooth(20, 3, d)); } look = D.out && d > 3.5 && flat(at, this.pos) > 9 ? look : (this.look.copy(at).setY(at.y + (D.out ? 0.25 : 0.1)), this.look); if (d < 2.2 && !p.host) look = this.look.copy(p.pos).setY(p.pos.y + 0.35);
       this.yaw = dampAngle(this.yaw, Math.atan2(look ? look.x - this.pos.x : Math.sin(D.yaw), look ? look.z - this.pos.z : Math.cos(D.yaw)), 1.6, dt); this.dull = d > 7 && (D.out || this.old) ? this.dull + dt : 0; pose = this.dull > 14 ? 'sleep' : 'sit';
       if (this.old && play && d < 5 && G.pup?.on && flat(G.pup.pos, this.pos) < 6 && this.w.once('pup', 8, 'A family visit', this.pos)) { G.audio.gain(6); G.hud.hint('She sniffs her pup from nose to tail. Grown, she says, and well looked after', 5); G.particles.hearts(tmp.copy(this.pos).setY(this.pos.y + 0.8), 6); }
@@ -142,7 +142,7 @@ class Den {
   }
   #fetched(p, pup) {
     const G = this.level.game; this.out = true; p.vel.set(0, 0, 0); pup.follow(pup.pos.clone(), this.yaw); this.level.beacon === this.w.fox.flag && (this.level.beacon = null); G.audio.fanfare(); G.particles.sparkle(this.world(0, 0.5, BIG + 0.6), 26); this.w.once('pup', 8, 'Somebody small and brave', p.pos);
-    this.level.later(1.5, () => G.found({ icon: 'pup', title: 'A fox pup is coming with you!', text: 'Its mother has sniffed you from nose to tail and decided that you will do. From now on the pup goes wherever you go: over rocks, down slopes and through portals. Press M and it answers.', then: () => { G.keep('pup'); this.level.later(3, () => G.hud.hint('It has decided to be a cat. Nobody has the heart to tell it', 4.5)); } }));
+    this.level.later(1.5, () => G.found({ icon: 'pup', title: 'A fox pup is coming with you!', text: 'Its mother has sniffed you from nose to tail and decided that you will do. From now on the pup goes wherever you go: over rocks, down slopes and through portals. Press M and it answers.', then: () => { G.keep('pup'); this.level.later(3, () => G.hud.hint('It has decided to be a cat, and nobody has the heart to tell it', 4.5)); } }));
   }
   released(p) { p.yaw = this.yaw; }
   /** Until then it sits just inside and looks out. And so it does later on, whenever it stays at home. */

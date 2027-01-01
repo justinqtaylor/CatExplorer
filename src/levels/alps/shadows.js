@@ -12,7 +12,7 @@ const WALL = { x: -HUT.ix + 0.035, y: 1.12, z: 0.02, w: 0.86, h: 0.5 }, PX = 220
 /** How long he shows one of them if she only looks on, how often she has to have hit it before the next one comes, and how long until he does it all again */
 const LONG = 16, HITS = 3, REST = 45;
 const L = (t, gloss = {}) => ({ t, gloss });
-const SAY = { first: L('Lueg, you bring your own lamp. Come, I show you something on the wall.', { Lueg: 'look (Swiss German)' }), last: L('That is all I can do. A hare, a bird and a fox.'), again: [L('Again? Good. Look at the wall.'), L('My hands are rested. Look there.')] };
+const SAY = { first: L('Lueg, you bring your own lamp. Come, I show you something on the wall.', { Lueg: 'look (Swiss German)' }), last: L('That is all I can do, a hare, a bird and a fox.'), again: [L('Again? Good, then look at the wall.'), L('My hands are rested, so look there.')] };
 
 /** One animal, drawn in meters around its own middle, looking to the right. White is shadow */
 const DRAW = {

@@ -180,7 +180,7 @@ class Bread extends Find {
 class Tea extends Find {
   constructor(level, q) { const S = site('gr_tea'); super(level, q, 'tea', S.x, S.z, { sees: 90 }); this.o.rotation.set(0.1, 0.5, 0.06); this.o.position.y -= 0.003; this.pears = S.pears.map(([x, z, , s]) => ({ x: S.x + x, z: S.z + z, r: 0.2 * s + 0.36 })); }
   living(dt, p) {
-    if (this.far > 5 || p.host || (this.sting = (this.sting || 0) - dt) > 0 || p.speed < 2.1 || p.pos.y > this.at.y + 0.75) return; const c = this.pears.find((k) => flat(k, p.pos) < k.r); if (!c) return; const a = toward(c, p.pos); this.sting = 0.7; p.vel.set(Math.sin(a) * 2.8, 2.6, Math.cos(a) * 2.8); p.grounded = false; p.flung = true; p.lunging = false; p.peak = p.pos.y; const A = this.game.audio; A.voice({ pitch: [820, 1050, 760], form1: [1100, 1400, 1100], form2: [2500, 2800, 2400], t: 0.2, g: 0.12 }); A.rustle(0.3); if ((this.ouch = (this.ouch || 0) + 1) < 3) this.game.hud.hint('Thorns. Go slowly between them', 4);
+    if (this.far > 5 || p.host || (this.sting = (this.sting || 0) - dt) > 0 || p.speed < 2.1 || p.pos.y > this.at.y + 0.75) return; const c = this.pears.find((k) => flat(k, p.pos) < k.r); if (!c) return; const a = toward(c, p.pos); this.sting = 0.7; p.vel.set(Math.sin(a) * 2.8, 2.6, Math.cos(a) * 2.8); p.grounded = false; p.flung = true; p.lunging = false; p.peak = p.pos.y; const A = this.game.audio; A.voice({ pitch: [820, 1050, 760], form1: [1100, 1400, 1100], form2: [2500, 2800, 2400], t: 0.2, g: 0.12 }); A.rustle(0.3); if ((this.ouch = (this.ouch || 0) + 1) < 3) this.game.hud.hint('There are thorns, so go slowly between them', 4);
   }
 }
 

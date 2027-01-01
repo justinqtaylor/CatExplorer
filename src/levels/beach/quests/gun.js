@@ -25,7 +25,7 @@ export class Gun extends Quest {
     this.reach -= dt; this.want = input.hit('act') ? 0.7 : (this.want || 0) - dt; if ((this.n ? this.want > 0 : true) && this.reach < 0) {   // a click a little too early still counts
       this.reach = 0.7; this.want = 0; this.n++; p.model.startSwat(); A.hiss({ f0: 900, f1: 420, t: 0.22, g: 0.12, q: 1.6, delay: 0.12, wet: 1 });
       if (this.n === 1) { for (let i = 0; i < 5; i++) A.hiss({ f0: 3400, f1: 2600, t: 0.03, g: 0.05, q: 4, delay: 0.5 + i * 0.07 + Math.random() * 0.03, wet: 1 }); H.hint('Something moved in there. Click to reach in again', 60); }
-      if (this.n === 2) { for (let i = 0; i < 12; i++) A.hiss({ f0: 3800, f1: 2400, t: 0.03, g: 0.03 + i * 0.006, q: 4, delay: 0.45 + i * 0.055, wet: 1 }); H.hint('It is coming nearer. Once more', 60); }
+      if (this.n === 2) { for (let i = 0; i < 12; i++) A.hiss({ f0: 3800, f1: 2400, t: 0.03, g: 0.03 + i * 0.006, q: 4, delay: 0.45 + i * 0.055, wet: 1 }); H.hint('It is coming nearer, so once more', 60); }
       if (this.n === 3) { this.boom = 0.34; H.hint('', 0.01); }
     }
     return !(mv.mag > 0.5 || input.hit('jump')) || this.#down(p);
@@ -38,7 +38,7 @@ export class Gun extends Quest {
     z.pos = this.mouth.clone(); z.v = new V(rnd(-0.5, 0.5), 2.7, -4.4); z.yaw = Math.PI; z.t = 0; z.down = false; z.group.scale.setScalar(1.35); this.level.scene.add(z.group); p.vel.set(0, 4.6, 2.6); p.happy = 0; A.trill(); this.finish('It was still loaded', this.mouth);
   }
   update(dt) {
-    this.rest -= dt; if (!this.cat.host) this.greet(8.5, 'The barrel opens toward the sea. Go round to the front of it'); const z = this.liz; if (!z) return; z.t += dt; if (!z.down) { z.v.y -= 10 * dt; z.pos.addScaledVector(z.v, dt); const g = this.level.physics.ground(z.pos.x, z.pos.z, z.pos.y + 0.3).y; if (z.pos.y <= g) { z.pos.y = g; z.down = true; z.t = 0; z.go = Math.PI + (Math.random() < 0.5 ? 1.1 : -1.1); this.game.particles.dust(z.pos, 6, [0.7, 0.66, 0.56]); } z.pose(dt, { v: 2, curl: 0 }); z.group.rotation.set(-0.35 + z.t * 0.5, z.yaw, 0, 'YXZ'); }
+    this.rest -= dt; if (!this.cat.host) this.greet(8.5, 'The barrel opens toward the sea, so go round to the front of it'); const z = this.liz; if (!z) return; z.t += dt; if (!z.down) { z.v.y -= 10 * dt; z.pos.addScaledVector(z.v, dt); const g = this.level.physics.ground(z.pos.x, z.pos.z, z.pos.y + 0.3).y; if (z.pos.y <= g) { z.pos.y = g; z.down = true; z.t = 0; z.go = Math.PI + (Math.random() < 0.5 ? 1.1 : -1.1); this.game.particles.dust(z.pos, 6, [0.7, 0.66, 0.56]); } z.pose(dt, { v: 2, curl: 0 }); z.group.rotation.set(-0.35 + z.t * 0.5, z.yaw, 0, 'YXZ'); }
     else { const v = z.t < 0.7 ? 0 : 3.6; if (v) { z.yaw = dampAngle(z.yaw, z.go + Math.sin(z.t * 3) * 0.4, 8, dt); z.pos.x += Math.sin(z.yaw) * v * dt; z.pos.z += Math.cos(z.yaw) * v * dt; } z.pos.y = this.level.physics.ground(z.pos.x, z.pos.z, z.pos.y + 0.4).y; z.pose(dt, { v, curl: v ? 0.2 : 1, look: v ? 0 : Math.sin(z.t * 14) * 0.8 }); z.group.rotation.set(0, z.yaw, 0); if (z.t > 4.5) { this.level.scene.remove(z.group); this.liz = null; return; } }
     z.group.position.copy(z.pos);
   }

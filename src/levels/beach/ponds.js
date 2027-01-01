@@ -19,7 +19,7 @@ export class Ponds extends Toy {
   #fresh(side) { return { side, seen: new Set(), n: 0, d: 0, last: this.cat.pos.clone(), paid: false }; }
   update(dt) {
     const p = this.cat, S = this.game.state === 'play' && !p.host; if (!S || p.pos.z < 34 || !p.grounded) return; const at = (this.at = this.where(p)), W = this.walk;
-    if (at === 'wet') { if (W && W.n > 1 && this.told++ < 2) this.game.hud.hint(this.told === 1 ? 'One wet paw. Back to the beginning' : 'Wet. Start again from any wall', 3); this.walk = null; this.side = null; return; }
+    if (at === 'wet') { if (W && W.n > 1 && this.told++ < 2) this.game.hud.hint(this.told === 1 ? 'One wet paw, so back to the beginning' : 'That was wet, so start again from any wall', 3); this.walk = null; this.side = null; return; }
     // Which side she set out from: the town, or the far bank
     if (at === 'land') { this.side = 'town'; if ((this.land += dt) > 1) this.walk = null; return; } this.land = 0;
     if (at === 'bank') { if (W && W.side === 'town' && W.d > 40 && !W.paid) { W.paid = true; this.earn(6, 'All the way across, on dry paws', p.pos); this.game.audio.gain(6); p.happy = 3; this.game.award?.('ponds'); } this.side = 'bank'; if (W && (this.rest = (this.rest || 0) + dt) > 1.5) { this.walk = null; this.rest = 0; } return; } this.rest = 0;

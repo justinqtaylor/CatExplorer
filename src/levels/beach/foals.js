@@ -108,7 +108,7 @@ export class Foals extends Toy {
   /** The tide has come in round it. It swims, by itself, to where it can stand and on to dry sand. */
   #shore(a, dt) {
     const deep = this.#deep(a); if (a.shore ? deep < 0.12 : deep < WADE + 0.05) { a.shore = null; return false; } if (a.up) return false;
-    if (!a.shore) { a.shore = this.level.wayHome(a.pos); a.lost = 0; a.last = a.pos.clone(); a.lastT = 0; if (a === this.rider) { if (!(this.said > 0)) this.game.hud.hint('Too deep. It is going back to the beach', 3); this.said = 12; } } const w = a.shore[0]; if (a.shore.length > 1 && flat(w, a.pos) < 1.4) a.shore.shift();
+    if (!a.shore) { a.shore = this.level.wayHome(a.pos); a.lost = 0; a.last = a.pos.clone(); a.lastT = 0; if (a === this.rider) { if (!(this.said > 0)) this.game.hud.hint('Too deep, so it is going back to the beach', 3); this.said = 12; } } const w = a.shore[0]; if (a.shore.length > 1 && flat(w, a.pos) < 1.4) a.shore.shift();
     this.#go(a, dt, 7.5, toward(a.pos, a.shore[0]), false, true); if ((a.lastT += dt) > 0.8) { if (flat(a.pos, a.last) < 0.8) a.lost++; else a.lost = 0; a.last.copy(a.pos); a.lastT = 0; } if (a.lost > 2) { const e = a.shore[a.shore.length - 1]; a.pos.set(e.x, this.level.physics.ground(e.x, e.z, 1e4).y, e.z); a.h = a.pos.y; a.lost = 0; } return true;
   }
 
@@ -168,7 +168,7 @@ export class Foals extends Toy {
   /** A long way to go on foot, and one of them close by: that is worth a word. */
   #quicker(dt, p) {
     const G = this.game, to = this.level.beacon?.pos; if (p.host || G.state !== 'play' || !(p.speed > 2) || (this.offers || 0) > 2 || !to || flat(to, p.pos) < (this.offers ? 450 : 350)) return; this.walked = (this.walked || 0) + dt; if (this.walked < (this.offers ? 14 : 3)) return; const a = this.list.filter((k) => k.state !== 'ride' && flat(k.pos, p.pos) < 90).sort((k, n) => flat(k.pos, p.pos) - flat(n.pos, p.pos))[0]; if (!a) return;
-    this.walked = -150; this.offers = (this.offers || 0) + 1; G.hud.hint(`That is a long way. A baby donkey would be quicker. There is one close by, to the ${wind(p.pos, a.pos)}`, 6.5);
+    this.walked = -150; this.offers = (this.offers || 0) + 1; G.hud.hint(`That is a long way, and a baby donkey would be quicker. There is one close by, to the ${wind(p.pos, a.pos)}`, 6.5);
   }
   update(dt) {
     this.#quicker(dt, this.cat);

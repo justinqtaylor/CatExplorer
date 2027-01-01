@@ -86,6 +86,6 @@ export class Ball {
     const g = ph.ground(pos.x, pos.z, pos.y), y = g.y + r - 0.01, s = Math.hypot(v.x, v.z); v.y -= G * dt; pos.addScaledVector(v, dt); if (pos.y <= y) { pos.y = y; if (v.y < -0.8) { v.y *= -0.5; this.game.audio.tone({ f: 210, f1: 120, t: 0.12, g: 0.12 * clamp(-v.y / 3 + 0.3) }); } else v.y = 0; if (g.y > 1.5) { v.x += this.side.x * 5 * dt; v.z += this.side.z * 5 * dt; } else { const f = Math.exp(-1.1 * dt); v.x *= f; v.z *= f; } }
     if (g.y < 1.5 || pos.y < 1.9) { const was = c.copy(pos); if (ph.resolve(pos, r, r, 0.03)) { a.copy(pos).sub(was).setY(0); if (a.lengthSq() > 1e-9) { a.normalize(); const q = v.x * a.x + v.z * a.z; if (q < 0) { v.x -= 1.55 * q * a.x; v.z -= 1.55 * q * a.z; } } } } if (s > 0.02) this.o.rotateOnWorldAxis(a.set(v.z, 0, -v.x).normalize(), (s * dt) / r);
     if (!p.host && pos.y < 1) { const dx = pos.x - p.pos.x, dz = pos.z - p.pos.z, e = Math.hypot(dx, dz); if (e < 0.3 && p.speed > 0.4 && Math.abs(pos.y - p.pos.y) < 0.5) { v.x = (dx / (e || 1)) * p.speed; v.z = (dz / (e || 1)) * p.speed; } }
-    if (this.mode === 'rolls' && ((pos.y < 0.6 && s < 0.4) || this.t > 6)) { this.mode = 'lies'; this.t = 0; this.game.note('ball_down'); this.level.quests.take('ball'); this.game.hud.hint('It is down. Ana and Mihai will want to know', 5); }
+    if (this.mode === 'rolls' && ((pos.y < 0.6 && s < 0.4) || this.t > 6)) { this.mode = 'lies'; this.t = 0; this.game.note('ball_down'); this.level.quests.take('ball'); this.game.hud.hint('It is down, and Ana and Mihai will want to know', 5); }
   }
 }

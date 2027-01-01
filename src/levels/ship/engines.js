@@ -17,7 +17,7 @@ import FACE from './people/tomek_face.avif?url';
 
 const V = THREE.Vector3, PI = Math.PI, RAD = PI / 180, K = DECK.engines, Y = K.y, R = PLAN.ring, L0 = PLAN.lever, v = new V();
 const free = (game) => game.noted('hom_done');
-const all = () => [{ id: 'lever', name: 'The lever for the engines', hint: 'In the engine room, on the long stand in front of the ring', cap: 9, got: 0 }, TOMEK(), PARTS(), { id: 'pane', name: 'The little window in the ring', hint: 'In the engine room. There\u2019s a step in front of it', cap: 3, got: 0 }, { id: 'steam', name: 'The little steam engine', hint: 'In the engine room, on the workbench under the tools', cap: 3, got: 0 }];
+const all = () => [{ id: 'lever', name: 'The lever for the engines', hint: 'In the engine room, on the long stand in front of the ring', cap: 9, got: 0 }, TOMEK(), PARTS(), { id: 'pane', name: 'The little window in the ring', hint: 'In the engine room, with a step in front of it', cap: 3, got: 0 }, { id: 'steam', name: 'The little steam engine', hint: 'In the engine room, on the workbench under the tools', cap: 3, got: 0 }];
 export const cards = (game) => (free(game) ? all() : []);
 const SAY = { captain: ['This is the captain. From now on the cat can go wherever she likes on board. I\u2019ve unlocked the engine room for her.'], tomek: ['This is the engine room. I\u2019m the only one who hasn\u2019t met her yet, so please send her down. The lift goes all the way.'] };
 

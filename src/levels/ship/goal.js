@@ -6,4 +6,4 @@ export const goal = (game) => { if (!game.noted('more') && game.progress.points 
 /** What is done outside and on the small world counts this much more: whoever only follows the story gets there with some other things, and doesn't have to go looking for every last one. */
 export const FARTHER = 1.5;
 /** What it says on board and outside when the meter is full: where the portal is. The small world is not mentioned before she has found it. */
-export const AWAY = (game) => (game.noted('o_world') ? 'The portal is on the small world, at its highest place' : 'The portal won\u2019t open here. It has to be farther out');
+export const AWAY = (game) => (game.noted('o_world') ? 'The portal is on the small world, at its highest place' : 'The portal won\u2019t open here, because it has to be farther out');

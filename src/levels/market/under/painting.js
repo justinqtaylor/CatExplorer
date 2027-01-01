@@ -58,7 +58,7 @@ export default class Paintings extends Toy {
     super(level, 'paintings'); const T = (this.T = level.tomb), U = T.mat?.uniforms; this.list = []; if (!U?.uPic) return; const t = (this.pic = new THREE.CanvasTexture(paint(level.photo ? 2048 : 1024))); t.colorSpace = THREE.SRGBColorSpace; t.premultiplyAlpha = true; t.anisotropy = 4; U.uPic.value = t; const mid = (f) => f.from + (WALLS[f.wall].s * f.w) / 2;
     const F = FIELDS, a = (k) => mid(F[k]); this.list = [
       { key: 'vine', sit: -0.02, off: 0.42, line: 'A vine with grapes. The paint is very old, and it still sticks to the wall.', view_: [[CX + 0.36, YA + 0.96, H.z0 + 1.42], [a('vine') - 0.06, YA + 0.5, H.z0], 47] },
-      { key: 'partridge', sit: -0.14, off: 0.38, line: 'A partridge. It is after the grapes.', view_: [[H.x0 + 1.26, YA + 0.84, a('partridge') - 0.1], [H.x0, YA + 0.43, a('partridge') + 0.05], 44] },
+      { key: 'partridge', sit: -0.14, off: 0.38, line: 'A partridge that is after the grapes.', view_: [[H.x0 + 1.26, YA + 0.84, a('partridge') - 0.1], [H.x0, YA + 0.43, a('partridge') + 0.05], 44] },
       { key: 'peacock', off: 0.44, sit: 0.17, line: 'A peacock. Its tail is longer than the rest of it.', view_: [[H.x1 - 1.3, YA + 1.0, a('peacock') + 0.34], [H.x1, YA + 0.56, a('peacock') - 0.02], 48] },
       { key: 'cat', sit: -0.42, off: 0.36, view_: [[C.x1 - 1.22, YA + 0.68, a('cat') + 0.36], [C.x1, YA + 0.31, a('cat') - 0.07], 45] },
     ].map((o, i) => new Fresco(T, i, o));

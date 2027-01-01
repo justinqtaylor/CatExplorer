@@ -8,8 +8,8 @@ const V = THREE.Vector3, tmp = new V(), tmp2 = new V(), M = new THREE.Matrix4(),
 
 export const INDOOR_ACTIVITIES = [
   { id: 'sill', name: 'A warm window', hint: 'Upstairs in the White House, on the sunny side', cap: 6, again: true },
-  { id: 'piano', name: 'The old piano', hint: 'Nobody has tuned it. Jump on the keys', cap: 8, again: true },
-  { id: 'rocker', name: 'The rocking chair', hint: 'In the bedroom of the White House. It is all about timing', cap: 9, again: true },
+  { id: 'piano', name: 'The old piano', hint: 'Nobody has tuned it, but you can jump on the keys', cap: 8, again: true },
+  { id: 'rocker', name: 'The rocking chair', hint: 'In the bedroom of the White House, and it is all about timing', cap: 9, again: true },
   { id: 'chest', name: 'The sea chest', hint: 'In the dining room of the White House. The lid is heavy', cap: 9, again: true },
 ];
 

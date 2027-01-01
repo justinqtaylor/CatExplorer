@@ -11,12 +11,12 @@ import { Person, wear } from './wear.js';
 const V3 = THREE.Vector3, BASE = import.meta.env.BASE_URL + 'town/', a3 = new V3(), b3 = new V3(), c3 = new V3(), d3 = new V3();
 const cameo = `<svg class="cameo" viewBox="0 0 100 120" aria-hidden="true"><defs><clipPath id="face-bea"><ellipse cx="50" cy="60" rx="41" ry="51"/></clipPath></defs><image href="${BASE}bea.avif" width="100" height="120" clip-path="url(#face-bea)"/><ellipse cx="50" cy="60" rx="41" ry="51" fill="none" stroke="#caa95c" stroke-width="2.4"/></svg>`;
 /** The three to choose from: name, color, what Bea says to it */
-const PICKS = [['Vanilla', '#f6e9c6', 'Vanilla. Okay! It\u2019s what most people get anyway.'], ['Black Raspberry', '#7d4674', 'Black raspberry. Good, that\u2019s mine too.'], ['Maple', '#d8b07a', 'Maple. We never sell much of it in July, so that helps.']];
-const HELLO = ['Hi, cat. The dogs usually wait outside for theirs.', 'We have to put up a new flavor of the week, and nobody in here can agree on one.', 'You pick. I\u2019ll set three out for you on the back counter.'];
+const PICKS = [['Vanilla', '#f6e9c6', 'Vanilla\u2019s what most people get anyway, so that\u2019s an easy one.'], ['Black Raspberry', '#7d4674', 'Black raspberry, good, that\u2019s mine too.'], ['Maple', '#d8b07a', 'We never sell much maple in July, so that helps.']];
+const HELLO = ['Hi, cat. The dogs usually wait outside for theirs.', 'We have to put up a new flavor of the week, and nobody in here can agree on one.', 'You pick, and I\u2019ll set three out for you on the back counter.'];
 const ABOUT = [
-  ['The ice cream', ['We make it all back there. The mixers are for the mix-ins, and the two steel machines do the freezing.', 'It comes out soft. Then it sits in the cold room overnight.']],
-  ['The sign outside', ['It says New York Store because that\u2019s what this was. They sold clothes.', 'The sign was still up there, and people like it.']],
-  ['The line', ['It\u2019s short now. Come back at ten at night, when the shows let out.', 'Then it goes out the door and around the corner.']],
+  ['The ice cream', ['We make it all back there. The two steel machines do the freezing, and the mixers are for the mix-ins.', 'It comes out soft, so it sits in the cold room overnight.']],
+  ['The sign outside', ['It says New York Store because this used to be a clothes store.', 'The sign was still up there, and people like it, so we left it.']],
+  ['The line', ['It\u2019s short now, but when the shows let out at ten it goes out the door and around the corner.']],
 ];
 /** Where the three cups stand on the back counter, [u, d] in the shop, and how high that is */
 const CUPS = [3.55, 3.85, 4.15].map((u) => [u, 8.12]), TOP = 1.13, MIX = { u: 2.05, d: 9.59, y: 0.909, r: 0.242 }, KNOB = [2.27, 0.5, 9.97];
@@ -95,7 +95,7 @@ export class Scoops extends Toy {
   }
   #press(p) { p.yaw = Math.atan2(this.knob.x - p.pos.x, this.knob.z - p.pos.z); p.swat(); this.push = 0.16; }
   #run(dt) {
-    if (this.push > 0 && (this.push -= dt) <= 0) { const G = this.game; G.audio.tick(1); if (this.on > 0) this.on = 0; else { this.on = 9; this.level.later(1.3, () => { if (!(this.on > 0)) return; this.busy = 3.4; if (G.noted('le_mix')) this.#say('Okay, again. It can\u2019t hurt.'); else { G.note('le_mix'); this.earn(4, 'The big mixer', d3.copy(this.cat.pos).setY(this.cat.pos.y + 0.9)); this.#say('Who turned that on? No, leave it. It\u2019s vanilla, it has to run anyway.'); } }); } }
+    if (this.push > 0 && (this.push -= dt) <= 0) { const G = this.game; G.audio.tick(1); if (this.on > 0) this.on = 0; else { this.on = 9; this.level.later(1.3, () => { if (!(this.on > 0)) return; this.busy = 3.4; if (G.noted('le_mix')) this.#say('Okay, it can\u2019t hurt to run it again.'); else { G.note('le_mix'); this.earn(4, 'The big mixer', d3.copy(this.cat.pos).setY(this.cat.pos.y + 0.9)); this.#say('Who turned that on? No, leave it, the vanilla has to run anyway.'); } }); } }
     this.on = Math.max(0, this.on - dt); this.v = damp(this.v || 0, this.on > 0 ? 1 : 0, this.on > 0 ? 2 : 3, dt); this.buttons.forEach((b, i) => { b.position.x = damp(b.position.x, (i === 0) === this.on > 0 ? 0.017 : 0.024, 14, dt); }); if (this.v < 0.004) return; this.arm.rotation.y -= dt * 8.5 * this.v; this.cream.rotation.y -= dt * 3.1 * this.v; this.cream.position.y = this.base + MIX.y + 0.002 + Math.sin(this.level.time * 23) * 0.002 * this.v;
     const G = this.game, far = Math.hypot(this.cat.pos.x - this.cream.position.x, this.cat.pos.z - this.cream.position.z); if ((this.hum = (this.hum || 0) - dt) < 0 && far < 16) { this.hum = 0.4; const k = 0.07 * this.v / (1 + far * 0.3); G.audio.tone({ f: 82 * (0.6 + this.v * 0.4), t: 0.62, g: k, type: 'triangle', a: 0.1 }); G.audio.tone({ f: 164 * (0.6 + this.v * 0.4), t: 0.62, g: k * 0.35, type: 'sawtooth', a: 0.12 }); }
     if (this.v > 0.5 && Math.random() < dt * 9) { const a = this.arm.rotation.y, c = this.cream.position, s = Math.random(); G.particles.emit({ x: c.x + Math.cos(a) * 0.17, y: c.y + 0.03, z: c.z - Math.sin(a) * 0.17, vx: Math.sin(a) * (0.5 + s), vy: 1 + s * 1.3, vz: Math.cos(a) * (0.5 + s), g: -8, life: 0.7, size: 0.022 + s * 0.016, r: 0.95, gr: 0.89, b: 0.74, a: 1 }); }
@@ -106,7 +106,7 @@ export class Scoops extends Toy {
     const [u, d] = this.of(p.pos.x, p.pos.z); this.c = { u, d, y: p.pos.y - this.base }; if (near < 24) this.#people(dt, p, this.level.indoors(p.pos) && near < 9); if (near < 20) this.#run(dt);
   }
   #open() {
-    const G = this.game, met = G.noted('le_hi'), S = { voice: 208, who: () => 'Bea', face: () => cameo, left: () => { this.rest = 0.5; } }, list = !met ? HELLO : [{ ask: this.out ? 'They\u2019re on the back counter, past the glass. Or did you want to know something?' : 'What do you want to know?', answers: [...ABOUT.map(([label, say]) => ({ label, then: () => [...say] })), { label: 'Nothing', then: () => ['Okay. Don\u2019t get stepped on.'] }] }]; this.tell.begin(list, { ...S, end: () => { if (!met) { G.note('le_hi'); this.#set(true); G.audio.jingle(); } this.rest = 0.5; } }); this.#listens();
+    const G = this.game, met = G.noted('le_hi'), S = { voice: 208, who: () => 'Bea', face: () => cameo, left: () => { this.rest = 0.5; } }, list = !met ? HELLO : [{ ask: this.out ? 'They\u2019re on the back counter, past the glass. Or did you want to know something?' : 'What do you want to know?', answers: [...ABOUT.map(([label, say]) => ({ label, then: () => [...say] })), { label: 'Nothing', then: () => ['Okay, but don\u2019t get stepped on.'] }] }]; this.tell.begin(list, { ...S, end: () => { if (!met) { G.note('le_hi'); this.#set(true); G.audio.jingle(); } this.rest = 0.5; } }); this.#listens();
   }
   target(p) {
     const T = this.tell, G = this.game; if (p.host) return null; if (T.on) return { pos: p.pos, label: null, range: 9, weight: -9, act: () => T.click() }; if (!this.c || this.rest > 0 || !this.level.indoors(p.pos) || p.pos.distanceTo(this.mid) > 9) return null;

@@ -36,7 +36,7 @@ const FOG = 0.0008, HAZE = new THREE.Color(0.95, 1.10, 1.30);
 export class RaceLevel {
   constructor(game) {
     this.game = game; this.name = 'Race Point Beach'; this.tagline = 'Where the road ends'; this.scene = new THREE.Scene(); this.time = 0; this.shared = shared; this.goal = 170; this.found = {}; this.beacon = null; this.score = Music; this.toys = []; this.timers = []; this.dust = [0.62, 0.52, 0.38]; this.haze = HAZE; this.portal = { isOpen: false, elsewhere: 'A portal has opened in Provincetown, at the very end of the wharf', amount: 0, center: new THREE.Vector3(0, -50, 0), update() {}, open() {} };
-    this.spawn = { x: -66, z: -31, yaw: Math.PI - 0.5 }; this.activities = []; this.text = { lead: 'You are at Race Point, where Cape Cod ends and the ocean begins.', portal: 'It stands in Provincetown, at the very end of the wharf', time: 'Time in Provincetown', stay: 'Stay at Race Point', far: 'Only dunes over there, for miles. The beach is behind you.' };
+    this.spawn = { x: -66, z: -31, yaw: Math.PI - 0.5 }; this.activities = []; this.text = { lead: 'You are at Race Point, where Cape Cod ends and the ocean begins.', portal: 'It stands in Provincetown, at the very end of the wharf', time: 'Time in Provincetown', stay: 'Stay at Race Point', far: 'The beach is behind you, and over there it\u2019s only dunes for miles.' };
   }
   later(secs, f) { this.timers.push({ t: secs, f }); }
   async build(step) {

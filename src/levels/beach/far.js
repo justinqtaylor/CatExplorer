@@ -158,7 +158,7 @@ export class LostFoal extends Toy {
   markers() { return this.foal ? [{ pos: this.foal.pos, label: 'A lost foal' }] : []; }
   update(dt) {
     const a = this.foal; if (!a || this.game.state !== 'play') return; const G = this.game, p = this.cat, F = this.herd.foals, D = this.herd.donkeys, m = a.mom, d = flat(p.pos, a.pos), far = flat(a.pos, m.pos), up = F.rider === a, along = up || (a.knows && d < 26);
-    if (!this.told && d < 24) { this.told = 1; G.note('foal0'); G.hud.hint('A baby donkey, all by itself. It is crying for its mother', 5); }
+    if (!this.told && d < 24) { this.told = 1; G.note('foal0'); G.hud.hint('A baby donkey, all by itself, is crying for its mother', 5); }
     if (far < 13) { F.found(); G.note('foal'); this.earn(12, 'Back with its mother', m.pos); G.audio.gain(6); D.bray(m); G.particles.sparkle(tmp.copy(m.pos).setY(m.pos.y + 1.2), 18, [2.4, 1.9, 1], 0.6); if (up) this.level.later(2, () => F.rider === a && G.hud.hint('There she is. Click to get off', 5)); return; }
     if (along && this.told < 2) { this.told = 2; this.earn(4, 'It trusts you', a.pos); this.ask = 2.5; } if (!along || (this.ask -= dt) > 0) return;
     // It calls, and she answers

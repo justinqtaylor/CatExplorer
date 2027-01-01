@@ -31,13 +31,13 @@ const ACROSS = turn(0, PI / 2, 0), ALONG = turn(0.15, 0, 0), ALONG_AT = new V(-0
 const EAR = [-0.0870, -0.002, -0.020], EAR_TURN = new Q().setFromUnitVectors(new V(0, 0, 1), new V(0.11, 0.32, 0.94).normalize());
 
 const SAY = {
-  call: 'Come here for a second. I need your help.',
-  short: 'I\u2019m one roll of tape short, and I know who\u2019s got it.', ask: 'Can you get it back for me? It\u2019s the blue tape, right next to his left hand.', yes: ['Thank you. Don\u2019t let him talk you out of it.'], no: ['That\u2019s all right. I\u2019ll ask you again later.'],
-  sent: 'Did Noor send you?', never: 'She\u2019s never sent anybody before. She always comes and gets it herself.', here: 'Here. Tell her I was going to bring it back.',
+  call: 'Come here for a second, I need your help.',
+  short: 'I\u2019m one roll of tape short, and I know who\u2019s got it.', ask: 'Can you get it back for me? It\u2019s the blue tape, right next to his left hand.', yes: ['Thank you. Don\u2019t let him talk you out of it.'], no: ['That\u2019s all right, I\u2019ll ask you again later.'],
+  sent: 'Did Noor send you?', never: 'She\u2019s never sent anybody before, because she always comes and gets it herself.', here: 'Here. Tell her I was going to bring it back.',
   wrote: 'He\u2019s written something on it.', slow: '\u201cTook you four minutes. You\u2019re getting slow.\u201d', not: 'I\u2019m not getting slow. I was waiting for him to come over here, for once.', take: 'Take him this. Tell him he can use it to write me an apology.',
-  hers: 'That\u2019s her pencil.', years: 'It\u2019s always behind her ear. She doesn\u2019t lend it to anybody.', cat: 'No. I\u2019m not sending this one back with a cat.',
-  got: 'You\u2019ve got my pencil.', sent2: 'You sent it to me.', lent: 'I lent it to you. That\u2019s different.', still: 'Then hold still.', oil: 'You\u2019ve got oil on your hands.', sorry: 'I know. Sorry.', stop: 'I didn\u2019t say stop.',
-  wrench: 'Hold, this is the engine room. Does one of you have my big wrench?', fan: 'I should get back to my fan.', bags: 'And I\u2019ve got bags to count.', count: 'Fifty-one. Fifty-two.', lost: 'And now I\u2019ve lost count.', look: 'Don\u2019t look at me like that.',
+  hers: 'That\u2019s her pencil.', years: 'It\u2019s always behind her ear, and she doesn\u2019t lend it to anybody.', cat: 'No. I\u2019m not sending this one back with a cat.',
+  got: 'You\u2019ve got my pencil.', sent2: 'You sent it to me.', lent: 'I lent it to you, and that\u2019s different.', still: 'Then hold still.', oil: 'You\u2019ve got oil on your hands.', sorry: 'I know, sorry.', stop: 'I didn\u2019t say stop.',
+  wrench: 'Hold, this is the engine room. Does one of you have my big wrench?', fan: 'I should get back to my fan.', bags: 'And I\u2019ve got bags to count.', count: 'Fifty-one, fifty-two.', lost: 'And now I\u2019ve lost count.', look: 'Don\u2019t look at me like that.',
 };
 
 /** A roll of blue tape. He has written on the outside of it, all the way round */

@@ -23,20 +23,20 @@ const SAID = {
     ['Matti', 'I\u2019m all right. My shoulder hurts a little, but I can walk.'],
     ['Matti', 'There was a bang behind me, and then the cabin came loose. It\u2019s built to do that. The small thrusters weren\u2019t strong enough to get me back to the ship, so I came down here instead.'],
     ['Matti', 'The microphone\u2019s broken, only the button still works. I\u2019ve been pressing it twice every time the ship comes over.'],
-    ['Juno', 'Matti? Is that you? I can hear you!'],
+    ['Juno', 'Matti, is that you? I can hear you!'],
     ['Matti', 'Yes, it\u2019s me. I can hear you, too, over the cat\u2019s radio.'],
-    ['Juno', 'I knew it was you! I told everybody!'],
+    ['Juno', 'I knew it was you, and I told everybody!'],
     ['Captain Okoro', 'Matti, this is the bridge. We\u2019ve been looking for you. Are you hurt?'],
     ['Matti', 'Only my shoulder.'],
     ['Dario', 'It\u2019s good to hear your voice.'],
     ['Renzo', 'I\u2019ve still got your bowl on the table. I\u2019ll make you some fresh soup.'],
   ],
-  stone: [['Matti', 'And you\u2019ve brought my pencil! It belongs on the flat stone. That\u2019s where the map ends.']],
+  stone: [['Matti', 'And you\u2019ve brought my pencil! It belongs on the flat stone, where the map ends.']],
   some: [['Matti', 'And you\u2019ve brought my pencil! It belongs on the flat stone, but the map isn\u2019t finished yet.'], ['Matti', 'Go and look at a few more of the places I\u2019ve drawn. I\u2019ll wait for you up here.']],
   none: [['Matti', 'My pencil\u2019s still out there somewhere. It must be drifting beside the ship, over the roof of the bridge.'], ['Matti', 'I\u2019ll walk down to Tern 2 and wait for you there. Take your time and have a look around first.']],
-  done: [['Matti', 'I\u2019ve heard you finished my map. I like the name.'], ['Matti', 'I\u2019ll walk down to Tern 2 and wait for you there. Then we can fly home.']],
-  wait: [['Matti', 'Take your time. I\u2019m fine up here.']], put: [['Matti', 'The pencil goes on the flat stone, right where the lines on the map meet.']],
-  seat: [['Matti', 'I\u2019ve made myself comfortable in here. We can fly whenever you like.']],
+  done: [['Matti', 'I\u2019ve heard you finished my map, and I like the name.'], ['Matti', 'I\u2019ll walk down to Tern 2 and wait for you there. Then we can fly home.']],
+  wait: [['Matti', 'Take your time, I\u2019m fine up here.']], put: [['Matti', 'The pencil goes on the flat stone, right where the lines on the map meet.']],
+  seat: [['Matti', 'I\u2019ve made myself comfortable in here, so we can fly whenever you like.']],
 };
 const VOICES = { Matti: VOICE, Juno: 262, 'Captain Okoro': 172, Dario: 110, Renzo: 124 };
 
@@ -45,7 +45,7 @@ export class Matti extends Toy {
   constructor(level, story, make, high) {
     super(level, 'matti'); const G = this.game; this.story = story; this.tell = new Telling(level); this.t = 0; this.rest = 0; this.i = 0; this.press = 4; this.base = story.group.matrix.clone(); this.high = high; this.mid = this.#at(HIM[0], 1, HIM[1], new V()); if (this.found) this.i = SAID.meet.length; /* they only meet once */
     this.wreck = new THREE.Group(); this.wreck.name = 'wreck'; level.globe.add(this.wreck); this.#pod(make); this.#cloth(); if (!G.noted('mat_home')) this.#him(); this.high = null;
-    level.log.add({ id: 'planet:matti', title: 'The clicking radio', from: 'Juno', main: true, first: true, about: 'Matti\u2019s radio clicks twice, again and again, and the clicks are coming from this world. Somebody has to be pressing the button.', begun: () => G.noted('map_on') && !!this.f, done: () => this.found, next: () => 'Go up to the highest point. That\u2019s where the clicks are coming from', marks: () => [{ ...this.#mark(), near: 6, label: 'The clicks' }] });
+    level.log.add({ id: 'planet:matti', title: 'The clicking radio', from: 'Juno', main: true, first: true, about: 'Matti\u2019s radio clicks twice, again and again, and the clicks are coming from this world. Somebody has to be pressing the button.', begun: () => G.noted('map_on') && !!this.f, done: () => this.found, next: () => 'Go up to the highest point, where the clicks are coming from', marks: () => [{ ...this.#mark(), near: 6, label: 'The clicks' }] });
     // He sits in Tern 2 already, and everybody on board is waiting
     level.log.add({ id: 'planet:home', title: 'Bring Matti home', from: 'Captain Okoro', main: true, watch: true, about: 'Matti\u2019s waiting in Tern 2, and everybody on board is waiting for him.', begun: () => !!this.f && this.found && !this.stays, done: () => G.noted('mat_home'), next: () => 'Climb into Tern 2 and fly up with Matti', marks: () => { const m = level.compass.at(level.landing.top, 'home', new V()); return [{ x: m.x, y: m.y, z: m.z, near: 7, label: 'Tern 2, with Matti in it' }]; } });
   }

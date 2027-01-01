@@ -8,13 +8,13 @@ const V = THREE.Vector3;
 /** What Urs writes when he has been home for Christmas. The rule of alps/lines.js counts here, too: somebody who knows only English understands every line. */
 const LETTER = [
   'Dear Büsi,',
-  'The train left at seven minutes past nine. It was four minutes late. I said nothing.',
-  'All the way down I practised what to say. Then Vreni opened the door and said: “You are late. The soup is hot.” That was all.',
-  'The plate was there. It is blue. In eleven years I never asked her about it.',
+  'The train left at seven minutes past nine. It was four minutes late, and I said nothing.',
+  'All the way down I practised what to say. Then Vreni opened the door and said: \u201cYou are late, and the soup is hot.\u201d That was all.',
+  'The plate was there, and it is blue. In eleven years I never asked her about it.',
   'She still has real candles on the tree. I stood next to it with a bucket, as when we were small.',
   'I told her about you. She asked how tall you are, and began to knit.',
   'In January I go back up, and in summer she comes to visit. So I am making a second chair.',
-  'Come in when you like. You do not need to knock.',
+  'Come in when you like, you do not need to knock.',
   'Urs',
 ];
 /** How close she has to be, and how far in front of the doorway it lies. */

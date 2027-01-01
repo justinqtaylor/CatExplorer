@@ -17,7 +17,7 @@ const V = THREE.Vector3, tmp = new V(), tmp2 = new V(), rnd = (a, b) => a + (b -
 
 export const HIDE_ACTIVITIES = [
   { id: 'spices', name: 'The spice shelf', hint: 'Upstairs in Pirates Hideaway, over the stove', cap: 12, again: true },
-  { id: 'fan', name: 'The ceiling fan', hint: 'Upstairs in Pirates Hideaway. A chain hangs from it', cap: 8, again: true },
+  { id: 'fan', name: 'The ceiling fan', hint: 'Upstairs in Pirates Hideaway, with a chain hanging from it', cap: 8, again: true },
   { id: 'mirror', name: 'The mirror', hint: 'Upstairs in Pirates Hideaway, in a frame of woven cane', cap: 8, again: true },
   { id: 'carvings', name: 'The carved shelf', hint: 'Upstairs in Pirates Hideaway, in the corner at the back. The table is a good place to start from', cap: 8, again: true },
   { id: 'screen', name: 'The screen door', hint: 'Pirates Hideaway, at the top of the green stair. Sit inside, look out and keep still', cap: 10, again: true }, ...YARD_ACTIVITIES,

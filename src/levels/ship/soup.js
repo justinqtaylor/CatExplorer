@@ -22,10 +22,10 @@ const FINGERS = atB(0.33, TOP + 0.02, 0.56), NOTHING = atB(0.02, 1.0, 0.55);
 const LOCK = [0.085, 0.004, -0.022], KEY = new V(PINCH.R.x, PINCH.R.y, PINCH.R.z + 0.040), SPOON = [new V(0.012, -0.012, 0.115), turn(0.25, 0.75, 0)], TIP = new V(0, 0, 0.075).applyQuaternion(SPOON[1]).add(SPOON[0]);
 
 const SAY = {
-  eaten: 'He hasn\u2019t eaten all day. He won\u2019t come up, and he won\u2019t talk to me.', ask: 'Will you come over there with me? He never sends you away.', yes: 'All right. Then let\u2019s go, before it gets cold.', no: 'That\u2019s all right. I\u2019ll keep it warm for a while.',
-  eat: 'You have to eat something.', up: 'Go upstairs, Noor. Please.', stay: 'No.', stood: 'Matti told Renzo to save him a bowl. I was standing right there.', know: 'I know.', should: 'So I should be thinking about him. And I\u2019m...', what: 'And you\u2019re what?', you: 'Thinking about you.',
-  often: 'How often?', huh: 'What?', asks: 'How often do you think about me?', lot: 'All the time, Noor.', not: 'Not now. Nobody knows where Matti is, and I\u2019m happy because you brought me soup. That isn\u2019t right.', all: 'All right. But you\u2019re eating it.',
-  wrong: 'That came out wrong. All of it.', need: 'I guess that can wait.', cold: 'It\u2019s cold.',
+  eaten: 'He hasn\u2019t eaten all day. He won\u2019t come up, and he won\u2019t talk to me.', ask: 'Will you come over there with me? He never sends you away.', yes: 'All right, then let\u2019s go before it gets cold.', no: 'That\u2019s all right, I\u2019ll keep it warm for a while.',
+  eat: 'You have to eat something.', up: 'Please go upstairs, Noor.', stay: 'No.', stood: 'Matti told Renzo to save him a bowl. I was standing right there.', know: 'I know.', should: 'So I should be thinking about him, and I\u2019m...', what: 'And you\u2019re what?', you: 'Thinking about you.',
+  often: 'How often?', huh: 'What?', asks: 'How often do you think about me?', lot: 'All the time, Noor.', not: 'Not now. Nobody knows where Matti is, and I\u2019m happy because you brought me soup, and that isn\u2019t right.', all: 'All right, but you\u2019re eating it.',
+  wrong: 'That came out wrong, all of it.', need: 'I guess that can wait.', cold: 'It\u2019s cold.',
 };
 
 /** Both hands round the bowl. `at`: where its middle is, in their own frame */

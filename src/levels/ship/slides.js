@@ -3,7 +3,7 @@
 export const SLIDES = [
   { title: 'Your own hair', text: 'Enlarged four hundred times. The small scales on the outside keep the water out.' },
   { title: 'A drop from the garden pond', text: 'Two water fleas and some green algae.' },
-  { title: 'Three grains of salt', text: 'From the kitchen. They\u2019re always little cubes.' },
+  { title: 'Three grains of salt', text: 'From the kitchen, where they\u2019re always little cubes.' },
   { title: 'A thread from a red sock', text: 'It\u2019s wool. You can see where it\u2019s starting to wear through.' },
 ];
 const N = 520;

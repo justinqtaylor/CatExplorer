@@ -13,7 +13,7 @@ import { TownKit, boxGeo, carpet, faces, mergeGeometries, rubble, shutter } from
 // Everything is counted from the middle of its plot, with y = 0 on the ground. The gate and the big door look at the street, +z.
 
 export const POWER_ACTIVITIES = [
-  { id: 'warm', name: 'A warm place', hint: 'In the power station. The big door is half open', cap: 14, again: true },
+  { id: 'warm', name: 'A warm place', hint: 'In the power station, where the big door is half open', cap: 14, again: true },
   { id: 'spot', name: 'A patch of light', hint: 'Beside the white container, behind the solar panels', cap: 20, again: true },
 ];
 const HOME = site('power'), SUNNY = site('solar'), V = THREE.Vector3, HALF = Math.PI / 2, tmp = new V(), tmp2 = new V(), rnd = (a, b) => a + (b - a) * Math.random();
@@ -519,7 +519,7 @@ export class SunPatch extends Toy {
     p.front(tmp, 0.3); const gap = Math.hypot(tmp.x - this.pos.x, (tmp.y - 0.2 - this.pos.y) * 0.8, tmp.z - this.pos.z), quiet = p.speed < 0.25 && p.grounded && !p.host; let want = 0; if (!p.lunging) this.calm = p.speed < 0.5 ? this.calm + dt : 0;
     if (this.state === 'held') {
       // For a moment it lies on her paws. Then it does not
-      tmp2.set(p.pos.x + Math.sin(p.yaw) * 0.34, 0, p.pos.z + Math.cos(p.yaw) * 0.34); if (this.b >= 0) { this.a = damp(this.a, clamp(tmp2.x, this.x0, this.x1), 9, dt); this.b = damp(this.b, clamp(tmp2.z - this.wall, 0.02, 3.4), 9, dt); } if (this.t < 0) { if (this.n >= 5) { this.state = 'gone'; this.t = rnd(11, 15); this.game.hud.hint('The wind has dropped. It will be back', 3.5); } else this.#dart(); }
+      tmp2.set(p.pos.x + Math.sin(p.yaw) * 0.34, 0, p.pos.z + Math.cos(p.yaw) * 0.34); if (this.b >= 0) { this.a = damp(this.a, clamp(tmp2.x, this.x0, this.x1), 9, dt); this.b = damp(this.b, clamp(tmp2.z - this.wall, 0.02, 3.4), 9, dt); } if (this.t < 0) { if (this.n >= 5) { this.state = 'gone'; this.t = rnd(11, 15); this.game.hud.hint('The wind has dropped, but it will be back', 3.5); } else this.#dart(); }
     } else {
       if (this.state === 'roam') {
         want = 0.75; if (this.t < 0) { if (quiet && d < 6 && Math.random() < 0.75) { const s = rnd(-0.7, 0.7), r = rnd(0.55, 1.15); this.ga = clamp(p.pos.x + Math.sin(p.yaw + s) * r, this.x0, this.x1); this.gb = clamp(p.pos.z + Math.cos(p.yaw + s) * r - this.wall, 0.1, 3.4); this.t = rnd(1.4, 2.8); } else { this.ga = clamp(this.a + rnd(-2, 2), this.x0, this.x1); this.gb = clamp(this.b + rnd(-1.6, 1.6), -1.45, 3.2); this.t = rnd(1, 3.6); } }

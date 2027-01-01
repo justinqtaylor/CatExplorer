@@ -19,7 +19,7 @@ const V = THREE.Vector3, PI = Math.PI, K = DECK.cabins, Y = K.y, HULL = P.hull, 
 const free = (game) => game.noted('hom_done') && game.noted('met_tomek');
 const all = () => [MOUSE(), PHOTOS(), EMIL(), PILLOW()];
 export const cards = (game) => (free(game) && game.noted('cab_call') ? all() : []);
-const SAY = { captain: ['This is the captain. The cat can come to the cabins now, too. If you\u2019d rather sleep, just close your door.'], juno: ['Mine\u2019s open! And my mouse is out in the hallway. It only needs somebody to wind it up.'] };
+const SAY = { captain: ['This is the captain. The cat can come to the cabins now, too. If you\u2019d rather sleep, just close your door.'], juno: ['Mine\u2019s open, and my mouse is out in the hallway! It only needs somebody to wind it up.'] };
 
 // What each kind of thing is made of: [x, z, half width, half depth, from, to, tag] in its own frame, with its back at +z
 const SHAPE = {

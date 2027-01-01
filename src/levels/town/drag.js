@@ -4,31 +4,30 @@ import { Toy } from '../toy.js';
 import { Telling } from '../ship/talk.js';
 import { Person, wear } from './wear.js';
 
-// Anita Napp and Flo Tide in front of the Post Office Cafe. They are on tonight, upstairs, and until then they stand on the sidewalk, tell jokes and hand out cards for the show. Both are made up.
+// Anita Nap and Flo Tide in front of the Post Office Cafe. They are on tonight, upstairs, and until then they stand on the sidewalk, tell jokes and hand out cards for the show. Both are made up.
 // Nobody is spoken to who has not come up to them: she clicks, and she can leave after every line.
 
 const V3 = THREE.Vector3, MID = [141.27, -47.02], WAY = [0.835, -0.55], BASE = import.meta.env.BASE_URL + 'town/', q = new THREE.Quaternion(), e = new THREE.Euler();
-const A = 'Anita Napp', F = 'Flo Tide', HZ = { [A]: 138, [F]: 118 };
+const A = 'Anita Nap', F = 'Flo Tide', HZ = { [A]: 138, [F]: 118 };
 const HELLO = [
-  [A, 'Flo, look at her. Whiskers, eyeliner, full fur. She got ready in four seconds.'],
-  [F, 'I started at noon, and I still had to borrow your glue.'],
-  [A, 'I\u2019m Anita Napp. Say it slowly.'],
-  [F, 'And I\u2019m Flo Tide. I come in twice a day.'],
-  [A, 'We\u2019re on tonight at nine, upstairs. Here, take a card. Cats get in free.'],
+  [A, 'Flo, look at her, with the whiskers and the eyeliner and the full fur, and she got ready in four seconds.'],
+  [A, 'I\u2019m Anita Nap, but don\u2019t worry, my show won\u2019t put you to sleep.'],
+  [F, 'And I\u2019m Flo Tide. Come to my show twice a day.'],
+  [A, 'We\u2019re on tonight at nine, upstairs, so here, take a card. Cats get in free.'],
 ];
 /** One after the other, a bit of the show each time */
 const JOKES = [
-  [[F, 'You smell of hairspray, Anita.'], [A, 'Two cans. A gull flew into this wig on Tuesday.'], [F, 'Oh no. Is it all right?'], [A, 'It\u2019s paying rent.']],
+  [[F, 'You smell of hairspray, Anita.'], [A, 'Two cans. A gull flew into this wig on Tuesday.'], [F, 'Oh no, is it all right?'], [A, 'It\u2019s paying rent.']],
   [[A, 'Flo went to the beach in full makeup.'], [F, 'It was ninety-five degrees. By noon my eyebrows were on my chin.'], [A, 'A little boy asked for her autograph.'], [F, 'He thought I was a pirate.']],
-  [[A, 'I got a heel stuck between these bricks in June. In the middle of a dance number.'], [F, 'What did you do?'], [A, 'The rest of it. In a circle.']],
-  [[A, 'I found a parking space here once, in July.'], [F, 'In July? In this town? Where?'], [A, 'Boston.']],
-  [[F, 'You know a cat sleeps sixteen hours a day?'], [A, 'And somebody brings her dinner?'], [F, 'Twice. And tells her she\u2019s beautiful.'], [A, 'I had one career day at school, and nobody mentioned this.']],
-  [[A, 'You were late again last night.'], [F, 'I\u2019m the tide, honey. I\u2019m fifty minutes later every day.'], [A, 'She is. I\u2019ve got it on a chart.']],
-  [[F, 'Do you still get nervous before a show?'], [A, 'Every night. So I picture the whole audience asleep.'], [F, 'Does it help?'], [A, 'No. I get jealous.']],
+  [[A, 'I got a heel stuck between these bricks in June. In the middle of a dance number.'], [F, 'What did you do?'], [A, 'The rest of it, in a circle.']],
+  [[A, 'I found a parking space here once, in July.'], [F, 'In this town, in July? Where?'], [A, 'Boston.']],
+  [[F, 'You know a cat sleeps sixteen hours a day?'], [A, 'And somebody brings her dinner?'], [F, 'Twice, and tells her she\u2019s beautiful.'], [A, 'I had one career day at school, and nobody mentioned this.']],
+  [[A, 'You were late again last night.'], [F, 'I\u2019m the tide, honey, so I\u2019m fifty minutes later every day.'], [A, 'She is, I\u2019ve got it on a chart.']],
+  [[F, 'Do you still get nervous before a show?'], [A, 'Every night, so I picture the whole audience asleep.'], [F, 'Does it help?'], [A, 'No, I get jealous.']],
 ];
-const THANKS = [[F, 'That\u2019s all we\u2019ve got for the sidewalk. The rest is upstairs, with lights.'], [A, 'Thank you for staying. Most people laugh once and go for ice cream.']];
+const THANKS = [[F, 'That\u2019s all we\u2019ve got for the sidewalk, but the rest is upstairs, with lights.'], [A, 'Thank you for staying. Most people laugh once and go for ice cream.']];
 /** What they say to a meow */
-const MEOW = [[F, 'Did you hear that? In key.'], [A, 'She can open for us.'], [F, 'Louder, sweetheart. There are people in the back.']];
+const MEOW = [[F, 'Did you hear that? She\u2019s in key.'], [A, 'She can open for us.'], [F, 'Louder, sweetheart, there are people in the back.']];
 const POSE = {
   [A]: { L: { at: new V3(0.235, 1.03, 0.03), z: new V3(-0.62, -0.34, 0.7), y: new V3(0.8, 0.1, 0.6), out: 1.5 }, R: { at: new V3(-0.15, 1.17, 0.3), z: new V3(0.35, 0.45, 0.82), y: new V3(-0.75, -0.2, 0.5), out: 0.75 } },
   [F]: { R: { at: new V3(-0.24, 0.99, 0.03), z: new V3(0.62, -0.34, 0.7), y: new V3(-0.8, 0.1, 0.6), out: 1.5 } },
@@ -61,7 +60,7 @@ export class Drag extends Toy {
     const G = this.game; if (!G.noted('dq_card')) { this.#begin(HELLO, () => this.#card(), this.left || 0); this.hello = true; return; } this.hello = false; const n = this.#next, i = n < 0 ? (this.turn = ((this.turn ?? -1) + 1) % JOKES.length) : n;
     this.#begin(JOKES[i], () => { this.rest = 0.3; if (n < 0) return; G.note('dq_j' + i); this.earn(2, 'A good one', this.mid); if (this.#next < 0) { this.#begin(THANKS, () => { G.audio.gain(5); this.rest = 1; }); } });
   }
-  #card() { const G = this.game; this.left = 0; G.note('dq_card'); G.keep('flyer'); this.earn(6, 'A card for the show', this.mid); this.rest = 0.6; G.found({ icon: 'flyer', title: 'Tonight at nine', text: 'A card for the show, upstairs at the Post Office Cafe.', art: CARD, read: 'Tonight at nine, upstairs at the Post Office Cafe: Anita Napp and Flo Tide.' }); }
+  #card() { const G = this.game; this.left = 0; G.note('dq_card'); G.keep('flyer'); this.earn(6, 'A card for the show', this.mid); this.rest = 0.6; G.found({ icon: 'flyer', title: 'Tonight at nine', text: 'A card for the show, upstairs at the Post Office Cafe.', art: CARD, read: 'Tonight at nine, upstairs at the Post Office Cafe: Anita Nap and Flo Tide.' }); }
   far(p) { return Math.hypot(p.pos.x - this.mid.x, p.pos.z - this.mid.z); }
   update(dt) {
     const G = this.game, p = this.cat, T = this.tell, d = this.far(p); this.rest = (this.rest || 0) - dt; this.quiet -= dt; if (T.on) { if (this.hello) this.left = Math.max(0, this.line || 0); if (d > 4.2 || p.host) T.stop(); } T.update(dt);
@@ -73,5 +72,5 @@ export class Drag extends Toy {
     if (p.host) return null; if (this.tell.on) return { pos: p.pos, label: null, range: 9, weight: -9, act: () => this.tell.click() }; if (this.rest > 0 || this.far(p) > 2.7) return null;
     const G = this.game, met = G.noted('dq_card'); return { pos: this.mid, label: !met ? 'Meet the two stars' : this.#next < 0 ? 'Hear an old one again' : this.#next ? 'Hear another joke' : 'Hear a joke', range: 2.7, weight: 0, act: () => this.open() };
   }
-  markers() { return this.#next < 0 ? [] : [{ pos: this.mid.clone().setY(this.mid.y + 1), label: 'Anita Napp and Flo Tide' }]; }
+  markers() { return this.#next < 0 ? [] : [{ pos: this.mid.clone().setY(this.mid.y + 1), label: 'Anita Nap and Flo Tide' }]; }
 }

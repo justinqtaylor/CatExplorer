@@ -6,8 +6,8 @@ import { LONG, fan, nod } from '../../entities/anole.js';
 
 const V = THREE.Vector3, tmp = new V(), X = new V(), Y = new V(), Z = new V(), m4 = new THREE.Matrix4(), ray = new THREE.Raycaster();
 const WORDS = {
-  first: 'Now, that is not the brooch I put on this morning.', handsome: 'Well now. You\u2019re a handsome fella, so you are.', stay: 'Stay where you are, the two of you. There\u2019s room enough.',
-  again: ['There he is again. I had the place kept for you.', 'My brooch is back, I see.', 'Sit up there, so, and keep me company.'],
+  first: 'Now, that is not the brooch I put on this morning.', handsome: 'Well now, you\u2019re a handsome fella, so you are.', stay: 'Stay where you are, the two of you. There\u2019s room enough.',
+  again: ['There he is again, and I had the place kept for you.', 'My brooch is back, I see.', 'Sit up there, so, and keep me company.'],
 };
 /** Places on her shawl: [x, y] of his belly as she sits, in her own metres, and where his head points: 0 up, positive to her left. The first is where he lands, the last is where he stays. `s`: which side of her the camera is on */
 const WAY = [[0.05, 0.815, 0.45], [0.085, 0.88, 0.3], [0.11, 0.905, -0.7]];

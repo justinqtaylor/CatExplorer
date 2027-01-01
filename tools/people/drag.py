@@ -1,4 +1,4 @@
-"""The two performers in front of the Post Office Cafe, both made up by us: Anita Napp (red beehive, sleep mask, midnight blue) and Flo Tide (long waves, pearls, sea green). Called by summer.py. A head and arms from the avatars; make-up is painted into the face,
+"""The two performers in front of the Post Office Cafe, both made up by us: Anita Nap (red beehive, sleep mask, midnight blue) and Flo Tide (long waves, pearls, sea green). Called by summer.py. A head and arms from the avatars; make-up is painted into the face,
 and wig, gown, lashes, gloves and jewelry are made here. The gown makes its own waist, bust and hips, as such a gown does."""
 import numpy as np, cv2, build, skin, market as M, crowd as C
 from figure import *

@@ -127,10 +127,10 @@ const neck = () => paint(mergeGeometries([new THREE.LatheGeometry([[0.0, -0.075]
 /** What lies in the sand. `keep`: the first one of these goes with her, see core/pockets.js. */
 const FINDS = [
   { name: 'A queen conch shell', keep: 'conch', r: 0.075, mat: 1, make: () => [conchGeo(6, { size: 0.24 })] },
-  { name: 'A sea bean. It has come a long way', keep: 'bean', r: 0.045, make: () => [bean()] },
+  { name: 'A sea bean that has come a long way', keep: 'bean', r: 0.045, make: () => [bean()] },
   { name: 'The neck of an old bottle', keep: 'neck', r: 0.040, make: () => [neck()] },
   { name: 'Somebody lives in this one', r: 0.03, crab: 1, make: () => null },
-  { name: 'A clam. It squirts!', r: 0.05, squirt: 1, make: () => [1, -1].map((s) => { const g = new THREE.SphereGeometry(0.07, 24, 10, 0, TAU, 0, HALF).scale(1.15, 0.55 * s, 0.9); if (s < 0) { const ix = g.index.array; for (let i = 0; i < ix.length; i += 3) [ix[i], ix[i + 1]] = [ix[i + 1], ix[i]]; g.computeVertexNormals(); } return paint(at(g, 0, s * 0.004, 0), 0xe2d9c6, (i, q) => 0.65 + 0.5 * Math.abs(Math.sin(Math.hypot(q.getX(i), q.getZ(i) + 0.03) * 85))); }) },
+  { name: 'A clam, and it squirts!', r: 0.05, squirt: 1, make: () => [1, -1].map((s) => { const g = new THREE.SphereGeometry(0.07, 24, 10, 0, TAU, 0, HALF).scale(1.15, 0.55 * s, 0.9); if (s < 0) { const ix = g.index.array; for (let i = 0; i < ix.length; i += 3) [ix[i], ix[i + 1]] = [ix[i + 1], ix[i]]; g.computeVertexNormals(); } return paint(at(g, 0, s * 0.004, 0), 0xe2d9c6, (i, q) => 0.65 + 0.5 * Math.abs(Math.sin(Math.hypot(q.getX(i), q.getZ(i) + 0.03) * 85))); }) },
   { name: 'A sand dollar, all in one piece', keep: 'dollar', r: 0.02, make: () => { const g = new THREE.CylinderGeometry(0.056, 0.060, 0.013, 40, 2), p = g.attributes.position; return [paint(g, 0xd9cdb6, (i) => { const a = Math.atan2(p.getX(i), p.getZ(i)), d = Math.hypot(p.getX(i), p.getZ(i)); return p.getY(i) > 0 && d < 0.05 ? 1 - 0.35 * Math.max(0, Math.cos(a * 5)) ** 6 : 0.95; })]; } },
 ];
 
@@ -211,7 +211,7 @@ export class Pools extends Toy {
   pry(o) { if (this.cool > 0) return; this.cool = 0.6; o.pried = true; this.#reach(o, o.chit); this.game.audio.scratch(); this.earn(2, 'It will not come off', tmp); }
   dip(o, f) { if (this.cool > 0) return; this.cool = 0.6; this.#reach(o, f.pos); f.t = 5; if (f.blenny) this.#hop(f); else { f.v = 3.4; f.dir *= -1; } for (const k of o.fish) if (!k.blenny) k.v = Math.max(k.v, 2.4); this.earn(3, ['So close', 'It felt like fish', 'Slippery'][this.n++ % 3], tmp); }
   #hop(f) { f.from.copy(f.pos); let n = f.spots[Math.floor(Math.random() * 4)]; if (n.distanceTo(f.pos) < 0.2) n = f.spots[(f.spots.indexOf(n) + 1) % 4]; f.to.copy(n); f.u = 0; }
-  touch(o, s) { if (this.cool > 0) return; this.cool = 0.6; this.#reach(o, s.pos); s.want = 0; s.shut = 8; this.earn(3, ['It shut!', 'Not a flower', 'Soft. Then not'][this.n++ % 3], tmp); }
+  touch(o, s) { if (this.cool > 0) return; this.cool = 0.6; this.#reach(o, s.pos); s.want = 0; s.shut = 8; this.earn(3, ['It shut!', 'Not a flower', 'Soft, and then not'][this.n++ % 3], tmp); }
   update(dt) {
     const p = this.cat, L = this.level, T = L.tide; this.cool -= dt; for (const o of this.list) {
       const q = o.q, d = flat(p.pos, o.pos), sea = SEA + T.y; o.w.visible = sea < q.y + 0.02; if (d > 45) { for (const f of o.fish) f.group.visible = false; continue; }

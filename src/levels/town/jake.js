@@ -49,7 +49,7 @@ const on = (x, y, z, o = new V3()) => o.copy(G0).addScaledVector(GX, x).addScale
 const CASE = [-1.02, 0.78, -0.32], AMP = [0.72, -0.02, -0.3];
 
 const GUITAR = 'It\u2019s an old one. I fix them for a living, but I couldn\u2019t let this one go.';
-const SAYS = { pup: 'Your friend\u2019s fine up here. I can still play.', kevin: 'I think your dog likes this one.', anole: 'A fine lizard, you are. That\u2019s one way to attract attention.', bed: 'Go ahead, it\u2019s soft. Just don\u2019t eat the money.' };
+const SAYS = { pup: 'Your friend\u2019s fine up here, I can still play.', kevin: 'I think your dog likes this one.', anole: 'A fine lizard, you are. That\u2019s one way to attract attention.', bed: 'Go ahead, it\u2019s soft, but don\u2019t eat the money.' };
 
 export class Jake extends Toy {
   constructor(level) {
@@ -113,12 +113,12 @@ export class Jake extends Toy {
 
   // ---- Talking ----
   get no() { return BOOK.indexOf(this.song) + 1; }
-  #title() { const w = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen'][this.no - 1]; return `This one\u2019s \u201c${this.song.name}\u201d. It\u2019s number ${w} in the book.`; }
+  #title() { const w = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen'][this.no - 1]; return `This one\u2019s \u201c${this.song.name}\u201d, number ${w} in the book.`; }
   /** Something beside him is worth a look, for so many seconds */
   glance(q, secs) { (this.sees ||= new V3()).copy(q).setY(q.y + 0.3); this.sees_ = secs; }
   #how(end) { return { voice: HZ, who: () => NAME, face: () => face, end, left: () => { this.rest_ = 0.6; } }; }
   /** She has left him her coin */
-  thanks(again) { this.tell.begin(again ? ['Another one? Thank you, kitty.'] : ['Well, thank you, kitty.', 'Fifty lei. That\u2019s from Romania. I\u2019ve never had one of those in the case.'], this.#how(() => { this.rest_ = 0.6; this.cat.happy = 3; })); this.holds = true; }
+  thanks(again) { this.tell.begin(again ? ['Another one? Thank you, kitty.'] : ['Well, thank you, kitty.', 'Fifty lei, that\u2019s from Romania. I\u2019ve never had one of those in the case.'], this.#how(() => { this.rest_ = 0.6; this.cat.happy = 3; })); this.holds = true; }
   /** What he says by himself when it happens, once each and with nothing to click. `ok`: is it still true when his turn comes? */
   says(k, ok) { if ((this.told ||= {})[k]) return; this.told[k] = true; (this.lines ||= []).push({ k, ok, wait: 0.7 }); }
   #aloud(dt) { const l = this.lines?.[0], G = this.game; if (!l || this.tell.on || this.said > 0 || G.state !== 'play' || (l.wait -= dt) > 0) return; this.lines.shift(); if (l.ok && !l.ok()) { this.told[l.k] = false; return; } const text = SAYS[l.k]; this.said = G.audio.murmur(text, HZ, true) || 2; G.hud.say(NAME, text, this.said + 2.2, { portrait: face }); }

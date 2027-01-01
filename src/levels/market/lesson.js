@@ -11,13 +11,13 @@ const WORDS = {
   call: 'Is that a book you have with you, little one? Come, sit down and show me.',
   lines: [
     'Now, that book of yours. Put it down here, where I can see it.',
-    'A moon, and in it a ball of yarn. I know this book. My grandmother told me about it.',
+    'A moon, and in it a ball of yarn! I know this book, because my grandmother told me about it.',
     'The clasp is not stuck. You only have to press it and pull at the same time.',
     'An old spinner wrote this. The pages are so brown that only one of them can still be read.',
     ['It is called Firul, the thread. Let a ball of yarn roll, it says, and it will go where you have not been yet.', { Firul: 'the thread' }],
   ],
   ask: 'Put your paw on the page. I do not need it any more, I have been everywhere I want to go.', yes: 'Put a paw on the page', no: 'Not now', later: 'Then another time. The book is yours, it will not run away.',
-  after: ['There. Now it is yours. Use it well, and come and tell me what you have seen.'],
+  after: ['There, now it is yours. Use it well, and come and tell me what you have seen.'],
 };
 /** How long the light takes: out of the page, once round her and a little more, and into her */
 const RISE = 0.9, ROUND = 3.3, IN = 3.9;

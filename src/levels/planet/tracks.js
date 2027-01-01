@@ -87,7 +87,7 @@ export class Tracks extends Toy {
   #lead() { const L = this.level.log, was = L.followed; if (was?.id === ID) return; if (was) L.back = { id: was.id, q: ID, far: 260 }; L.follow(ID); }
   #end() {
     const G = this.game, A = G.audio, k = this.activity; this.done = true; this.ended = 0; this.level.log.ended(ID); /* before the last points, or the log forgets which one she was following */ this.earn(Math.max(10, k.cap - k.got), 'Back where she began', this.cat.pos); G.note('tracks'); [294, 370, 440, 587].forEach((h, i) => A.tone({ f: h, t: 2.2, g: 0.034, delay: 0.25 + i * 0.32, wet: 1, a: 0.3 })); this.cat.happy = 6;
-    for (const [i, o] of this.herd.entries()) if (o.a.called) o.a.called.bow = -0.4 - i * 0.55; G.hud.hint('This is where she began. The large animals are waiting for her', 7);
+    for (const [i, o] of this.herd.entries()) if (o.a.called) o.a.called.bow = -0.4 - i * 0.55; G.hud.hint('This is where she began, and the large animals are waiting for her', 7);
   }
 
   /** Up to four of the animals from the meadow stand in half a circle around the place in front of the hatch, and leave a gap where the tracks come in. She is far away while they are put there. */

@@ -17,22 +17,22 @@ const COUNT = 12, FAST = 0.44, WIDE = 0.58, SEEN = 0.55, HIGH = 1.75;
 const RAIL = [0, -0.5, 0.42], MAT = [-0.44, 6.75];
 const SAY = {
   tell: ['The log says there\u2019s an animal in the cargo hold. I\u2019ve been watching the hold on my screen for an hour, and it isn\u2019t there anymore.', 'Animals aren\u2019t allowed on the bridge. I made that rule myself, a long time ago.', 'Every night I turn around, look at the whole bridge, and sign that there\u2019s no animal here. And I never sign anything that isn\u2019t true.'],
-  again: ['There you are. I haven\u2019t signed yet.'], ask: 'So it would help if I didn\u2019t see one.',
-  yes: ['Good. I\u2019m going to close my eyes now and count to twelve. Slowly.', 'You could hide behind something, or high up. I never look up there.'], no: ['Then I\u2019ll sign later. I\u2019m up here half the night anyway.'],
-  found: ['I thought I saw an ear. Maybe it was only a shadow. I\u2019d better count again.', 'Something moved over there. I must be tired. I\u2019d better count again.', 'That looked like a tail. I\u2019d better count again, just to be sure I was wrong.'],
-  tired: 'I keep seeing things. I\u2019ll do some writing first. Come back when you\u2019ve found a good place to hide.',
-  first: 'Nothing. Now I\u2019ll look once more, the other way around, and this time I\u2019ll start where I didn\u2019t look very closely.', back: 'Nothing. Although it felt like something was right behind me. Once more, the other way around.', second: 'No animal. So I can sign.',
-  stop: 'That\u2019s enough for now. I\u2019ll look again later.', drift: 'Hold on to something. I\u2019ll count again when the engines are back on.',
-  sign: ['Day 4018, bridge. Looked twice. No animal seen.', 'Signed. You can come out now.', 'My name is Adaeze Okoro. This is my ship, and you\u2019re welcome on it.'],
+  again: ['There you are, and I haven\u2019t signed yet.'], ask: 'So it would help if I didn\u2019t see one.',
+  yes: ['Good. I\u2019m going to close my eyes now and count to twelve, slowly.', 'You could hide behind something, or high up. I never look up there.'], no: ['Then I\u2019ll sign later, because I\u2019m up here half the night anyway.'],
+  found: ['I thought I saw an ear, but maybe it was only a shadow. I\u2019d better count again.', 'Something moved over there, or I\u2019m just tired. I\u2019d better count again.', 'That looked like a tail. I\u2019d better count again, just to be sure I was wrong.'],
+  tired: 'I keep seeing things, so I\u2019ll do some writing first. Come back when you\u2019ve found a good place to hide.',
+  first: 'Nothing. Now I\u2019ll look once more, the other way around, and this time I\u2019ll start where I didn\u2019t look very closely.', back: 'Nothing, although it felt like something was right behind me. Once more, the other way around.', second: 'No animal, so I can sign.',
+  stop: 'That\u2019s enough for now, and I\u2019ll look again later.', drift: 'Hold on to something. I\u2019ll count again when the engines are back on.',
+  sign: ['Day 4018, bridge. Looked twice. No animal seen.', 'It\u2019s signed, so you can come out now.', 'My name is Adaeze Okoro. This is my ship, and you\u2019re welcome on it.'],
   room: 'You can lie next to my chair, if you like. That\u2019s allowed.',
   rain: ['You\u2019re purring. That\u2019s just what the rain sounded like on my mother\u2019s tin roof.', 'I\u2019ve got an hour of that rain on tape, but I like this better.'],
   // On the evening after the light. She has always looked twice before that, because only then she says what she is called
-  late: ['You can stay up here as long as you like.', 'Renzo\u2019s called me about dinner three times. I\u2019m not hungry.', 'I told everybody to stay together tonight. I suppose that goes for me, too.'],
+  late: ['You can stay up here as long as you like.', 'Renzo\u2019s called me about dinner three times, but I\u2019m not hungry.', 'I told everybody to stay together tonight, and I suppose that goes for me, too.'],
   signed: ['I looked around twice today, before all of this happened, and I didn\u2019t see an animal. I can still sign that.', 'There\u2019s another entry below it, the one about Tern 1. I haven\u2019t signed that one yet.', 'You\u2019re still welcome on this ship, of course.'],
   after: ['It\u2019s a quiet evening up here.', 'I should go down for dinner soon.', 'I slept well last night, for once.', 'Our planet still doesn\u2019t have a name. Any ideas?', 'There you are again. Come and lie down.'],
 };
 /** What the man on watch says to it, and he has seen where she was */
-const WATCH = { up: 'Nothing over here either, captain. But then, nobody ever looks on top of the rack.', chart: 'Nothing over here either, captain. Just the table with the charts.', desk: 'Nothing over here either, captain. Just the consoles.', window: 'Nothing over here either, captain. Just the window.', back: 'Nothing over here either, captain. I\u2019d have told you.', else: 'Nothing over here either, captain.' };
+const WATCH = { up: 'Nothing over here either, captain. But then, nobody ever looks on top of the rack.', chart: 'Nothing over here either, captain, just the table with the charts.', desk: 'Nothing over here either, captain, just the consoles.', window: 'Nothing over here either, captain, just the window.', back: 'Nothing over here either, captain, or I\u2019d have told you.', else: 'Nothing over here either, captain.' };
 
 export class Captain extends Toy {
   constructor(level) {
@@ -42,14 +42,14 @@ export class Captain extends Toy {
   }
   get where() { return `${this.soul.name}, in the chair in front of the big window`; }
   #take() { this.yes = true; this.game.note('hold_yes'); this.level.log.began('ship:hold'); }
-  #next() { if (this.phase === 'count') return 'Hide before she turns around: behind something, or high up. If you\u2019ve had enough, go back to her'; if (this.phase === 'said') return this.n ? 'She\u2019s going to look once more. Find another place to hide' : 'She\u2019s counting again. Hide before she turns around'; if (this.phase) return 'Stay where she can\u2019t see you until she\u2019s turned around once. If you\u2019ve had enough, go up to her'; return this.n > 1 ? 'She hasn\u2019t seen an animal. Go to her, she\u2019s about to sign' : 'Go to the captain on the bridge and let her count. Then hide until she\u2019s looked around'; }
+  #next() { if (this.phase === 'count') return 'Hide before she turns around: behind something, or high up. If you\u2019ve had enough, go back to her'; if (this.phase === 'said') return this.n ? 'She\u2019s going to look once more, so find another place to hide' : 'She\u2019s counting again, so hide before she turns around'; if (this.phase) return 'Stay where she can\u2019t see you until she\u2019s turned around once. If you\u2019ve had enough, go up to her'; return this.n > 1 ? 'She hasn\u2019t seen an animal. Go to her, because she\u2019s about to sign' : 'Go to the captain on the bridge and let her count. Then hide until she\u2019s looked around'; }
   #room() { this.mat.visible = true; this.level.physics.addBox({ x: this.down.x, z: this.down.z, hx: 0.17, hz: 0.17, yaw: 0.2, bottom: F, top: F + 0.12, tag: 'nocam' }).foot = 'soft'; }
   get near() { const s = this.soul.f.pos, p = this.cat.pos; return Math.abs(p.y - F) < 0.6 ? Math.hypot(s.x - p.x, s.z - p.z) : 99; }
 
   target(p) {
     const s = this.soul, D = this.level.drift; if (p.host || this.rest > 0 || D.phase !== 'way' || s.deck !== 'bridge') return null; if (this.phase && this.phase !== 'said' && this.cover && p.grounded) return { pos: p.pos, label: 'Hide here', range: 9, weight: -2, act: () => this.#nook(p) }; const d = this.near, at = v.set(s.f.pos.x, F + 0.75, s.f.pos.z).clone();
     if (this.phase) return this.phase !== 'said' && d < (this.phase === 'count' ? 1.3 : 1.15) && this.t > 2 ? { pos: at, label: 'That\u2019s enough hiding for now', range: 1.5, weight: 0.4, act: () => this.stop(SAY.stop) } : null; if (this.line.length || d > 1.9) return null;
-    return { pos: at, label: this.over ? 'Lie down next to the captain' : this.n > 1 ? 'Go to the captain. She\u2019s signing' : 'Talk to the captain', range: 1.9, weight: this.n > 1 && !this.over ? -1.5 : -0.4, act: () => this.sit(p) };
+    return { pos: at, label: this.over ? 'Lie down next to the captain' : this.n > 1 ? 'Go to the captain, she\u2019s signing' : 'Talk to the captain', range: 1.9, weight: this.n > 1 && !this.over ? -1.5 : -0.4, act: () => this.sit(p) };
   }
   /** She sits down where she stands, and the chair turns to her */
   sit(p) {
@@ -120,7 +120,7 @@ export class Captain extends Toy {
     if (!this.phase || !play) { if (this.phase) G.hud.timer(null); return; } L.crew.quiet = 2; if (this.phase !== 'said') s.gaze = this.watch.gaze = 0; if (!here) { this.away = (this.away || 0) + dt; if (this.away > 1.5) { this.stop(); G.hud.hint('She\u2019s stopped counting. Talk to her if you want to try again', 6); } return; } this.away = 0; if (L.drift.phase !== 'way') return this.stop(SAY.drift);
     if (this.phase === 'said') return; const cover = (this.cover = this.#hidden(p)), again = this.old && this.old.distanceTo(p.pos) < 1.6; this.t += dt;
     if (this.phase === 'count') {
-      s.counts = 1; const left = COUNT - this.t, n = Math.ceil(left); if (n !== this.tick && n > 0) { this.tick = n; G.audio.murmur('one', s.P.voice, true); } G.hud.timer(clamp(left / COUNT), n, cover ? 'She won\u2019t see you here' : again ? 'She\u2019ll look here first. Find another place' : 'She\u2019d see you here'); if (left > 0) return; this.phase = 'look'; this.word = null; G.hud.timer(null); this.t = this.turned = this.lost = this.back = 0; this.a = this.pause = this.turns = 0; s.counts = 0; return;
+      s.counts = 1; const left = COUNT - this.t, n = Math.ceil(left); if (n !== this.tick && n > 0) { this.tick = n; G.audio.murmur('one', s.P.voice, true); } G.hud.timer(clamp(left / COUNT), n, cover ? 'She won\u2019t see you here' : again ? 'She\u2019ll look here first, so find another place' : 'She\u2019d see you here'); if (left > 0) return; this.phase = 'look'; this.word = null; G.hud.timer(null); this.t = this.turned = this.lost = this.back = 0; this.a = this.pause = this.turns = 0; s.counts = 0; return;
     }
     // Once all the way round. The second time she stops, and looks back once more
     const dir = this.n ? 1 : -1, all = 2 * PI; let sp = FAST * smooth(0, 0.6, this.t) * smooth(-0.05, 0.35, all - this.a); if (this.n && this.a > 3.6 && this.pause < 3.2) { this.pause += dt; sp = this.pause < 0.7 ? 0 : this.pause < 2.5 ? -FAST * 1.1 : 0; } if (!(this.lost > SEEN)) this.a += sp * dt; s.sweep = dir * this.a; this.turned += dt; this.turns = damp(this.turns, dir * Math.sign(sp) * 0.2, 3, dt); const eye = s.sweep + this.turns; (s.ahead ||= new V()).set(s.f.pos.x + Math.sin(eye) * 3, F + 0.75, s.f.pos.z + Math.cos(eye) * 3); // her eyes are a little ahead of her chair
@@ -133,7 +133,7 @@ export class Captain extends Toy {
   #done(p) {
     const s = this.soul, G = this.game, at = this.#place(p), n = ++this.n; this.missed = 0; if (at !== 'back') this.old = p.pos.clone(); s.sweep = s.ahead = null; s.head = 0; s.f.yaw = wrapAngle(s.f.yaw); G.hud.timer(null); G.note('hold' + n); this.earn(n > 1 ? 10 : 8, 'She hasn\u2019t seen you', p.pos); this.watch.gaze = 2;
     if (n < 2) { this.phase = 'said'; this.#lines([[s, at === 'back' ? SAY.back : SAY.first], [this.watch, WATCH[at]]], () => this.#count()); return; }
-    this.phase = null; this.calm = 45; this.level.log.moved('ship:hold'); this.#lines([[s, SAY.second], [this.watch, WATCH[at]]], () => { if (!this.over) G.hud.hint('She hasn\u2019t seen an animal. Go to her, she\u2019s about to sign', 6); });
+    this.phase = null; this.calm = 45; this.level.log.moved('ship:hold'); this.#lines([[s, SAY.second], [this.watch, WATCH[at]]], () => { if (!this.over) G.hud.hint('She hasn\u2019t seen an animal. Go to her, because she\u2019s about to sign', 6); });
   }
   markers() { const s = this.soul; return this.over ? [] : [this.level.lead(v.set(s.f.pos.x, F + 1.35, s.f.pos.z).clone(), this.yes ? this.where : `${s.name}, in front of the big window, could use some help`)]; }
 }

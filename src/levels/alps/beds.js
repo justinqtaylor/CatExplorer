@@ -17,7 +17,7 @@ export function alpsNaps(level) {
   const woven = (color) => detail(new THREE.MeshStandardMaterial({ color, roughness: 1, side: THREE.DoubleSide }), { tex: M.weaveMaps.map, scale: 1.4, amount: 0.3, relief: 2 });
   const blade = new THREE.PlaneGeometry(0.011, 0.36, 1, 2); blade.attributes.position.setZ(2, 0.02); blade.attributes.position.setZ(3, 0.02); const dry = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.9 }), HAY = [0xd8bd76, 0xc2a052, 0xe6d39a, 0xa88a45];
   const spots = [
-    { id: 'lap', name: 'The lap by the stove', hint: 'In the hut. He needs a little time first', own: true, behind: 'hut', at: () => (urs.on ? urs.pos : hut.world(HUT.seat.x, fl + 0.55, HUT.seat.z)) },
+    { id: 'lap', name: 'The lap by the stove', hint: 'In the hut, though he needs a little time first', own: true, behind: 'hut', at: () => (urs.on ? urs.pos : hut.world(HUT.seat.x, fl + 0.55, HUT.seat.z)) },
     { id: 'round', name: 'The round white bed', hint: 'In the hut, on the floor by the stove', own: true, behind: 'hut', at: friend.at },
     { id: 'tree', name: 'The hollow tree', hint: 'In the old wood, south-west of the hut. A squirrel lives over the door', own: true, at: tree.at, inside: (p) => p.host === tree && tree.t > 1.5 },
     { id: 'fleece', name: 'The sheepskin on the bench', hint: 'In the hut, on the bench along the stove. It is always warm', behind: 'hut', at: hut.world(-2.42, B.y + 0.035, S.z1 + B.d / 2), yaw: yaw + 0.7, ask: 'Curl up on the sheepskin' },

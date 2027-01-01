@@ -35,7 +35,7 @@ export class Sledge extends Glide {
     p.vel.set(this.v.x * 0.8, hop || this.thrown ? 6 : 2.6, this.v.z * 0.8); if (hop) { G.audio.jump(); p.vel.x += Math.cos(this.head) * 1.6; p.vel.z -= Math.sin(this.head) * 1.6; } return false;
   }
   flew(secs) { if (secs > 0.45) this.game.hud.pop(0, 'The sledge can fly', this.cat.pos); }
-  struck(k) { if (k > 6) { this.thrown = true; this.game.audio.meow(0.7); this.game.hud.pop(0, 'The sledge stopped. The cat did not', this.cat.pos); } }
+  struck(k) { if (k > 6) { this.thrown = true; this.game.audio.meow(0.7); this.game.hud.pop(0, 'The sledge stopped, but the cat did not', this.cat.pos); } }
   groove(P, h, speed, dt) { for (const s of [-0.17, 0.17]) this.level.trail.dent(P.x + Math.cos(h) * s, P.z - Math.sin(h) * s, 0.035, 0.12 + speed * dt * 0.6, h, 0.9); }
   released(p) {
     const m = p.model.group; m.rotation.x = m.rotation.z = 0; if (this.thrown) p.model.dusted = 0.8; this.thrown = this.off0 = false; this.rest = 1; this.t = 0; this.crossed = false; const d = this.d; if (d < 6) return; this.level.deeds.add('sledge'); this.earn(clamp(Math.round(d / 11), 1, 5), this.tally('by sledge', 7), p.pos);

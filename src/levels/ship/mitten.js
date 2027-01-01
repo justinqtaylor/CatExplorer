@@ -22,7 +22,7 @@ const FINGER = [new V(-0.0232, -0.007, 0.076), new Q().setFromUnitVectors(new V(
 const SAY = {
   what: ['You\u2019ve got something in your mouth. Can I see it?'], small: ['A mitten! It\u2019s so small, it only fits on my finger.'],
   mine: ['It\u2019s mine. It flew off my hand when I was a baby, while the engines were resting. Everybody on board looked for it, and nobody ever found it.', 'I\u2019ll hang it up by the lowest line on the wall. That\u2019s how tall I was then.'],
-  thanks: ['Thank you.'], late: ['Thank you. I\u2019m putting it on right now.'],
+  thanks: ['Thank you.'], late: ['Thank you, I\u2019m putting it on right now.'],
 };
 
 /** Knitted: every stitch is a small V. Rows of them in two colors, and the cuff is ribbed */

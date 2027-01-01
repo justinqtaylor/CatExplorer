@@ -75,7 +75,7 @@ export class Puffins extends Toy {
   }
   update(dt) {
     const p = this.cat, C = this.game.camera.position, d = flat(p.pos, HOME), seen = d < 95 || flat(C, HOME) < 95; for (const m of this.list) m.b.group.visible = seen && !(m.state === 'in' && m.hid > 0.98); if (!seen) return; this.t += dt; const play = this.game.state === 'play';
-    if (play && d < 15 && !this.told) { this.told = true; this.game.hud.hint('Puffins. Anything that runs sends them underground. Keep still, and see who comes', 6); }
+    if (play && d < 15 && !this.told) { this.told = true; this.game.hud.hint('Puffins go underground when anything runs, so keep still and see who comes', 6); }
     const free = !p.host && p.grounded, still = play && free && p.speed < 0.25 && p.swatT <= 0; this.calm = still && d < 13 ? this.calm + dt : 0;
     const loud = p.host ? 0 : p.lunging || !p.grounded ? 6 : p.speed > 3.4 ? 5.5 : p.stalking ? 0.55 : p.speed > 0.5 ? 1.9 : 0;
     // Who is on the way to her? One goes first; when nothing has happened to it, the others follow

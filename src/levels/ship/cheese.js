@@ -31,7 +31,7 @@ export class Cheese extends Toy {
   }
   #eat(o, by) {
     const G = this.game, A = G.audio; o.gone = true; o.held = true; o.mesh.visible = false; A.from(o.pos, () => { A.hiss({ f0: 1500, f1: 700, t: 0.06, g: 0.05, q: 1.2 }); A.hiss({ f0: 1100, t: 0.05, g: 0.035, q: 1.4, delay: 0.11 }); }); if (by) return; const p = this.cat, pd = this.level.drift.paddler; p.happy = 1.5; if (pd.goal?.at === o.pos) pd.goal = null;
-    this.ate++; const all = this.ate >= N && !G.noted('chz_all'); if (all) { G.note('chz_all'); this.earn(4, 'The whole jar', o.pos.clone()); this.level.crew.minds(this.level.crew.renzo, [['renzo', 'The cheese is gone. All of it? There were twelve pieces.'], ['renzo', 'I\u2019ll cut some more. That\u2019s what it\u2019s there for.']]); return; }
+    this.ate++; const all = this.ate >= N && !G.noted('chz_all'); if (all) { G.note('chz_all'); this.earn(4, 'The whole jar', o.pos.clone()); this.level.crew.minds(this.level.crew.renzo, [['renzo', 'The cheese is gone, all of it? There were twelve pieces.'], ['renzo', 'I\u2019ll cut some more, because that\u2019s what it\u2019s there for.']]); return; }
     if (this.n < 4) { this.n++; G.note('chz' + this.n); this.earn(1, this.ate > 1 ? `${this.ate} of ${N}` : 'Cheese', o.pos.clone()); } else G.hud.pop(0, `${this.ate} of ${N}`, o.pos);
   }
   target(p) {

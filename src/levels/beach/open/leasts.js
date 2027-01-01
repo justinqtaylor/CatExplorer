@@ -29,7 +29,7 @@ export class Leasts extends Wild {
   #call(m, angry) { const k = this.ear(m.pos, 95); if (k < 0.06) return; const A = this.game.audio, f = rnd(3000, 3500); if (angry) A.tone({ f: f * 0.92, f1: f * 1.35, t: 0.17, g: 0.026 * k, a: 0.02, type: 'triangle', wet: 0.7, bus: A.air }); else for (let i = 0; i < 2; i++) A.tone({ f, f1: f * 0.9, t: 0.045, g: 0.024 * k, a: 0.006, type: 'triangle', delay: i * 0.09, wet: 0.8, bus: A.air }); }
   target(p) { const m = this.diver; if (!m || p.host || this.rest > 0) return null; const d = m.pos.distanceTo(tmp.copy(p.pos).setY(p.pos.y + 0.5)); return d > 2.9 || m.v.y > 0.5 ? null : { pos: m.pos, label: 'Bat at it', range: 3.4, weight: 0.5, act: () => this.#bat(p, m) }; }
   #bat(p, m) {
-    p.swat(); this.rest = 0.55; const d = m.pos.distanceTo(tmp.copy(p.pos).setY(p.pos.y + 0.5)); if (d > 2.1) { this.early = (this.early || 0) + 1; if (this.early === 2) this.game.hud.hint('Too early. Wait until it is right over you', 3.5); return; }
+    p.swat(); this.rest = 0.55; const d = m.pos.distanceTo(tmp.copy(p.pos).setY(p.pos.y + 0.5)); if (d > 2.1) { this.early = (this.early || 0) + 1; if (this.early === 2) this.game.hud.hint('Too early, so wait until it is right over you', 3.5); return; }
     m.dive = null; this.diver = null; m.v.set(rnd(-3, 3), 6, rnd(-3, 3)); this.#call(m, true); this.game.audio.hiss({ f0: 900, f1: 2200, t: 0.18, g: 0.06, q: 0.8 }); this.bats++; if (this.bats <= FEATHERS) { this.earn(2, ['It has lost a feather', 'Close', 'That was a wing'][this.bats - 1], m.pos.clone()); const f = this.fall; if (!f.on || f.low) { f.on = true; f.low = false; f.t = 0; this.feather.visible = true; this.feather.position.copy(m.pos); f.v.set(rnd(-0.5, 0.5), 0.6, rnd(-0.5, 0.5)); } }
   }
   live(dt, d) {

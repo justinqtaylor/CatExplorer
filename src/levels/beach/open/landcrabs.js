@@ -48,7 +48,7 @@ export class LandCrabs extends Wild {
     // The crab: holds tight, and now and then takes a new hold
     g.w -= dt; if (g.w < 0) { g.slack = !g.slack; g.w = g.slack ? rnd(0.62, 0.78) : rnd(0.9, 2.0); if (g.slack) { A.tone({ f: 2100, f1: 1500, t: 0.03, g: 0.06, type: 'square' }); A.tone({ f: 1700, f1: 1200, t: 0.03, g: 0.05, type: 'square', delay: 0.09 }); } else if (g.u > 0.02) { g.u -= 0.04; A.hiss({ f0: 1400, f1: 900, t: 0.12, g: 0.05 }); } }
     if (!g.slack) g.u -= dt * 0.035; g.jerk = damp(g.jerk, 0, 7, dt);
-    if (input.hit('act') && t > 0.6) { A.hiss({ f0: 1900, f1: 3200, t: 0.10, g: 0.08, q: 1.2 }); g.jerk = 1; if (g.slack) { g.u += 0.27; g.n++; g.slack = false; g.w = rnd(0.8, 1.7); this.game.particles.dust(tmp.copy(g.l.h.pos), 3, [0.34, 0.29, 0.22]); } else { g.u -= 0.13; g.miss = (g.miss || 0) + 1; if (g.miss === 2) this.game.hud.hint('It holds tight now. Wait until the leaf trembles', 4); } }
+    if (input.hit('act') && t > 0.6) { A.hiss({ f0: 1900, f1: 3200, t: 0.10, g: 0.08, q: 1.2 }); g.jerk = 1; if (g.slack) { g.u += 0.27; g.n++; g.slack = false; g.w = rnd(0.8, 1.7); this.game.particles.dust(tmp.copy(g.l.h.pos), 3, [0.34, 0.29, 0.22]); } else { g.u -= 0.13; g.miss = (g.miss || 0) + 1; if (g.miss === 2) this.game.hud.hint('It holds tight now, so wait until the leaf trembles', 4); } }
     g.show = damp(g.show, g.u, 11, dt); if (g.u >= 1) { this.#won(p, g); return false; } if (g.u < -0.42) { this.#lost(g); return false; }
     const m = p.model.group; m.rotation.order = 'YXZ'; m.rotation.x = damp(m.rotation.x, 0.13 - g.jerk * 0.26, 14, dt); p.model.lookT.pitch = 0.3; return !(mv.mag > 0.5 && t > 0.9 && this.#let(g)) && !(input.hit('jump') && this.#let(g));
   }

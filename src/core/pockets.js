@@ -7,13 +7,13 @@ export const KEEPSAKES = {
   card: { name: 'Honorary penguin', about: 'Sprint on snow and press C to slide on your belly' },
   scarf: { name: 'Red scarf', about: 'Much too big, and very warm' },
   hat: { name: 'Santa hat', about: 'From the tree with the candles' },
-  pup: { name: 'A fox pup', about: 'Goes wherever you go. Press M and it answers' },
+  pup: { name: 'A fox pup', about: 'Goes wherever you go, and answers when you press M' },
   anole: { name: 'A silver key anole', about: 'Rides on your back. Press M and it opens its throat fan' },
-  kevin: { name: 'Kevin', about: 'Runs circles around you. Press M and he answers' },
+  kevin: { name: 'Kevin', about: 'Runs circles around you, and answers when you press M' },
   pin: { name: 'Summit pin', about: 'The Tooth, 2,158 metres' },
   quartz: { name: 'A rock crystal', about: 'You can see your paw through it' }, // from the warm rock in the Alps
-  sock: { name: 'A grey sock', about: 'Still smells of squirrel. Somebody must have the other one' },
-  wood: { name: 'A wooden cat', about: 'Carved by Urs. The ears took eleven years' },
+  sock: { name: 'A grey sock', about: 'Still smells of squirrel, and somebody must have the other one' },
+  wood: { name: 'A wooden cat', about: 'Carved by Urs, who took eleven years over the ears' },
   fox: { name: 'A wooden fox', about: 'Also by Urs. It looks as if it is stepping onto a train' },
   letter: { name: 'A letter from Urs', about: 'It came through the ring of ice to Salt Cay' },
   glass: { name: 'Blue sea glass', about: 'The sea took a long time over it' },
@@ -21,18 +21,18 @@ export const KEEPSAKES = {
   cap: { name: 'A tweed cap', about: 'From the hay in the barn. It has two holes, just right for your ears' },
   wreath: { name: 'A wreath of sea pinks', about: 'It was lying beside the old bell' },
   pearl: { name: 'A pink pearl', about: 'Rolled out of an old conch' },
-  crystal: { name: 'A salt crystal', about: 'Press M near a donkey. They can smell it' },
-  six: { name: 'The double six', about: 'It fell out of a drum. Somebody is one domino short' },
-  robot: { name: 'Lint', about: 'It keeps the air ducts clean. Press M and it answers' }, // from the ship. Its picture is in levels/ship/robot.js
+  crystal: { name: 'A salt crystal', about: 'Press M near a donkey, because they can smell it' },
+  six: { name: 'The double six', about: 'It fell out of a drum, so somebody is one domino short' },
+  robot: { name: 'Lint', about: 'It keeps the air ducts clean, and answers when you press M' }, // from the ship. Its picture is in levels/ship/robot.js
   tuft: { name: 'A tuft of fur', about: 'Cream and gray. You haven’t met anybody with fur like that', plain: true }, // from the small world outside, levels/planet/yarn.js
   bubble: { name: 'An air bubble maker', about: 'Puts a bubble of air around you that you can breathe in. For spacewalks, and anywhere else without air' }, // from outside that ship; with it, src/levels/beach/dive opens
-  cog: { name: 'A small cogwheel', about: 'On a piece of blue tape. One part left over', plain: true }, // from the ship as well, its picture is in levels/ship/song.js
-  health: { name: 'Your health certificate', about: 'Signed by Dr. Sen. The result: a healthy cat', plain: true }, // from the laboratory of the ship, levels/ship/sen.js
+  cog: { name: 'A small cogwheel', about: 'On a piece of blue tape, with one part left over', plain: true }, // from the ship as well, its picture is in levels/ship/song.js
+  health: { name: 'Your health certificate', about: 'Signed by Dr. Sen, who says the cat is healthy', plain: true }, // from the laboratory of the ship, levels/ship/sen.js
   lei: { name: 'An old coin', about: 'Fifty old lei, from a tin at the market. Nobody takes them any more', plain: true }, // levels/market/under/finds.js, and somebody in Provincetown is glad of it: levels/town/pals.js
-  flyer: { name: 'A card for tonight\u2019s show', about: 'Anita Napp and Flo Tide, nine o\u2019clock, upstairs at the Post Office Cafe', plain: true }, // from the sidewalk in Provincetown, levels/town/drag.js
+  flyer: { name: 'A card for tonight\u2019s show', about: 'Anita Nap and Flo Tide, nine o\u2019clock, upstairs at the Post Office Cafe', plain: true }, // from the sidewalk in Provincetown, levels/town/drag.js
   ribbon: { name: 'The blue ribbon', about: 'For the long round, on the back of a baby donkey', plain: true },
   tag: { name: 'A luggage tag', about: 'From Grand Turk to Salt Cay, once round the island' },
-  dollar: { name: 'A sand dollar', about: 'All in one piece. Dug out of the sand', hung: 'With five little teeth inside. It hangs on one of the four strings beside Mr. Lightbourne\u2019s chair, and it is still yours', plain: true },
+  dollar: { name: 'A sand dollar', about: 'Dug out of the sand, all in one piece', hung: 'With five little teeth inside. It hangs on one of the four strings beside Mr. Lightbourne\u2019s chair, and it is still yours', plain: true },
   conch: { name: 'A queen conch shell', about: 'You can hear the sea in it', hung: 'Nobody ate this one. It hangs on one of the four strings beside Mr. Lightbourne\u2019s chair, and it is still yours', plain: true },
   bean: { name: 'A sea bean', about: 'It drifted here from a rain forest far away', hung: 'From a river in South America. Good to chew on when you are small. It hangs on one of the four strings beside Mr. Lightbourne\u2019s chair, and it is still yours', plain: true },
   neck: { name: 'The neck of an old bottle', about: 'With the stopper still in it', hung: 'From one of the salt ships. It hangs on one of the four strings beside Mr. Lightbourne\u2019s chair, and it is still yours', plain: true },

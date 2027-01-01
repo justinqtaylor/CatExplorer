@@ -22,11 +22,11 @@ const HEAP = [['sack', [1.98, 0.155, 10.92], [0, 0.04, 0]], ['sackb', [1.93, 0.1
 const NET = 1.95, NETZ = 11.53, ENOUGH = 9, LATE = 6.4, GRACE = 23;
 
 const SAY = {
-  gone: 'Dario. I\u2019ve let go.', stay: 'Don\u2019t move!', cant: 'I can\u2019t move. That\u2019s the problem. There\u2019s nothing here to push off from.', long: 'How long have we got?', secs: 'Seventy seconds. And then I\u2019m five meters up, and I weigh something again.',
-  short: 'It\u2019s stopped short. I can\u2019t get it any closer.', cat: 'The cat! Can you take her the end of it?', come: 'Come on. A little closer.', got: 'Got it.', fine: 'I\u2019m fine. Give me a minute, and don\u2019t tell anybody.',
-  have: 'I\u2019ve got you.', noticed: 'I noticed.', letgo: 'You can let go now. I\u2019m holding on.', want: 'Do you want me to?', count: 'Not long, I think.', stopped: 'Never mind.',
-  heart: 'Your heart\u2019s beating really fast.', yours: 'So\u2019s yours.', oil: 'Do I still have oil on my face?', all: 'Yes. The whole time.', why: 'Why didn\u2019t you say anything?', going: 'I was going to. And then I didn\u2019t want to.',
-  sensor: 'Hold? The sensor says something heavy just fell over down there. Is everybody all right?', yes: 'Yes!', nobody: 'Nobody needs to know about this.', strap: 'About the strap?', about: 'Yes, Dario. About the strap.',
+  gone: 'Dario, I\u2019ve let go.', stay: 'Don\u2019t move!', cant: 'I can\u2019t move, because there\u2019s nothing here to push off from.', long: 'How long have we got?', secs: 'Seventy seconds. And then I\u2019m five meters up, and I weigh something again.',
+  short: 'It\u2019s stopped short, and I can\u2019t get it any closer.', cat: 'The cat! Can you take her the end of it?', come: 'Come on, a little closer.', got: 'Got it.', fine: 'I\u2019m fine. Give me a minute, and don\u2019t tell anybody.',
+  have: 'I\u2019ve got you.', noticed: 'I noticed.', letgo: 'You can let go now, I\u2019m holding on.', want: 'Do you want me to?', count: 'Not long, I think.', stopped: 'Never mind.',
+  heart: 'Your heart\u2019s beating really fast.', yours: 'So\u2019s yours.', oil: 'Do I still have oil on my face?', all: 'Yes, the whole time.', why: 'Why didn\u2019t you say anything?', going: 'I was going to, and then I didn\u2019t want to.',
+  sensor: 'Hold? The sensor says something heavy just fell over down there. Is everybody all right?', yes: 'Yes!', nobody: 'Nobody needs to know about this.', strap: 'About the strap?', about: 'Yes, Dario, about the strap.',
 };
 
 /** A strap in the air. It hangs between two places in soft waves, and the further apart they are, the straighter it is. flat: how much of it lies on the floor */
@@ -275,7 +275,7 @@ export class Strap {
 
   // ---- the page of the log
   next() {
-    const D = this.D, S = this.stage; if (S === 'hangs') return this.has ? 'Take the end of the strap to Noor. She\u2019s floating in the middle of the hold' : 'Take the end of the strap. It\u2019s hanging in the air between Dario and Noor'; if (S === 'falls' || S === 'talks' || S === 'throws') return 'Listen to Noor and Dario'; if (S === 'pulls' || S === 'caught') return 'Dario\u2019s got Noor. There\u2019s nothing you need to do until the engines are back on'; if (S) return 'Noor and Dario are getting up. There\u2019s nothing you need to do right now'; if (D.phase === 'warn') return 'Stay near the rack with the bags. The engines are about to rest'; if (D.floating) return 'Wait until the engines are back on'; if (this.#full) return 'Take what you\u2019re carrying where it belongs. After that, be at the rack with the bags the next time the engines rest';
+    const D = this.D, S = this.stage; if (S === 'hangs') return this.has ? 'Take the end of the strap to Noor. She\u2019s floating in the middle of the hold' : 'Take the end of the strap. It\u2019s hanging in the air between Dario and Noor'; if (S === 'falls' || S === 'talks' || S === 'throws') return 'Listen to Noor and Dario'; if (S === 'pulls' || S === 'caught') return 'Dario\u2019s got Noor. There\u2019s nothing you need to do until the engines are back on'; if (S) return 'Noor and Dario are getting up. There\u2019s nothing you need to do right now'; if (D.phase === 'warn') return 'Stay near the rack with the bags, because the engines are about to rest'; if (D.floating) return 'Wait until the engines are back on'; if (this.#full) return 'Take what you\u2019re carrying where it belongs. After that, be at the rack with the bags the next time the engines rest';
     return 'Be at the rack with the bags, in the cargo hold, the next time the engines rest. The button next to the open hatch asks the engine room for a pause';
   }
   /** Where to look: the end of the strap, the woman in the air, or the rack */

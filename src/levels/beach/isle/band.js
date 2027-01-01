@@ -17,8 +17,8 @@ const TUNES = ['kerb', 'ponds', 'lateShade'];
 /** Beats before the tune begins, beats in one part of it, how many in time bring the second part. */
 const COUNT = 4, PART = 32, ENOUGH = 8;
 const SAY = {
-  call: 'Come up here, little one. Nobody is playing the drum.', start: ['You keep the time, and we’ll follow.', 'This one’s slower, so take your time.', 'This is an old one. My mother used to sing it.'], more: ['That’s it. Once more around!', 'Good. And again!', 'That sounds good. Keep going!'],
-  good: ['Thank you. You kept good time all the way through.', 'We could sit here and play until dark.', 'You’ve done this before, haven’t you?'], poor: ['Listen to the saw, it’s right on the beat. We can try that again.', 'Almost. You’ll have it next time.'], six: 'So that’s what was rattling in there all year.', bye: 'Any time, little one.',
+  call: 'Come up here, little one, because nobody is playing the drum.', start: ['You keep the time, and we’ll follow.', 'This one’s slower, so take your time.', 'This is an old one that my mother used to sing.'], more: ['That’s it, once more around!', 'Good, and again!', 'That sounds good, keep going!'],
+  good: ['Thank you. You kept good time all the way through.', 'We could sit here and play until dark.', 'You’ve done this before, haven’t you?'], poor: ['Listen to the saw, it’s right on the beat. We can try that again.', 'Almost, you’ll have it next time.'], six: 'So that’s what was rattling in there all year.', bye: 'Any time, little one.',
 };
 /** The saw, in the space of whoever plays it: the lower end of the teeth, along the blade, and across it from the teeth to the back. */
 const HEEL = new V(-0.07, 0.715, 0.2), ALONG = new V(0.683, 0.6, 0.4).normalize(), ACROSS = new V(0.62, -0.78, 0), BLADE = 0.62; ACROSS.addScaledVector(ALONG, -ACROSS.dot(ALONG)).normalize(); const FACE = ALONG.clone().cross(ACROSS);
@@ -83,14 +83,14 @@ export class Band extends Spot {
     if (g) { const i = (this.T - this.late - g.zero) / g.beat; if (i > 0) G.hud.timer(clamp(i / g.total, 0.02, 0.98), g.good, 'Beats in time'); }
     if (a) {
       a.t += dt; if (a.six && a.t > 0.5 && !this.out) { this.out = 1; this.fall = 0; this.six.visible = true; for (let i = 0; i < 4; i++) G.audio.tone({ f: 1900 - i * 120, f1: 1400, t: 0.04, g: 0.12 - i * 0.02, type: 'triangle', delay: 0.12 + i * 0.09 }); } if (this.out === 1 && a.t > 1.5 && !a.said) { a.said = true; this.chat.call(SAY.six); }
-      if (this.out === 1 && a.t > 4.2) { this.out = 2; G.found({ icon: 'six', title: 'The double six', text: 'It was inside the drum. That is where the rattle came from.', then: () => { G.keep('six'); this.six.visible = false; this.game.hud.hint('It belongs to a set of dominoes', 5); } }); return false; } if (!a.six && a.t > 1.6) return false;
+      if (this.out === 1 && a.t > 4.2) { this.out = 2; G.found({ icon: 'six', title: 'The double six', text: 'It was inside the drum, and that is where the rattle came from.', then: () => { G.keep('six'); this.six.visible = false; this.game.hud.hint('It belongs to a set of dominoes', 5); } }); return false; } if (!a.six && a.t > 1.6) return false;
     }
     if (t > 0.5 && (input.hit('jump') || mv.mag > 0.5)) { if (g && g.good) this.chat.call(SAY.bye); return false; } return true;
   }
   released(p) { const G = this.game; this.rest = 0.8; p.gaze = null; G.hud.timer(null); if (this.gig) G.audio.score?.hold(this.T + 2); this.gig = null; this.after = null; if (this.out === 1) { this.out = 0; this.six.visible = false; } G.audio.stage(false); }
   #hit(p) {
     const G = this.game, A = G.audio, g = this.gig; this.hits++; p.swat(); this.beat = 1; const now = this.T - this.late, i = g ? Math.round((now - g.zero) / g.beat) : 0, rim = i % 2 !== 0; A.tone({ f: rim ? 150 : 112, f1: rim ? 104 : 74, t: 0.3, g: 0.34, type: 'triangle' }); A.tone({ f: rim ? 270 : 196, f1: 150, t: 0.12, g: 0.1 }); A.hiss({ f0: 900, f1: 300, t: 0.05, g: 0.13, q: 0.7 }); if (this.rattles) for (let n = 0; n < 3; n++) A.tone({ f: 2300 + Math.random() * 500, f1: 1800, t: 0.03, g: 0.05 - n * 0.012, type: 'triangle', delay: 0.05 + n * 0.045 });
-    if (!g) return; const gap = now - g.last; g.last = now; if (gap < 0.22) { if (++g.fast === 5) G.hud.hint('Slower. One beat each time the ring closes', 4); return; } g.fast = 0; if (i < 0 || i >= g.total || g.done.has(i) || Math.abs(now - g.zero - i * g.beat) > Math.min(0.19, g.beat * 0.28)) return;
+    if (!g) return; const gap = now - g.last; g.last = now; if (gap < 0.22) { if (++g.fast === 5) G.hud.hint('Slower, with one beat each time the ring closes', 4); return; } g.fast = 0; if (i < 0 || i >= g.total || g.done.has(i) || Math.abs(now - g.zero - i * g.beat) > Math.min(0.19, g.beat * 0.28)) return;
     g.done.add(i); g.good++; this.flash = 1; if (g.good % 4 === 0) G.particles.sparkle(this.head, 5); if (g.good === ENOUGH) this.#pay(4, 'Right on the beat');
   }
   #bellows() { const o = this.open, w = (this.wide = 0.035 + 0.19 * o); this.ends.forEach((e, i) => { e.position.set((i ? 1 : -1) * (w / 2 + 0.017), 0, 0); e.rotation.z = (i ? -1 : 1) * 0.16 * o; }); const n = this.folds.length; this.folds.forEach((f, i) => { const u = (i + 0.5) / n; f.position.set((u - 0.5) * w, 0.02 * Math.sin(u * Math.PI) * o, 0); f.rotation.z = (0.5 - u) * 0.32 * o; f.scale.x = clamp((w / n) / 0.0085, 0.3, 2.2); }); }

@@ -86,7 +86,7 @@ export class Turks extends Spot {
   #tick(n) { const A = this.game.audio; for (let i = 0; i < n; i++) A.tone({ f: rnd(5000, 5600), f1: 4300, t: 0.028, g: 0.05 * this.near, type: 'triangle', delay: i * rnd(0.075, 0.1) }); }
 
   update(dt) {
-    const p = this.cat, G = this.game, B = this.bird, d3 = this.far; B.group.visible = d3 < 60; if (d3 > 60) { this.leave(); return; } dt = Math.min(dt, 0.05); this.greet(9, 'Turk\u2019s head cactus. The islands are named after it');
+    const p = this.cat, G = this.game, B = this.bird, d3 = this.far; B.group.visible = d3 < 60; if (d3 > 60) { this.leave(); return; } dt = Math.min(dt, 0.05); this.greet(9, 'Turk\u2019s head cactus, which gave the islands their name');
     this.near = clamp(1.3 - p.pos.distanceTo(this.pos) / 11); this.calm = p.grounded && p.speed < 0.15 && p.swatT <= 0 ? this.calm + dt : 0; this.t += dt; const d = p.pos.distanceTo(this.pos), f = this.flower, old = tmp2.copy(this.pos), scared = !p.host && this.mode !== 'perch' && !(this.mode === 'fly' && this.next === 'perch') && ((p.speed > 2.6 && d < 2.6) || (p.speed > 0.6 && d < 1.0) || (p.swatT > 0 && d < 1.5)); let turn = 0, nod = 0, face = this.yaw, quick = 14;
     if (p.grounded && !p.host && d3 < 6) this.#sting(p);
     // The first time she has watched him for a while
@@ -114,7 +114,7 @@ export class Turks extends Spot {
   /** She was there first. */
   #greetHer() { const p = this.cat, a = this.game.rig.yaw; this.hand = (this.pos.x - p.pos.x) * Math.cos(a) - (this.pos.z - p.pos.z) * Math.sin(a) < 0 ? -1 : 1; this.#to('meet', (o) => this.#beside(o)); }
   #meet(f) {
-    const G = this.game; this.#tick(1); this.cat.happy = Math.max(this.cat.happy, 1); if (f.met) { if (this.met < 3 && !this.hinted) { this.hinted = true; G.hud.hint('This one he has seen you at. Try another flower', 5); } return; } f.met = true; this.last = null; const n = ++this.met; if (n > 3) return; this.earn([2, 2, 3][n - 1], ['She was there first', 'He has a good look at her', 'He is not surprised anymore'][n - 1], this.pos); G.audio.gain(n + 1);
+    const G = this.game; this.#tick(1); this.cat.happy = Math.max(this.cat.happy, 1); if (f.met) { if (this.met < 3 && !this.hinted) { this.hinted = true; G.hud.hint('This one he has seen you at, so try another flower', 5); } return; } f.met = true; this.last = null; const n = ++this.met; if (n > 3) return; this.earn([2, 2, 3][n - 1], ['She was there first', 'He has a good look at her', 'He is not surprised anymore'][n - 1], this.pos); G.audio.gain(n + 1);
     if (n < 3) this.level.later(1.6, () => { if (this.far < 9) G.hud.hint(n === 1 ? 'Now another of his flowers' : 'One more of his flowers', 4); }); else this.last = f; if (n === 3) this.level.later(1.6, () => { if (this.far < 9) G.hud.hint('Wait for him once more, and do not move at all', 5); });
   }
 }

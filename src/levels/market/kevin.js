@@ -76,7 +76,7 @@ export class UnderTable extends Toy {
   #touch(p) {
     const G = this.game; this.phase = 'nose'; this.t = 0; this.need = null; sniffs(G.audio, 1, 4); this.level.later(1.1, () => { if (p.host !== this) return; this.need = 2; this.tier = 1; this.k.dog.tiltTo = 0.3; G.audio.trill(); if (!G.noted('kev_near')) { G.note('kev_near'); this.earn(4, 'Nose to nose', this.mid); } this.t = 0; this.phase = 'turn'; });
   }
-  #calm(p) { const G = this.game; this.phase = 'calm'; this.t = 0; this.shake = 0; G.note('kev_calm'); this.earn(4, 'He has stopped shaking', this.mid); sigh(G.audio, 1.4); G.hud.hint('He is calm now. Lead him out when it is quiet', 6); }
+  #calm(p) { const G = this.game; this.phase = 'calm'; this.t = 0; this.shake = 0; G.note('kev_calm'); this.earn(4, 'He has stopped shaking', this.mid); sigh(G.audio, 1.4); G.hud.hint('He is calm now, so lead him out when it is quiet', 6); }
   /** Out she goes, and he comes after her if the moment is right. If it is not, he needs another one */
   #leadOut(p) {
     const late = this.rockets.rising || this.quiet < 2.5; this.lead = 'go'; this.tier = late ? 0 : 2; this.phase = 'out'; this.t = 0; this.from = p.pos.clone(); if (!late) this.quiet = Math.max(this.quiet, 14);
@@ -91,7 +91,7 @@ export class UnderTable extends Toy {
       const L = p.model.lookT; L.yaw = 0; if (this.x < 0.73) this.#touch(p); return true;
     }
     if (this.phase === 'nose') { p.pose = 'stalk'; p.yaw = dampAngle(p.yaw, toward, 6, dt); return true; }
-    if (this.phase === 'turn') { const u = smooth(0.2, 1.7, t), x0 = this.fast ? ENTRY[0] : this.x; this.at([lerp(x0, HERS[0], u), lerp(ENTRY[1], HERS[1], u) + Math.sin(u * PI) * 0.24], 0, p.pos); p.yaw = dampAngle(p.yaw, u < 0.06 ? toward : M.yaw + 0.2, 5, dt); p.pose = u < 1 ? 'stalk' : 'loaf'; p.hostSpeed = u > 0 && u < 1 ? 0.6 : 0; if (t > 2.1) { this.t = 0; this.fast = false; if (this.shake <= 0) { this.phase = 'calm'; } else { this.phase = 'beside'; this.got = 0; this.full = this.need; G.hud.hint('Stay with him. Press close when it bangs', 5); } } return true; }
+    if (this.phase === 'turn') { const u = smooth(0.2, 1.7, t), x0 = this.fast ? ENTRY[0] : this.x; this.at([lerp(x0, HERS[0], u), lerp(ENTRY[1], HERS[1], u) + Math.sin(u * PI) * 0.24], 0, p.pos); p.yaw = dampAngle(p.yaw, u < 0.06 ? toward : M.yaw + 0.2, 5, dt); p.pose = u < 1 ? 'stalk' : 'loaf'; p.hostSpeed = u > 0 && u < 1 ? 0.6 : 0; if (t > 2.1) { this.t = 0; this.fast = false; if (this.shake <= 0) { this.phase = 'calm'; } else { this.phase = 'beside'; this.got = 0; this.full = this.need; G.hud.hint('Stay with him, and press close when it bangs', 5); } } return true; }
     this.at(HERS, 0, tmp); p.model.purr = damp(p.model.purr || 0, this.phase === 'out' ? 0 : 1, 1.2, dt);
     if (this.phase === 'beside' || this.phase === 'calm') { p.pos.x = damp(p.pos.x, tmp.x, 6, dt); p.pos.z = damp(p.pos.z, tmp.z, 6, dt); p.yaw = dampAngle(p.yaw, M.yaw + 0.2, 5, dt); p.pose = 'loaf'; }
     if (this.phase === 'beside') { this.close = Math.max(0, (this.close || 0) - dt); if (this.rockets.rising && !this.close) G.hud.prompt('Press close to him'); if (input.hit('act') && !this.close) { this.close = 2.6; G.audio.trill(); } if (this.shake <= 0.02 && t > 1) this.#calm(p); return true; }
@@ -123,7 +123,7 @@ export class UnderTable extends Toy {
   #out(dt, p) {
     const k = this.k, G = this.game, H = this.how, P = k.pos, t = (this.c += dt), edge = this.at([0.05, 0.42], 0, tmp).clone(), out = this.at([-0.1, 1.95], 0, tm2).clone(); H.shiver = 0; H.nose = null; H.quiet = false; H.eyes = 1; H.lying = false; H.look = this.face.copy(p.pos).setY(p.pos.y + 0.4); const go = (q, v, pose) => { const d = Math.hypot(q.x - P.x, q.z - P.z), s = Math.min(d, v * dt); if (d > 0.01) { P.x += ((q.x - P.x) / d) * s; P.z += ((q.z - P.z) / d) * s; } P.y = this.level.heightAt(P.x, P.z); H.pose = pose; H.speed = d > 0.02 ? v : 0; return d < 0.03; }, yaw = dampAngle(k.yaw, M.yaw + 0.1, 5, dt);
     if (this.lead === 'peeks') { // One more rocket, just when his nose was out
-      if (t < 1.6) { go(edge, 0.45, 'creep'); H.wag = 0; if (t - dt < 0.35 && t >= 0.35) this.rockets.fire(() => { this.fright = 1; whimper(G.audio, 0.9); }); } else if (t < 6.5) { go(this.at(HIS, 0, tm2), 1.9, t < 2.2 ? 'creep' : 'cower'); H.shiver = smooth(6, 2, t); H.eyes = t < 3.4 ? 0.3 : 1; if (t - dt < 4 && t >= 4) G.hud.hint('Too soon. Wait for him, he will try again', 5); } else { this.lead = 'comes'; this.tier = 1; this.c = 0; } k.put(dt, yaw, H); return; }
+      if (t < 1.6) { go(edge, 0.45, 'creep'); H.wag = 0; if (t - dt < 0.35 && t >= 0.35) this.rockets.fire(() => { this.fright = 1; whimper(G.audio, 0.9); }); } else if (t < 6.5) { go(this.at(HIS, 0, tm2), 1.9, t < 2.2 ? 'creep' : 'cower'); H.shiver = smooth(6, 2, t); H.eyes = t < 3.4 ? 0.3 : 1; if (t - dt < 4 && t >= 4) G.hud.hint('Too soon, but wait for him and he will try again', 5); } else { this.lead = 'comes'; this.tier = 1; this.c = 0; } k.put(dt, yaw, H); return; }
     const bold = this.tier > 1, wait = bold ? 0.2 : 1.5; let done = false; if (t < wait) { go(edge, 0.5, 'creep'); H.wag = 0.2; } else if (!bold && t < wait + 1.1) { H.pose = 'creep'; H.speed = 0; H.wag = 0.3; } else { done = go(out, bold ? 3.2 : 1.3, bold || P.distanceTo(edge) > 0.6 ? 'stand' : 'creep'); H.wag = 0.6; } k.put(dt, yaw, H); if (done) this.#win(p);
   }
   #win(p) {
@@ -140,7 +140,7 @@ export class UnderTable extends Toy {
   }
   #bang(p) {
     if (this.won) return; const G = this.game, d = p.pos.distanceTo(this.mid), here = p.host === this; if (this.shake <= 0) { this.fright = Math.max(this.fright, 0.3); return; }
-    if (here && this.phase === 'creep') { if (this.moved < 0.3) { this.fright = 1; this.slip = 0.2; whimper(G.audio, 0.9); if (!this.warned) { this.warned = true; G.hud.hint('You moved, and he shrank back. Lie still until the bang is over', 5); } } else { this.fright = 0.55; if (!this.praised) { this.praised = true; G.hud.hint('You kept still, and he looks at you', 4); } } return; }
+    if (here && this.phase === 'creep') { if (this.moved < 0.3) { this.fright = 1; this.slip = 0.2; whimper(G.audio, 0.9); if (!this.warned) { this.warned = true; G.hud.hint('You moved, and he shrank back, so lie still until the bang is over', 5); } } else { this.fright = 0.55; if (!this.praised) { this.praised = true; G.hud.hint('You kept still, and he looks at you', 4); } } return; }
     if (here && this.phase === 'beside') { this.fright = this.close ? 0.45 : 1; this.got += this.close ? 1 : 0.5; this.shake = Math.max(0, 1 - this.got / this.full); if (this.shake < 0.02) this.shake = 0.01; if (this.close) this.close = Math.max(this.close, 1.2); else whimper(G.audio, 0.7); return; }
     this.fright = 1; if (d < 15) whimper(G.audio, smooth(16, 2, d));
   }

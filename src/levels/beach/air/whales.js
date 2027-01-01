@@ -56,7 +56,7 @@ const DAYS = [['rest', 'dive', 'breach'], ['side', 'breach', 'dive'], ['slap', '
 const TOLD = {
   rest: { n: 2, say: 'Look on the left. That’s a mother and her calf, right under the surface.', got: 'A mother and her calf' },
   dive: { n: 2, say: 'There are two more on the left, side by side. When the tail goes up, they’re about to dive for a while.', got: 'Two whales side by side' },
-  breach: { n: 1, say: 'Keep watching the water on the left. There’s a big one coming up.', got: 'A whale jumped' },
+  breach: { n: 1, say: 'Keep watching the water on the left, because there’s a big one coming up.', got: 'A whale jumped' },
   side: { n: 3, say: 'There are three of them on the left, swimming side by side.', got: 'Three whales side by side' },
   slap: { n: 1, say: 'See the one on the left? It’s lying on its side and slapping the water with its flipper.', got: 'A whale slapping the water' },
 };

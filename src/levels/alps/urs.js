@@ -15,7 +15,7 @@ const PAY = [0, 3, 3, 4, 4, 4], PAID = ['', 'He has got used to you', 'You two g
 const FINDS = 2, SMALL = 1, STEPS = LINES.steps.length;
 /** The chapter after the last one, only for a cat that got its carving before he had decided to go home. */
 const DECIDED = 6;
-const NUDGE = { 1: 'There is a light in the hut. He might like to see you again', 4: 'The surprise in the hut must be ready by now' };
+const NUDGE = { 1: 'There is a light in the hut, and he might like to see you again', 4: 'The surprise in the hut must be ready by now' };
 
 /**
  * The man in the hut. His story has five chapters, one a visit: he has his moment with the cat, goes back to his carving,
@@ -51,8 +51,8 @@ export class Urs extends LapSeat {
   /** For the list of things to do. */
   get hint() {
     const D = this.done, has = (k) => this.game.pockets.has(k), n = Math.min(this.steps, STEPS); if (!D) return ['', 'Keep him company for a while', 'He has made room on his knees', 'He wants to tell you something', 'He needs a cat to look at', 'He has something for you'][this.part];
-    if (this.#due() || this.#show()) return this.ready ? (this.#show() && this.#due() !== DECIDED ? 'You have something to show him. Go and see him' : 'He keeps looking at the door. Go and see him') : 'He needs time. Go out and play, then come back';
-    return this.sends ? 'He will tell you why he is here. First sit on his bench, on the way to the Tooth' : this.part === 4 ? this.game.buddies.home('pup') && !this.game.past.has('pup') ? 'He has not met the pup yet. Bring it along' : `Bring him things you find. They make him think. ${n} of ${STEPS} so far` : has('fox') ? 'Old friends now. The door is open' : 'Old friends now. He is carving again';
+    if (this.#due() || this.#show()) return this.ready ? (this.#show() && this.#due() !== DECIDED ? 'You have something to show him, so go and see him' : 'He keeps looking at the door, so go and see him') : 'He needs time, so go out and play, then come back';
+    return this.sends ? 'He will tell you why he is here. First sit on his bench, on the way to the Tooth' : this.part === 4 ? this.game.buddies.home('pup') && !this.game.past.has('pup') ? 'He has not met the pup yet, so bring it along' : `Bring him things you find, because they make him think. ${n} of ${STEPS} so far` : has('fox') ? 'You are old friends now, and the door is open' : 'You are old friends now, and he is carving again';
   }
 
   // ---- Talking ----
@@ -140,7 +140,7 @@ export class Urs extends LapSeat {
   #deed() { const k = Object.keys(LINES.deeds).find((k) => this.level.deeds.has(k) && !this.said.count(k)); if (!k || this.foul) return null; this.said.add(k); return LINES.deeds[k]; }
   /** The cat has sat still for long enough. The ears are on. */
   posed() { this.#carved(2); this.game.particles.sparkle(this.g.carving.getWorldPosition(new V()), 26); this.game.audio.gain(4); this.tell([LINES.pose.done, (this.foul && LINES.hookStorm[4]) || LINES.hook[4]], () => this.#finish()); }
-  #give(id = 'wood', title = 'He has carved you!', text = 'A small wooden cat, sitting up very straight. The ears took eleven years. Urs says it is yours now.') {
+  #give(id = 'wood', title = 'He has carved you!', text = 'A small wooden cat, sitting up very straight. The ears took eleven years, and Urs says it is yours now.') {
     const G = this.game; let had = false; G.audio.fanfare(); G.particles.sparkle(this.g.carving.getWorldPosition(new V()), 40);
     G.found({ icon: id, title, text, then: () => { G.keep(id); this.giving = false; this.#carved(0); had = true; } }); return () => had;
   }
@@ -152,7 +152,7 @@ export class Urs extends LapSeat {
   // ---- The weather ----
   get foul() { return this.level.weather.phase === 'storm'; }
   #call() {
-    if (this.level.cave.k > 0.5) return; const known = this.trust > 0; if (this.home) { this.game.hud.hint('The wind is getting up outside. This is a good place to be', 5); return; } const d = this.cat.pos.distanceTo(this.level.hut.doorAt); [0, 0.34, 0.68, 1.2, 1.54].forEach((t, i) => this.level.later(t, () => { this.level.door.ring(i % 2 ? -1 : 1); this.game.audio.cowbell(0.62, 1.1 * smooth(110, 5, d)); })); this.rang = known;
+    if (this.level.cave.k > 0.5) return; const known = this.trust > 0; if (this.home) { this.game.hud.hint('The wind is getting up outside, and this is a good place to be', 5); return; } const d = this.cat.pos.distanceTo(this.level.hut.doorAt); [0, 0.34, 0.68, 1.2, 1.54].forEach((t, i) => this.level.later(t, () => { this.level.door.ring(i % 2 ? -1 : 1); this.game.audio.cowbell(0.62, 1.1 * smooth(110, 5, d)); })); this.rang = known;
     if (known && !this.cat.host) this.level.later(1.9, () => this.say('storm')); else this.game.hud.hint('The light has gone flat and the wind is getting up. A storm is coming. Rocks and spruces keep the worst of it off', 6);
   }
   /** He finds the cat in the snow, and it wakes up beside his stove. */
@@ -220,7 +220,7 @@ export class Sitting extends Toy {
   target(p) { return this.urs.wants && p.pos.distanceTo(this.pos) < 2.4 ? { pos: this.pos, label: 'Sit for him', range: 2.4, weight: -1.2, act: () => { this.t = 0; this.from = p.pos.clone(); this.line = this.k ? 1 : 0; p.attach(this); } } : null; }
   control(dt, p, input, mv) {
     const U = this.urs, W = LINES.pose, t = (this.t += dt), u = smooth(0, 0.6, t); p.pos.lerpVectors(this.from, this.pos, u); p.pos.y = lerp(this.from.y, this.level.physics.ground(this.pos.x, this.pos.z, this.pos.y + 0.4).y, u) + Math.sin(u * Math.PI) * 0.16; p.yaw = dampAngle(p.yaw, this.yaw, 9, dt); p.pose = t < 0.55 ? 'rise' : 'sit'; p.happy = 1;
-    if (t < 1.2) return true; this.k += dt / this.secs; this.game.hud.timer(clamp(1 - this.k), Math.ceil((1 - this.k) * this.secs), 'Sit still. He is looking at your ears');
+    if (t < 1.2) return true; this.k += dt / this.secs; this.game.hud.timer(clamp(1 - this.k), Math.ceil((1 - this.k) * this.secs), 'Sit still, he is looking at your ears');
     if (this.line === 0) { this.line = 1; U.speak(W.sit); } else if (this.line === 1 && this.k > 0.55 && U.talk <= 0) { this.line = 2; U.speak(W.half); }
     if (this.k >= 1) { U.posed(); return false; } if (mv.mag > 0.4 || input.hit('jump')) { if (!this.moved) { this.moved = true; U.speak(W.moved); } U.gap = 14; return false; } return true;
   }

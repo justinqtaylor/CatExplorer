@@ -11,7 +11,7 @@ import { TownKit, boxGeo } from './town/parts.js';
 // What a cat can do at the Coral Reef Bar & Grill: order at the window like everybody else, sit beside somebody who is eating, look for what has dropped through the floor, walk round on the rail, and so on. The place itself is in town/reef.js.
 
 export const REEF_ACTIVITIES = [
-  { id: 'reef', name: 'Coral Reef Bar & Grill', hint: 'At the foot of the long breakwater. People order at the window', cap: 20, again: true },
+  { id: 'reef', name: 'Coral Reef Bar & Grill', hint: 'At the foot of the long breakwater, where people order at the window', cap: 20, again: true },
   { id: 'reefporch', name: 'A porch by the sea', hint: 'At the Coral Reef: along the blue rail, and under the floor', cap: 26, again: true },
 ];
 
@@ -23,10 +23,10 @@ const BLUE = { who: 'cart2', woman: true, tone: 'deep', old: 0.3, stout: 0.95, h
 export const BEARD = { who: 'cart3', tone: 'brown', old: 0.7, stout: 1.05, hair: { tint: [0.32, 0.31, 0.30], cut: 0.07, side: 0.025 }, beard: [0.42, 0.41, 0.40], hat: 'straw', hatColor: 0xe8cf9c, band: 0x7a2f2a, top: { color: '#b9543f', print: 'leaves' }, bottom: { color: '#6d6a5c', print: '' }, cut: 0.42, size: 1.13 };
 
 const SAY = {
-  hello: ['Next, please.', 'Oh. A cat.', ['Everybody orders here and eats out there on the porch. What will it be?', 'Meow'], 'Fish, then. One moment.'], give: 'The end of a snapper, right off the grill. Go on, before the gulls see it.', bye: 'You\u2019re welcome. Come back when the next one is done.',
-  again: [['You again. The same as last time?', 'Meow'], ['Back so soon? What can I get you?', 'Meow'], ['There\u2019s no line today, so you can go first.', 'Meow']], more: ['There\u2019s a piece left. You can have it.', 'This one broke when I turned it. Somebody has to eat it.', 'Here. I took the bones out.'], done: ['That\u2019s all for now.', 'Enjoy your meal.', 'See you later, then.'], none: ['Nothing yet. The next fish is still on the grill.', 'It needs a few more minutes. Go and sit in the shade.'],
-  beg: ['No. This is my lunch.', 'You had something at the window, I saw you.', 'Don\u2019t look at me like that.', 'It works on me every time, you know.'], drop: ['All right. One shrimp.', 'Fine. But only one.', 'This is the last one, really.'], ate: ['Now we\u2019ve both had lunch.', 'You\u2019re welcome.', 'My plate is empty now, see?'], up: ['Down from there, please. We\u2019re still eating.', 'Not on the table, cat.'],
-  oh: 'Oh dear. There it goes, right through the floor.', lost: ['My room key has slipped down between two boards.', 'It must be lying in the sand, right under this table. My arm doesn\u2019t fit through there.', ['You\u2019d fit under this porch, wouldn\u2019t you?', 'Meow']], look: 'Under the porch, right below this table. It has a piece of wood on it with a number.', key: ['You found it! Number four.', 'I\u2019d have had to sleep on the beach.'], treat: 'This is the best piece of my lunch. I saved it for you.', thanks: 'Thank you, cat. I\u2019m keeping it in my pocket from now on.', later: ['There\u2019s my clever cat.', 'Don\u2019t worry, I\u2019ve still got my key.'],
+  hello: ['Next, please.', 'Oh. A cat.', ['Everybody orders here and eats out there on the porch. What will it be?', 'Meow'], 'Fish, then. Give me a moment.'], give: 'The end of a snapper, right off the grill. Go on, before the gulls see it.', bye: 'You\u2019re welcome. Come back when the next one is done.',
+  again: [['You again, so the same as last time?', 'Meow'], ['Back so soon? What can I get you?', 'Meow'], ['There\u2019s no line today, so you can go first.', 'Meow']], more: ['There\u2019s a piece left, and you can have it.', 'This one broke when I turned it, and somebody has to eat it.', 'Here, I took the bones out.'], done: ['That\u2019s all for now.', 'Enjoy your meal.', 'See you later, then.'], none: ['Nothing yet. The next fish is still on the grill.', 'It needs a few more minutes, so go and sit in the shade.'],
+  beg: ['No, this is my lunch.', 'You had something at the window, I saw you.', 'Don\u2019t look at me like that.', 'It works on me every time, you know.'], drop: ['All right, one shrimp.', 'Fine, but only one.', 'This is the last one, really.'], ate: ['Now we\u2019ve both had lunch.', 'You\u2019re welcome.', 'My plate is empty now, see?'], up: ['Down from there, please, we\u2019re still eating.', 'Not on the table, cat.'],
+  oh: 'Oh dear, there it goes, right through the floor.', lost: ['My room key has slipped down between two boards.', 'It must be lying in the sand, right under this table. My arm doesn\u2019t fit through there.', ['You\u2019d fit under this porch, wouldn\u2019t you?', 'Meow']], look: 'Under the porch, right below this table. It has a piece of wood on it with a number.', key: ['You found number four!', 'I\u2019d have had to sleep on the beach.'], treat: 'This is the best piece of my lunch. I saved it for you.', thanks: 'Thank you, cat. I\u2019m keeping it in my pocket from now on.', later: ['There\u2019s my clever cat.', 'Don\u2019t worry, I\u2019ve still got my key.'],
 };
 
 /** Somebody who sits at (x, z) of the building and looks along ry. The camera keeps out of a plain shape that is never drawn: looking through fifty thousand small triangles took it several milliseconds. */
@@ -113,7 +113,7 @@ class OrderWindow extends Stay {
   update(dt) {
     this.rest -= dt; this.wait -= dt; const p = this.cat, d = this.far, c = this.cook, f = this.fish; f.update(dt); c.see = d < 7 ? tmp.copy(p.pos).setY(p.pos.y + 0.4) : null; live(c, dt, d);
     if (this.push >= 0) { const u = (this.push += dt), [a, b] = this.dish; if (u > 0.55 && !f.m.visible) { f.at(a, 0.4); this.game.audio.rustle(0.12); } if (u > 0.9) { f.m.position.lerpVectors(a, b, smooth(0.9, 1.5, u)); c.pat = [f.m.position, f.m.position]; } if (u > 1.5) { c.mood = 'sit'; c.pat = [a, a]; this.push = -1; } }
-    if (d < 6 && !p.model.held && !this.game.noted('reef0')) this.greet(4.2, 'This is where people order. There is a bench below the window', 5);
+    if (d < 6 && !p.model.held && !this.game.noted('reef0')) this.greet(4.2, 'This is where people order, and there is a bench below the window', 5);
   }
 }
 

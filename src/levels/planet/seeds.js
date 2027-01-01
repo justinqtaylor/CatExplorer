@@ -84,7 +84,7 @@ export class Seeds extends Toy {
   /** She shakes her head, and the wind takes them. Moving on ends it early: what flies flies. */
   shake() {
     const p = this.cat, L = this.level, night = dark(L.top), G = this.game; this.plan = null;
-    if (night) { if (this.patches.length >= MOST) { this.rest = 1; return G.hud.hint('You\u2019ve planted all the flowers the night has room for', 5); } if (this.patches.some((o) => apart(o.d, L.top) < APART)) { this.rest = 1; return G.hud.hint('There are already flowers here. Look for a place that\u2019s still dark', 4); } const d = near(L.top, L.frame.ballWay(Math.sin(p.yaw), 0, Math.cos(p.yaw), v), 0, 1.1); this.plan = this.#bloom(d, L.time + 1.9); if (!this.plan) { this.rest = 1; return G.hud.hint('There\u2019s no room for flowers here. Look for open, dry ground', 4); } }
+    if (night) { if (this.patches.length >= MOST) { this.rest = 1; return G.hud.hint('You\u2019ve planted all the flowers the night has room for', 5); } if (this.patches.some((o) => apart(o.d, L.top) < APART)) { this.rest = 1; return G.hud.hint('There are already flowers here, so look for a place that\u2019s still dark', 4); } const d = near(L.top, L.frame.ballWay(Math.sin(p.yaw), 0, Math.cos(p.yaw), v), 0, 1.1); this.plan = this.#bloom(d, L.time + 1.9); if (!this.plan) { this.rest = 1; return G.hud.hint('There\u2019s no room for flowers here, so look for open, dry ground', 4); } }
     this.hold = 0; this.loose = false; p.attach(this); G.audio.rustle(0.2);
   }
   control(dt, p, input, mv) {
@@ -109,7 +109,7 @@ export class Seeds extends Toy {
   #after(dt) {
     const s = this.show; if (!s) return; const G = this.game, H = this.level.herd, t = (s.t += dt), d = s.plan.d;
     if (s.step === 0 && t > 5.5) { s.step = 1; [0, 1, 2].forEach((i) => G.audio.tone({ f: [392, 494, 587][i], t: 1.8, g: 0.035, delay: i * 0.35, wet: 1, a: 0.3 })); if (this.done) { if (this.activity.got < this.activity.cap) this.earn(3, 'More flowers in the night', this.cat.pos); s.step = 9; } else { this.earn(this.patches.length > 1 ? 3 : 8, 'Flowers in the night', this.cat.pos); G.hud.hint('These flowers stay open for good', 6); } this.#call(d, !s.first); }
-    if (s.step === 1 && (s.guest?.called?.eating || t > 45)) { s.step = 2; this.done = true; this.level.log.ended('planet:seeds'); /* before the last points, or the log forgets which one she was following */ const k = this.activity; this.earn(Math.max(6, Math.min(8, k.cap - k.got)), 'Somebody likes them', this.cat.pos); G.note('seeds'); G.hud.hint('It\u2019s never seen flowers like these. From now on it\u2019ll stay near them', 7); }
+    if (s.step === 1 && (s.guest?.called?.eating || t > 45)) { s.step = 2; this.done = true; this.level.log.ended('planet:seeds'); /* before the last points, or the log forgets which one she was following */ const k = this.activity; this.earn(Math.max(6, Math.min(8, k.cap - k.got)), 'Somebody likes them', this.cat.pos); G.note('seeds'); G.hud.hint('It\u2019s never seen flowers like these, and from now on it\u2019ll stay near them', 7); }
     if (s.step > 1 && t > 60) this.show = null;
   }
   /** It comes from the other side of the flowers, where one can see it, and never stands between her and the camera. If it is behind the camera, it is put where it comes from the right side: nobody can see that. */

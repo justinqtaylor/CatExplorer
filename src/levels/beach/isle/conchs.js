@@ -48,9 +48,9 @@ export class Conchs extends Spot {
     if (it) { for (let i = 0; i < 5; i++) A.tone({ f: 2700 + Math.random() * 500, f1: 2300, t: 0.035, g: 0.075 - i * 0.011, type: 'triangle', delay: 0.10 + i * 0.075 + Math.random() * 0.02 }); if (!this.heard) { this.heard = true; this.level.later(0.7, () => G.hud.hint('This one rattles', 3)); } if (s.n >= 3) this.level.later(0.45, () => this.#out(s)); }
   }
   /** It comes out, and the beach is steep. */
-  #out(s) { const P = this.pearl, [sx, sz] = seaward(s.pos.x, s.pos.z); if (P.on || this.have) return; P.on = true; P.m.visible = true; P.pos.copy(s.pos).setY(s.pos.y + 0.05); P.v.set(sx * 1.1 + rnd(-0.3, 0.3), 1.6, sz * 1.1 + rnd(-0.3, 0.3)); P.low = false; P.t = 0; P.wet = 0; this.game.audio.tone({ f: 2400, f1: 3300, t: 0.12, g: 0.09, wet: 1 }); this.game.particles.sparkle(P.pos, 14, [2.6, 1.3, 1.3], 0.5); this.game.hud.hint('Something pink. It rolls down to the sea!', 4); }
+  #out(s) { const P = this.pearl, [sx, sz] = seaward(s.pos.x, s.pos.z); if (P.on || this.have) return; P.on = true; P.m.visible = true; P.pos.copy(s.pos).setY(s.pos.y + 0.05); P.v.set(sx * 1.1 + rnd(-0.3, 0.3), 1.6, sz * 1.1 + rnd(-0.3, 0.3)); P.low = false; P.t = 0; P.wet = 0; this.game.audio.tone({ f: 2400, f1: 3300, t: 0.12, g: 0.09, wet: 1 }); this.game.particles.sparkle(P.pos, 14, [2.6, 1.3, 1.3], 0.5); this.game.hud.hint('Something pink, and it is rolling down to the sea!', 4); }
   #caught(p) {
-    const P = this.pearl, G = this.game; P.on = false; P.m.visible = false; G.particles.sparkle(P.pos, 24, [2.6, 1.4, 1.4], 0.6); p.happy = 4; this.earn(8, 'One in ten thousand', P.pos); this.level.later(0.5, () => G.found({ icon: 'pearl', title: 'A pink pearl', text: 'Out of an old conch shell. About one in ten thousand has one.', then: () => G.keep('pearl') }));
+    const P = this.pearl, G = this.game; P.on = false; P.m.visible = false; G.particles.sparkle(P.pos, 24, [2.6, 1.4, 1.4], 0.6); p.happy = 4; this.earn(8, 'One in ten thousand', P.pos); this.level.later(0.5, () => G.found({ icon: 'pearl', title: 'A pink pearl', text: 'Out of an old conch shell. Only about one in ten thousand has one.', then: () => G.keep('pearl') }));
   }
   update(dt) {
     this.rest -= dt; const d = this.far, p = this.cat, P = this.pearl, L = this.level, G = this.game, T = L.time; for (const s of this.shells) s.m.visible = d < 90; if (d > 90) { if (P.on) { P.on = false; P.m.visible = false; } if (this.shells.some((s) => s.n)) this.#lay(); return; } this.greet(8, 'Empty conch shells, more than anybody could count'); if (!this.have && !P.on && d < 9) G.audio.hark(smooth(5, 9, d)); /* one of them rattles */
@@ -61,6 +61,6 @@ export class Conchs extends Spot {
     // Down the slope, faster and faster, but not as fast as a cat
     const s = P.v.x * sx + P.v.z * sz, want = 1.9 + 0.35 * Math.sin(T * 2.3); if (P.low) { const k = clamp(want - s, -4, 4) * 1.7 * dt, c = -(P.v.x * sz - P.v.z * sx); P.v.x += sx * k + sz * 0.5 * Math.sin(T * 1.7) * dt; P.v.z += sz * k - sx * 0.5 * Math.sin(T * 1.7) * dt; } roll(P, dt, L); P.m.position.copy(P.pos); if ((P.glint = (P.glint || 0) - dt) < 0) { P.glint = 0.13; G.particles.sparkle(P.pos, 1, [2.6, 1.5, 1.5], 0.25); }
     const near = flat(p.pos, P.pos); if (P.t > 0.35 && Math.abs(p.pos.y - P.pos.y) < 0.55 && (near < 0.32 || ((p.lunging || p.swatT > 0) && p.front(tmp, 0.25).distanceTo(P.pos) < 0.5))) { this.#caught(p); return; }
-    if (w > P.pos.y + 0.03 || ground - SEA < L.tide.y - 0.1 || P.t > 25) { P.wet = rnd(4.5, 6); P.m.visible = false; P.v.set(0, 0, 0); G.particles.splash?.(P.pos, 5); if (!this.sea) { this.sea = true; G.hud.hint('The sea has it. Wait for the next big wave', 5); } }
+    if (w > P.pos.y + 0.03 || ground - SEA < L.tide.y - 0.1 || P.t > 25) { P.wet = rnd(4.5, 6); P.m.visible = false; P.v.set(0, 0, 0); G.particles.splash?.(P.pos, 5); if (!this.sea) { this.sea = true; G.hud.hint('The sea has it, so wait for the next big wave', 5); } }
   }
 }

@@ -58,7 +58,7 @@ export class Warmth {
     const s = (this.safe = this.shelter(p.pos)), cold = L.weather.amount > 0.6 ? L.weather.amount : 0;
     if (playing) this.v = clamp(this.v + dt * (s >= 1 ? 0.16 : s > 0 ? 0.03 : cold ? -cold / 27 : 0.07)); if (cold && s === 0 && this.v < 0.97) this.show = 2; else this.show -= dt;
     h.warmth(this.show > 0 || this.v < 0.8 ? this.v : null); p.model.cold = smooth(0.6, 0.1, this.v);
-    if (cold && s < 1 && this.v < 0.72 && !this.told) { this.told = true; h.hint(L.hut.o && L.found.hut ? 'Cold paws! Get back to the stove, or in under a rock or a spruce' : 'Cold paws! There is a light up there. Go to the hut, or get in under a rock or a spruce', 5); }
+    if (cold && s < 1 && this.v < 0.72 && !this.told) { this.told = true; h.hint(L.hut.o && L.found.hut ? 'Cold paws! Get back to the stove, or in under a rock or a spruce' : 'Cold paws! Go to the hut, where the light is, or get in under a rock or a spruce', 5); }
     if (playing) this.#blow(dt, cold > 0 && s === 0, s, cold); if (this.v <= 0 && playing && !p.host && p.grounded) this.#collapse(p);
   }
   #collapse(p) { const L = this.level; this.exposed = 0; L.game.hud.losing(false); if (this.mark) { if (L.beacon === this.mark) L.beacon = null; this.mark = null; } this.t = 0; this.step = 0; this.rescues++; this.from = p.pos.clone(); p.attach(this); L.game.hud.warmth(0); L.game.hud.hint('', 0.1); const d = tmp.copy(L.hut.doorAt).sub(p.pos).setY(0).normalize(); this.dir = d.clone(); this.view = { yaw: Math.atan2(-d.x, -d.z), pitch: 0.2, dist: 2.9, dip: 0.55, look: this.from.clone().setY(this.from.y + 0.45) }; }

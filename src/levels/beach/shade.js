@@ -12,7 +12,7 @@ const WORDS = {
   potcake: 'That’s no potcake. That’s what we call our island dogs, because people fed them the rice that stuck to the bottom of the pot.',
   coat: 'This one comes from somewhere cold. That’s too much coat for Salt Cay.',
   thanks: 'He found the best shade on this road without being told. Thank you for bringing him, cat.',
-  again: ['Good day, dog. I kept your place for you.', 'There’s the dog with the coat. Lie down, it’s hot.', 'There you are. I was hoping you’d bring the dog.'],
+  again: ['Good day, dog, I kept your place for you.', 'There’s the dog with the coat. Lie down, it’s hot.', 'There you are, and I was hoping you’d bring the dog.'],
 };
 /** Where he can lie: beside the chair on the side without the crate, or else in front of it. From the chair, in meters */
 const BEDS = [[-0.76, 0.32], [-0.84, -0.05], [-0.72, 0.7], [-0.1, 1.15]];

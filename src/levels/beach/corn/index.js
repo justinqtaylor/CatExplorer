@@ -99,7 +99,7 @@ export class Corn extends Toy {
   /** Out over the sea. Where the bottom falls away it stops, and says so. While it stands still there the view goes down to what swims below. */
   #out(a, p, dt, go) {
     const G = this.game, sea = !a.inside && !a.up && a.over > 0.35 && this.runner.water(a.pos.x, a.pos.z) !== SEA + POND, rig = G.rig; if (sea && !this.fish && !this.asked) { this.asked = true; import('./shoal.js').then(async (m) => { this.fish = await m.makeShoals(this.level); }, () => {}); }
-    a.brinkT = a.brink > 0 && go ? (a.brinkT || 0) + dt : 0; if (a.brinkT > 0.25 && !(a.snort > 0)) { a.snort = 5; G.audio.hiss({ f0: 900, f1: 420, t: 0.26, g: 0.08, q: 0.9 }); if (sea && !this.warned) { this.warned = true; G.hud.hint('It won’t go any further. The water gets deep there', 4); } } a.snort = (a.snort || 0) - dt;
+    a.brinkT = a.brink > 0 && go ? (a.brinkT || 0) + dt : 0; if (a.brinkT > 0.25 && !(a.snort > 0)) { a.snort = 5; G.audio.hiss({ f0: 900, f1: 420, t: 0.26, g: 0.08, q: 0.9 }); if (sea && !this.warned) { this.warned = true; G.hud.hint('It won’t go any further, because the water gets deep there', 4); } } a.snort = (a.snort || 0) - dt;
     if (sea && this.still > 1.4 && rig.idle > 1.4) { this.stoop = damp(this.stoop || 0, 1, 1.2, dt); rig.pitch += (0.82 - rig.pitch) * (1 - Math.exp(-0.9 * this.stoop * dt)); } else this.stoop = 0; p.gaze = sea && this.still > 0.8 ? this.fish?.near(p.pos) || null : null;
   }
   /** For the camera: it stays over the water. */
@@ -110,7 +110,7 @@ export class Corn extends Toy {
   /** Down again, on whichever side there is room, and rather on dry land. Not where there is only water: a cat does not get off there. */
   #off(a, p) {
     const ph = this.level.physics; let best = 1, bs = 1e9; for (const s of [1, -1]) { const x = a.pos.x + Math.cos(a.yaw) * 1.0 * s, z = a.pos.z - Math.sin(a.yaw) * 1.0 * s, g = ph.ground(x, z, a.pos.y + 0.9).y, bad = (ph.resolve(tmp.set(x, g, z), 0.2, 0.5, 0.3) ? 4 : 0) + Math.abs(g - a.pos.y) + (a.inside ? 0 : Math.max(0, this.runner.water(x, z) - g) * 5); if (bad < bs) { bs = bad; best = s; } }
-    if (!a.inside) { const x = a.pos.x + Math.cos(a.yaw) * best, z = a.pos.z - Math.sin(a.yaw) * best; if (this.runner.water(x, z) !== SEA + POND && this.runner.water(x, z) - ph.ground(x, z, a.pos.y + 0.9).y > 0.16) { this.game.hud.hint('Not out here. Back to the beach first', 3); return false; } }
+    if (!a.inside) { const x = a.pos.x + Math.cos(a.yaw) * best, z = a.pos.z - Math.sin(a.yaw) * best; if (this.runner.water(x, z) !== SEA + POND && this.runner.water(x, z) - ph.ground(x, z, a.pos.y + 0.9).y > 0.16) { this.game.hud.hint('Not out here, so go back to the beach first', 3); return false; } }
     const v = Math.min(a.v, 6) * 0.6; p.vel.set(Math.sin(a.yaw) * v + Math.cos(a.yaw) * 2.8 * best, 3.1, Math.cos(a.yaw) * v - Math.sin(a.yaw) * 2.8 * best); this.game.audio.jump(); return true;
   }
   /** It stands beside her when the level begins. Fast travel takes it along, from wherever it stands, and if she was riding she still is. `s`: where the cat has arrived. */

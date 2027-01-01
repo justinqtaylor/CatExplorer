@@ -52,7 +52,7 @@ export class Elder extends Toy {
   /** Has she dug up something that he has not seen? See wide/finds.js */
   get finds() { const F = this.level.finds; return !!F && this.known && (F.fresh.length > 0 || F.whole); }
   /** For the list of things to do. */
-  get hint() { return !this.known ? 'In a chair next to the Brown House' : this.finds ? 'He would like to see what you dug up' : this.level.quests?.news.length ? 'He would like to hear what you found' : this.heard === ORDER.length ? 'He does not mind telling it all again' : this.ready ? 'He has thought of something else to tell you' : 'One story a visit. Have a look around first'; }
+  get hint() { return !this.known ? 'In a chair next to the Brown House' : this.finds ? 'He would like to see what you dug up' : this.level.quests?.news.length ? 'He would like to hear what you found' : this.heard === ORDER.length ? 'He does not mind telling it all again' : this.ready ? 'He has thought of something else to tell you' : 'He tells one story a visit, so have a look around first'; }
 
   // ---- Talking ----
   /** One line. With `next` it stays until it is clicked away. */
@@ -93,7 +93,7 @@ export class Elder extends Toy {
   #heard(k) {
     const G = this.game; this.out = 0; this.far = false; if (k !== 'again') { G.past.add(k); if (!this.capped) this.earn(this.heard === 1 ? 5 : 3, this.heard === 1 ? 'An old man with a good memory' : 'Something new about the island', this.pos); G.audio.gain(3); }
     if (this.heard === ORDER.length) G.award('tales');
-    if (!this.told && !this.level.quests.offer().length) { this.told = true; G.hud.hint('He tells one thing a visit. Stay as long as you like', 6); }
+    if (!this.told && !this.level.quests.offer().length) { this.told = true; G.hud.hint('He tells one thing a visit, and you can stay as long as you like', 6); }
   }
   get capped() { const a = this.activity; return a.got >= a.cap; }
 

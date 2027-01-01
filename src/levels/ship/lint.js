@@ -26,11 +26,11 @@ const SEAT = at(0.50, -0.72), BY = [at(1.25, -0.6), at(1.2, 0.1)];
 
 const SAY = {
   call: 'Do you hear that? The fan\u2019s quiet, but something\u2019s still rattling.', radio: 'This is Dario, in the cargo hold. The fan\u2019s quiet now, but something\u2019s still rattling down here. Can the cat come and listen?',
-  one: ['The fan\u2019s quiet, and the screw is where it belongs.', 'But something\u2019s still rattling, very softly. Listen.', 'I think it\u2019s coming from the air vent, in the wall next to the empty airlock.'], ask: 'Can you go over there and listen? You hear better than I do, and I don\u2019t want to go near that airlock again today.',
-  yes: ['Thank you. You won\u2019t need any tools. The vent\u2019s just a flap: pull at the top, and it opens.'], no: ['Fair enough. It\u2019s been rattling for a long time, so it can wait.'], back: ['It\u2019s still rattling.'],
-  what: ['Show me what you\u2019ve got there.'], old: ['A battery, and it\u2019s empty. It\u2019s from one of our duct cleaners. They\u2019re small machines with a brush.', 'Number three drove into that vent three years ago and never came back out.', 'We called it Lint, because that\u2019s what it always brought back.', 'So it\u2019s been sitting in there this whole time with an empty battery.'],
+  one: ['The fan\u2019s quiet, and the screw is where it belongs.', 'But something\u2019s still rattling, very softly, so listen.', 'I think it\u2019s coming from the air vent, in the wall next to the empty airlock.'], ask: 'Can you go over there and listen? You hear better than I do, and I don\u2019t want to go near that airlock again today.',
+  yes: ['Thank you. You won\u2019t need any tools, because the vent\u2019s just a flap. Pull at the top, and it opens.'], no: ['Fair enough. It\u2019s been rattling for a long time, so it can wait.'], back: ['It\u2019s still rattling.'],
+  what: ['Show me what you\u2019ve got there.'], old: ['A battery, and it\u2019s empty. It\u2019s from one of our duct cleaners, which are small machines with a brush.', 'Number three drove into that vent three years ago and never came back out.', 'We called it Lint, because that\u2019s what it always brought back.', 'So it\u2019s been sitting in there this whole time with an empty battery.'],
   new: ['This is its spare battery. It says to charge it every 30 days, so that\u2019s what I\u2019ve been doing.', 'I don\u2019t fit into that vent, but you do. Put the battery into its box and press the lid down until it clicks.'],
-  thanks: ['There it is, and it\u2019s running!', 'Hello, Lint.'], more: ['It only needed a battery. I could\u2019ve done that three years ago.', 'I think it wants to stay with you. That\u2019s fine with me.', 'Thank you. That\u2019s the first good thing that\u2019s happened today.'], home: ['It drove right past me a moment ago. So it\u2019s running again!'],
+  thanks: ['There it is, and it\u2019s running!', 'Hello, Lint.'], more: ['It only needed a battery, and I could\u2019ve done that three years ago.', 'I think it wants to stay with you. That\u2019s fine with me.', 'Thank you. That\u2019s the first good thing that\u2019s happened today.'], home: ['It drove right past me a moment ago. So it\u2019s running again!'],
 };
 
 /** Dario at his bench, as in inquiry.js. Beyond that: s.kneels: he comes down to the cat. s.takes: a place to which his hand goes, s.reach: something on the bench */
@@ -143,7 +143,7 @@ export class Lint extends Scene {
   /** She listens, pulls at the flap, and takes the battery out */
   *#looks(p) {
     const B = this.bot.body; yield* this.walk(p); if (this.n < 3) { if (!this.dropped) { yield wait(1.4); yield this.choose('Pull the vent open'); p.swat(); yield wait(0.12); this.#drop(); } yield () => this.fall === 1; yield wait(0.35); this.#mark(3, 3, 'A small machine', at(0, 0, 0.6)); this.game.hud.hint('A small machine, full of dust. It doesn\u2019t move, and its lamps are dark', 6); yield wait(2.2); } else yield wait(0.5);
-    yield this.choose('Take out the battery'); this.game.hud.hush(); yield* this.#in(p); p.swat(); this.lid = 1; this.level.sound.tap(); yield wait(0.7); this.eyes = null; this.#mouth(this.old, 0.45); this.game.audio.rustle?.(0.08); yield wait(0.7); this.#mark(4, 0); this.level.log.follow('ship:lint'); yield* this.#back(p); this.game.hud.hint('An empty battery. Dario may know what it\u2019s from', 5); this.idle = true; yield wait(1.2);
+    yield this.choose('Take out the battery'); this.game.hud.hush(); yield* this.#in(p); p.swat(); this.lid = 1; this.level.sound.tap(); yield wait(0.7); this.eyes = null; this.#mouth(this.old, 0.45); this.game.audio.rustle?.(0.08); yield wait(0.7); this.#mark(4, 0); this.level.log.follow('ship:lint'); yield* this.#back(p); this.game.hud.hint('An empty battery, and Dario may know what it\u2019s from', 5); this.idle = true; yield wait(1.2);
   }
   /** Up on the cover, so that her head is in the opening */
   *#in(p) {

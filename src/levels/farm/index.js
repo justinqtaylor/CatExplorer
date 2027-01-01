@@ -44,14 +44,14 @@ export class FarmLevel {
     this.activities = [
       { id: 'mice', name: 'Mice', hint: 'Creep up (hold C), then pounce', cap: 21 }, { id: 'rope', name: 'Rope in the rafters', hint: 'In the barn: bat it, or jump and swing', cap: 16 },
       { id: 'hay', name: 'Piles of hay', hint: 'The higher the jump, the better', cap: 14 }, { id: 'yarn', name: 'Ball of yarn', hint: 'By the cottage gate', cap: 12 },
-      { id: 'pots', name: 'Flowerpots', hint: 'On the garden wall. For now.', cap: 12 }, { id: 'box', name: 'Cardboard box', hint: 'In the yard. You know what to do', cap: 8 },
+      { id: 'pots', name: 'Flowerpots', hint: 'On the garden wall, for now', cap: 12 }, { id: 'box', name: 'Cardboard box', hint: 'In the yard. You know what to do', cap: 8 },
       { id: 'nap', name: 'Nap in the sun', hint: 'The red cushion by the front door', cap: 12 }, { id: 'scratch', name: 'Scratching posts', hint: 'Barn posts and big trees', cap: 8 },
       { id: 'butterflies', name: 'Butterflies', hint: 'The flower meadow to the north-east', cap: 15 }, { id: 'sheep', name: 'Ride a sheep', hint: 'South-west field: land on its back', cap: 15 },
       { id: 'fish', name: 'Fish', hint: 'Stepping stones at the pond, south-east', cap: 15 }, { id: 'crows', name: 'Crows', hint: 'Charge the ploughed field, south', cap: 14 },
       { id: 'doors', name: 'Closed doors', hint: 'An insult to cats everywhere', cap: 10 }, { id: 'lap', name: 'A warm lap', hint: 'In the cottage, by the fire', cap: 18, behind: 'house' },
       { id: 'shelves', name: 'Things on shelves', hint: 'Nudge the crockery until gravity takes over', cap: 18, behind: 'house' },
       { id: 'high', name: 'High places', hint: 'Beams, rafters, ridges and dressers', cap: 16 }, { id: 'dog', name: 'The dog\u2019s tail', hint: 'Find the dog asleep, then pounce', cap: 16 },
-      { id: 'tower', name: 'The round tower', hint: '', cap: 15 }, { id: 'rats', name: 'Rats', hint: 'In the tower. Worth more than mice', cap: 36, behind: 'tower' },
+      { id: 'tower', name: 'The round tower', hint: '', cap: 15 }, { id: 'rats', name: 'Rats', hint: 'In the tower, and worth more than mice', cap: 36, behind: 'tower' },
       { id: 'puffins', name: 'Puffins', hint: 'On the cliff by the sea, between the round tower and the cows', cap: 20 }, { id: 'babies', name: 'Baby animals', hint: 'Stand still and let them come to you', cap: 20 }, { id: 'friend', name: 'A nap together', hint: 'In the round white bed, out in the sun', cap: 8 }, { ...RIVER }, napActivity(FARM_NAPS),
     ];
   }
@@ -141,7 +141,7 @@ export class FarmLevel {
   /** Which songs belong here, see core/soundtrack.js */
   songs = { base: 'farm', places: { farm: [SONGS.MORNING, SONGS.DUBLIN], barn: [SONGS.FARMER, SONGS.HAY], cottage: [SONGS.RAIL], tower: [SONGS.ROYALTY] }, at: (p) => { const R = this.#rooms(p.pos); return R.house > 0.5 ? 'cottage' : R.tower > 0.5 ? 'tower' : R.barn > 0.5 ? 'barn' : 'farm'; } };
   /** Hints that change as the cat finds things out. */
-  journal() { const a = this.activities.find((k) => k.id === 'tower'); a.hint = this.looted ? 'Unlocked, and very well dressed' : this.towerOpen ? 'There is a chest at the top of the stair' : this.hasKey ? 'Your gold key might fit. Out west, past the sheep' : this.found.house ? 'Locked. The key is somewhere in the cottage' : 'Locked. Somebody must have the key'; }
+  journal() { const a = this.activities.find((k) => k.id === 'tower'); a.hint = this.looted ? 'Unlocked, and very well dressed' : this.towerOpen ? 'There is a chest at the top of the stair' : this.hasKey ? 'Your gold key might fit, out west past the sheep' : this.found.house ? 'It is locked, and the key is somewhere in the cottage' : 'It is locked, but somebody must have the key'; }
 
   openPortal() { this.portal.open(); }
 

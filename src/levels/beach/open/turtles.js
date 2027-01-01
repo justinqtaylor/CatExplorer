@@ -51,7 +51,7 @@ export class Turtles extends Wild {
     }
     if (this.state === 'stir') { if (Math.random() < dt * 22) { const a = rnd(0, TAU), r = rnd(0, 0.34); G.particles.dust(tmp.set(this.at.x + Math.sin(a) * r, this.at.y + 0.02, this.at.z + Math.cos(a) * r), 1, this.level.dust); } if (Math.random() < dt * 5) G.audio.hiss({ f0: 1500, f1: 900, t: 0.10, g: 0.035 * this.ear(this.at, 16), q: 0.8 }); if (this.t > 2.6) this.#begin(); return; }
     if (this.state === 'empty') return;
-    if (d > 90) { if (this.paid) { this.state = 'empty'; this.#seen(false); } else this.#clear(); return; } if (this.t > 6 && !this.said) { this.said = true; G.hud.hint('The crabs are after them. They let go when you come close', 5.5); }
+    if (d > 90) { if (this.paid) { this.state = 'empty'; this.#seen(false); } else this.#clear(); return; } if (this.t > 6 && !this.said) { this.said = true; G.hud.hint('The crabs are after them, but they let go when you come close', 5.5); }
     for (const t of this.list) this.#crawl(t, dt, p); for (const c of this.crabs) this.#crab(c, dt, p); this.#show(dt);
     if (!this.paid && this.list.every((t) => t.safe)) this.#end(); if (this.paid && this.list.every((t) => t.state === 'gone')) { this.state = 'empty'; this.#seen(false); }
   }

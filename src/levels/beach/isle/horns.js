@@ -31,7 +31,7 @@ export class Horn extends Spot {
   target(p) { return this.done || this.rest > 0 || !p.grounded || flat(p.pos, this.at) > 1.4 || Math.abs(p.pos.y - this.at.y) > 0.6 ? null : { pos: this.top, label: 'Turn the shell', range: 1.7, act: () => this.#hold(p) }; }
   #hold(p) {
     this.from = p.pos.clone(); this.t = 0; this.paw = 0; this.held = 0; const a = Math.atan2(p.pos.x - this.at.x, p.pos.z - this.at.z); this.side = a; this.to = new V(this.at.x + Math.sin(a) * 0.43, 0, this.at.z + Math.cos(a) * 0.43); this.to.y = this.level.physics.ground(this.to.x, this.to.z, p.pos.y + 0.5).y; p.attach(this);
-    this.view = { yaw: a + 0.75, pitch: 0.2, dist: 2.1, look: this.top.clone().setY(this.top.y - 0.06) }; if (Horn.count(this.game) < 2) this.game.hud.hint('A and D turn it. Listen for the wind in it', 6);
+    this.view = { yaw: a + 0.75, pitch: 0.2, dist: 2.1, look: this.top.clone().setY(this.top.y - 0.06) }; if (Horn.count(this.game) < 2) this.game.hud.hint('A and D turn it, and you listen for the wind in it', 6);
   }
   control(dt, p, input, mv) {
     const t = (this.t += dt), u = smooth(0, 0.35, t), x = input.move.x, A = this.game.audio; p.pos.lerpVectors(this.from, this.to, u); p.yaw = dampAngle(p.yaw, this.side + Math.PI, 12, dt); p.pose = u < 1 ? 'walk' : 'stand'; p.hostSpeed = u < 1 ? 1.4 : 0; p.gaze = this.top;

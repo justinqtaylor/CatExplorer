@@ -35,6 +35,6 @@ export const ALL = [...LEVELS, ...PARTS, ...DRAFTS];
 
 // Shown to whoever finishes the last level.
 export const UPCOMING = [
-  { name: 'The Cat Colony', blurb: 'Other cats want your toys. Get there first.' },
-  { name: 'The Lava Level', blurb: 'Treacherous ground. Very hot paws.' },
+  { name: 'The Cat Colony', blurb: 'Other cats want your toys, so get there first.' },
+  { name: 'The Lava Level', blurb: 'Treacherous ground and very hot paws.' },
 ];

@@ -39,7 +39,7 @@ export class Quests extends Toy {
   offer() { const left = this.list.filter((q) => !this.is(q, 2)), open = left.filter((q) => this.open(q)); return [...open.slice(-2), ...left.filter((q) => !this.open(q))].slice(0, 3); }
   take(q) { const L = this.level.log, asked = this.is(q, 1); this.game.note('q1' + q.id); if (!asked) L.began(NAME(q)); L.follow(NAME(q)); }
   told(q) { this.game.note('q3' + q.id); this.level.log.ended(NAME(q)); }
-  get hint() { const f = this.level.log.followed, q = this.list.find((k) => NAME(k) === f?.id && this.open(k)) || this.list.findLast((k) => this.open(k)); return q ? ASKS[q.id].hint : this.news.length ? 'Mr. Lightbourne would like to hear what you found' : this.done ? 'He has nothing left to wonder about' : 'He can no longer walk far. Sit with him, and choose something'; }
+  get hint() { const f = this.level.log.followed, q = this.list.find((k) => NAME(k) === f?.id && this.open(k)) || this.list.findLast((k) => this.open(k)); return q ? ASKS[q.id].hint : this.news.length ? 'Mr. Lightbourne would like to hear what you found' : this.done ? 'He has nothing left to wonder about' : 'He can no longer walk far, so sit with him and choose something'; }
   /** The cat has found out about it. */
   finish(id, label, pos) {
     if (this.is(id, 2)) return false; const G = this.game; G.note('q2' + id); this.earn(PAID.found, label, pos); G.audio.gain(6); G.particles.sparkle(new V().copy(pos || this.cat.pos).setY((pos || this.cat.pos).y + 0.6), 24); if (this.is(id, 1)) this.level.log.moved(NAME(id)); else this.level.log.began(NAME(id));
