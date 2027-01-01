@@ -60,7 +60,7 @@ export class Todo {
   constructor(game) { this.game = game; this.page = 0; }
   /** The places of this level, with what is there: { name, at, list: [{ a, icon }] }. */
   groups(level = this.game.level) {
-    const left = new Map(level.activities.map((a) => [a.id, a])), out = [], into = (name, at) => out.find((g) => g.name === name) || (out.push({ name, at, list: [] }), out.at(-1));
+    const left = new Map(level.activities.filter((a) => !this.game.early(a)).map((a) => [a.id, a])), out = [], into = (name, at) => out.find((g) => g.name === name) || (out.push({ name, at, list: [] }), out.at(-1));
     for (const [name, ids, at] of level.groups || GROUPS[level.id] || []) { const g = into(name, at); for (const s of ids.split(' ')) { const [id, icon] = s.split(':'); if (left.has(id)) { g.list.push({ a: left.get(id), icon }); left.delete(id); } } }
     const none = !out.length; for (const a of left.values()) into(a.area || (none ? '' : 'Elsewhere')).list.push({ a, icon: a.icon || 'animal' }); return out.filter((g) => g.list.length);
   }

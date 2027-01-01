@@ -65,6 +65,8 @@ export class Game {
   note(k) { this.progress.notes.add(k); this.remember(); }
   noted(k) { return this.progress.notes.has(k); }
   /** Is this thing in the list still hidden behind a door or in a cave that nobody has found? */
+  /** Is it too early for this one? Then no list and no marker speaks of it, unless she has come across it by herself */
+  early(a) { return !!a.due && !a.got && !a.due(this); }
   hides(a) { return !!a.behind && !this.level.found[a.behind] && !this.noted(a.behind); }
   /** Writes down how far the cat has got in this level. */
   remember() { if (this.leaving || !this.level?.activities || this.state === 'loading') return; for (const k in this.level.found) if (this.level.found[k]) this.progress.notes.add(k); this.progress.save(this.fulfillment, this.level.activities); }
@@ -195,7 +197,7 @@ export class Game {
 
   /** Whoever is held somewhere, or talked to, can always see how to get away. A seat or a ride that asks for the space bar lets her go with it, so nobody has to say so. `exit` is another word for it, or [key, word] where it is another key */
   #wayOut() { const { input, hud, player } = this, f = this.state === 'play' && !player.host && hud.leave; if (f && input.pressed.has('jump')) { input.pressed.delete('jump'); hud.leave = null; f(); } input.asked = false; }
-  #way(dt) { const { input, hud } = this, h = this.player.host, x = [h?.exit || 'Get up'].flat(), text = this.state !== 'play' || h?.exit === false ? null : h ? (input.asked ? (hud.open ? 'Leave' : x.at(-1)) : null) : hud.leave ? 'Leave' : null; this.wayT = text ? 0.3 : (this.wayT || 0) - dt; if (text || this.wayT <= 0) hud.way(text, x.length > 1 ? x[0] : undefined); }
+  #way(dt) { const { input, hud } = this, h = this.player.host, x = [h?.exit || 'Get up'].flat(), text = this.state !== 'play' || h?.exit === false ? null : h ? (input.asked || h.offers ? (hud.open ? 'Leave' : x.at(-1)) : null) : hud.leave ? 'Leave' : null; this.wayT = text ? 0.3 : (this.wayT || 0) - dt; if (text || this.wayT <= 0) hud.way(text, x.length > 1 ? x[0] : undefined); }
 
   /** One notch of the wheel is one page of the list, and so is one swipe on a trackpad, which goes on sending for a while. */
   #wheel(dt) { const z = this.input.zoom, w = (this.roll ||= { quiet: 1, since: 1 }); w.since += dt; const go = z && (w.quiet > 0.09 || w.since > 0.6); w.quiet = z ? 0 : w.quiet + dt; if (go) w.since = 0; return go; }

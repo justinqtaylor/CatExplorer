@@ -13,7 +13,7 @@ import { Wisp } from './wisp.js';
 
 const V = THREE.Vector3, v = new V(), w = new V(), n = new V(), DOOR = new V(2.75, 0.55, 0.3), REACH = 34;
 /** What Noor says over the radio: when she asks for it, and when it is on board */
-const ASK = ['Tern 2, since you\u2019re already out there: one of our air bubble makers is missing.', 'Dario lost it on a spacewalk. It\u2019s a white ring with a green light on it, and it should still be close to the white tanks.'], THANKS = 'There it is, and you can keep it!';
+const ASK = ['Tern 2, before you fly that far out, you should have an air bubble maker with you, and one of ours is missing.', 'Dario lost it on a spacewalk. It\u2019s a white ring with a green light on it, and it should still be close to the white tanks.'], THANKS = 'There it is, and you can keep it!';
 const CARD = { icon: 'bubble', title: 'You found an air bubble maker!', text: 'Switch it on, and it puts a bubble of air around you that you can breathe in. The crew uses it for spacewalks, and anywhere else where there\u2019s no air to breathe.' };
 const WALK = { id: 'walk', name: 'Out in the bubble', hint: 'Stop the shuttle where nothing\u2019s in front of it, and then go outside', cap: 14 };
 
@@ -30,7 +30,7 @@ export class Walk extends Toy {
   constructor(level) {
     super(level, 'walk'); const G = this.game; this.has = !!G.pockets?.has('bubble'); this.t = 0; this.calm = 0; this.on = false; this.exit = ['Click', 'Back into the shuttle']; this.sight = new V(); this.seen = 0;
     if (this.has) { this.#list(); this.#make(); } else { const o = (this.ring = ring()), k = (this.k = level.adrift.add(o, { at: on(-0.7, 30, -15), r: 0.2, heavy: 0.35, how: 'take', wide: 4, name: 'the ring with the green light', long: 80 })); k.end = 'Take it on board'; k.stow = () => { level.beam.give(); level.net.put(k, 6, () => { o.halo.visible = false; o.removeFromParent(); this.#got(); }); }; }
-    if (!this.has) level.log.add({ id: 'space:bubble', title: 'The missing air bubble maker', from: 'Noor', about: 'Noor has a list of everything on board, and one of the air bubble makers is missing. Dario lost it on a spacewalk.', begun: () => G.noted('o_bub'), done: () => this.has, next: () => 'It\u2019s drifting below the large round window, level with the white tanks. Look for a white ring with a green light', marks: () => [{ x: this.k.pos.x, y: this.k.pos.y, z: this.k.pos.z, near: 7, label: 'The missing air bubble maker' }] });
+    if (!this.has) level.log.add({ id: 'space:bubble', main: true, title: 'The missing air bubble maker', from: 'Noor', about: 'Noor has a list of everything on board, and one of the air bubble makers is missing. Dario lost it on a spacewalk.', begun: () => G.noted('o_bub'), done: () => this.has, next: () => 'It\u2019s drifting below the large round window, level with the white tanks. Look for a white ring with a green light', marks: () => [{ x: this.k.pos.x, y: this.k.pos.y, z: this.k.pos.z, near: 7, label: 'The missing air bubble maker' }] });
     // Outside of the boat is a place like any other, only the last one that comes to mind: anything else in sight goes first
     this.spot = { pos: new V(), r: 0.4, near: 9, on: () => this.has && !this.on && !this.busy && this.calm > 0.7, label: () => 'Go outside', act: () => this.#leave() }; level.spots.push(this.spot);
     // For the picture mode, see core/snap.js: there is no ground out here, but there is the ship, and the camera must not get into it

@@ -7,3 +7,5 @@ export const goal = (game) => { if (!game.noted('more') && game.progress.points 
 export const FARTHER = 1.5;
 /** What it says on board and outside when the meter is full: where the portal is. The small world is not mentioned before she has found it. */
 export const AWAY = (game) => (game.noted('o_world') ? 'The portal is on the small world, at its highest place' : 'The portal won\u2019t open here, because it has to be farther out');
+/** Tern 2 can fly all the way out to the small world once the satellite dish is turned around and the three outlets are clear again. Whoever has found Matti already has been there, and that stays as it is */
+export const OPEN = (game) => !!(game.noted('mat_found') || (game.noted('dish') && game.noted('o_ice')));

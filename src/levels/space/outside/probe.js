@@ -32,7 +32,7 @@ export class Probe extends Toy {
     L.outside.push({ pos: this.where, r: 2.2, on: () => !this.isOn && near() && free(), label: () => (this.tried ? 'Push again' : 'Push the plug in'), act: (walk) => this.#push(walk) });
     L.outside.push({ pos: this.lens, r: 1.9, on: () => this.isOn && this.asks && !this.done && !this.isInside && free(), label: () => (this.left < 3 ? 'Wipe again' : 'Wipe the lens'), act: (walk) => this.#wipe(walk) });
     L.outside.push({ pos: this.bed, r: 1.3, on: () => this.isInside && this.lp.z < -0.4 && free(), label: () => 'Lie down', act: (walk) => rest(G, walk, { pos: out(NEST), q: LIE, view: new V(0, 6, 0), near: 0.85, off: out(l.set(0, 0.9, -1.2)) }) });
-    L.log.add({ id: 'space:probe', title: 'The old probe', from: 'Noor', act: 'probe', about: 'There\u2019s an old probe far out, a little to the right of the planet. It was sent ahead of the ship to take pictures, and then it went quiet.', begun: () => G.noted('o_probe_ask') || this.isIn, done: () => this.done, next: () => this.#next(), marks: () => this.#marks() }); this.asks = this.isOn;
+    L.log.add({ id: 'space:probe', title: 'The old probe', from: 'Noor', act: 'probe', about: 'There\u2019s an old probe far out, a little to the right of the planet. It was sent ahead of the ship to take pictures, and then it went quiet.', begun: () => (L.after && G.noted('o_probe_ask')) || this.isIn, done: () => this.done, next: () => this.#next(), marks: () => this.#marks() }); this.asks = this.isOn;
   }
   #lens(o) { const a = this.eye.rotation.y; return o.set(EYE.x + Math.cos(a) * 0.43, EYE.y + 0.16, EYE.z - Math.sin(a) * 0.43); }
   #next() { if (this.isOn) return 'Wipe the frost off the white camera on top of the probe'; const W = this.o.walk, at = W?.on && W.float.c.distanceTo(AT) < 40; if (!at) return 'Fly to the old probe, far out and a little to the right of the planet. Stop in front of it and go outside'; return this.isInside ? 'Push the loose plug into the socket with the small red light' : 'Go in through the round opening'; }
@@ -63,7 +63,7 @@ export class Probe extends Toy {
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const m = new THREE.Mesh(new THREE.CircleGeometry(0.104, 40), new THREE.MeshStandardMaterial({ map: t, transparent: true, depthWrite: false, roughness: 0.8, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.05 })); m.position.set(0.427, 0.16, 0); m.rotation.y = Math.PI / 2; m.renderOrder = 1; return m;
   }
   #ask(dt) {
-    const G = this.game, L = this.level; if (this.asked || this.isIn || G.noted('o_probe_ask') || !G.noted('o_ice')) return; this.since = (this.since || 0) + dt; const one = G.noted('o_paw') || this.o.panes.done; if (!this.o.calm(dt, this, one ? 18 : 40) || !(one || this.since > 300)) return;
+    const G = this.game, L = this.level; if (!L.after || this.asked || this.isIn || G.noted('o_probe_ask') || !G.noted('o_ice')) return; this.since = (this.since || 0) + dt; const one = G.noted('o_paw') || this.o.panes.done; if (!this.o.calm(dt, this, one ? 18 : 40) || !(one || this.since > 300)) return;
     this.asked = true; L.radio.say(...ASK.map((t) => ['Noor', t]), 0.3, () => { if (this.isIn) return; G.note('o_probe_ask'); L.log.began('space:probe'); });
   }
   #enters() {

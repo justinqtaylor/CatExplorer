@@ -29,7 +29,7 @@ export class Crawl extends Toy {
     L.outside.push({ pos: new V(0, -6.0, 4.35), r: 2.1, on: () => !this.isOpen && this.o.free, label: () => (this.turn > 0.02 ? 'Pull again' : 'Pull at the flap'), act: (walk) => this.#pull(walk) });
     L.outside.push({ pos: LAMP.clone(), r: 1.9, on: () => this.isOpen && !this.isLit && this.o.free, label: () => 'Bat the lever', act: (walk) => this.#switch(walk) });
     L.outside.push({ pos: MINE, r: 1.9, on: () => this.isLit && !this.done && this.told && this.o.free, label: () => 'Put a paw on the wall', act: (walk) => this.#sign(walk) });
-    L.log.add({ id: 'space:crawl', title: 'The flap under the hull', from: 'Captain Okoro', act: 'crawl', about: 'There\u2019s a flap with a yellow ring under the hull that isn\u2019t on any of the plans. Somebody should find out where it leads.', begun: () => G.noted('o_flap_ask') || this.isOpen, done: () => this.done, next: () => this.#next(), marks: () => this.#marks() }); this.told = this.isLit;
+    L.log.add({ id: 'space:crawl', title: 'The flap under the hull', from: 'Captain Okoro', act: 'crawl', about: 'There\u2019s a flap with a yellow ring under the hull that isn\u2019t on any of the plans. Somebody should find out where it leads.', begun: () => (L.after && G.noted('o_flap_ask')) || this.isOpen, done: () => this.done, next: () => this.#next(), marks: () => this.#marks() }); this.told = this.isLit;
   }
   /** What they painted on the wall, and beside the last print, once it is there, hers: her bubble is warm and damp, and where she touches the cold wall a little frost is left */
   #wall(names) {
@@ -48,8 +48,8 @@ export class Crawl extends Toy {
     if (k > e) { e = k; out.set(x, y, z).transformDirection(ROOM); } return e;
   }
   /** The flap itself, closed or hanging down */
-  far(p, out) { const y = p.y - HINGE.y, z = p.z - HINGE.z; if (Math.abs(y) > 5 || Math.abs(z) > 6 || Math.abs(p.x) > 5) { out?.set(0, -1, 0); return 3; } const s = Math.sin(this.turn), c = Math.cos(this.turn), along = z * c - y * s, over = y * c + z * s, qx = clamp(p.x, -R, R), qa = clamp(along, 0, R * 2), dx = p.x - qx, da = along - qa, l = Math.hypot(dx, da, over); if (out) { const k = l || 1; out.set(dx / k, (over * c - da * s) / k, (da * c + over * s) / k); if (l < 1e-4) out.set(0, -c, -s); } return l - 0.04; }
-  #ask(dt) { const G = this.game, L = this.level; if (this.asked || this.isOpen || G.noted('o_flap_ask') || !G.noted('o_ice') || !this.o.calm(dt, this, 14)) return; this.asked = true; L.radio.say(...ASK.map((t) => ['Captain Okoro', t]), 0.3, () => { if (this.isOpen) return; G.note('o_flap_ask'); L.log.began('space:crawl'); }); }
+  far(p, out) { const y = p.y - HINGE.y, z = p.z - HINGE.z; if (Math.abs(y) > 5 || Math.abs(z) > 6 || Math.abs(p.x) > 5) { out?.set(0, -1, 0); return Math.max(3, Math.hypot(p.x, y, z) - 9); /* it was 3 everywhere, and the shuttle crept along as if there was always something in front of it */ } const s = Math.sin(this.turn), c = Math.cos(this.turn), along = z * c - y * s, over = y * c + z * s, qx = clamp(p.x, -R, R), qa = clamp(along, 0, R * 2), dx = p.x - qx, da = along - qa, l = Math.hypot(dx, da, over); if (out) { const k = l || 1; out.set(dx / k, (over * c - da * s) / k, (da * c + over * s) / k); if (l < 1e-4) out.set(0, -c, -s); } return l - 0.04; }
+  #ask(dt) { const G = this.game, L = this.level; if (!L.after || this.asked || this.isOpen || G.noted('o_flap_ask') || !G.noted('o_ice') || !this.o.calm(dt, this, 14)) return; this.asked = true; L.radio.say(...ASK.map((t) => ['Captain Okoro', t]), 0.3, () => { if (this.isOpen) return; G.note('o_flap_ask'); L.log.began('space:crawl'); }); }
   /** It has not been moved for years: the first pull only loosens it */
   #pull(walk) {
     const G = this.game, L = this.level, A = G.audio; paw(G, walk, v.set(0, -6.0, 4.35).clone(), () => {

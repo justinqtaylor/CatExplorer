@@ -13,12 +13,13 @@ import FILE from '../data/outside.bin?url';
 
 const V = THREE.Vector3, v = new V();
 /** What the list of things to do says about them */
+const HOME = (G) => G.noted('mat_home'); // first of all there is the way to Matti, and then there is time for everything else
 const LIST = [
-  { id: 'vents', name: 'Three frozen outlets', hint: 'Behind the white tanks, where the shuttle doesn\u2019t fit', cap: 15 },
-  { id: 'crawl', name: 'The flap under the hull', hint: 'In a yellow ring, right above the white tanks', cap: 12 },
-  { id: 'panes', name: 'Knock, knock', hint: 'On the windows of the bridge, the garden, the galley and a cabin', cap: 12 },
-  { id: 'probe', name: 'The old probe', hint: 'Far out, a little to the right of the planet', cap: 12 },
-  { id: 'rest', name: 'Two places to lie down outside', hint: 'One of them is on top of the ship, in the sun', cap: 4 },
+  { id: 'vents', name: 'Three frozen outlets', hint: 'Behind the white tanks, where the shuttle doesn\u2019t fit', cap: 15, due: (G) => G.noted('dish') },
+  { id: 'crawl', name: 'The flap under the hull', hint: 'In a yellow ring, right above the white tanks', cap: 12, due: HOME },
+  { id: 'panes', name: 'Knock, knock', hint: 'On the windows of the bridge, the garden, the galley and a cabin', cap: 12, due: HOME },
+  { id: 'probe', name: 'The old probe', hint: 'Far out, a little to the right of the planet', cap: 12, due: HOME },
+  { id: 'rest', name: 'Two places to lie down outside', hint: 'One of them is on top of the ship, in the sun', cap: 4, due: HOME },
 ];
 
 export class Outside {

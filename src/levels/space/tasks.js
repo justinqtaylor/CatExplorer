@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { clamp, damp, smooth, wrapAngle } from '../../core/util.js';
 import { Toy } from '../toy.js';
+import { OPEN } from '../ship/goal.js';
 import { Glow, GOLD } from '../beach/glow.js';
 import P from './plan.json';
 import { DISH, on } from './hull.js';
@@ -14,10 +15,10 @@ import { MAIL } from './radio.js';
 const V = THREE.Vector3, v = new V(), w = new V(), u = new V(), Q = THREE.Quaternion, q = new Q(), E = new THREE.Euler(0, 0, 0, 'YXZ');
 export const LIST = [
   { id: 'dish', name: 'The satellite dish', hint: 'On its long arm at the side of the ship, on the other side from the hatch. Something bent is stuck in the joint', cap: 30 },
-  { id: 'lost', name: 'What Matti had with him', hint: 'A flask, a pencil and a white king. They glow a little', cap: 20 },
-  { id: 'lamp', name: 'Somebody at the window', hint: 'The large round window, above the rows of small ones, on the side that faces the planet with the ring', cap: 8 },
-  { id: 'light', name: 'The small light', hint: 'Far away, on the side of the planet with the ring', cap: 12 },
-  { id: 'paws', name: 'Things for paws', hint: 'Lumps of ice in front of the hatch, three tins, and a blue crate above the white tanks', cap: 24 },
+  { id: 'lost', name: 'What Matti had with him', hint: 'A flask, a pencil and a white king. They glow a little', cap: 20, due: (G) => G.noted('mat_home') },
+  { id: 'lamp', name: 'Somebody at the window', hint: 'The large round window, above the rows of small ones, on the side that faces the planet with the ring', cap: 8, due: (G) => G.noted('mat_home') },
+  { id: 'light', name: 'The small light', hint: 'Far away, on the side of the planet with the ring', due: (G) => OPEN(G), cap: 12 },
+  { id: 'paws', name: 'Things for paws', hint: 'Lumps of ice in front of the hatch, three tins, and a blue crate above the white tanks', cap: 24, due: (G) => G.noted('mat_home') },
 ];
 
 /** The dish: a bent brace has to come out of its joint, and then it has to be turned toward the small sun with the circle, until it hears something */
@@ -58,7 +59,7 @@ export class Dish extends Toy {
   /** For a moment nothing. And then a year of letters */
   #found() {
     const L = this.level, G = this.game, A = G.audio; this.lock = 1; this.done = true; const y = this.yaw, p = this.pitch; let t = 0; L.each((dt) => { t += dt; const k = smooth(0, 0.9, t); this.#set(y + wrapAngle(this.home.yaw - y) * k, p + (this.home.pitch - p) * k); return t < 0.9; }); G.hud.timer(null); A.thud(); A.whump(0.5); G.note('dish'); L.log.ended('space:dish');
-    this.mail.start(3.4, () => { this.earn(20, 'A whole year of letters', DISH); L.radio.say(['Noor', 'There\u2019s mail.'], ['Noor', 'There\u2019s so much mail, and it won\u2019t stop coming.'], 0.8, ['Captain Okoro', 'This is the bridge. Whatever you\u2019re all doing, drop it and come to the commons.'], 1.6, ['Captain Okoro', 'Tern 2, they\u2019ve been sending us every single letter over and over, for a whole year. And now they can get in.'], 1.2, G.noted('mat_home') ? ['Juno', 'Matti got a letter, too, and he\u2019s reading it to everybody!'] : G.noted('mat_found') ? ['Juno', 'Matti, there\u2019s a letter for you, too! Come home and read it!'] : G.noted('map_on') ? ['Juno', 'The satellite dish can hear Matti\u2019s radio, too! The clicks are coming from the highest point of that small world.'] : ['Juno', 'The satellite dish can hear Matti\u2019s radio, too, and the clicks are coming from his small light! Can you fly there?'], ['Captain Okoro', 'Thank you.']); });
+    this.mail.start(3.4, () => { this.earn(20, 'A whole year of letters', DISH); L.radio.say(['Noor', 'There\u2019s mail.'], ['Noor', 'There\u2019s so much mail, and it won\u2019t stop coming.'], 0.8, ['Captain Okoro', 'This is the bridge. Whatever you\u2019re all doing, drop it and come to the commons.'], 1.6, ['Captain Okoro', 'Tern 2, they\u2019ve been sending us every single letter over and over, for a whole year. And now they can get in.'], 1.2, G.noted('mat_home') ? ['Juno', 'Matti got a letter, too, and he\u2019s reading it to everybody!'] : G.noted('mat_found') ? ['Juno', 'Matti, there\u2019s a letter for you, too! Come home and read it!'] : G.noted('map_on') ? ['Juno', 'The satellite dish can hear Matti\u2019s radio, too! The clicks are coming from the highest point of that small world.'] : ['Juno', 'The satellite dish can hear Matti\u2019s radio, too, and the clicks are coming from his small light! Can you fly there?'], ...(OPEN(G) ? [['Captain Okoro', 'Thank you.']] : [['Tomek', 'She can\u2019t fly that far yet. It\u2019s so warm in here that I had to switch the beacon off, and Tern 2 needs it to find her way out there.'], ['Captain Okoro', 'Then we\u2019ll take care of that first. Thank you, Tern 2.']])); });
     L.later(15, () => { if (this.holds) this.#leave(); });
   }
   /** The pencil circle from the round window. She remembers where it was */
@@ -92,7 +93,7 @@ const THINGS = [
 export class Lost extends Toy {
   constructor(level) {
     super(level, 'lost'); this.list = THINGS.map((t, i) => { const o = { ...t, in: this.game.noted('o_' + t.id) }; if (o.in) level.net.keep(level.make(t.part), i); else { const k = (o.k = level.adrift.add(level.make(t.part), { at: t.at.clone(), r: t.r, heavy: 0.4, how: 'take', wide: 2.5, name: t.name, long: 90 })); k.end = `Put ${t.name} into the net`; k.stow = () => this.#in(o, i); o.glow = new Glow(level.scene, GOLD, { r: 0.55, least: 0.012, k: 1 }); } return o; });
-    level.log.add({ id: 'space:lost', title: 'What Matti had with him', from: 'Ines', act: 'lost', get about() { return `Matti took three things along: his flask, his pencil, and the white king from the chessboard. ${this.done() ? 'They\u2019re all in the net now.' : 'They\u2019re still out there. He\u2019ll want them back.'}`; }, begun: () => true, done: () => this.over, count: () => [this.n, 3], next: () => this.list.find((o) => !o.in)?.where || '', marks: () => this.list.filter((o) => !o.in).map((o) => ({ x: o.k.pos.x, y: o.k.pos.y, z: o.k.pos.z, near: 5, label: o.where })) });
+    level.log.add({ id: 'space:lost', title: 'What Matti had with him', from: 'Ines', act: 'lost', get about() { return `Matti took three things along: his flask, his pencil, and the white king from the chessboard. ${this.done() ? 'They\u2019re all in the net now.' : 'They\u2019re still out there. He\u2019ll want them back.'}`; }, begun: () => level.after || this.n > 0, done: () => this.over, count: () => [this.n, 3], next: () => this.list.find((o) => !o.in)?.where || '', marks: () => this.list.filter((o) => !o.in).map((o) => ({ x: o.k.pos.x, y: o.k.pos.y, z: o.k.pos.z, near: 5, label: o.where })) });
   }
   get n() { return this.list.filter((o) => o.in).length; }
   get over() { return this.n > 2; }

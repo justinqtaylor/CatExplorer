@@ -50,7 +50,7 @@ export class QuestLog {
   /** Is there a quest that is the same as this activity, and has begun? */
   #same(g) { return this.list.some((q) => q.act === g.act && (q.offer?.() || (q.begun() && !(q.done() && !g.done())))); }
   /** To do: what has been begun first, then the rest, and at the end what has not been found. */
-  get todo() { const w = (g) => (g.hidden ? 0 : g.play.got > 0 ? 2 : 1); return this.goals.filter((g) => !g.done() && !this.#same(g)).sort((a, b) => w(b) - w(a)); }
+  get todo() { const w = (g) => (g.hidden ? 0 : g.play.got > 0 ? 2 : 1); return this.goals.filter((g) => !this.game.early(g.play) && !g.done() && !this.#same(g)).sort((a, b) => w(b) - w(a)); }
   get over() { return this.goals.filter((g) => g.done() && !this.#same(g)); }
 
   /** The one she follows. It is kept with the settings, because it is a choice and not something that has happened. */
