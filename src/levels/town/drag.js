@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { dampAngle } from '../../core/util.js';
+import { heard, own } from '../../core/bycat.js';
 import { Toy } from '../toy.js';
 import { Telling } from '../ship/talk.js';
 import { Person, wear } from './wear.js';
@@ -25,6 +26,11 @@ const JOKES = [
   [[A, 'You were late again last night.'], [F, 'I\u2019m the tide, honey, so I\u2019m fifty minutes later every day.'], [A, 'She is, I\u2019ve got it on a chart.']],
   [[F, 'Do you still get nervous before a show?'], [A, 'Every night, so I picture the whole audience asleep.'], [F, 'Does it help?'], [A, 'No, I get jealous.']],
 ];
+/** Something about this cat, once, before the first joke */
+const COATS = {
+  cali: [[F, 'Look at that, brown, orange and white.'], [A, 'I sit in a chair for four hours to get three colors, and she was born with them.']],
+  tabby: [[F, 'All that volume, and not one hairpin.'], [A, 'I\u2019ve got forty in here, and it still leans.']],
+};
 const THANKS = [[F, 'That\u2019s all we\u2019ve got for the sidewalk, but the rest is upstairs, with lights.'], [A, 'Thank you for staying. Most people laugh once and go for ice cream.']];
 /** What they say to a meow */
 const MEOW = [[F, 'Did you hear that? She\u2019s in key.'], [A, 'She can open for us.'], [F, 'Louder, sweetheart, there are people in the back.']];
@@ -57,7 +63,7 @@ export class Drag extends Toy {
   #begin(list, end, from = 0) { let k = from - 1; const S = { voice: 1, who: () => list[k][0], face: () => this.faces[list[k][0]], heard: () => { k++; this.name = list[k][0]; S.voice = this.tell.on.voice = HZ[this.name]; this.line = k; }, end, left: () => { this.rest = 0.6; } }; this.tell.begin(list.slice(from).map((x) => x[1]), S); }
   get #next() { return JOKES.findIndex((_, i) => !this.game.noted('dq_j' + i)); }
   open() {
-    const G = this.game; if (!G.noted('dq_card')) { this.#begin(HELLO, () => this.#card(), this.left || 0); this.hello = true; return; } this.hello = false; const n = this.#next, i = n < 0 ? (this.turn = ((this.turn ?? -1) + 1) % JOKES.length) : n;
+    const G = this.game; if (!G.noted('dq_card')) { this.#begin(HELLO, () => this.#card(), this.left || 0); this.hello = true; return; } this.hello = false; const c = own(G, 'drag', COATS); if (c) { heard(G, 'drag'); this.#begin(c, () => { this.rest = 0.3; }); return; } const n = this.#next, i = n < 0 ? (this.turn = ((this.turn ?? -1) + 1) % JOKES.length) : n;
     this.#begin(JOKES[i], () => { this.rest = 0.3; if (n < 0) return; G.note('dq_j' + i); this.earn(2, 'A good one', this.mid); if (this.#next < 0) { this.#begin(THANKS, () => { G.audio.gain(5); this.rest = 1; }); } });
   }
   #card() { const G = this.game; this.left = 0; G.note('dq_card'); G.keep('flyer'); this.earn(6, 'A card for the show', this.mid); this.rest = 0.6; G.found({ icon: 'flyer', title: 'Tonight at nine', text: 'A card for the show, upstairs at the Post Office Cafe.', art: CARD, read: 'Tonight at nine, upstairs at the Post Office Cafe: Anita Nap and Flo Tide.' }); }

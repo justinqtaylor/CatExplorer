@@ -32,12 +32,17 @@ export class Wool extends Stall {
   /** With the spellbook in her pocket there is something else to talk about, see lesson.js */
   greet(p) { if (this.given || !this.lesson.due) { super.greet(p); return; } this.idle_ = false; this.lesson.begin(this.known ? [] : this.me.first, !this.game.noted('thx_wool')); }
   markers() { const y = this.hot; return [{ pos: this.head, label: this.sign }, ...(y ? [{ pos: y.pos, label: 'A ball of yarn' }] : [])]; }
-  more() { const m = this.n ? own(this.game, 'wool', this.me.coats) : null; if (m) { heard(this.game, 'wool'); return [m]; } return this.hot ? [this.me.how[0]] : this.activity.got < 15 || this.idle ? [this.pick('gone')] : [this.pick('back')]; }
+  more() { const G = this.game, m = this.n ? own(G, 'wool', this.me.coats) : null; if (m) { heard(G, 'wool'); this.owed = true; return [m]; } const s = this.spun && own(G, 'spun', this.me.spun); if (s) { heard(G, 'spun'); return [s]; } return this.hot ? [this.me.how[0]] : this.activity.got < 15 || this.idle ? [this.pick('gone')] : [this.pick('back')]; }
+  /** What she has spun for this cat lies on the corner of the counter, next to her: a gray ball from Tabby's fur, three small ones in Cali's colors */
+  #spins() {
+    const G = this.game, who = G.who, all = { tabby: [[0xa19c95, 0, 0, 0.056]], cali: [[0x7a5c40, -0.085, 0.0, 0.041], [0xc4733a, 0.005, 0.02, 0.041], [0xeee7da, 0.092, -0.01, 0.041]] }[who], key = who + G.noted(`bc_wool_${who}`); if (this.for === key || this.owed || this.cat.host === this) return; this.for = key; if (this.spun) this.level.scene.remove(this.spun); this.spun = null; if (!all || !key.endsWith('true')) return;
+    const g = (this.spun = new THREE.Group()), M = this.m; spot(M, 1.30, 0.962, 1.06, g.position); g.rotation.y = M.yaw; for (const [c, x, z, r] of all) { const b = Yarn.ball(c); b.position.set(x, r * 0.93, z); b.rotation.set(x * 30, x * 50, 1); b.scale.setScalar(r); b.traverse((o) => { o.castShadow = o.receiveShadow = true; }); g.add(b); } this.level.scene.add(g);
+  }
   start() { this.idle = true; if (!this.yarn) this.lay(); }
   get snug() { return true; }
   doing(dt, p) { if (this.lesson.phase) { this.lesson.doing(dt, p); return; } p.pose = this.t > 3 ? 'loaf' : 'sit'; p.model.purr = damp(p.model.purr || 0, 0.7, 1.5, dt); }
   update(dt) {
-    super.update(dt); this.lesson.update(dt); const p = this.cat; if (!this.ready) { this.ready = true; if (this.n < 3) this.lay(); } if (!this.strand && this.man && this.level.time > 1) this.#strand(); const y = this.yarn; if (!y) return; const near = p.pos.distanceTo(this.head) < 20 || p.pos.distanceTo(y.pos) < 14; y.line.visible = y.ball.visible = near || this.game.state !== 'play'; if (!near) return;
+    super.update(dt); this.lesson.update(dt); const p = this.cat; if (this.owed && p.host !== this && p.pos.distanceTo(this.head) > 9) this.owed = false; /* she needs a while for it */ this.#spins(); if (!this.ready) { this.ready = true; if (this.n < 3) this.lay(); } if (!this.strand && this.man && this.level.time > 1) this.#strand(); const y = this.yarn; if (!y) return; const near = p.pos.distanceTo(this.head) < 20 || p.pos.distanceTo(y.pos) < 14; y.line.visible = y.ball.visible = near || this.game.state !== 'play'; if (!near) return;
     if (this.home) { // into the basket
       const t = (this.home += dt), B = this.basket, k = clamp((t - 0.01) / 0.55); y.ball.position.lerpVectors(y.pos, tmp.set(B.x - 0.02, 0.15, B.z + 0.02), k); y.ball.position.y += Math.sin(k * PI) * 0.16; if (k < 1) y.ball.rotation.x += dt * 6; if (this.n < 3) { /* until all three are home, the next one runs away by itself: nobody has to sit and wait for it */ if (t > 6.5 && !this.play && (!p.host || p.host === this)) { y.gone(); this.yarn = null; this.lay(); if (p.pos.distanceTo(this.head) < 9 && !this.level.busy) this.speak(this.pick('gone')); } return; } if (t > 9 && p.pos.distanceTo(this.head) > 3.2) { y.gone(); this.yarn = null; } return;
     }

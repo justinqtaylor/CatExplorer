@@ -4,7 +4,7 @@ import { soft, text } from './notebook.js';
 // Everything is a list of strokes in millimeters, from the upper left corner of the left page (see notebook.js).
 
 /** The evening, line by line. The third one is missing in the ship's log */
-const ROWS = [['18:40', 'he leaves'], ['18:52', 'last heard'], ['19:05', 'his voice'], ['19:16', 'the light']];
+const ROWS = [['18:40', 'he leaves'], ['18:52', 'last heard'], ['19:05', 'his voice'], ['19:16', 'the flash']];
 export const low = (i) => 52.5 + i * 28.5, row = (i) => [...text(ROWS[i][0], 31, low(i), 6, 40 + i), ...text(ROWS[i][1], 73, low(i), 6, 60 + i)], struck = (i) => [soft([[29, low(i) - 4.6], [58, low(i) - 5.8], [96, low(i) - 3.6], [138, low(i) - 5.4]])], title = () => text('That evening', 31, 24, 6, 3);
 /** Under the first of the three questions, once it is known */
 export const answer = () => [...text('In the pause before', 180, 60, 5, 90), ...text('he left, at 18:24.', 180, 68, 5, 91)];
@@ -36,7 +36,7 @@ export const crossed = (i) => on(i, [[[0, 36], [10, 18], [20, 2]], [[20, 35], [9
 
 // ---- how, and why
 /** Under the second and the third question, once they are known */
-export const HOW = () => [...text('The pin was hidden', 180, 117, 5, 92), ...text('on the bridge.', 180, 125, 5, 93)], WHY = () => [...text('No letters come', 180, 174, 5, 94), ...text('from home anymore.', 180, 182, 5, 95)];
+export const HOW = () => [...text('The pin was hidden', 180, 117, 5, 92), ...text('on the bridge.', 180, 125, 5, 93)], WHY = () => [...text('Matti would have', 180, 174, 5, 94), ...text('seen the dish.', 180, 182, 5, 95)];
 /** Once round the pin while it lies on the page: its ring, down one side, round the tip and up the other, and a bit of the thread. x, y: the middle of it, w and h: how large it is, in millimeters */
 export const around = (x, y, w, h) => { const r = w / 2, k = r * 0.5, top = y - h / 2 + r, end = y + h / 2; return [soft([[x - k, top + r * 0.95], [x - r, top + r * 0.35], [x - r * 1.02, top - r * 0.4], [x - r * 0.45, top - r], [x + r * 0.45, top - r], [x + r * 1.02, top - r * 0.4], [x + r, top + r * 0.35], [x + k, top + r * 0.95]]), soft([[x + k, top + r * 0.95], [x + k * 1.05, (top + end) / 2], [x + k * 0.95, end - k], [x + k * 0.3, end + 0.6], [x - k * 0.4, end + 0.5], [x - k, end - k], [x - k * 1.04, (top + end) / 2], [x - k * 0.95, top + r * 0.9]])]; };
 

@@ -195,7 +195,7 @@ The goal is 650 points (`GOAL` in `goal.js`). Whoever had 500 or more before it 
 
 After the first hour on board the level becomes a **murder mystery**, a quiet one: nothing gruesome, no body, no violence. One of the crew takes *Tern 1* out to look at something that nobody else believes in, and far away from the ship there is a light without a sound. Everybody takes it for an accident. Juno does not.
 
-**The cat is the detective** because nobody lowers their voice in front of a cat. She listens, finds, carries and tries things out, and Juno writes it down. Juno's notebook is the page of the case in the log, with three questions: *When? How? Why?* At the end everybody sits at one table, and the cat sits down in front of the one who did it. Whoever is wrong has lost nothing and is told what does not fit.
+**The cat is the detective** because nobody lowers their voice in front of a cat. She listens, finds, carries and tries things out, and Juno writes it down. Juno's notebook is the page of the case in the log, with three questions: *When? Where? Why?* At the end everybody sits at one table, and the cat sits down in front of the one who did it. Whoever is wrong has lost nothing and is told what does not fit.
 
 **Whoever solves it belongs to the crew.** She gets a card on a ribbon, and with it access to the ship's computer: the lights, the pauses of the engines, the big window, the airlock, and *Tern 2*.
 
@@ -261,12 +261,12 @@ The first of Juno's three questions. `when.js` is the story, `drawn.js` what is 
 - **After a reload** it goes on from the last of these notes: `when_call` Juno has called, `when_ask` she helps, `when_ears` she has listened, `when_line` the wrong line is found, `when_phone` she has rung, `when_who` it is clear who was not there, `when_run` it can be done, `when_strip` it is in her mouth, `when_done` Juno has thanked her.
 - **To look at it:** `/?level=ship&story=` and then `when`, `table`, `line`, `ring`, `who`, `clock`, `strip`, `paper` or `whendone`. Nothing is saved there.
 
-### How? and Why?, built on 2026-12-28
+### Where? and Why?, built on 2026-12-28
 
 The other two questions. Both are open at once, and either can come first. `how.js` and `why.js` are the stories, `page.js` is what all three questions have in common (putting a paw on something on the page, lying things down on it, drawing), `blanket.js` the blanket that gives way under a paw, and `letters.js` the two printed letters. What comes out of it is in `MYSTERY.md`.
 
 - **When:** about a minute after the answer to *When?*, in which nothing else happens. Juno calls and asks for both in one talk. She can say *Not now*. When one of them has its answer, the marker goes over to the other.
-- **What there is to do in *How?*** (4 points in four steps): knead the blanket on top of the rack on the bridge until something hard comes out, carry it to Dario, hear what it is for, and put it on Juno's page.
+- **What there is to do in *Where?*** (4 points in four steps): knead the blanket on top of the rack on the bridge until something hard comes out, carry it to Dario, hear what it is for, and put it on Juno's page.
 - **What there is to do in *Why?*** (5 points in six steps): lie on the lap of the woman with the gray hair while she reads her letter aloud, put a paw on Juno's drawing, lie down on the keyboard of the bridge, carry a sheet of paper to Juno, jump up at Matti's map so that it comes down, and put a paw on what is written on it.
 - **Nothing can get lost.** What she carries stays in her mouth until it lies where it belongs, also in weightlessness and after a reload. The map hangs back on the wall later, when nobody looks.
 - **Nobody else calls in between.** From the moment Juno has asked one of her questions until it has its answer, *What rattles* does not make its first call (`#waits` in `index.js`), because that would take the marker along. If it has already begun, it goes on.
