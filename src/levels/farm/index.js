@@ -25,6 +25,7 @@ import { Babies } from './babies.js';
 import { Visits } from '../visits.js';
 import { Spelled } from '../spells.js';
 import { Puffins } from './puffins.js';
+import { Robin } from './robin.js';
 import { FARM_NAPS, farmNaps } from './beds.js';
 import { napActivity } from '../naps.js';
 import { hidden } from './hidden.js';
@@ -84,7 +85,7 @@ export class FarmLevel {
     this.#livestock();
     this.toys = [Toys.Mice, Toys.Rope, Toys.Hay, Toys.Butterflies, Toys.Yarn, Toys.Sheep, Toys.Fish, Toys.Pots, Toys.Scratch, Toys.Box, Toys.Nap, Toys.Crows, House.Doors, House.Lap, House.Shelves, House.Heights, House.DogTail, House.Tower, Toys.Rats, Babies, Puffins].map((T) => new T(this)); this.journal();
     { const c = this.cottage, at = c.world(3.3, 0, 4.3); at.y = this.physics.ground(at.x, at.z, 1e4).y; this.friend = new Friend(this, at, c.yaw + 0.5); this.toys.push(this.friend, (this.visits = new Visits(this, () => import('./visitors.js')))); this.toys.push((this.naps = farmNaps(this)), new Spelled(this, 'orb', () => ({ x: riverX(PLACES.pondZ), y: 0, z: PLACES.pondZ }), 26, () => import('./pond.js')), new Spelled(this, 'thread', () => this.lap.pos, 9, () => import('./wool.js'), () => game.pockets.has('thread') || game.noted('sp_wool'))); }
-    this.toys.push(new Loft(this), ...river(this), new Stack(this)); this.#scarecrow(M); this.#ribbons(); await bring(this, () => import('./corn.js'));
+    this.toys.push(new Loft(this), ...river(this), new Stack(this), new Robin(this)); this.#scarecrow(M); this.#ribbons(); await bring(this, () => import('./corn.js'));
     await step(0.9);
   }
 
