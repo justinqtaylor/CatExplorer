@@ -13,14 +13,25 @@ const WAYS = [[0, 3], [1, 6], [2, 8], [3, 0], [4, 5], [5, 2], [6, 1], [7, 9], [8
 const pane = (a, c, uv, taste) => { const nx = uv[2][0], ny = uv[2][1]; if (uv[0][0] || uv[0][1] || ny < 1 || nx < 1 || nx > 4 || ny > 8 || nx % 1 || ny % 1) return K.pane;
   const s = Math.round((a[0] + c[0]) * 4) * 1.37 + Math.round((a[2] + c[2]) * 4) * 2.91 + Math.round(a[1] * 3) * 5.3, h = WAYS[Math.floor(hash((taste ?? Math.floor(a[0] / 14) * 7 + Math.floor(a[2] / 14) * 31) * 1.7 + 0.3) * WAYS.length)], r = hash(s), way = r < 0.5 ? h[0] : r < 0.74 ? h[1] : r < 0.86 ? 13 : Math.floor(hash(s + 3) * 12);
   return K.pane - 0.05 - (((nx - 1) + 4 * (ny - 1) + 32 * way + 512 * Math.floor(hash(s + 7) * 8)) / 4096) * 0.4; };
+/** Windows and glass doors one looks into. Those of one shop share a room with two side walls: which shop it is and how wide, goes along in the texture coordinates and in blue, see `inside` in matter.js. A glass door shows what the windows beside it show. */
+const SEEN = [], SHOPS = new Set([K.goods, K.gallery, K.cafe, K.clothes, K.books]); let LOOK = null, rooms = 0, walls = 0;
+export const wallOf = (o, r, half) => ({ o, r, half, n: ++walls }), lookIn = (look, draw) => { const was = LOOK; LOOK = look; draw(); LOOK = was; };
+function settle() {
+  const by = new Map(); for (const q of SEEN.splice(0)) { const l = q.look || { w: wallOf([q.a[0], q.a[2]], [(q.b[0] - q.a[0]) / (q.l || 1), (q.b[2] - q.a[2]) / (q.l || 1)], 99), up: 0 }, on = (i) => (q.B.p[i] - l.w.o[0]) * l.w.r[0] + (q.B.p[i + 2] - l.w.o[1]) * l.w.r[1]; q.x = [0, 1, 2, 3].map((j) => on((q.s + j) * 3)); q.u0 = Math.min(...q.x); q.u1 = Math.max(...q.x); q.w = l.w; q.guess = l.guess; const k = l.w.n + ':' + (l.up || 0); (by.get(k) || by.set(k, []).get(k)).push(q); }
+  const gap = (a, b) => Math.max(a.u0 - b.u1, b.u0 - a.u1, 0); for (const L of by.values()) {
+    for (const q of L) if (q.guess) { let n = null; for (const o of L) if (!o.guess && (!n || gap(q, o) < gap(q, n))) n = o; q.to = n && gap(q, n) < 3.5 ? n.k : K.gallery; /* a house: a hall with a picture */ } for (const q of L) if (q.to !== undefined) { q.k = q.to; for (let j = 0; j < 4; j++) q.B.k[q.s + j] = q.k; }
+    L.sort((a, b) => a.u0 - b.u0); const R = []; for (const q of L) { const r = R[R.length - 1]; if (r && r.k === q.k && q.u0 - r.u1 < 2.4 && (q.u1 - r.u0 < 6.8 || q.u0 - r.u1 < 0.3)) { r.q.push(q); r.u1 = Math.max(r.u1, q.u1); } else R.push({ k: q.k, u0: q.u0, u1: q.u1, q: [q] }); }
+    R.forEach((r, i) => { const h = r.q[0].w.half - 0.1, a = R[i - 1], b = R[i + 1], lo = Math.min(r.u0 - 0.06, Math.max(r.u0 - 0.5, a ? (a.u1 + r.u0) / 2 + 0.04 : -99, -h)), hi = Math.max(r.u1 + 0.06, Math.min(r.u1 + 0.5, b ? (b.u0 + r.u1) / 2 - 0.04 : 99, h)), id = rooms++ % 200; for (const q of r.q) for (let j = 0; j < 4; j++) { q.B.u[(q.s + j) * 2] = id * 32 + q.x[j] - lo; q.B.c[(q.s + j) * 3 + 2] = Math.min(31, hi - lo) / 32; } });
+  }
+}
 export class Bag {
   constructor() { this.p = []; this.n = []; this.c = []; this.u = []; this.k = []; this.i = []; }
   quad(a, b, c, d, uv, tint, k) {
-    if (k === K.pane) k = pane(a, c, uv, this.taste); const s = this.p.length / 3, ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2], n = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx], l = Math.hypot(...n) || 1;
+    if (k === K.pane) k = pane(a, c, uv, this.taste); const s = this.p.length / 3; if (SHOPS.has(k)) SEEN.push({ B: this, s, k, a, b, l: Math.hypot(b[0] - a[0], b[2] - a[2]), look: LOOK }); const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2], n = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx], l = Math.hypot(...n) || 1;
     [a, b, c, d].forEach((q, j) => { this.p.push(...q); this.n.push(n[0] / l, n[1] / l, n[2] / l); this.c.push(...tint); this.u.push(...uv[j]); this.k.push(k); }); this.i.push(s, s + 1, s + 2, s, s + 2, s + 3);
   }
   geometry() {
-    const g = new THREE.BufferGeometry(), f = (v, n) => new THREE.Float32BufferAttribute(v, n); g.setAttribute('position', f(this.p, 3)); g.setAttribute('normal', f(this.n, 3)); g.setAttribute('color', f(this.c, 3)); g.setAttribute('uv', f(this.u, 2)); g.setAttribute('aK', f(this.k, 1)); g.setIndex(this.i); g.computeBoundingSphere(); return g;
+    if (SEEN.length) settle(); const g = new THREE.BufferGeometry(), f = (v, n) => new THREE.Float32BufferAttribute(v, n); g.setAttribute('position', f(this.p, 3)); g.setAttribute('normal', f(this.n, 3)); g.setAttribute('color', f(this.c, 3)); g.setAttribute('uv', f(this.u, 2)); g.setAttribute('aK', f(this.k, 1)); g.setIndex(this.i); g.computeBoundingSphere(); return g;
   }
 }
 
@@ -57,10 +68,10 @@ export const DOORS = [];
 
 /** A wall seen from the street: `u` runs to the right, `y` up from the pavement, `o` out toward the street. */
 export class Face {
-  constructor(env, org, right, half, base) { Object.assign(this, { env, org, right, half, base }); this.B = env.B; this.out = [-right[1], right[0]]; this.yaw = Math.atan2(-right[1], right[0]); this.trim = WHITE; }
+  constructor(env, org, right, half, base) { Object.assign(this, { env, org, right, half, base }); this.B = env.B; this.wall = wallOf([org[0], org[1]], right, half); this.out = [-right[1], right[0]]; this.yaw = Math.atan2(-right[1], right[0]); this.trim = WHITE; }
   at(u, y, o = 0) { return [this.org[0] + this.right[0] * u + this.out[0] * o, this.base + y, this.org[1] + this.right[1] * u + this.out[1] * o]; }
   /** The same kind of wall, turned by `a` around the point (u, o): the slanted side of a bay */
-  turned(u, o, a, half) { const p = this.at(u, 0, o), c = Math.cos(a), s = Math.sin(a), r = this.right, w = this.out, f = new Face(this.env, [p[0], p[2]], [r[0] * c + w[0] * s, r[1] * c + w[1] * s], half, this.base); f.trim = this.trim; return f; }
+  turned(u, o, a, half) { const p = this.at(u, 0, o), c = Math.cos(a), s = Math.sin(a), r = this.right, w = this.out, f = new Face(this.env, [p[0], p[2]], [r[0] * c + w[0] * s, r[1] * c + w[1] * s], half, this.base); f.trim = this.trim; if (!a) f.wall = this.wall; return f; }
   quad(a, b, c, d, tint, k = K.paint, uv = null) { const l = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), h = Math.hypot(d[0] - a[0], d[1] - a[1], d[2] - a[2]); this.B.quad(a, b, c, d, uv || [[0, 0], [l, 0], [l, h], [0, h]], col(tint), k); }
   /** A board, beam or box from `o0` to `o1` in front of the wall */
   box(u0, u1, y0, y1, o0, o1, tint, k = K.paint) {
@@ -79,26 +90,28 @@ export class Face {
     const a = w / 2, f = 0.1; o = Math.max(o, this.lift(u, y + h / 2) + 0.01); this.box(u - a - f, u + a + f, y - f, y + h + f, 0, o + 0.04, trim); this.box(u - a, u + a, y, y + h, 0, o + 0.05, trim, K.pane); const p = (x, v) => this.at(x, v, o + 0.056); this.quad(p(u - a, y), p(u + a, y), p(u + a, y + h), p(u - a, y + h), trim, K.pane, [[0, 0], [nx, 0], [nx, ny], [0, ny]]);
     if (sill) this.box(u - a - f - 0.04, u + a + f + 0.04, y - f - 0.05, y - f, 0, o + 0.1, trim); if (shut) for (const e of [-1, 1]) this.box(u + e * (a + f + 0.2) - 0.18, u + e * (a + f + 0.2) + 0.18, y - 0.05, y + h + 0.05, 0, 0.045, shut);
   }
+  /** A kite hung up in front of a window: four fields on a cross of sticks, and a tail with bows */
+  kites(u, y, s) { const T = [['#d8453f', '#f0c23a', '#2f6fae', '#eceae2'], ['#2f8f7a', '#f2efe4', '#e07f2f', '#26335a'], ['#7a4fa0', '#f0c23a', '#d8453f', '#3a93c0']][Math.abs(Math.round(u * 3)) % 3].map(col), o = 0.16, a = s * 0.62, m = y - s * 0.55, b = y - s * 1.55, P = (x, v, d = 0) => this.at(u + x, v, o + d); [[P(0, m, 0.05), P(a, m), P(0, y), P(0, y)], [P(-a, m), P(0, m, 0.05), P(0, y), P(0, y)], [P(0, b), P(a, m), P(0, m, 0.05), P(0, m, 0.05)], [P(0, b), P(0, m, 0.05), P(-a, m), P(-a, m)]].forEach((q, i) => this.quad(...q, T[i], K.cloth)); this.rod([P(0, y, 0.01), P(0, b, 0.01)], 0.006, '#8a6a42'); this.rod([P(-a, m, 0.01), P(a, m, 0.01)], 0.006, '#8a6a42'); this.rod([P(0, y), P(0, y + 0.35, -0.1)], 0.003, '#d8d4c8'); let was = [0, b]; for (let i = 1; i < 6; i++) { const q = [Math.sin(i * 1.3) * 0.05, b - i * 0.085]; this.rod([P(...was), P(...q)], 0.003, '#d8d4c8'); for (const e of [-1, 1]) this.quad(P(q[0], q[1]), P(q[0] + e * 0.055, q[1] - 0.022), P(q[0] + e * 0.055, q[1] + 0.022), P(q[0], q[1]), T[i % 4], K.cloth); was = q; } }
   /** A row of windows with the same distance */
   row(u0, u1, n, y, w, h, opt) { for (let i = 0; i < n; i++) this.win(n === 1 ? (u0 + u1) / 2 : u0 + ((u1 - u0) * i) / (n - 1), y, w, h, opt); }
   /** Shop window one looks into: `kind` says what is for sale. `n` panes side by side; `over` = a row of small panes on top */
   shop(u0, u1, y0, y1, n, kind, { trim = this.trim, over = 0, base = null, bars = 0.06, o = 0.03 } = {}) {
-    const f = 0.11; o = Math.max(o, this.lift((u0 + u1) / 2, (y0 + y1) / 2) + 0.015); this.box(u0 - f, u1 + f, y0 - f, y0, 0, o + 0.09, trim); this.box(u0 - f, u1 + f, y1, y1 + f, 0, o + 0.07, trim); for (const [a, b] of [[u0 - f, u0], [u1, u1 + f]]) this.box(a, b, y0, y1, 0, o + 0.07, trim); const s = Math.floor(Math.abs(this.org[0] * 3.1 + this.org[1] * 1.7 + u0)) * 7, p = (u, y) => this.at(u, y, o), g = y0 > 2.4 ? y0 - 0.55 : 0; /* g: the floor of the room, upstairs too */
-    this.quad(p(u0, y0), p(u1, y0), p(u1, y1), p(u0, y1), [(y0 - g) / 4, Math.max(2.8, y1 - g + 0.2) / 8, 0.5], K[kind], [[u0 + s, y0 - g], [u1 + s, y0 - g], [u1 + s, y1 - g], [u0 + s, y1 - g]]); for (let i = 1; i < n; i++) { const u = u0 + ((u1 - u0) * i) / n; this.box(u - bars / 2, u + bars / 2, y0, y1, o, o + 0.05, trim); }
+    const f = 0.11; o = Math.max(o, this.lift((u0 + u1) / 2, (y0 + y1) / 2) + 0.015); this.box(u0 - f, u1 + f, y0 - f, y0, 0, o + 0.09, trim); this.box(u0 - f, u1 + f, y1, y1 + f, 0, o + 0.07, trim); for (const [a, b] of [[u0 - f, u0], [u1, u1 + f]]) this.box(a, b, y0, y1, 0, o + 0.07, trim); const p = (u, y) => this.at(u, y, o), g = y0 > 2.4 ? y0 - 0.55 : 0; /* g: the floor of the room, upstairs too */
+    lookIn({ w: this.wall, up: g }, () => this.quad(p(u0, y0), p(u1, y0), p(u1, y1), p(u0, y1), [(y0 - g) / 4, Math.max(2.8, y1 - g + 0.2) / 8, 0.5], K[kind], [[u0, y0 - g], [u1, y0 - g], [u1, y1 - g], [u0, y1 - g]])); for (let i = 1; i < n; i++) { const u = u0 + ((u1 - u0) * i) / n; this.box(u - bars / 2, u + bars / 2, y0, y1, o, o + 0.05, trim); }
     if (over) { const y = y1 - over; this.box(u0, u1, y - 0.04, y + 0.04, o, o + 0.05, trim); const m = Math.max(2, Math.round((u1 - u0) / 0.32)); for (let i = 1; i < m; i++) { const u = u0 + ((u1 - u0) * i) / m; this.box(u - 0.012, u + 0.012, y, y1, o, o + 0.03, trim); } } if (base) { this.box(u0 - f, u1 + f, 0, y0 - f, 0, o + 0.04, base[1], base[0]); }
   }
   /** Door with its frame; `glass` = how much of it is glass, from the top */
-  door(u, w, h, tint, { glass = 0.55, y = 0, two = false, trim = this.trim, frame = 0.13, o = 0, kind = 'goods' } = {}) {
+  door(u, w, h, tint, { glass = 0.55, y = 0, two = false, trim = this.trim, frame = 0.13, o = 0, kind = null } = {}) {
     const a = w / 2; if (y < 1.3) DOORS.push([...this.at(u, y, o), w]); o = Math.max(o, this.lift(u, y + h / 2)); if (frame) { this.box(u - a - frame, u - a, y, y + h + frame, o, o + 0.08, trim); this.box(u + a, u + a + frame, y, y + h + frame, o, o + 0.08, trim); this.box(u - a, u + a, y + h, y + h + frame, o, o + 0.08, trim); }
     this.leaf(u, w, h, tint, { glass, y, two, o, kind });
   }
   /** What swings: one leaf or two, with sunken panels, a pane, a grip with its lock, and hinges. `kind: 'pane'`: a small window with a curtain */
-  leaf(u, w, h, tint, { glass = 0.55, y = 0, two = false, o = 0, kind = 'goods' } = {}) {
+  leaf(u, w, h, tint, { glass = 0.55, y = 0, two = false, o = 0, kind = null } = {}) {
     const a = w / 2; tint = col(tint); /* the gap around it */ const dim = (q) => tint.map((v) => v * q), s0 = hash(this.org[0] * 1.3 + this.org[1] * 2.1 + u * 3.7), metal = s0 < 0.55 ? '#a58d57' : s0 < 0.8 ? '#8f9293' : '#3c3a37'; this.box(u - a, u + a, y, y + h, o, o + 0.01, dim(0.3));
-    const leaves = two ? [[u - a, u], [u, u + a]] : [[u - a, u + a]], e = 0.006, m = Math.min(0.12, w * 0.13), F = o + 0.046, top = y + h - 0.13, low = glass > 0.9 ? y + 0.24 : glass > 0.02 ? y + h * (1 - glass) : top, foot = Math.min(y + 0.22, low), s = 31;
+    const leaves = two ? [[u - a, u], [u, u + a]] : [[u - a, u + a]], e = 0.006, m = Math.min(0.12, w * 0.13), F = o + 0.046, top = y + h - 0.13, low = glass > 0.9 ? y + 0.24 : glass > 0.02 ? y + h * (1 - glass) : top, foot = Math.min(y + 0.22, low);
     for (const [l, r] of leaves) {
       const L = l + e, R = r - e, p = (q, v) => this.at(q, v, o + 0.02), bar = (b, t) => this.box(L + m, R - m, b, t, o, F, tint); this.box(L, L + m, y + e, y + h - e, o, F, tint); this.box(R - m, R, y + e, y + h - e, o, F, tint); bar(top, y + h - e); bar(y + e, foot);
-      if (glass > 0.02) { this.quad(p(l + m, low), p(r - m, low), p(r - m, top), p(l + m, top), kind === 'pane' ? WHITE : [0, 0.35, 0.5], K[kind], kind === 'pane' ? [[0, 0], [2, 0], [2, 2], [0, 2]] : [[l + s, low - y], [r - 2 * m + s, low - y], [r - 2 * m + s, top - y], [l + s, top - y]]); for (const [b0, b1, c0, c1] of [[L + m, L + m + 0.014, low, top], [R - m - 0.014, R - m, low, top], [L + m, R - m, low, low + 0.014], [L + m, R - m, top - 0.014, top]]) this.box(b0, b1, c0, c1, o + 0.02, o + 0.032, dim(0.62)); }
+      if (glass > 0.02) { lookIn({ w: this.wall, up: y > 2.4 ? y : 0, guess: !kind }, () => this.quad(p(l + m, low), p(r - m, low), p(r - m, top), p(l + m, top), kind === 'pane' ? WHITE : [0, 0.35, 0.5], K[kind || 'goods'], kind === 'pane' ? [[0, 0], [2, 0], [2, 2], [0, 2]] : [[l, low - y], [r, low - y], [r, top - y], [l, top - y]])); for (const [b0, b1, c0, c1] of [[L + m, L + m + 0.014, low, top], [R - m - 0.014, R - m, low, top], [L + m, R - m, low, low + 0.014], [L + m, R - m, top - 0.014, top]]) this.box(b0, b1, c0, c1, o + 0.02, o + 0.032, dim(0.62)); }
       // Below the glass, or all the way up: sunken panels with a raised field
       const up = glass > 0.02 ? low - 0.13 : top; if (up - foot > 0.12) { if (glass > 0.02) bar(up, low); const n = Math.max(1, Math.round((up - foot) / 0.75)), H = (up - foot + 0.1) / n; for (let i = 0; i < n; i++) { const b = foot + H * i, t = b + H - 0.1; this.box(L + m, R - m, b, t, o + 0.01, o + 0.018, dim(0.6)); if (R - L - 2 * m > 0.2) this.box(L + m + 0.045, R - m - 0.045, b + 0.045, t - 0.045, o + 0.018, o + 0.034, tint); if (i < n - 1) bar(t, t + 0.1); } }
       // The grip with its plate and the lock over it, the hinges on the other side, a plate against shoes

@@ -27,17 +27,27 @@ export function townMaterial() {
       const vec3 DYE[12] = vec3[12](vec3(.70,.60,.44), vec3(.74,.72,.67), vec3(.035,.055,.13), vec3(.34,.055,.045), vec3(.20,.26,.15), vec3(.40,.31,.19), vec3(.06,.06,.065), vec3(.22,.38,.50), vec3(.55,.34,.07), vec3(.58,.21,.14), vec3(.07,.24,.24), vec3(.17,.09,.05));
       vec3 dye(float a, float b){ return DYE[int(min(11., a*12.))]*(.7+.6*b); }
       uniform highp sampler2DArray uPw; /* which picture: pottery and things from the shore by turns, clothes, books, a cafe, paintings. */
-      float shopOf(float kd, float x){ return kd == 11. ? 2. : kd == 15. ? 3. : kd == 10. ? 4. : kd == 9. ? 5. : mod(floor(x*.25), 2.); }
-      // The room behind a shop window: P on the glass (x along the wall, y above the floor), d into the room
-      vec3 inside(vec3 P, vec3 d, float kd, float sill, float high, float px){
-        float deep = kd == 9. ? 4.4 : 2.7, z = max(d.z, .05), tb = deep/z, tf = d.y < -1e-3 ? P.y/-d.y : 1e5, tc = d.y > 1e-3 ? (high-P.y)/d.y : 1e5, t = min(tb, min(tf, tc)); vec3 q = P + d*t, c; float wide = max(px*t*2., .001);
+      float shopOf(float kd, float n){ return kd == 11. ? 2. : kd == 15. ? 3. : kd == 10. ? 4. : kd == 9. ? 5. : mod(n, 2.); }
+      // How much of a picture 4 m wide goes on a wall W wide: a little narrower or wider if it then fits, cut off in a hall, and only in a long room once more from the start
+      float fit(float x, float W){ float S = W > 5.2 ? 4. : clamp(W, 3., 5.2); return (x-W*.5)/S + .5; }
+      // The room behind a shop window: P on the glass (x from the left wall of the room, y above the floor), d into the room, W how wide the room is, n which one
+      vec3 inside(vec3 P, vec3 d, float kd, float sill, float high, float px, float W, float n){
+        float tw = d.x > 1e-4 ? (W-P.x)/d.x : d.x < -1e-4 ? P.x/-d.x : 1e5, pick = shopOf(kd, n);
+        float deep = kd == 9. ? 4.4 : 2.7, z = max(d.z, .05), tb = deep/z, tf = d.y < -1e-3 ? P.y/-d.y : 1e5, tc = d.y > 1e-3 ? (high-P.y)/d.y : 1e5, t = min(min(tb, tw), min(tf, tc)); vec3 q = P + d*t, c; float wide = max(px*t*2., .001);
         float shelf = 1.-smoothstep(.05, .22, wide);
-        if (t == tb) { /* the back wall, rendered once: tools/town/windows.py */ c = textureLod(uPw, vec3(q.x*.25, 1.-clamp(1.-q.y/2.8, .004, .996)*.68359, shopOf(kd, q.x)), log2(max(1., wide*256.))).rgb*(kd == 10. ? 1.5 : 1.25);
+        if (t == tb) { /* the back wall, rendered once: tools/town/windows.py */ c = textureLod(uPw, vec3(fit(q.x, W), 1.-clamp(1.-q.y/2.8, .004, .996)*.68359, pick), log2(max(1., wide*256.))).rgb*(kd == 10. ? 1.5 : 1.25);
+        } else if (t == tw) { /* a side wall: shelves go on round the corner; elsewhere paint over a baseboard, with one picture, a mirror or a curtain */ float far_ = q.z/deep, L_ = d.x > 0. ? 1. : 0., v_ = 1.-clamp(1.-q.y/2.8, .004, .996)*.68359, l_ = log2(max(1., wide*256.));
+          if (kd == 6. || kd == 15.) { float w_ = kd == 15. ? .6 : .6667; c = textureLod(uPw, vec3(L_ > .5 ? 1.-far_*w_ : .3333*step(kd, 6.) + far_*w_, v_, pick), l_).rgb*1.05; }
+          else if (kd == 9.) { float a_ = (L_ > .5 ? .5-far_ : far_-.5)*deep*.25; c = textureLod(uPw, vec3(L_ > .5 ? clamp(.805+a_, .655, .985) : clamp(.147+a_, .008, .298), v_, 5.), l_).rgb*1.1; }
+          else { c = kd == 10. ? mix(vec3(.20,.13,.085)*(.85+.3*th(vec2(floor(q.z/.11), 2.))), vec3(.50,.43,.32), smoothstep(1.02, 1.05, q.y)) : vec3(.56,.50,.42); if (kd == 10.) c *= 1.-.5*smoothstep(.05,.03, abs(q.y-1.04)); c *= 1.-.55*(1.-smoothstep(.09,.11,q.y)); vec2 f_ = abs(vec2(q.z-deep*.55, q.y-(kd == 10. ? 1.62 : 1.06))) - (kd == 10. ? vec2(.42,.30) : vec2(.52,1.02)); float o_ = max(f_.x, f_.y), e_ = max(wide, .008);
+            if (kd == 10.) c = mix(c, o_ < -.035 ? textureLod(uPw, vec3(L_ > .5 ? .805-(q.z-deep*.55)*.33 : .147+(q.z-deep*.55)*.29, 1.-clamp(1.-(1.525+(q.y-1.62)*1.33)/2.8, .004, .996)*.68359, 5.), l_).rgb : vec3(.10,.07,.05), 1.-smoothstep(-e_, e_, o_));
+            else c = mix(c, vec3(.16,.28,.30)*(.72+.38*sin(q.z*46.+sin(q.y*2.)*.6)), 1.-smoothstep(-e_, e_, o_)); }
+          c *= .86;
         } else if (t == tf) c = vec3(.27,.19,.12)*(.8+.4*th(vec2(floor(q.x/.14), 1.))); else { c = vec3(.62,.60,.55); vec2 k = abs(fract(vec2(q.x/1.7, q.z/1.3))-.5); c += vec3(2.6,2.2,1.6)*(1.-smoothstep(.05,.09, max(k.x*.5,k.y))); }
-        c *= (kd == 10. ? .42 : .75)*(1.1-.2*q.z/deep);
+        c *= (kd == 10. ? .42 : .75)*(1.1-.2*q.z/deep); { /* darker where walls meet */ float e_ = min(t == tw ? 9. : min(q.x, W-q.x), t == tb ? 9. : deep-q.z); c *= 1.-.34*exp(-max(e_, 0.)*6.); }
         // What stands in the window itself
         float s = .30/z; vec3 w = P + d*s; if (s < t) { float y = w.y - (kd == 10. ? 0. : sill+.05); if (sill > .02 && y < 0. && kd != 10.) c = vec3(.34,.31,.26)*(.8+.3*th(vec2(floor(w.x/.16), 1.)));
-          else if (y > 0. && y < 1.245 && (sill > .02 || kd == 10.)) { vec4 f = textureLod(uPw, vec3(w.x*.25, y/1.25*.3125, shopOf(kd, w.x)), log2(max(1., px*s*512.))); c = mix(c, f.rgb*1.35, smoothstep(.3,.7,f.a)); }
+          else if (y > 0. && y < 1.245 && sill > .02) { vec4 f = textureLod(uPw, vec3(fit(w.x, W), y/1.25*.3125, pick), log2(max(1., px*s*512.))); c = mix(c, f.rgb*1.35, smoothstep(.3,.7,f.a)); }
           if (kd == 10.) { float X = abs(fract(w.x/1.6)-.5)*1.6; vec2 l = vec2(X, w.y-min(high-.62, 2.08)); if (l.x < .13 && l.y > 0. && length(l) < .13) c = vec3(.09,.10,.10); if (l.y <= 0. && length(l) < .055) c = vec3(2.6,1.9,1.05); if (l.y > .1 && l.x < .006) c = vec3(.03); } }
         return c; }`,
     frag: {
@@ -56,13 +66,13 @@ export function townMaterial() {
           vec2 e = min(fract(vM), 1.-fract(vM)), a = fwidth(vM), b = smoothstep(vec2(.042)+a, vec2(.042)-a*.2, e); float wood = max(b.x, b.y);
           vec3 room; float code = 5.-vK-.05; if (code > -.01) { /* a dressed window: tools/town/homes.py */ float n_ = floor(code/.4*4096.+.5), nx_ = mod(n_,4.)+1., ny_ = mod(floor(n_/4.),8.)+1., way = mod(floor(n_/32.),16.), r_ = floor(n_/512.), fl_ = step(4., r_); r_ = mod(r_,4.);
             vec2 w = vM/vec2(nx_,ny_), pw = px/vec2(nx_,ny_); vec3 N = normalize(cross(dFdx(vWp), dFdy(vWp))), V = normalize(vWp-cameraPosition); if (dot(N,V) > 0.) N = -N; vec2 go = vec2(dot(V, normalize(vec3(N.z, 0., -N.x))), V.y)/max(-dot(V,N), .12); float big = float(textureSize(uPw,0).x), lod = log2(max(1., max(pw.x*.25,pw.y*.333)*big));
-            vec2 q = w*vec2(.82,1.36) + vec2(.7,.62) + go*2.3; q.x = q.x/2.7 + r_*.37; q.x = abs(mod(q.x, 2.)-1.); float y_ = q.y/2.7, in_ = smoothstep(-.02,.0,y_)*smoothstep(1.02,1.,y_), e_ = exp2(lod+1.)/big; vec2 t_ = clamp(vec2(q.x, y_), e_, 1.-e_); room = textureLod(uPw, vec3((vec2(mod(r_,2.), 1.-floor(r_*.5)) + t_)*.5, 7.), lod*.9).rgb*mix(.35, 1., in_);
+            vec2 q = w*vec2(.82,1.36) + vec2(.7,.62), g_ = go*2.3/2.7; q /= 2.7; q.x += fract(r_*.37/.6)*.6 - .2; float s_ = g_.x > 1e-4 ? (1.-q.x)/g_.x : g_.x < -1e-4 ? q.x/-g_.x : 9., side_ = step(s_, 1.); q += g_*min(s_, 1.); float y_ = q.y, in_ = smoothstep(-.02,.0,y_)*smoothstep(1.02,1.,y_), e_ = exp2(lod+1.)/big; vec2 t_ = clamp(vec2(q.x, y_), e_, 1.-e_); room = textureLod(uPw, vec3((vec2(mod(r_,2.), 1.-floor(r_*.5)) + t_)*.5, 7.), lod*.9 + side_*2.5).rgb*mix(.35, 1., in_)*mix(1., .80 - .18*clamp(s_, 0., 1.), side_);
             vec4 c_ = vec4(0.); if (way < 12.) { vec2 k_ = w + go*.05/vec2(.82,1.36); if (fl_ > .5) k_.x = 1.-k_.x; k_ = clamp(k_, e_*vec2(2.,1.5), 1.-e_*vec2(2.,1.5)); c_ = textureLod(uPw, vec3(vec2((mod(way,4.)+k_.x)*.25, 1.-(floor(way*.25)+1.-k_.y)/3.), 6.), lod); }
             float a_ = smoothstep(.02,.98,c_.a), on = uPast > .5 ? step(.60, th(vec2(n_, 3.))) : 1.; lit = (1.-wood)*(uPast > .5 ? vec3(1.,.60,.26)*(dot(room,vec3(.33))*1.1*(1.-a_) + a_*(.10+.42*lum(c_.rgb)))*on : room*room*.30*(1.-a_)); room = mix(vec3(.012), c_.rgb*.62, a_);
           } else { room = vec3(.02,.024,.028)*(.7+.6*nA.r); if (uPast > .5) lit = step(.66, th(floor(vWp.xz*.33)))*(1.-wood)*vec3(1.05,.62,.26)*(.55+.45*nA.r); }
           diffuseColor.rgb = mix(room, diffuseColor.rgb, wood); gloss = 1.-wood; hgt = wood*.012; }
         else if (kd == 6. || kd == 9. || kd == 10. || kd == 11. || kd == 15.) {
-          vec3 N = normalize(cross(dFdx(vWp), dFdy(vWp))), V = normalize(vWp-cameraPosition); if (dot(N,V) > 0.) N = -N; vec3 T = normalize(vec3(N.z, 0., -N.x)); lit = inside(vec3(vM, 0.), vec3(dot(V,T), V.y, -dot(V,N)), uPast > .5 && kd == 11. ? 6. : kd /* in 1937 nobody sells printed shirts */, vColor.r*4., vColor.g*8., max(px.x, px.y))*vec3(.62,.58,.52); diffuseColor.rgb = vec3(.01); gloss = 1.; if (uPast > .5) lit = dot(lit, vec3(.3,.6,.1))*vec3(1.05,.72,.40)*step(.42, th(floor(vWp.xz*.12)))*.8 + vec3(.006,.006,.007); }
+          vec3 N = normalize(cross(dFdx(vWp), dFdy(vWp))), V = normalize(vWp-cameraPosition); if (dot(N,V) > 0.) N = -N; vec3 T = normalize(vec3(N.z, 0., -N.x)); float n_ = floor(vM.x/32.); lit = inside(vec3(vM.x-n_*32., vM.y, 0.), vec3(dot(V,T), V.y, -dot(V,N)), uPast > .5 && kd == 11. ? 6. : kd /* in 1937 nobody sells printed shirts */, vColor.r*4., vColor.g*8., max(px.x, px.y), vColor.b*32., n_)*vec3(.62,.58,.52); diffuseColor.rgb = vec3(.01); gloss = 1.; if (uPast > .5) lit = dot(lit, vec3(.3,.6,.1))*vec3(1.05,.72,.40)*step(.42, th(floor(vWp.xz*.12)))*.8 + vec3(.006,.006,.007); }
         else if (kd == 12.) { float f = th(floor(vM*26.)), h = th(floor(vM*9.)); diffuseColor.rgb *= mix(.75, .35+.9*f*h+.3*nB.g, near_)*(.8+nA.r*.4); hgt = f*.02; }
         else if (kd == 13.) diffuseColor.rgb *= .92+nB.g*.12;
         else if (kd == 14.) { lit = diffuseColor.rgb*2.2*(uPast > .5 ? 0. : 1.); }
