@@ -28,6 +28,7 @@ export const KEEPSAKES = {
   bubble: { name: 'An air bubble maker', about: 'Puts a bubble of air around you that you can breathe in. For spacewalks, and anywhere else without air' }, // from outside that ship; with it, src/levels/beach/dive opens
   cog: { name: 'A small cogwheel', about: 'On a piece of blue tape. One part left over', plain: true }, // from the ship as well, its picture is in levels/ship/song.js
   health: { name: 'Your health certificate', about: 'Signed by Dr. Sen. The result: a healthy cat', plain: true }, // from the laboratory of the ship, levels/ship/sen.js
+  lei: { name: 'An old coin', about: 'Fifty old lei, from a tin at the market. Nobody takes them any more', plain: true }, // levels/market/under/finds.js, and somebody in Provincetown is glad of it: levels/town/pals.js
   flyer: { name: 'A card for tonight\u2019s show', about: 'Anita Napp and Flo Tide, nine o\u2019clock, upstairs at the Post Office Cafe', plain: true }, // from the sidewalk in Provincetown, levels/town/drag.js
   ribbon: { name: 'The blue ribbon', about: 'For the long round, on the back of a baby donkey', plain: true },
   tag: { name: 'A luggage tag', about: 'From Grand Turk to Salt Cay, once round the island' },

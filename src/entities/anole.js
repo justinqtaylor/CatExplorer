@@ -72,7 +72,7 @@ export function makeAnole() {
 }
 
 const V = THREE.Vector3, tmp = new V(), tmp2 = new V(), F = new V(), U = new V(), S = new V(), m4 = new THREE.Matrix4(), qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), probe = { pos: new V() }, rnd = (a, b) => a + (b - a) * Math.random(), flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-const SIZE = 1.1, UP = new V(0, 1, 0), FORE = 0.050, HIND = -0.080, MID = -0.008, WARM = ['farm', 'beach'];
+const SIZE = 1.1, UP = new V(0, 1, 0), FORE = 0.050, HIND = -0.080, MID = -0.008, WARM = ['farm', 'beach', 'town', 'race'];
 
 /**
  * The anole that has made friends with the cat. It rides on her back, holding on to her fur, wherever she goes. Where it is warm it climbs down when she sits for a while,
@@ -93,7 +93,8 @@ export class Anole {
   follow() { this.on = true; this.mode = 'chase'; this.t = 0; this.late = 0; }
   #gone() { this.mode = 'free'; this.group.visible = false; }
   /** For a scene with somebody else, see pairs.js: meanwhile that says where he is and how he looks. ride(): he is back on her. down(): he is somewhere else, and comes after her */
-  lend() { this.mode = 'lent'; this.t = 0; this.nodT = -1; }
+  /** `by(dt, h)`: who moves him meanwhile, if that is not done from outside */
+  lend(by = null) { this.mode = 'lent'; this.t = 0; this.nodT = -1; this.by = by; }
   ride() { this.mode = 'ride'; this.t = 9; this.wait = 6; }
   down() { this.mode = 'chase'; this.t = 0; this.late = 0; this.v = 0; this.yaw = this.game.player.yaw; }
   /** Where he sits when he is on her: { p, q } */
@@ -132,7 +133,7 @@ export class Anole {
     const G = this.game, p = G.player, g = this.group, M = this.mode, h = this.how; if (M === 'free') return; if (G.state === 'title' || G.state === 'choose' || G.state === 'loading' || !p.model) { g.visible = false; if (!this.on) this.mode = 'free'; else this.mode = 'ride'; return; }
     this.t += dt; if (this.nodT >= 0 && (this.nodT += dt) > LONG) this.nodT = -1; const calm = p.speed < 0.3 && p.grounded; h.v = 0; h.cling = h.flat = h.bend = h.curl = h.gape = 0; h.doze = false; h.nod = this.nodT >= 0 ? nod(this.nodT) : 0; h.fan = fan(this.nodT); this.scare = Math.max(0, this.scare - dt / 6); h.dark = Math.max(this.scare, WARM.includes(G.level.id) ? 0 : 0.85 * (1 - (G.level.indoors?.(p.pos) || 0)));
     if (G.state === 'play' && G.input.hit('meow') && flat(this.pos, p.pos) < 25) this.answer = 0.6; if (this.answer > 0 && (this.answer -= dt) <= 0) this.bow(); if (calm && M !== 'chase' && (this.next -= dt) < 0) { this.next = rnd(14, 34); this.bow(); }
-    if ((this.glance -= dt) < 0) { this.glance = rnd(1.2, 4.5); this.look = rnd(-1, 1) * (calm ? 0.9 : 0.35); this.tilt = rnd(-0.2, 0.35); } h.look = this.look; h.tilt = this.tilt; if (M === 'lent') return;
+    if ((this.glance -= dt) < 0) { this.glance = rnd(1.2, 4.5); this.look = rnd(-1, 1) * (calm ? 0.9 : 0.35); this.tilt = rnd(-0.2, 0.35); } h.look = this.look; h.tilt = this.tilt; if (M === 'lent') { this.by?.(dt, h); return; }
     if (M === 'ride' || M === 'up' || M === 'down') {
       const s = this.#back(p), run = smooth(2, 7, p.speed); if (M !== 'down') this.pos.copy(p.pos); h.cling = 1; h.bend = s.bend; h.curl = -s.bend * 1.4 - clamp((p.turn || 0) * 0.12, -0.5, 0.5) * run; if (run > 0.4) { h.look *= 0.3; h.tilt = -0.15; }
       if (M === 'ride') { g.position.copy(s.p); g.quaternion.copy(s.q); this.body.pose(dt, h); g.visible = p.model.group.visible; if (this.wait > 0) this.wait -= dt; else if (this.#sunny(p)) { const at = this.#spot(p); this.wait = 3; if (at) { this.side = -this.side; this.#climb(at); } } return; }

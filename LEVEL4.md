@@ -146,7 +146,7 @@ Fourteen places. Seven were there already: at the fire, beside the knitting, wit
 
 ## Under the counters
 
-She can jump over every counter. **Seven huts** have something on the side where nobody looks (18 points, `src/levels/market/under/finds.js`): a mouse asleep in a basket, last winter's ornaments, a warm brick under a blanket, somebody's supper, a tin with old coins, a strip of rug for her claws, and the glass ball that Ilinca misses.
+She can jump over every counter. **Seven huts** have something on the side where nobody looks (18 points, `src/levels/market/under/finds.js`): a mouse asleep in a basket, last winter's ornaments, a warm brick under a blanket, somebody's supper, a tin with old coins (one of them, 50 old lei, rolls out and is hers to keep; she can leave it with Jake Wildwood in Level 6), a strip of rug for her claws, and the glass ball that Ilinca misses.
 
 **Under the honey.** In the hut with the honey an old iron lever sticks out of the floor, half behind a crate. A paw on it opens a trapdoor, and it stays open. Eleven steps go down to a passage, a room with a brick vault and a stone coffin, and through a gap in the wall to a small last room. Nothing gives this away before she has found the lever.
 
