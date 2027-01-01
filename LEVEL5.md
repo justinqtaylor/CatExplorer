@@ -151,7 +151,7 @@ No action comes twice, neither from this level nor from the other four. A star m
 | **The fish** | Garden | They swim differently while the ship drifts |
 | **Eleven years** | Cabins | Behind each door that is ajar lies one thing from Earth. If she carries something from an earlier level, somebody recognizes it |
 
-Together with *Dinner for sixty-two* (24 points) and *An unfinished map* (12 points) these are worth 255 points, and 275 as soon as Juno has asked her question (*What happened to Tern 1*, 20 points), and 295 with the robot (*What rattles*, 20 points), and 314 with Juno's three questions (*When?* 10 points, *How?* 4, *Why?* 5). Three small ones are on no list: 4 points for lying down next to Dario after the accident, 4 for lying down with Juno, and 2 for the lights in the commons. With the garden (30 points: getting in 2, Hana's ladybugs 12, the tree 6, the fish 6, digging 2, the birds 2) that makes 354, and with the buddies (16), the mitten (4) and the table (6) it is about 388. Everything on board together stays below 390, so that Tabby with her quarter more does not fill the meter there either. The goal is 500, and the portal is not on board, see "The end".
+Together with *Dinner for sixty-two* (24 points) and *An unfinished map* (12 points) these are worth 255 points, and 275 as soon as Juno has asked her question (*What happened to Tern 1*, 20 points), and 295 with the robot (*What rattles*, 20 points), and 314 with Juno's three questions (*When?* 10 points, *How?* 4, *Why?* 5). Three small ones are on no list: 4 points for lying down next to Dario after the accident, 4 for lying down with Juno, and 2 for the lights in the commons. With the garden (30 points: getting in 2, Hana's ladybugs 12, the tree 6, the fish 6, digging 2, the birds 2) that makes 354, and with the buddies (16), the mitten (4) and the table (6) it is about 388. That is what the ship has to give until Matti is home. After that the engine room opens (57 points and 2 for getting in, see "The engine room"). Everything on board together stays below 510, so that Tabby with her quarter more does not fill the meter there either. The goal is 650, and the portal is not on board, see "The end".
 
 **Rules for every talk and quest.** She can leave at any time, a way out is always on the screen, and walking away closes the talk. A quest is offered, can be turned down, ends with a thank-you or a reward, and is then over for good. Nobody has a name before they have said it. Whoever has said it once keeps it. **Nothing may wait for something that nobody ends:** whatever holds up the engines or the lift has to end by itself when she leaves the room, reloads the page, is caught by a drift, opens the menu or changes the cat or a buddy there.
 
@@ -185,7 +185,7 @@ In the log, as in the other levels. Each is offered, can be turned down, can be 
 
 ## The end
 
-The goal is 500 points (`GOAL` in `goal.js`). It is one meter for the ship, for what is outside and for the small world, and it is more than everything on board together (about 380). What she does outside and on the small world counts one and a half times (`FARTHER` in `goal.js`, `level.worth`): whoever follows the story on board has about 200 points, the letters, Matti's things and the map bring about 170 more, and two or three other things fill the rest.
+The goal is 650 points (`GOAL` in `goal.js`). Whoever had 500 or more before it was raised on December 31, 2026 keeps the old one (`FORMER`, and the note `more` for everybody else). It is one meter for the ship, for what is outside and for the small world, and it is much more than the ship can give before she leaves it (about 390), and also more than everything on board together with the decks that open at the end. What she does outside and on the small world counts one and a half times (`FARTHER` in `goal.js`, `level.worth`): whoever follows the story on board has about 200 points, the letters, Matti's things and the map bring about 170 more, and the rest comes from other things outside and on the small world, or from the decks that open once she is back on board with Matti.
 
 **There is no portal on board.** It stands on the small world, at its highest place, so she needs the card and the shuttle first. If the meter is full before that, the game only says where the portal is not (`AWAY` in `goal.js`), and later where it is.
 
@@ -341,7 +341,7 @@ A small service robot, as big as a shoe box, with two tracks, one round lamp for
 - **Kevin** pushes a pallet with bags aside, and behind it there is a place on the wall where the crew wrote their names on the day they left.
 - **The pup and Kevin together:** one finds the crate, the other gets the lid open.
 
-The laboratory, the cabins and the engine room wait until this is done.
+The laboratory and the cabins wait until this is done.
 
 ### The thread around the small world, built on 2026-12-28
 
@@ -441,7 +441,7 @@ Between two landscapes there is no line: plants of both stand mixed for about 40
 - *In the evening:* the pieces of moss in the pools float. They give way under her, and if she jumps again just as she lands, they throw her up higher each time, up to about twice her usual jump.
 - *On the ice:* it sings when she jumps on it, a high note that falls and comes back from the shore, and a ring of light runs outward. It never breaks.
 
-They are extras. The goal of 500 can be reached without them.
+They are extras. The goal can be reached without them.
 
 **Who lives here** (`planet/waders.js`, "Who lives here" in the list, only after the first find). Every landscape gets an animal of its own. None of them is afraid without a reason, none can be caught or hurt, and at least one of each kind does something together with her. What the smaller ones share (skin, hair, bones, legs that reach the ground, a neck that reaches for something) is in `small.js`, their shapes come from `tools/planet/small.py` into `data/planet_small.bin`, those of the last two from `later.py` into `data/planet_later.bin`. Eight finds, 40 points in all. The sculptures for the smallest ones are made larger than life (`SCALE` in `tools/planet/small.py`) and written down in their real size.
 
@@ -475,7 +475,7 @@ Inside the mountain there is a hollow, and nothing says so before she has been i
 - **Small gliders** (`gliders.js`) sleep under the roof. One or two let go when she comes by, go around her and return. She can't catch them.
 - **The spell** (`script.js`) is on the wall of the hidden part. See "The orb".
 
-The caverns are extras too: neither the story nor the 500 points need them.
+The caverns are extras too: neither the story nor the goal need them.
 
 ### How much is drawn on the small world
 
@@ -543,7 +543,7 @@ This part plays on Salt Cay, not on the ship. It is described here because it on
 
 As in every level (`src/levels/naps.js`), there are places to lie down until she purrs, and a quest that keeps track of them.
 
-- **On the ship, eight** (`ship/beds.js`): the open box and the flat one up high in the hold, the nest in the apple tree, the captain's cushion, the bench under the round window, the blue sofa, the folded blanket on the warm cabinet on the bridge, and the bench under the big window. **No points for them**, because on board there must never be more than 390 (the goal is 500, and the portal is on the planet). Nobody asks her to lie down while the captain has a question, and not from the alarm until the engines run again.
+- **On the ship, nine** (`ship/beds.js`): the open box and the flat one up high in the hold, the nest in the apple tree, the captain's cushion, the bench under the round window, the blue sofa, the folded blanket on the warm cabinet on the bridge, the bench under the big window, and the blanket on the warm pipes in the engine room, which only counts once that is open. **No points for them.** Nobody asks her to lie down while the captain has a question, and not from the alarm until the engines run again.
 - **On the small world, six** (`planet/beds.js`): a fallen leaf near the shuttle, the flat grass where a large animal slept, a hollow in the moss beside the arch, a dry one of the warm stones, petals under the tall trees, and half a round stone. Two points each and four for the last one. They are things like the rocks, so she stands on what is drawn. The place where somebody else has lain (see the thread) is on no list: it is a surprise.
 
 ### Thirteen days, all seven scenes built on 2026-12-29
@@ -615,10 +615,25 @@ What stays, `stays.js`:
 - The music box stands on the workbench next to the vise. On the bench the cat can turn it, one bar with every click.
 - Two lines over the radio on the small world, once (`#chairs` in planet/story.js, note `map_two`). The radio there has no voice for Dario yet, so story.js makes the sound of it.
 
+## More of the ship, once Matti is home
+
+Nothing on board was new when she came back, and the meter could nearly be filled before she had left. So the goal is higher now, and decks that were closed until then open one after the other as soon as Matti sits in the commons (`hom_done`). The engine room is the first (December 31, 2026). The cabins and the laboratory follow.
+
+### The engine room, built on 2026-12-31
+
+- **How it opens.** The captain says over the loudspeaker that the cat may go wherever she likes now, and that the engine room is unlocked. Then the man in the engine room says that he is the only one who hasn't met her, and that the lift goes all the way. That is the quest *The engine room*. With more than three decks open the lift asks where to.
+- **What it is.** The lowest deck. The drive is a ring that goes all the way round the ship, wrapped in insulation, with copper coils that glow blue through the gaps. In front of it stands the table with the lever and the dials, and round about three boilers of polished copper, a workbench with bins, an easy chair, a lamp on a crate and a shelf with books. It is warm and a little untidy, somebody lives here. A tune is hummed now and then.
+- **Tomek** (`tomek.js`), 44, runs the engines. He can never leave the lever for long, so he has only ever talked to people through the intercom. He is friendly, a little lonely, and knows every noise in the room.
+- **The lever** (9 points). She may lean on it herself: off, and on again.
+- ***Eight lost parts*** (18 points, `parts.js`). The ring is a magnet while it runs. The parts only come off when it rests, and then he has to stay at the lever. So she floats round the room and pushes each of them, and it flies into its bin above the workbench.
+- ***Startle Tomek*** (24 points, 8 each). Nothing surprises him anymore, and he misses it. There are three ways: a tap on the leg from behind, without having run in the last seconds; the little steam engine on the workbench, which whistles; and his head, from above, while everything floats.
+- **Also there:** the small window in the ring (3), the steam engine (3), and a place to lie down on the warm pipes.
+- **Files.** `engines.js` (the room and what opens it), `tomek.js`, `parts.js`, `below.js` (where things stand, from `engines.json`), and `later.js`, which loads a deck of its own when it opens. The next decks use that too: `"later": true` in `plan.json`, shapes in `<key>.bin`, light in `light_<key>.avif` and `rail_<key>.avif`.
+
 ## Not decided yet
 
 - Where does the portal lead after this?
-- Tabby gets a quarter more for everything. So that she doesn't fill the meter on board either, everything on board together has to stay at or below 390 points.
+- Tabby gets a quarter more for everything. So that she doesn't fill the meter on board either, everything on board together has to stay below 510 points, also with the cabins and the laboratory: 510 and a quarter is still less than the goal of 650.
 - Is there a moment when the engines stop and it was not planned?
 
 ## The orb, built on 2026-12-29

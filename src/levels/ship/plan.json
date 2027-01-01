@@ -3,7 +3,7 @@
   "shaft": { "in": 3.5, "out": 3.8, "hole": 2.1, "top": 32.6 },
   "hull": 12.6,
   "decks": [
-    { "n": 1, "y": 0, "h": 3, "name": "Engines", "key": "engines" },
+    { "n": 1, "y": 0, "h": 3, "name": "Engines", "key": "engines", "later": true },
     { "n": 2, "y": 3.6, "h": 7, "name": "Cargo hold", "key": "hold", "open": true },
     { "n": 3, "y": 11.2, "h": 3, "name": "Laboratory", "key": "lab" },
     { "n": 4, "y": 14.8, "h": 3, "name": "Cabins", "key": "cabins" },
@@ -12,7 +12,7 @@
     { "n": 7, "y": 29.6, "h": 4.3, "name": "Bridge", "key": "bridge", "open": true }
   ],
   "door": { "hw": 0.8, "h": 2.15 },
-  "rooms": { "hold": { "deck": 2, "n": 3 }, "commons": { "deck": 5, "n": 2 }, "garden": { "deck": 6, "n": 2 }, "bridge": { "deck": 7, "n": 1 } },
+  "rooms": { "engines": { "deck": 1, "n": 2 }, "hold": { "deck": 2, "n": 3 }, "commons": { "deck": 5, "n": 2 }, "garden": { "deck": 6, "n": 2 }, "bridge": { "deck": 7, "n": 1 } },
   "lift": { "hx": 0.75, "z0": -3.4, "z1": -2.16, "gate": 2.1 },
   "window": { "y": 1.56, "r": 1.1 },
   "bow": { "z0": 12.35, "y0": 0.62, "z1": 10.4, "y1": 4.0, "low": 3.0, "edge": 6.2, "bar": 1.5 }

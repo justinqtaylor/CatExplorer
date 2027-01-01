@@ -8,6 +8,8 @@ import { LIFT } from './cameos.js';
 import { TIMES } from './drift.js';
 
 const L = P.lift, MID = (L.z0 + L.z1) / 2, FAST = 1.9, PULL = 1.3;
+/** What a deck is called in the lift */
+const NAME = (k) => (k.key === 'engines' ? 'engine room' : k.name.toLowerCase());
 
 /** The small open lift in the shaft. It comes to every deck when it is called, and from inside there are two buttons beside the gate: one deck up and one deck down, of those that are open. Where both lead somewhere she is asked which one. */
 export class Lift extends Toy {
@@ -27,11 +29,11 @@ export class Lift extends Toy {
   /** The same with a paw. If it's too late for the ride, she's told why nothing happens */
   press(k) { if (!this.go(k) && !this.to) this.game.hud.hint('The engines are about to rest, so the lift is waiting. It runs again as soon as they are back on.'); }
   /** Up or down? She stands there until she has pressed one of the two, or walks away */
-  #ask(p, here) { const to = P.decks.filter((k) => k.open && k !== here).reverse().map((k) => ({ label: `${k.y > here.y ? 'Up' : 'Down'} to the ${k.name.toLowerCase()}`, then: () => { this.next = k; } })); this.t = 0; this.next = null; this.free = false; p.attach(this); this.tell.begin([{ ask: to[0].label[0] !== to.at(-1).label[0] ? 'Up or down?' : 'Which deck?', answers: to }], { who: () => 'The lift', face: () => LIFT }); this.tell.on.wait = 0; }
+  #ask(p, here) { const to = P.decks.filter((k) => k.open && k !== here).reverse().map((k) => ({ label: `${k.y > here.y ? 'Up' : 'Down'} to the ${NAME(k)}`, then: () => { this.next = k; } })); this.t = 0; this.next = null; this.free = false; p.attach(this); this.tell.begin([{ ask: to[0].label[0] !== to.at(-1).label[0] ? 'Up or down?' : 'Which deck?', answers: to }], { who: () => 'The lift', face: () => LIFT }); this.tell.on.wait = 0; }
   control(dt, p, input, mv) { this.t += dt; p.pose = 'stand'; p.hostSpeed = 0; this.tell.update(dt, input); if (this.t > 0.3 && input.hit('act')) this.tell.click(); if (mv.mag < 0.2) this.free = true; return !!this.tell.on && !this.next && !(this.t > 0.3 && (input.hit('jump') || (this.free && Math.abs(input.move.x) > 0.5 && Math.abs(input.move.y) < 0.5))); }
   released(p) { const k = this.next; this.next = null; this.tell.stop(); p.vel.set(0, 0, 0); if (k) this.press(k); }
   target(p) {
-    if (this.to || this.level.drift.phase !== 'way') return null; const here = deckAt(p.pos.y); if (this.aboard(p.pos)) { const [up, down] = this.ways(here), at = (z) => new Vector3(L.hx - 0.1, this.y + 0.9, z), k = up || down; return (up && down) || DECK.garden.open ? { pos: at(MID), label: 'Press a button in the lift', range: 2, act: () => this.#ask(p, here) } : { pos: at(up ? L.z1 - 0.15 : L.z0 + 0.15), label: `Ride ${up ? 'up' : 'down'} to the ${k.name.toLowerCase()}`, range: 2, act: () => this.press(k) }; }
+    if (this.to || this.level.drift.phase !== 'way') return null; const here = deckAt(p.pos.y); if (this.aboard(p.pos)) { const [up, down] = this.ways(here), at = (z) => new Vector3(L.hx - 0.1, this.y + 0.9, z), k = up || down; return (up && down) || P.decks.filter((k) => k.open).length > 3 ? { pos: at(MID), label: 'Press a button in the lift', range: 2, act: () => this.#ask(p, here) } : { pos: at(up ? L.z1 - 0.15 : L.z0 + 0.15), label: `Ride ${up ? 'up' : 'down'} to the ${NAME(k)}`, range: 2, act: () => this.press(k) }; }
     if (this.deck === here || Math.abs(p.pos.y - here.y) > 0.6) return null; const at = new Vector3(L.hx + 0.1, here.y + 0.9, L.z1 + 0.05); return Math.hypot(at.x - p.pos.x, at.z - p.pos.z) < 1.5 ? { pos: at, label: 'Call the lift', range: 1.5, act: () => this.press(here) } : null;
   }
   markers() { const k = deckAt(this.cat.pos.y); return [{ pos: new Vector3(L.hx, k.y + 1, MID), label: 'The lift' }]; }

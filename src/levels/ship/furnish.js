@@ -47,4 +47,4 @@ export function boxes(o, deck) {
 }
 /** An open box she can sit in: four thin walls and a bottom */
 export function carton(o) { const [w, h, d] = o.size, t = 0.012; return boxes({ ...o, k: 'carton' }, 'hold').map((b) => { const s = Math.sin(b.yaw), c = Math.cos(b.yaw), at = (x, z, hx, hz, y0, y1) => ({ x: b.x + c * x + s * z, z: b.z - s * x + c * z, hx, hz, yaw: b.yaw, bottom: b.bottom + y0, top: b.bottom + y1, tag: 'nocam' }); return [at(0, 0, w / 2, d / 2, 0, 0.02), at(-w / 2, 0, t, d / 2, 0, h), at(w / 2, 0, t, d / 2, 0, h), at(0, -d / 2, w / 2, t, 0, h), at(0, d / 2, w / 2, t, 0, h)]; })[0]; }
-export function furnish(add) { for (const deck of LIVE) for (const o of ROOMS[deck]) for (const b of boxes(o, deck)) add(b); for (const o of ROOMS.boxes) for (const b of carton(o)) add(b); }
+export function furnish(add) { for (const deck of LIVE) for (const o of ROOMS[deck] || []) for (const b of boxes(o, deck)) add(b); for (const o of ROOMS.boxes) for (const b of carton(o)) add(b); }

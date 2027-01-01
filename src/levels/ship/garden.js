@@ -17,6 +17,7 @@ import { APPLE, CARD as NEST, Tree } from './tree.js';
 import { CARD as EMPTY, Soil, bed, turned } from './soil.js';
 import { Birds, CARD as MORNING } from './birds.js';
 import { Tomato } from './tomato.js';
+import { leafOf } from './later.js';
 import { DAWN, GLSL_RIPPLE, WATER, misty } from './haze.js';
 import { Air } from './air.js';
 
@@ -51,7 +52,7 @@ export function beds(add) {
 // ---- How it gets into the ship
 const breath = () => new Promise((ok) => { const t = setTimeout(ok, 60); requestAnimationFrame(() => { clearTimeout(t); setTimeout(ok, 0); }); });
 /** The grid with the light of this room, as setGrids of the market makes them: all of it, and only how strong and from where */
-function grid(g) {
+export function grid(g) {
   const [nx, ny, nz] = g.n, d = g.data, h = new Uint8Array(nx * ny * nz * 4), L = (o) => d[o] * 0.3 + d[o + 1] * 0.6 + d[o + 2] * 0.1, tex = (a, y) => { const t = new THREE.Data3DTexture(a, nx, y, nz); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.minFilter = t.magFilter = THREE.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true; return t; };
   for (let z = 0; z < nz; z++) for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) { const o = ((z * ny + y) * nx + x) * 4, at = (b) => ((z * ny * 4 + y + b * ny) * nx + x) * 4; for (let k = 0; k < 3; k++) h[o + k] = Math.round(L(at(k + 1))); h[o + 3] = Math.min(255, Math.round(Math.sqrt(g.K) * L(at(0)))); } return { A: tex(d, ny * 4), H: tex(h, ny), o: new V(...g.o), s: new V(...g.s), n: new V(...g.n), k: g.K, r: g.Kr };
 }
@@ -143,13 +144,7 @@ export class Garden extends Toy {
   async start() { this.#leaf(); if (this.free) { await this.#fetch(false); this.#open(); } }
 
   /** The leaf of the hatch is a part of the shaft. Here it is taken out of it, so that it can be gone */
-  #leaf() {
-    this.leaf = []; const pic = this.level.picture; for (const o of [...pic.parts]) {
-      if (o.userData.area !== 'shaft') continue; const g = o.geometry, b = g.boundingBox, [sx, sy, sz] = o.scale.toArray(), [ox, oy, oz] = o.position.toArray(); if (oy + b.max.y * sy < Y || oy + b.min.y * sy > Y + 2.3 || oz + b.max.z * sz < 3.3) continue;
-      const p = g.attributes.position, I = g.index.array, on = (i) => { const x = ox + p.getX(i) * sx, y = oy + p.getY(i) * sy, z = oz + p.getZ(i) * sz; return Math.abs(x) < 0.8 && y > Y + 0.005 && y < Y + 2.16 && z > 3.3 && z < 3.78; }, stay = [], go = []; for (let i = 0; i < I.length; i += 3) (on(I[i]) && on(I[i + 1]) && on(I[i + 2]) ? go : stay).push(I[i], I[i + 1], I[i + 2]); if (!go.length) continue;
-      const part = (l) => new THREE.BufferAttribute(p.count < 65536 ? new Uint16Array(l) : new Uint32Array(l), 1), h = new THREE.BufferGeometry(); for (const k in g.attributes) h.setAttribute(k, g.attributes[k]); h.setIndex(part(go)); h.boundingBox = g.boundingBox; h.boundingSphere = g.boundingSphere; g.setIndex(part(stay)); const m = new THREE.Mesh(h, o.material); m.position.copy(o.position); m.scale.copy(o.scale); m.matrixAutoUpdate = false; m.updateMatrix(); Object.assign(m.userData, o.userData); m.renderOrder = o.renderOrder; m.name = 'leaf of the hatch'; this.level.scene.add(m); pic.parts.push(m); this.leaf.push(m);
-    }
-  }
+  #leaf() { this.leaf = leafOf(this.level, 'garden'); }
   /** The shaft comes in pieces that go all the way round it. Around this deck they are cut into smaller ones, because through the hatch one only sees a few of them. The corners stay the same, only the lists of triangles are new */
   async #cut(rest) {
     const pic = this.level.picture; for (const o of [...pic.parts]) {

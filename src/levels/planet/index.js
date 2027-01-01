@@ -32,7 +32,7 @@ import { standIns } from './early.js';
 import { Mirror } from './mirror.js';
 import { film } from '../space/film.js';
 import { fetchFigure } from '../ship/figure.js';
-import { FARTHER, GOAL } from '../ship/goal.js';
+import { FARTHER, goal } from '../ship/goal.js';
 import { napActivity } from '../naps.js';
 import { PLANET_NAPS, planetNaps } from './beds.js';
 import { Picker } from './picker.js';
@@ -60,7 +60,7 @@ class Quiet { schedule() {} }
 /** The small world: a ball of land that one can run around. Not finished, and not part of the website. ball.js says how the round ground works, and why nobody else has to know. */
 export class PlanetLevel {
   constructor(game) {
-    this.game = game; this.name = 'A small world'; this.tagline = 'Keep going straight ahead, and you\u2019ll end up where you started'; this.scene = new THREE.Scene(); this.scene.background = null; this.time = 0; this.goal = GOAL; this.worth = FARTHER; /* one meter for all of Level 5 */ this.score = Quiet; this.found = {}; this.beacon = null; this.dust = EARTH; this.toys = []; this.photo = planet.photo = !!game.photo; this.top = new V(0, 1, 0); this.high = 0;
+    this.game = game; this.name = 'A small world'; this.tagline = 'Keep going straight ahead, and you\u2019ll end up where you started'; this.scene = new THREE.Scene(); this.scene.background = null; this.time = 0; this.goal = goal(game); this.worth = FARTHER; /* one meter for all of Level 5 */ this.score = Quiet; this.found = {}; this.beacon = null; this.dust = EARTH; this.toys = []; this.photo = planet.photo = !!game.photo; this.top = new V(0, 1, 0); this.high = 0;
     this.text = { lead: 'You are a cat on a world so small that you can see it curve.', portal: 'Look for the flat stone at the highest point', where: ' at the highest point of the small world', time: 'Time on the small world', stay: 'Stay here', far: '' }; this.walled = { x0: 0, z0: 0, w: 1, d: 1 }; /* core/walls.js finds nothing: things.js answers in its place */ this.portal = { isOpen: false, center: new V() };
     this.activities = [{ id: 'ride', name: 'Around the world', hint: 'There\u2019s a large, calm animal near the place where you landed. Ride it, and keep going straight ahead. If you sit still for a while, one of them will come to you', cap: 28 }, { id: 'places', name: 'An unfinished map', hint: 'Matti drew nine places from far away. Press F to see where they are', cap: 52 }, { id: 'warm', name: 'The last warm stone', hint: 'There are flat stones between the lake and the tall trees, where the evening ends. Some of them are still warm', cap: 24 }, { id: 'seeds', name: 'Flowers in the dark', hint: 'The tall seed heads near the shuttle are open in the sun. Take one with you, and shake it out where it\u2019s always night', cap: 26 }, { id: 'rings', name: 'Walk on the mirror', hint: 'The lake on the evening side has a thin crust of salt. It\u2019ll hold a cat, but none of the large animals', cap: 26 }, { id: 'tracks', name: 'Follow her own tracks', hint: 'Moss keeps a pawprint for a long time. Go far enough, and you\u2019ll come back to your own', cap: 20 }, napActivity(PLANET_NAPS)]; for (const a of this.activities) a.got = 0;
     if (game.noted('lands')) this.activities.push({ ...LANDS });

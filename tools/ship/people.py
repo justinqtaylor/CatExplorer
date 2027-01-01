@@ -18,7 +18,7 @@ def head(name, smile=.3, lids=.05, shape=None):
 def loose_hair(name):
     return build.load(name, 'opacity') if any('opacity' in str(m) for m in np.load(f'work/npz/{name}.npz', allow_pickle=True)['mats']) else None
 def done(who, f, mats, far, keys):
-    f.tint = getattr(f, 'tint', np.ones((len(f.v), 3))); lean(f); hair = f.mat == 'opacity'; f.ao = build.ambient(f, rays=56, skip=hair if hair.any() else None) ** .85; h = np.unique(f.t[f.mat == 'head']); f.ao[h] = 1 - (1 - f.ao[h]) * .72; m = (f.mat == 'head') & (f.uv[..., 0].mean(1) < .225) & (f.uv[..., 1].mean(1) < .405) & ~getattr(f, 'crown', False); f.ao[np.unique(f.t[m])] = .2
+    f.tint = getattr(f, 'tint', np.ones((len(f.v), 3))); lean(f); hair = f.mat == 'opacity'; f.ao = build.ambient(f, rays=56, skip=hair if hair.any() else None) ** .85; h = np.unique(f.t[f.mat == 'head']); f.ao[h] = 1 - (1 - f.ao[h]) * .72; m = (f.mat == 'head') & (f.uv[..., 0].mean(1) < .225) & (f.uv[..., 1].mean(1) < .405) & np.logical_not(getattr(f, 'crown', False)); f.ao[np.unique(f.t[m])] = .2
     if hair.any(): o = np.setdiff1d(np.unique(f.t[hair]), h); f.ao[o] = 1 - (1 - f.ao[o]) * .5
     f.notes = dict(woman='Female' in f.avatar, bind=np.round(quats(np.load('work/binds.npz')[f.avatar][None])[0], 5).reshape(-1).tolist()); build.save(who, f, mats, keys, build.light(f, far)); M.squeeze(OUT + who + '.bin'); return f
 def small(name, size, q):
@@ -118,14 +118,15 @@ def parts(n):
     f = build.load(n, 'body'); c = skin.load(n, 'body_color*'); I = f.islands(); W = lambda *k: f.w[:, [i for i, b in enumerate(f.bones) if any(q in b for q in k)]].sum(1)[f.t].mean(1); up, leg, foot, hand = W('Spine', 'Clavicle', 'UpperArm', 'Forearm', 'Neck'), W('Thigh', 'Calf'), W('Foot', 'Toe'), W('Hand', 'Finger'); L = np.zeros((N, N), np.uint8); P = np.stack([f.uv[..., 0] * N, (1 - f.uv[..., 1]) * N], -1)
     for i in np.unique(I): t = I == i; q = [x[t].mean() for x in (hand, up, leg, foot)]; k = int(np.argmax(q)) + 1; [cv2.fillPoly(L, [x], k) for x in np.round(P[t]).astype(np.int32)]
     h = np.zeros((N, N), np.uint8); [cv2.fillPoly(h, [x], 1) for x in np.round(P[hand > .8]).astype(np.int32)]; m = (h > 0) & (lum(c) > .1); tone = np.median(c[m], 0); q = c / np.maximum(c.sum(-1, keepdims=True), .02); d = np.abs(q - tone / tone.sum()).sum(-1); bare = (d < .075) & (lum(c) > .55 * lum(tone)) & (lum(c) < 1.7 * lum(tone)); bare = cv2.morphologyEx(cv2.morphologyEx(bare.astype(np.uint8), cv2.MORPH_OPEN, np.ones((7, 7))), cv2.MORPH_CLOSE, np.ones((15, 15))) > 0; L = skin.fill(L[..., None], L > 0, 30)[..., 0]; return bare | (h > 0), (L <= 2) & ~bare & (h == 0), (L == 3) & ~bare, (L == 4) & ~bare
-def hand_(who, n, top=None, legs=None, flat=(), over=None, smile=.25, lids=.03, k=.35, tone=None, shape=None, keep=0., wear=.3, p=1.2, body=None, cuffs=None, white=None):
-    """top, legs: the color of the clothes, washed. flat: prints that go away, as places (x, y, width, height). over: paints on the face. tone: other hair. white: what is brighter than this is a shirt under it and stays"""
+def hand_(who, n, top=None, legs=None, flat=(), over=None, smile=.25, lids=.03, k=.35, tone=None, shape=None, keep=0., wear=.3, p=1.2, body=None, cuffs=None, white=None, clad=None):
+    """top, legs: the color of the clothes, washed. flat: prints that go away, as places (x, y, width, height). over: paints on the face. tone: other hair. white: what is brighter than this is a shirt under it and stays. clad: trousers and shirt have nearly the color of skin, so the picture is told apart by where things are: down to where the legs go, and from where to where the cuffs"""
     w = n.startswith(('Female', 'Medical_F')); b = build.load(n, 'body'); body and body(b); f = b.join(head(n, smile, lids, shape)); o = loose_hair(n); f.avatar = n; keys = list(f.k); f = f.join(o) if o else f; f.refine(f.mat == 'head'); mats = ['body', 'head'] + (['opacity'] if o else []); near = done(who, f, mats, dict(body=1500, head=900, **({'opacity': 9999} if o else {})), keys)
     if PICS:
         def paint(c, h, rough): c = over(c, h, rough) if over else c; return c
         def dress(c, rough, _):
             bare, up, low, foot = parts(n)
             if cuffs: up = up | (PY > cuffs[0]) & (PY < cuffs[1]) & (np.abs(PX - 1024) > 500) & (lum(c) > .01) & (lum(c) < .5) & (np.abs(c[..., 0] - c[..., 2]) < .06)  # the ribs at the wrists, where the mesh counts them to the hands
+            if clad: a0, c0, c1 = clad; side = np.abs(PX - 1024) > np.where(PY < 800, 412, 560); low = (PY < a0) & side; cuff = (PY > c0) & (PY < c1) & (np.abs(PX - 1024) > 500); foot = foot & ~cuff; bare = bare & (PY > c1); up = ~low & ~bare & ~(foot & (PY > 1400)) & ((PY < c0) | cuff | (np.abs(PX - 1024) < 420)) & (lum(c) > .03)
             if white: shirt = up & (blur(lum(c), 9) > white); up = up & ~shirt; c = np.where(blur(shirt.astype(np.float32), 2)[..., None] > .5, c * np.array([.80, .775, .71]), c).astype(np.float32)
             for x, y, rx, ry in flat: g = np.clip(1.3 * spot(x, y, rx, ry, 3), 0, 1)[..., None]; q = blur(c, 46); c = c * (1 - g) + q * (1 + .05 * fractal(5, 40, 4)[..., None]) * g
             if top is not None: c = worn(dye(c, up, A(*top), p, keep), up, wear, 2)
@@ -155,6 +156,11 @@ def grayed(c, h, rough):
     L = lum(c); mid = np.clip(1.5 * spot(1024, 640, 370, 330, 4), 0, 1); hair = blur(smooth(.24, .16, blur(L, 7)) * smooth(930, 860, PY) * (1 - smooth(690, 600, np.abs(PX - 1024)) * smooth(620, 700, PY)) * (1 - mid) * (1 - np.clip(1.4 * spot(518, 716, 80, 128, 3) + 1.4 * spot(1530, 716, 80, 128, 3), 0, 1)), 3)[..., None]; c = aged(.7)(c, h, rough)
     fine = np.clip(L / np.maximum(blur(L, 22), .02), .35, 2.2)[..., None]; c = c * (1 - hair) + np.clip(.46 * fine ** .55 * np.array([1.0, .975, .93], np.float32), 0, 1) * hair; hairs(c, 71, 26000, hair[..., 0] ** 2, lambda x, y, r: r.uniform(0, TAU, np.shape(x)), (7, 15), (.7, 1.3), lambda r: np.array([.80, .785, .75]) * r.uniform(.45, 1.1))
     brow = np.clip(1.3 * (spot(880, 500, 100, 16, 2) + spot(1168, 500, 100, 16, 2)), 0, 1); hairs(c, 72, 900, brow, lambda x, y, r: np.where(x < 1024, np.pi, 0) + r.normal(0, .3, np.shape(x)), (8, 18), (.7, 1.2), lambda r: np.array([.40, .385, .36]) * r.uniform(.4, 1.1)); return np.clip(c, 0, 1).astype(np.float32)
+
+def mustached(c, h, rough):
+    """Tomek, 44: the hair he still has is brown with some gray in it, a broad mustache, and cheeks that are red from the warm pipes"""
+    c = aged(.30)(c, h, rough); m = np.clip(1.2 * spot(956, 768, 92, 27, 2) + 1.2 * spot(1092, 768, 92, 27, 2) + .8 * spot(872, 800, 34, 34, 2) + .8 * spot(1176, 800, 34, 34, 2), 0, 1) * smooth(-1, 10, np.abs(PX - 1024)); q = blur(m, 6); c = c * (1 - .50 * q[..., None]) + np.array([.20, .125, .080]) * .50 * q[..., None]
+    way = lambda x, y, r: np.arctan2(.60 + np.abs(x - 1024) / 300, (x - 1024) / 110) + r.normal(0, .20, np.shape(x)); hairs(c, 81, 5200, q ** 1.6, way, (16, 34), (.6, 1.1), lambda r: np.array([.40, .255, .160]) * r.uniform(.30, 1.25)); hairs(c, 82, 380, q ** 1.8, way, (14, 30), (.5, .9), lambda r: np.array([.62, .56, .48]) * r.uniform(.6, 1.0)); return np.clip(c, 0, 1).astype(np.float32)
 
 # ---- Matti, 54: a short gray beard, and a cardigan that has been washed for eleven years
 def jacket(n):
@@ -224,6 +230,7 @@ CREW = dict(
     walk2=lambda: hand_('walk2', 'Female_Adult_17', (.21, .072, .050), (.080, .090, .105), over=lambda c, h, r: (lambda q: q * (1 - hairmask(c)) + ashen(q, .85, .98) * hairmask(c))(aged(.5, True)(c, h, r)), tone=lambda c: ashen(c, .85, .98), smile=.35, p=1.5),
     matti=matti,
     bench=lambda: hand_('bench', 'Male_Adult_04', (.055, .100, .155), (.105, .085, .060), smile=.25, p=1.0),
+    tomek=lambda: hand_('tomek', 'Male_Adult_14', (.300, .175, .048), (.052, .066, .078), over=mustached, smile=.32, lids=.05, p=1.1, wear=.42, clad=(906, 1610, 1732)),
     rack=lambda: hand_('rack', 'Female_Adult_12', (.27, .075, .060), None, [(1150, 1240, 90, 110)], smile=.3, p=.9),
     watch=lambda: hand_('watch', 'Wood_Male_01', (.175, .165, .145), (.070, .062, .055), over=lambda c, h, r: capped(aged(.25)(c, h, r), (.042, .052, .072)), smile=.25, lids=.06, p=1.1))
 MAKE = dict(renzo=renzo, juno=juno, captain=captain, **{k: (lambda pics=True, f=f: (globals().__setitem__('PICS', pics), f())[1]) for k, f in CREW.items()})

@@ -28,7 +28,7 @@ async function dayOf(p, S, renderer) { const { d, W, H } = await pixels(url(`day
 export async function stack(info, S, renderer, from = 0) {
   const n = info.names.length, aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy()); return Promise.all(['c', 'n'].map(async (kind) => { const data = new Uint8Array(S * S * 4 * n); await Promise.all(info.names.map(async (_, i) => data.set((await pixels(url(`s${i + from}${kind}.avif`), { w: S, h: S, straight: true })).d, S * S * 4 * i))); const t = new THREE.DataArrayTexture(data, S, S, n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = aniso; if (kind === 'c') t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; renderer.initTexture(t); t.image.data = null; return t; }));
 }
-export { flat, pieces, url }; // for a room that is fetched later, see garden.js
+export { flat, pieces, sheet, url }; // for a room that is fetched later, see garden.js and later.js
 /** `fine`: Photo, with sharper surfaces and sharper shadows */
 export async function fetchShip(renderer, fine) {
   const files = await Promise.all(['ship', ...(DECK.bridge.open ? ['bridge'] : [])].map((n) => unpack(url(n + '.bin')))), { head } = files[0]; grids(files.flatMap((f) => f.head.grid.map((g) => ({ ...g, data: f.get(g.data) })))); const lit = files.flatMap((f) => f.head.parts.filter((p) => p.uv1)), areas = lit.map((p) => p.area), high = lit.find((p) => p.Kd), [[color, relief], day, ...maps] = await Promise.all([stack(head.stack, fine ? 1024 : 512, renderer), high && dayOf(high, fine ? 1024 : 512, renderer), ...lit.map((p) => sheet(p.area, Math.min(fine ? 4096 : 2048, p.area === 'shaft' ? 4096 : p.px), renderer))]);

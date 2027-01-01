@@ -182,8 +182,8 @@ def core(a, i, y, h, deck=2):
             g.box((0, .07, .02), (w, .14, .08), 'rubber', DARK, b=.008, gloss=.25, skip='y')
             if h > 4: [g.box((0, k, .02), (w, .03, .05), 'paint', GRAY, b=.004, gloss=.4) for k in (2.402, 4.72)]
         with a.at((0, 0, 0), ay=T30 / 2): z = OUT / math.cos(math.pi / 12); a.room.box((0, h / 2, z - .01), (.13, h, .06), 'paint', GREEN, b=.008, gloss=.38, skip='yY', snow=.35); bolts(a.goods, [(0, k, z + .02) for k in np.arange(.15, h, .3)], n=(0, 0, 1), r=.008)
-def bulkhead(a, s, deck='hold'):
-    """The wall at the end of the ring, with a hatch that is closed"""
+def bulkhead(a, s, deck='hold', hatch=True):
+    """The wall at the end of the ring, with a hatch that is closed, or with none"""
     K = DECK[deck]; y, h = K['y'], K['h']; n = P['rooms'][deck]['n']; q = np.random.default_rng(300 + s); b = s * (n + .5) * T30; g = a.room; x0, x1 = OUT - .05, HULL + .2; L = x1 - x0
     # x runs from the shaft to the hull, and -z looks back into the room
     M = np.eye(4); d = np.array([math.sin(b), 0, math.cos(b)]); back = np.array([-math.cos(b), 0, math.sin(b)]) * s; M[:3, 0] = d; M[:3, 1] = (0, 1, 0); M[:3, 2] = -back; M[1, 3] = y; M[:3, 0] *= 1
@@ -195,11 +195,12 @@ def bulkhead(a, s, deck='hold'):
         cols = [(x0, 5.6), (5.6, 7.05), (7.05, 9.15), (9.15, 10.6), (10.6, x1)]; rows = [(.15, 2.385), (2.46, 4.68), (4.76, 6.9)] if h > 4 else [(.15, h - .06)]
         for u, v in cols:
             for r, (y0, y1) in enumerate(rows):
-                w = v - u - .02; c = (X((u + v) / 2), (y0 + y1) / 2, .045); hole = (hw + .3, 1.95, .3) if u == 7.05 and r == 0 else None
+                w = v - u - .02; c = (X((u + v) / 2), (y0 + y1) / 2, .045); hole = (hw + .3, 1.95, .3) if hatch and u == 7.05 and r == 0 else None
                 if r == 2: blanket(a, min(X(u), X(v)) + .02, max(X(u), X(v)) - .02, y0, y1, .09, seed=int(u * 10) + 400 + s, gx=.5); continue
                 plate(g, c, w, y1 - y0, t=.03, r=.05, tint=shade(WHITE, .02), snow=.2, hole=hole); bolts(a.goods, [(c[0] + sx * (w / 2 - .04), c[1] + e, .014) for sx in (-1, 1) for e in np.linspace(-(y1 - y0) / 2 + .05, (y1 - y0) / 2 - .05, 7)])
         for k in ([2.42, 4.72] if h > 4 else []): g.box((X((x0 + x1) / 2), k, .02), (L, .07, .08), 'paint', GRAY, b=.008, gloss=.4)
         g.box((X((x0 + x1) / 2), .07, .03), (L, .14, .07), 'rubber', DARK, b=.008, gloss=.25, skip='y')
+        if not hatch: return
         with a.at((X(hx), 1.16, 0)):
             frame_(a, hw, hh, .32, -.02, .12, out=.15); plate(g, (0, 0, .085), hw - .03, hh - .03, t=.05, r=.31, b=.02, tint=(.55, .56, .55), gloss=.42, seg=6, snow=.35); plate(g, (0, 0, .045), hw - .42, hh - .42, t=.03, r=.2, b=.012, tint=(.50, .51, .50), gloss=.42, snow=.35)
             for e in (-1, 1): [g.box((e * .30, k, -.002), (.06, .9, .035), 'paint', (.50, .51, .50), b=.008, gloss=.42) for k in (0,)]
