@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
-import { clamp, damp, dampAngle, lerp, noise2, rng, smooth, TAU } from '../../core/util.js';
+import { clamp, damp, dampAngle, lerp, noise2, rng, smooth, TAU, wrapAngle } from '../../core/util.js';
 import { GLSL_BUMP, patch, shared } from '../../world/materials.js';
 import { Islander } from '../../entities/islander.js';
 import { halo } from '../farm/cottage.js';
@@ -355,7 +355,7 @@ export class Suitcase extends Toy {
   /** In, once round on the spot with busy paws, and down. */
   control(dt, p, input, mv) {
     const t = (this.t += dt), u = smooth(0, 0.45, t), sink = smooth(0.4, 6.5, t); this.place(0, 0.155 - 0.05 * sink, 0.012, tmp); p.pos.lerpVectors(this.from, tmp, u); p.pos.y += Math.sin(u * Math.PI) * 0.3; const knead = t > 0.7 && t < 5.6; if (t > 0.45 && !this.inside) { this.inside = true; this.game.audio.rustle(0.2); }
-    p.yaw = t < 0.7 ? dampAngle(p.yaw, this.way, 9, dt) : knead ? this.way + this.spin * TAU * smooth(0.9, 4.2, t) * (t < 4.2 ? 1 : 0) : dampAngle(p.yaw, this.way, 8, dt); this.stands = t > 0.46 && t < 5.6; p.pose = t < 0.46 ? 'rise' : t < 5.6 ? 'stand' : t < 9.5 ? 'loaf' : 'sleep'; p.hostSpeed = knead ? 0.42 : 0; p.happy = t > 0.7 ? 1 : 0; p.model.purr = damp(p.model.purr || 0, t > 2 ? 1 : 0, 2, dt);
+    const was = p.yaw; p.yaw = t < 0.7 ? dampAngle(p.yaw, this.way, 9, dt) : knead ? this.way + this.spin * TAU * smooth(0.9, 4.2, t) * (t < 4.2 ? 1 : 0) : dampAngle(p.yaw, this.way, 8, dt); this.stands = t > 0.46 && t < 5.6; p.pose = t < 0.46 ? 'rise' : t < 5.6 ? 'stand' : t < 9.5 ? 'loaf' : 'sleep'; this.spinning = t > 0.9 && t < 4.2 && dt > 0 ? clamp(wrapAngle(p.yaw - was) / dt, -4, 4) : 0; p.hostSpeed = knead ? (this.spinning ? 0.12 : 0.42) : 0; p.happy = t > 0.7 ? 1 : 0; p.model.purr = damp(p.model.purr || 0, t > 2 ? 1 : 0, 2, dt);
     if (knead && (this.step = (this.step || 0) - dt) < 0) { this.step = 0.42; this.game.audio.hiss({ f0: 900 + rnd(0, 500), f1: 600, t: 0.16, g: 0.022, q: 1.2 }); } const n = Math.floor((t - 0.9) / 2.3); if (n > this.n) { this.n = n; this.earn(2, n < 3 ? ['Soft', 'Kneading'][n % 2] : ['Warm from the sun', 'Comfortable', 'Asleep'][n % 3], p.pos); }
     if (t > 0.9 && (input.hit('jump') || input.hit('act') || (t > 1.5 && mv.mag > 0.5))) { const a = RUNWAY_YAW; p.vel.set(Math.sin(a) * 2, 2.6, Math.cos(a) * 2); p.yaw = a; this.game.audio.jump(); return false; } return true;
   }

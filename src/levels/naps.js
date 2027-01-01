@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { damp, dampAngle, lerp, rng, smooth, TAU } from '../core/util.js';
+import { clamp, damp, dampAngle, lerp, rng, smooth, TAU, wrapAngle } from '../core/util.js';
 import { scatter } from '../world/plants.js';
 import { Toy } from './toy.js';
 
@@ -19,6 +19,8 @@ import { Toy } from './toy.js';
 //   secret  what it says instead of the hint as long as that has not been found      view   where the camera looks from, if there is no room for the usual one
 
 const V = THREE.Vector3, tmp = new V(), va = new V(), vb = new V(), rnd = (a, b) => a + Math.random() * (b - a);
+/** From 0 to 1 at an even pace, with a soft start and a soft end. */
+const even = (x, a = 0.2) => (x < a ? (x * x) / (2 * a * (1 - a)) : x > 1 - a ? 1 - ((1 - x) * (1 - x)) / (2 * a * (1 - a)) : (x - a / 2) / (1 - a));
 export const NAPS = { id: 'naps', name: 'Places to curl up', hint: 'Somewhere soft, or warm, or just the right size' };
 /** The activity for `n` places: two points for each, and four for the last one. */
 export const napActivity = (n) => ({ ...NAPS, cap: n * 2 + 4 });
@@ -69,10 +71,10 @@ export class Naps extends Toy {
   }
   /** In, once round on the spot with busy paws, down, and after a while her eyes close. */
   control(dt, p, input, mv) {
-    const was = this.t, t = (this.t += dt), s = this.on, A = this.game.audio, u = smooth(0, 0.5, t), tread = t > 0.75 && t < 3.6, yaw = this.#yaw(s), F = this.round; if (F) p.pos.lerpVectors(F.here(this.from, va), F.here(this.to, vb), u); else p.pos.lerpVectors(this.from, this.to, u); if (this.far) p.pos.y += Math.sin(u * Math.PI) * this.hop;
-    if (was < 0.5 && t >= 0.5) this.#sound(s, 0.16); const way = yaw + this.spin * TAU * (smooth(0.8, 3.2, t) - 1); p.yaw = t < 0.8 ? dampAngle(p.yaw, yaw, 9, dt) : t < 3.2 ? way : dampAngle(p.yaw, yaw, 8, dt);
-    p.pose = t < 0.5 ? (this.far ? 'rise' : 'walk') : t < 3.6 ? 'stand' : t < 5.4 ? 'loaf' : 'sleep'; p.hostSpeed = tread ? 0.42 : t < 0.5 && !this.far ? 0.8 : 0; p.happy = Math.max(p.happy || 0, t > 0.8 ? 1 : 0); p.model.purr = damp(p.model.purr || 0, t > 3 ? 1 : 0, 2, dt);
-    if (tread && (this.step -= dt) < 0) { this.step = 0.42; this.#sound(s, 0.03); } if (t > 5.6 && was <= 5.6) this.#count(s, p);
+    const was = this.t, t = (this.t += dt), s = this.on, A = this.game.audio, u = smooth(0, 0.5, t), tread = t > 0.75 && t < 4.1, yaw = this.#yaw(s), F = this.round; if (F) p.pos.lerpVectors(F.here(this.from, va), F.here(this.to, vb), u); else p.pos.lerpVectors(this.from, this.to, u); if (this.far) p.pos.y += Math.sin(u * Math.PI) * this.hop;
+    if (was < 0.5 && t >= 0.5) this.#sound(s, 0.16); /* a small circle around the middle of the bed, on her own four feet */ const going = clamp((t - 0.8) / 3.2), was_ = p.yaw, r = 0.14 * smooth(0.02, 0.24, going) * (1 - smooth(0.74, 1, going)); p.yaw = t < 0.8 ? dampAngle(p.yaw, yaw, 9, dt) : t < 4 ? yaw + this.spin * TAU * (even(going) - 1) : dampAngle(p.yaw, yaw, 8, dt); this.spinning = tread && dt > 0 && was >= 0.8 ? clamp(wrapAngle(p.yaw - was_) / dt, -4, 4) : 0; p.pos.x -= this.spin * r * Math.cos(p.yaw); p.pos.z += this.spin * r * Math.sin(p.yaw);
+    p.pose = t < 0.5 ? (this.far ? 'rise' : 'walk') : t < 4.15 ? 'stand' : t < 5.9 ? 'loaf' : 'sleep'; p.hostSpeed = tread ? Math.max(0.12, Math.abs(this.spinning) * r) : t < 0.5 && !this.far ? 0.8 : 0; p.happy = Math.max(p.happy || 0, t > 0.8 ? 1 : 0); p.model.purr = damp(p.model.purr || 0, t > 3.4 ? 1 : 0, 2, dt);
+    if (tread && (this.step -= dt) < 0) { this.step = 0.26; this.#sound(s, 0.022); } if (t > 6.1 && was <= 6.1) this.#count(s, p);
     if ((t > 0.9 && input.hit('jump')) || (t > 1.2 && (mv.mag > 0.5 || input.hit('act')))) { const a = p.yaw; p.vel.set(Math.sin(a) * 1.9, 2.3, Math.cos(a) * 1.9); return false; } return true;
   }
   released(p) { p.model.purr = 0; this.rest = 0.7; this.on = null; }

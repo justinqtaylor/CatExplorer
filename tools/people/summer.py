@@ -34,15 +34,15 @@ C.CAST = dict(
     m13=(MA % '06', dict(top=MA % '16', legs=MA % '16', beard=(.20, .12, .07), bibs=1)),             # overalls over a T-shirt
     m14=(MA % '12', dict(top=MA % '09', legs=MA % '14', shirt=MA % '11', bag='cross')),              # an open shirt over a T-shirt, long trousers
     m15=(MA % '10', dict(top=MA % '16', legs=SM % '04', over=1, hat='bucket', bag='belt')),          # T-shirt, short shorts, bucket hat
-    w10=(FA % '02', dict(top=FA % '03', legs='Female_Party_02', dress=(.50, .10), bag='cross')),     # a sundress to the knee
-    w11=(FA % '15', dict(top=SF % '02', legs='Female_Party_02', dress=(.10, .075), bag='tote')),     # a long dress
-    w12=(FA % '05', dict(top=FA % '17', legs='Female_Party_02', skirt=(.34, .11), bag='tote')),      # T-shirt tucked into a wide skirt
+    w10=(FA % '02', dict(top=FA % '03', legs='Female_Party_02', dress=(.50, .070), bag='cross')),     # a sundress to the knee
+    w11=(FA % '15', dict(top=FA % '03', legs='Female_Party_02', dress=(.10, .030), bag='tote')),     # a long dress
+    w12=(FA % '05', dict(top=FA % '17', legs='Female_Party_02', skirt=(.34, .070), bag='tote')),      # T-shirt tucked into a wide skirt
     w13=(FA % '07', dict(top=FA % '08', legs=FA % '12', bibs=1)),                                    # short overalls
-    w14=(FA % '11', dict(top=SF % '02', legs=FA % '12', shirt=FA % '01', bag='cross')),              # an open shirt over a tank top, cut-offs
-    w15=('Female_Party_02', dict(top=SF % '02', legs='Female_Party_02', dress=(.30, .13), bag='tote')),  # a dress to the calf
-    w16=(FA % '13', dict(top=FA % '08', legs='Female_Party_02', skirt=(.12, .09), hat='straw', bag='cross')),  # a long skirt, straw hat
+    w14=(FA % '11', dict(top=FA % '08', legs=FA % '12', shirt=FA % '01', bag='cross')),              # an open shirt over a tank top, cut-offs
+    w15=(FA % '08', dict(top=FA % '17', legs='Female_Party_02', dress=(.30, .065), bag='tote')),  # a dress to the calf
+    w16=(FA % '13', dict(top=FA % '08', legs='Female_Party_02', skirt=(.12, .035), hat='straw', bag='cross')),  # a long skirt, straw hat
     w17=(FA % '12', dict(top=FA % '03', legs=FA % '01')),                                            # strap top and jeans
-    k4=('Female_Child_01', dict(top='Male_Child_02', legs='Male_Child_02', dress=(.40, .10))),       # a dress
+    k4=('Female_Child_01', dict(top='Male_Child_02', legs='Male_Child_02', dress=(.42, .060))),       # a dress
     k5=('Male_Child_02', dict(top='Male_Child_02', legs='Male_Child_02', hat='bucket', bag='pack')),
     k1=('Male_Child_01', dict(top='Male_Child_02', legs='Male_Child_02', hat='cap')), k2=('Male_Child_02', {}), k3=('Female_Child_01', {}),
     q1=('Male_Adult_08', {}), q2=('Male_Adult_12', {}),                                               # Anita Nap and Flo Tide, see drag.py

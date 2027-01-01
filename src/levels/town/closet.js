@@ -1,4 +1,4 @@
-// What hangs in the closets on Commercial Street. Whoever comes by first in PARTIES (folk.js) wears what is written there; everybody who has the same figure after that takes the next outfit from here, so no two people on the street are dressed alike.
+// What hangs in the closets on Commercial Street. Whoever comes by first in PARTIES (folk.js) wears what is written there; everybody who comes under the same name after that takes the next outfit from here, and often in another figure as well, so no two people on the street are dressed alike.
 
 const W = '#ece6d8', N = '#26364f', D = '#5d7fa6', P = '#9db4c9', K = '#c9b48c', C = '#e9e4d8', B = '#23262c', O = '#6b7350', R = '#b8493c';
 /** Everything for men: [top or cloth, legs, shoes, the rest]. A name from fabric.js is a pattern, a # a color; `legs` may be a pattern as well */
@@ -35,13 +35,23 @@ const SMALL = [
 ];
 const LISTS = { m: MEN, w: WOMEN, k: SMALL }, HATS = [['#b9a880', '#8c4a3a'], ['#e9e2d0', '#2f4a72'], ['#3a4a5a', '#3a4a5a'], ['#c65a44', '#c65a44'], ['#7a9a6a', '#e9dcc0'], ['#d8b24a', '#2a2e36'], ['#e4ddcb', '#7a3f6e'], ['#8fa6b8', '#e9e4d8']], STRAW = [['#e2cfa0', '#8a3a34'], ['#efe4c8', '#2f6a5a'], ['#cdb27a', '#2a2a2a'], ['#e8d8ae', '#c98a3c'], ['#d8c08c', '#34507a']];
 /** Hair a second person with the same face may have. Those with a beard keep theirs */
-const HAIR = { m: ['#2a1d15', '#6a4a2c', '#8d8a86', '#171418', '#b08a52', '#4a3120'], w: ['#3a2418', '#8a5a34', '#17141a', '#c9a468', '#7a3a24', '#b9b6b2', '#5a3a28', '#c4687a'], k: ['#3a2418', '#a8783f', '#1a1518', '#6a4428'] }, BEARD = ['m2', 'm3', 'm5', 'm7', 'm9'], STRAWS = ['m7', 'w6'];
+const HAIR = { m: ['#2a1d15', '#6a4a2c', '#171418', '#7a5a38', '#4a3120'], w: ['#3a2418', '#8a5a34', '#17141a', '#7a3a24', '#a07844', '#5a3a28', '#b0566a'], k: ['#3a2418', '#a8783f', '#1a1518', '#6a4428'] }, BEARD = ['m2', 'm3', 'm5', 'm7', 'm9', 'm13'], STRAWS = ['m7', 'w6', 'w16'];
+
+/** Who there is, the cuts that are seldom first. Beside each what is special about it: `open`: a shirt worn open, `long`: long trousers, `bibs`: overalls, `skirt`: a skirt or a dress */
+const FIGS = { m: ['m10', 'm13', 'm11', 'm12', 'm14', 'm15', 'm2', 'm5', 'm8', 'm1', 'm6', 'm3', 'm9', 'm4', 'm7'], w: ['w10', 'w12', 'w13', 'w11', 'w14', 'w15', 'w17', 'w16', 'w2', 'w5', 'w8', 'w1', 'w9', 'w4', 'w7', 'w3', 'w6'], k: ['k4', 'k5', 'k2', 'k3', 'k1'] }, KIND = { m10: 'open', m14: 'open', w14: 'open', m12: 'long', w17: 'long', w5: 'long', m13: 'bibs', w13: 'bibs', w12: 'skirt', w16: 'skirt' };
+const LONG = ['#4f6f96', '#33405a', '#8a9db4', '#c9b48c', '#5a5f4a', '#e6dcc6', '#2a2d34', '#7a5a44'], BIBS = ['#5d7fa6', '#3a4f72', '#c9a06a', '#a84f3c', '#e4dcc8', '#4f6a58'], SKIRTS = ['#e9dfca', 'ditsy', '#b8553f', '#33507a', 'daisies', '#5a7a5e', 'poppies', '#d9a43a', '#2a2d34', 'terrazzo'], UNDER = ['#f0ece2', '#2a2d34', '#e6b9a4', '#9fb9c6', '#f0ece2', '#c9543f', '#d9c9a0'], PLAIN = ['#f0e9da', '#26364f', '#c9543f', '#e6c15a', '#7f9a86', '#f0ece2', '#d99a8a', '#4a5a72'];
+const BAGS = ['#e9dfc6', '#2f4a5f', '#a8583a', '#c9a24a', '#2a2a2e', '#5f7a5a', '#c9405f', '#e9e4d8'];
+/** These take from the lists right away, so that the seldom cuts are on Commercial Street as well */
+const EARLY = ['sixty', 'bun', 'mom', 'curls', 'blond', 'straw', 'fringe', 'girl', 'bucket', 'red', 'curls2', 'afro', 'pink2', 'bob3', 'kid', 'bob', 'cap2', 'mom3'];
 
 export class Closet {
-  constructor() { this.n = { m: 0, w: 0, k: 0 }; this.seen = new Map(); this.hat = 0; }
-  /** The clothes for the next person with this figure. own: what the first one wears */
+  constructor() { this.n = { m: 0, w: 0, k: 0 }; this.seen = new Map(EARLY.map((n) => [n, 1])); this.last = {}; }
+  /** One after the other from a list, a list of its own for each kind of thing */
+  #one(list, name) { const i = this.seen.get(name) || 0; this.seen.set(name, i + 1); return list[i % list.length]; }
+  /** Who comes next under this name, and in what: [figure, clothes]. own: what the first one wears */
   next(fig, name, own) {
-    const k = this.seen.get(name) || 0, s = fig[0]; this.seen.set(name, k + 1); if (!k) return own; const L = LISTS[s]; if (!L) return own; const i = this.n[s]++, [top, legs, shoe, more] = L[i % L.length], f = (this.seen.get('hair' + fig) || 0); this.seen.set('hair' + fig, f + 1); const [hat, band] = (STRAWS.includes(fig) ? STRAW : HATS)[this.hat++ % (STRAWS.includes(fig) ? 5 : 8)];
-    return { ...(top[0] === '#' ? { top } : { cloth: top }), ...(legs[0] === '#' ? { legs } : { trunks: legs }), shoe, hat, band, ...(BEARD.includes(fig) ? {} : { hair: HAIR[s][(f * 3 + Number(fig.slice(1))) % HAIR[s].length] }), ...more };
+    const s = fig[0], first = !this.seen.get(name), times = (f) => this.seen.get('fig' + f) || 0; this.seen.set(name, 1); if (!LISTS[s]) return [fig, own]; if (!first) fig = FIGS[s].filter((f) => f !== this.last[s]).sort((a, b) => times(a) - times(b))[0]; this.last[s] = fig; this.seen.set('fig' + fig, times(fig) + 1); const n = ++this.n.all || (this.n.all = 1), carry = { ...((n * 7) % 16 < 7 || (s === 'k' && fig !== 'k4') ? { bag: this.#one(BAGS, 'bag') } : {}), ...(s !== 'k' ? { glass: (n * 5) % 12 < 5 } : {}) }; if (first) return [fig, { ...carry, ...own }];
+    const L = LISTS[s], kind = KIND[fig], [top, legs, shoe, more] = L[this.n[s]++ % L.length], f = times(fig), [hat, band] = STRAWS.includes(fig) ? this.#one(STRAW, 'straw') : this.#one(HATS, 'hat'), color = (v, a, b) => (v[0] === '#' ? { [a]: v } : { [b]: v }), w = { ...color(top, 'top', 'cloth'), ...color(legs, 'legs', 'trunks'), shoe, hat, band, ...(BEARD.includes(fig) ? {} : { hair: HAIR[s][(f * 3 + Number(fig.slice(1))) % HAIR[s].length] }), ...more, ...carry };
+    if (kind === 'open') { delete w.print; Object.assign(w, { cut: 'under', two: this.#one(UNDER, 'under') }); } if (kind === 'long') { delete w.trunks; w.legs = this.#one(LONG, 'long'); } if (kind === 'bibs') { delete w.trunks; delete w.print; delete w.cut; w.legs = this.#one(BIBS, 'bibs'); } if (kind === 'skirt') { delete w.trunks; delete w.cloth; delete w.cut; w.top = this.#one(PLAIN, 'plain'); Object.assign(w, color(this.#one(SKIRTS, 'skirt'), 'legs', 'trunks')); } if (s === 'w' && ['w10', 'w11', 'w15', 'w12', 'w16'].includes(fig)) delete w.socks; if (['w10', 'w11', 'w15', 'k4'].includes(fig)) { delete w.print; delete w.cut; } return [fig, w];
   }
 }

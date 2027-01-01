@@ -429,11 +429,12 @@ export class CatModel {
     for (let i = 0; i < P.length; i++) P[i] = damp(P[i], target[i], rate, dt);
     const v = s.speed / CAT_SCALE, moving = s.grounded && ['stand', 'walk', 'run', 'stalk'].includes(s.pose);
     const run = smooth(4.2, 6, s.speed), trot = smooth(1.8, 3.6, s.speed);
-    this.gait = damp(this.gait, moving ? smooth(0.05, this.rub ? 0.3 : 0.7, s.speed) : 0, 12, dt);
-    const cad = lerp(lerp(1.25 + v * 0.35, 2.5, trot), 3.0, run) * (s.pose === 'stalk' ? 0.8 : 1);
-    if (moving) this.phase = (this.phase + cad * dt * clamp(s.speed / 0.6)) % 1;
+    const spin = (this.spin = damp(this.spin || 0, moving ? s.spin || 0 : 0, 9, dt)), round = smooth(0.1, 0.8, Math.abs(spin)); // round on the spot, in radians a second: many small steps
+    this.gait = damp(this.gait, moving ? Math.max(round, smooth(0.05, this.rub ? 0.3 : 0.7, s.speed)) : 0, 12, dt);
+    const cad = lerp(lerp(lerp(1.25 + v * 0.35, 2.5, trot), 3.0, run) * (s.pose === 'stalk' ? 0.8 : 1), 1.25 + Math.abs(spin) * 0.3, round);
+    if (moving) this.phase = (this.phase + cad * dt * Math.max(round, clamp(s.speed / 0.6))) % 1;
     const G = this.gait, ph = this.phase, duty = lerp(lerp(0.64, 0.5, trot), 0.32, run);
-    const stride = Math.min(lerp(0.2, 0.36, run), (v * duty) / cad), lift = lerp(lerp(0.035, 0.05, trot), 0.085, run);
+    const stride = Math.min(lerp(0.2, 0.36, run), (v * duty) / cad), lift = lerp(lerp(0.035, 0.05, trot), 0.085, run) * (1 + 0.15 * round);
     const offs = [0, lerp(lerp(0.25, 0.5, trot), 0.5, run), lerp(0.5, 0.12, run), lerp(lerp(0.75, 1, trot), 0.63, run)];
 
     let [by, bz, ba, ha, ca, na, hd, ta, tc] = P; if (this.real) { this.low = damp(this.low || 0, s.pose === 'sit' ? 1 : 0, 5, dt); na += this.low * 0.26; hd -= this.low * 0.27; } // sitting, a real cat carries its head low over the chest
@@ -441,6 +442,7 @@ export class CatModel {
     if (s.pose === 'drink' || s.pose === 'sip' || s.pose === 'nose') { const e = this.dip || 0; ca += e * 0.35; na += e * 0.65 + Math.sin(t * 23) * 0.022 * (this.sip || 0); hd -= e * 0.3; } // as far down as the water is, and the small nod of lapping
     // Against somebody's legs, see rub.js: a round back while her side goes past, and her tail straight up
     const rub = this.rub; if (rub) { this.rubs = rub; } const rk = (this.rk = damp(this.rk || 0, rub ? 1 : 0, 5, dt)), rq = rk > 0.01 ? this.rubs : null; if (rq) { const a = rq.arch * rk; by += a * 0.022; ha -= a * 0.36; ca += a * 0.34; na -= a * 0.06; hd -= a * 0.22; }
+    na += round * 0.34; hd -= round * 0.06; // her nose goes round over the bed
     const wave = Math.sin(ph * TAU + 0.5);
     by += G * (Math.abs(Math.sin(ph * TAU * 2)) * lerp(0.006, 0.0, run) + run * (0.5 + 0.5 * Math.sin(ph * TAU - 0.6)) * 0.035);
     ba += G * run * wave * 0.13; ha += G * run * Math.sin(ph * TAU + 1.2) * -0.34; ca += G * run * Math.sin(ph * TAU + 1.2) * 0.2;
@@ -472,7 +474,11 @@ export class CatModel {
       else { const u = (q - duty) / (1 - duty); gz = lerp(-stride, stride, smooth(0, 1, u)) * 0.5; gy = Math.sin(u * Math.PI) * lift; gp = lerp(0.9, -0.15, u); }
       y += gy * G; z += gz * G; pitch += gp * G;
       // Turning, her front paws step over to one side and the hind paws to the other, so that each stays where it was put down
-      if (Math.abs(this.turn) > 0.02) { const u = q < duty ? 1 - (2 * q) / duty : (2 * (q - duty)) / (1 - duty) - 1; L.out += this.turn * G * (1 - run) * (f ? 0.42 : -0.34) * L.side * u; }
+      if (round > 0.01) { // going round on the spot: a paw that is down stays where it is while her bent body goes round above it
+        const u = q < duty ? q / duty - 0.5 : 0.5 - smooth(0, 1, (q - duty) / (1 - duty)), a = (spin * duty / cad) * u, B = (f ? b.chest : b.hips).rotation.y, c = Math.cos(B), n = Math.sin(B), z0 = (f ? CHEST : HIPS)[2], x = L.side * 0.045, zr = z - gz * G - z0, X = x * c + zr * n, Z = z0 - x * n + zr * c;
+        const dx = X * (Math.cos(a) - 1) - Z * Math.sin(a), dz = X * Math.sin(a) + Z * (Math.cos(a) - 1) + gz; L.out += ((dx * c - dz * n) / L.J.root[1]) * L.side * G * round; z = lerp(z, z + (dx * n + dz * c - gz) * G, round);
+      }
+      else if (Math.abs(this.turn) > 0.02) { const u = q < duty ? 1 - (2 * q) / duty : (2 * (q - duty)) / (1 - duty) - 1; L.out += this.turn * G * (1 - run) * (f ? 0.42 : -0.34) * L.side * u; }
       if (s.pose === 'scratch' && f) { const k = Math.sin(t * 15 + (L.side > 0 ? 0 : Math.PI)); y += k * 0.06; z -= 0.01 * k; }
       if (s.pose === 'fall' || s.pose === 'rise') y += Math.sin(t * 6 + i * 2) * 0.008;
       if (s.pose === 'float') { const k = f ? this.paddle || 0 : 0, w = t * 3.1 + (L.side > 0 ? 0 : Math.PI), u = LIMP[i]; y += u[0] + Math.sin(t * (0.62 + i * 0.09) + i * 1.9) * 0.012 + (Math.max(0, Math.sin(w)) * 0.05 + 0.01) * k; z += u[1] + Math.sin(t * (0.5 + i * 0.08) + i * 2.6) * 0.016 + (Math.cos(w) * 0.055 + 0.03) * k; pitch += Math.sin(t * 0.7 + i * 1.3) * 0.18 - (0.3 + Math.cos(w) * 0.4) * k; L.out = u[2] + Math.sin(t * 0.44 + i * 2.2) * 0.06; }
