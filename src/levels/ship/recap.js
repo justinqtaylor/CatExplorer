@@ -19,7 +19,7 @@ const SAY = {
   },
   when: {
     2: () => ['Somebody took the pin after Dario went up for the soup, and before Tern 1 left.', 'Will you lie down under the long table and listen? It\u2019s the one next to the round window.'],
-    4: () => ['The log leaves out the early pause, and it says that Matti never called, but he did.', 'Tomek knows who asked for that pause. Will you call him? The telephone\u2019s on the pink wall, next to the list of dishes. When he answers, just meow.'],
+    4: () => ['The log leaves out the early pause, and it says that Matti never called, but he did.', 'Tomek knows who asked for that pause. Will you call him? The telephone\u2019s on the pink wall, next to the dishwashing list. When he answers, just meow.'],
     6: () => ['The captain or the man on watch asked for that pause. But the pin was all the way down in the cargo hold.', 'Will you see if that\u2019s possible? Press the intercom on the bridge, next to the open hatch. Then fly down, touch the hatch of the empty airlock, and fly back up.'],
     7: () => ['One pause is long enough to fly down to the cargo hold and back, because you did it.', 'The survey drone measures everything in the shaft. Can you look at its paper strip? It\u2019s on the gallery, in front of the commons.'],
     9: () => ['Somebody on the bridge took the pin during the early pause.', 'I\u2019m still thinking about where it could be now. I\u2019ll call you.'],
@@ -33,7 +33,7 @@ const SAY = {
   why: {
     1: () => 'I don\u2019t know why anybody would take it. But Ruth\u2019s all by herself with her letter, on the sofa next to the round window. Will you sit with her?',
     3: () => 'Somebody on board wrote Ruth\u2019s letter. Will you lie down on the keyboard on the bridge, under the big window? It remembers the last thing somebody typed.',
-    7: () => 'And I know why somebody took it. They didn\u2019t want Matti to see the dish.',
+    7: () => 'And I know why somebody took it. They didn\u2019t want Matti to see that the satellite dish is broken.',
   },
   all: ['We know when the pin was taken, where it was, and why.', 'I\u2019m reading it all through once more, and then I\u2019m giving it to the captain.'],
 };

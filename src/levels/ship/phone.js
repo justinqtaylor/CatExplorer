@@ -5,7 +5,7 @@ import { Page } from './talk.js';
 import { place } from './furnish.js';
 import { PHONE } from './cameos.js';
 
-// The telephone on the pink wall, next to the list of dishes. Its cord has been pulled much longer than it was, and hangs down to where a cat can reach it. Three times she can bat it: the third time the receiver comes off, and somebody answers.
+// The telephone on the pink wall, next to the dishwashing list. Its cord has been pulled much longer than it was, and hangs down to where a cat can reach it. Three times she can bat it: the third time the receiver comes off, and somebody answers.
 
 const V = THREE.Vector3, v = new V(), w = new V(), COIL = 640, SIDES = 5;
 const SAY = ['Engine room.', 'Hello? Engine room. I can hear you breathing.'], THEN = ['Very funny. Who is this?', 'Was that... No. Do that again.', 'I\u2019m hanging up now, and then I\u2019m going to bed.'];
@@ -53,5 +53,5 @@ export class Phone extends Page {
       for (let h = 0; h < SIDES; h++) { const B = (h / SIDES) * Math.PI * 2, e = Math.sin(B), m = Math.cos(B), X = nx * m + tx * e, Y = ny * m + ty * e, Z = nz * m + tz * e, o = (i * SIDES + h) * 3; P[o] = c[0] + nx * k + X * 0.0030; P[o + 1] = c[1] + ny * k + Y * 0.0030; P[o + 2] = c[2] + nz * k + Z * 0.0030; N[o] = X; N[o + 1] = Y; N[o + 2] = Z; }
     } this.geo.attributes.position.needsUpdate = this.geo.attributes.normal.needsUpdate = true;
   }
-  markers() { return this.n > 3 ? [] : [this.level.lead(this.face, 'The telephone on the pink wall, next to the list of dishes')]; }
+  markers() { return this.n > 3 ? [] : [this.level.lead(this.face, 'The telephone on the pink wall, next to the dishwashing list')]; }
 }

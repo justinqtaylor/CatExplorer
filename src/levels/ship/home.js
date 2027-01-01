@@ -39,7 +39,7 @@ export class Home extends Scene {
   first() { if (!this.back) return; const G = this.game; if (!G.noted('mat_home')) G.note('mat_home'); this.crew.grave = false; this.level.farewell.clears(); this.level.picture.panels?.evening(3); this.place = { ...this.crew.matti.home.pos, yaw: this.crew.matti.home.yaw }; }
   /** And after them: what everybody says now, and where he is */
   start() {
-    if (!this.back) return; const C = this.crew, G = this.game, over = this.level.farewell.chess.n > 3; for (const k in HOME) { const s = C[k]; if (!s) continue; s.met = true; s.said ||= 1; s.owes = 0; s.late = HOME[k]; s.last = HOME[k].last; } if (over) { C.chess.late = { ...HOME.chess, last: null, more: HOME.chess.over }; C.chess.last = HOME.chess.over[0]; } if (!G.noted('dish')) C.walk2.late = { ...HOME.walk2, more: ['I\u2019ve written to my daughter about it. The letter can go out as soon as the dish is turned around.', HOME.walk2.more[1]] };
+    if (!this.back) return; const C = this.crew, G = this.game, over = this.level.farewell.chess.n > 3; for (const k in HOME) { const s = C[k]; if (!s) continue; s.met = true; s.said ||= 1; s.owes = 0; s.late = HOME[k]; s.last = HOME[k].last; } if (over) { C.chess.late = { ...HOME.chess, last: null, more: HOME.chess.over }; C.chess.last = HOME.chess.over[0]; } if (!G.noted('dish')) C.walk2.late = { ...HOME.walk2, more: ['I\u2019ve written to my daughter about it. The letter can go out as soon as the satellite dish is turned around.', HOME.walk2.more[1]] };
     C.matti.leave(false); C.matti.f.S.don.value = 0; if (this.over) this.#works(); else this.#set();
   }
   /** Hana comes on board later than the others */

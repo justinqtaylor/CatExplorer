@@ -13,7 +13,7 @@ import { MAIL } from './radio.js';
 
 const V = THREE.Vector3, v = new V(), w = new V(), u = new V(), Q = THREE.Quaternion, q = new Q(), E = new THREE.Euler(0, 0, 0, 'YXZ');
 export const LIST = [
-  { id: 'dish', name: 'The large dish', hint: 'On its long arm at the side of the ship, on the other side from the hatch. Something bent is stuck in the joint', cap: 30 },
+  { id: 'dish', name: 'The satellite dish', hint: 'On its long arm at the side of the ship, on the other side from the hatch. Something bent is stuck in the joint', cap: 30 },
   { id: 'lost', name: 'What Matti had with him', hint: 'A flask, a pencil and a white king. They glow a little', cap: 20 },
   { id: 'lamp', name: 'Somebody at the window', hint: 'The large round window, above the rows of small ones, on the side that faces the planet with the ring', cap: 8 },
   { id: 'light', name: 'The small light', hint: 'Far away, on the side of the planet with the ring', cap: 12 },
@@ -25,8 +25,8 @@ export class Dish extends Toy {
   constructor(level) {
     super(level, 'dish'); const G = this.game; this.dish = level.hull.dish; this.free = G.noted('dish_free'); this.done = G.noted('dish'); this.strength = 0; this.beep = 0; this.lock = 0; this.home = { yaw: Math.atan2(HOME.x, HOME.z), pitch: -Math.asin(HOME.y) }; this.yaw = this.dish.rotation.y; this.pitch = this.dish.rotation.x; if (this.done) this.#set(this.home.yaw, this.home.pitch); this.near = new V();
     this.joint = on(P.dish.side, 18.0, P.dish.y); if (!this.free) this.#brace(); this.ring = this.#circle(); this.mail = new Letters(level);
-    level.spots.push({ pos: DISH, r: 3.4, near: 10, on: () => this.free && !this.done && !this.holds, label: () => 'Take hold of the dish', act: () => this.#take() });
-    level.log.add({ id: 'space:dish', main: true, title: 'The dish that points the wrong way', from: 'Captain Okoro', act: 'dish', get about() { return 'The large dish catches the mail from Earth, but it\u2019s been pointing the wrong way for a year. The motor that turns it can\u2019t be fixed from inside, so somebody has to turn it by hand.' + (G.noted('mat_found') ? '' : ' Then it can tell everybody where Matti\u2019s clicks are coming from.'); }, begun: () => true, done: () => this.done, next: () => (!this.free ? 'Pull the bent brace out of the joint behind the dish. It\u2019s stuck: hold it with the beam and fly backwards' : this.holds ? 'Turn it until the small sun with the pencil circle is right in the middle' : 'Take hold of the dish and turn it toward the small sun with the circle, to the left of the planet'), count: () => [this.free ? 1 : 0, 2], marks: () => [{ x: (this.free ? DISH : this.joint).x, y: DISH.y, z: DISH.z, near: 9, label: this.free ? 'The large dish' : 'The joint behind the large dish' }] });
+    level.spots.push({ pos: DISH, r: 3.4, near: 10, on: () => this.free && !this.done && !this.holds, label: () => 'Take hold of the satellite dish', act: () => this.#take() });
+    level.log.add({ id: 'space:dish', main: true, title: 'The satellite dish that points the wrong way', from: 'Captain Okoro', act: 'dish', get about() { return 'The satellite dish catches the mail from Earth, but it\u2019s been pointing the wrong way for a year. The motor that turns it can\u2019t be fixed from inside, so somebody has to turn it by hand.' + (G.noted('mat_found') ? '' : ' Then it can tell everybody where Matti\u2019s clicks are coming from.'); }, begun: () => true, done: () => this.done, next: () => (!this.free ? 'Pull the bent brace out of the joint behind the satellite dish. It\u2019s stuck: hold it with the beam and fly backwards' : this.holds ? 'Turn it until the small sun with the pencil circle is right in the middle' : 'Take hold of the satellite dish and turn it toward the small sun with the circle, to the left of the planet'), count: () => [this.free ? 1 : 0, 2], marks: () => [{ x: (this.free ? DISH : this.joint).x, y: DISH.y, z: DISH.z, near: 9, label: this.free ? 'The satellite dish' : 'The joint behind the satellite dish' }] });
   }
   #set(yaw, pitch) { this.yaw = yaw; this.pitch = pitch; this.dish.rotation.set(pitch, yaw, 0); }
   #brace() {
@@ -58,7 +58,7 @@ export class Dish extends Toy {
   /** For a moment nothing. And then a year of letters */
   #found() {
     const L = this.level, G = this.game, A = G.audio; this.lock = 1; this.done = true; const y = this.yaw, p = this.pitch; let t = 0; L.each((dt) => { t += dt; const k = smooth(0, 0.9, t); this.#set(y + wrapAngle(this.home.yaw - y) * k, p + (this.home.pitch - p) * k); return t < 0.9; }); G.hud.timer(null); A.thud(); A.whump(0.5); G.note('dish'); L.log.ended('space:dish');
-    this.mail.start(3.4, () => { this.earn(20, 'A whole year of letters', DISH); L.radio.say(['Noor', 'There\u2019s mail.'], ['Noor', 'There\u2019s so much mail, and it won\u2019t stop coming.'], 0.8, ['Captain Okoro', 'This is the bridge. Whatever you\u2019re all doing, drop it and come to the commons.'], 1.6, ['Captain Okoro', 'Tern 2, they\u2019ve been sending us every single letter over and over, for a whole year. And now they can get in.'], 1.2, G.noted('mat_home') ? ['Juno', 'Matti got a letter, too, and he\u2019s reading it to everybody!'] : G.noted('mat_found') ? ['Juno', 'Matti, there\u2019s a letter for you, too! Come home and read it!'] : G.noted('map_on') ? ['Juno', 'The dish can hear Matti\u2019s radio, too! The clicks are coming from the highest point of that small world.'] : ['Juno', 'The dish can hear Matti\u2019s radio, too, and the clicks are coming from his small light! Can you fly there?'], ['Captain Okoro', 'Thank you.']); });
+    this.mail.start(3.4, () => { this.earn(20, 'A whole year of letters', DISH); L.radio.say(['Noor', 'There\u2019s mail.'], ['Noor', 'There\u2019s so much mail, and it won\u2019t stop coming.'], 0.8, ['Captain Okoro', 'This is the bridge. Whatever you\u2019re all doing, drop it and come to the commons.'], 1.6, ['Captain Okoro', 'Tern 2, they\u2019ve been sending us every single letter over and over, for a whole year. And now they can get in.'], 1.2, G.noted('mat_home') ? ['Juno', 'Matti got a letter, too, and he\u2019s reading it to everybody!'] : G.noted('mat_found') ? ['Juno', 'Matti, there\u2019s a letter for you, too! Come home and read it!'] : G.noted('map_on') ? ['Juno', 'The satellite dish can hear Matti\u2019s radio, too! The clicks are coming from the highest point of that small world.'] : ['Juno', 'The satellite dish can hear Matti\u2019s radio, too, and the clicks are coming from his small light! Can you fly there?'], ['Captain Okoro', 'Thank you.']); });
     L.later(15, () => { if (this.holds) this.#leave(); });
   }
   /** The pencil circle from the round window. She remembers where it was */
@@ -66,7 +66,7 @@ export class Dish extends Toy {
   update(dt) {
     const c = this.game.camera, m = this.ring.material; this.ring.position.copy(c.position).addScaledVector(HOME, 3600); m.opacity = damp(m.opacity, this.free && !this.done ? (this.holds ? 0.95 : 0.55) : 0, 2, dt); this.ring.visible = m.opacity > 0.01; this.mail.update(dt);
   }
-  markers() { return this.done ? [] : [{ pos: this.free ? DISH : this.joint, label: this.free ? 'The large dish' : 'Something bent behind the large dish' }]; }
+  markers() { return this.done ? [] : [{ pos: this.free ? DISH : this.joint, label: this.free ? 'The satellite dish' : 'Something bent behind the satellite dish' }]; }
 }
 
 /** Letters: small warm lights that come from the small sun and fall into the dish, a few at first, then more than one can count */
@@ -87,7 +87,7 @@ class Letters {
 const THINGS = [
   { id: 'flask', part: 'flask', name: 'the flask', at: on(1.5, 17.5, -26), where: 'Between the tanks and the large plates, on the side of the planet', r: 0.17, label: 'Matti\u2019s flask, and it\u2019s still full' },
   { id: 'pencil', part: 'pencil', name: 'the pencil', at: on(-1, 6, 41), where: 'Over the roof of the bridge, near the masts', r: 0.11, label: 'Matti\u2019s pencil, which he always sharpens with a knife' },
-  { id: 'king', part: 'king', name: 'the white king', at: on(4.5, 25, 3.5), where: 'A little below the large dish, away from the hull', r: 0.09, label: 'The white king. He took it along so that nobody could finish the game without him' },
+  { id: 'king', part: 'king', name: 'the white king', at: on(4.5, 25, 3.5), where: 'A little below the satellite dish, away from the hull', r: 0.09, label: 'The white king. He took it along so that nobody could finish the game without him' },
 ];
 export class Lost extends Toy {
   constructor(level) {

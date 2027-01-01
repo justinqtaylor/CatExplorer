@@ -72,7 +72,7 @@ def chart():
     m = np.array([x0 + r + 21., 244.]); s.line([(x0 + r, 260), (x0 + r + 13, 255), m], 1.1); s.line([(x0 + r, 249), (x0 + r + 13, 255)], .6); t = np.linspace(-1.12, 1.12, 24); ax = np.array([-.42, -.908]); up = np.array([.908, -.42]); D = np.stack([m + ax * (-2 + 15 * (1 - math.cos(u)) * 1.2) + up * 19 * math.sin(u) for u in t]); s.poly(D, (222, 180, 110)); s.line(D, 1.7); s.line([D[0], D[-1]], .7); [s.line([m + ax * -1 + up * k * 9, m + ax * 15], .45) for k in (-1, 0, 1)]; s.dot(m + ax * 15, 1.6)
     s.line([m + ax * 20, m + ax * 46], .55, PEN, 210, hand=.3); e = m + ax * 46; [s.line([e, e - ax * 6 + up * k * 3.2], .55, PEN, 210) for k in (-1, 1)]
     # What he has written beside it, in pencil and very small
-    for k, t in enumerate(('Take a look at the dish.', 'It points the wrong way.', 'E. says that is how', 'it has to be.')): s.say(t, 240 - k * .3, 191 + k * 14.4, 10.2, PEN, 250, turn=1.2)
+    for k, t in enumerate(('Take a look at the satellite', 'dish. It points the wrong way.', 'Emil says that is how it has', 'to be.')): s.say(t, 240 - k * .3, 191 + k * 14.4, 10.2, PEN, 250, turn=1.2)
     # The thin line: from the hatch of the hold up past the dish, round the ice, and to the small world
     s.dash(fly, 11, 5, w=1.35, col=RED, a=250); d = fly[-1] - fly[-9]; d /= np.hypot(*d); n = np.array([-d[1], d[0]]); [s.line([fly[-1], fly[-1] - d * 7 + n * k * 4.5], 1.3, RED, 250) for k in (-1, 1)]
     w = np.array(WORLD, float); s.dot(w, 6, (222, 180, 110)); s.ring(w, 6, 1.1, INK); s.ring(w, 9.4, .7, RED, 230, hand=.3); [s.line([w + (k * 1.9 - 3, -3.4 + abs(k) * .4), w + (k * 1.9 - 1, 3.4 - abs(k) * .4)], .3) for k in range(-1, 3)]

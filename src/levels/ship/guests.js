@@ -53,6 +53,12 @@ const ACTS = {
   head(s, dt, n, f) { f.play('table'); f.bow = 0.46; const m = f.mouth(t); s.hand('L', v.set(m.x + 0.075, m.y + 0.02, m.z + 0.02), [-0.18, 0.95, 0.05], [0.65, 0, 0.75], [0.25, 0.3, 0.2], KD); s.hand('R', v.set(m.x - 0.075, m.y + 0.02, m.z + 0.02), [0.18, 0.95, 0.05], [-0.65, 0, 0.75], [0.25, 0.3, 0.2], KE); s.feet(false); f.look = f.world(u.set(0, 0.6, 0.55)).clone(); },
   /** A hand over her mouth */
   mouth(s, dt, n, f) { f.play('table2'); f.bow = 0.06; const m = f.mouth(t); s.hand('R', v.set(m.x - 0.075, m.y - 0.045, m.z + 0.03), [0.80, 0.42, 0.05], [-0.1, 0.2, 0.95], [0.25, 0.3, 0.1]); s.let('L'); s.feet(false); },
+  /** Half out of the seat, with both hands on the table */
+  leans(s, dt, n, f) { const k = smooth(0, 0.5, (s.low = (s.low || 0) + dt)); f.play('table'); if (f.sit != null) f.rise += 0.05 * k; f.bow = 0.14 + 0.20 * k; s.hand('L', v.set(0.24, 0.775, 0.42), [-0.45, 0, 0.9], [0, 1, 0], [0.12, 0.2, 0.6]); s.hand('R', v.set(-0.24, 0.778, 0.42), [0.45, 0, 0.9], [0, 1, 0], [0.12, 0.2, 0.6]); s.feet(false); },
+  /** One fist comes down on the table. s.low: seconds since then */
+  fist(s, dt, n, f) { const t = (s.low = (s.low || 0) + dt), up = smooth(0, 0.18, t) * smooth(0.30, 0.22, t), k = smooth(0.1, 0.4, t); f.play('table'); f.bow = 0.10 + 0.20 * k; s.hand('R', v.set(-0.17, 0.795 + 0.30 * up, 0.40 - 0.05 * up), [0.35, 0.25 * up, 0.92], [-0.85, 0.5, 0.1], [0.95, 0.9, 0.05]); s.hand('L', v.set(0.22, 0.775, 0.40), [-0.5, 0, 0.85], [0, 1, 0], [0.14, 0.2, 0.5]); s.feet(false); },
+  /** Stands there and points at somebody. The other hand is a fist */
+  points(s, dt, n, f) { const k = smooth(0, 0.35, (s.low = (s.low || 0) + dt)), y = Math.sin(s.t * 7) * 0.02 * s.word; f.play('rest'); f.bow = 0.16 * k; if (f.look) { f.local(f.look, t); t.y = 0; t.normalize(); } else t.set(0, 0, 1); s.hand('R', v.set(-0.15 + 0.30 * t.x * k, 1.02 + 0.22 * k + y, 0.22 + 0.24 * k), [t.x * 0.9, -0.04, Math.max(0.4, t.z)], [-0.5, 0.85, 0], [0.85, 0.7, 0.05]); f.point = k > 0.5 ? 'R' : null; s.hand('L', v.set(0.25, 0.86, 0.10), [-0.1, -0.7, 0.6], [0.95, 0, 0.2], [0.95, 0.9, 0]); stand(s, n, f); },
   /** Both hands flat on the table, next to the mug */
   flat(s, dt, n, f) { f.play('table'); f.bow = 0.14; s.hand('L', v.set(0.17, 0.772, 0.36), [-0.62, 0, 0.8], [0, 1, 0], [0.16, 0.25, 0.4]); s.hand('R', v.set(-0.20, 0.775, 0.34), [0.6, 0, 0.8], [0, 1, 0], [0.16, 0.25, 0.4]); s.feet(false); },
 };

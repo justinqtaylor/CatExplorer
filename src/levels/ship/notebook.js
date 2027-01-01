@@ -4,7 +4,7 @@ import { clamp } from '../../core/util.js';
 // The notebook of the girl next to the door to the shaft: a school notebook with lines and a red margin. She writes down what the cat finds, and what she would like to know.
 // It is there twice: the one on her knees, written in her own hand, and a page of the pause menu that says the same in print (NotebookPage). Neither of them says more than what has been found.
 
-const V = THREE.Vector3, PI = Math.PI, W = 0.148, H = 0.21, PX = 4000, FAT = 0.006;
+const V = THREE.Vector3, q9 = new V(), PI = Math.PI, W = 0.148, H = 0.21, PX = 4000, FAT = 0.006;
 /** Her letters: strokes through points, 5 high without a tail, 9 with one. How wide each is comes first */
 const ABC = Object.fromEntries(Object.entries({
   a: '4|4,4 2,5 0,3 0,1 2,0 4,2|4,5 4,0', b: '4|0,9 0,0|0,3 2,5 4,3 4,1 2,0 0,1', c: '4|4,4 2,5 0,3 0,1 2,0 4,1', d: '4|4,3 2,5 0,3 0,1 2,0 4,1|4,9 4,0', e: '4|0,3 4,3|4,3 3,5 1,5 0,3 0,1 2,0 4,1', f: '4|4,8 3,9 2,8 2,0|0,5 4,5', g: '4|4,4 2,5 0,3 0,1 2,0 4,1|4,5 4,-2 2,-4 0,-3', h: '4|0,9 0,0|0,3 1,5 3,5 4,3 4,0', i: '0.5|0,5 0,0|0,7 0,7.4', j: '2|2,5 2,-2 1,-4 0,-3|2,7 2,7.4', k: '4|0,9 0,0|4,5 0,2|1,3 4,0', l: '1.2|0,9 0,1 1,0', m: '6|0,5 0,0|0,3 1,5 2,5 3,3 3,0|3,3 4,5 5,5 6,3 6,0', n: '4|0,5 0,0|0,3 1,5 3,5 4,3 4,0', o: '4|2,5 0,3 0,1 2,0 4,1 4,3 2,5', p: '4|0,5 0,-4|0,3 2,5 4,3 4,1 2,0 0,1',
@@ -61,11 +61,11 @@ export class Notebook {
   #turns(dt) { const L = this.turning; if (!L) return; L.t += dt / 0.85; const k = clamp(L.t), u = k * k * (3 - 2 * k); L.o.rotation.z = 0.02 + (L.back ? 1 - u : u) * (PI - 0.04); if (k < 1) return; this.turning = null; L.end(); this.group.remove(L.o); for (const m of L.o.children) { m.material.map.dispose(); m.material.dispose(); } L.o.children[0].geometry.dispose(); }
   /** She writes one of the questions, letter by letter. True when it is there */
   write(i) { seed = 7; for (const [, f] of PAGES) f(); this.writes(QUESTIONS()[i]); }
-  writes(l) { this.now = { l, k: 0, j: 0, rest: 0 }; }
+  writes(l) { this.hurry = false; this.now = { l, k: 0, j: 0, rest: 0 }; }
   get busy() { return !!this.now || !!this.turning; }
   update(dt) {
-    this.#turns(dt); const S = this.now; if (!S) return; let step = dt * 60 /* millimeters each second */; while (step > 0 && S.k < S.l.length) { const l = S.l[S.k]; if (S.rest > 0) { const d = Math.min(step, S.rest); S.rest -= d; step -= d; if (S.rest > 0) break; this.level.game.audio.hiss({ f0: 3300 + Math.random() * 900, f1: 2700, t: 0.09, g: 0.016, q: 1.1 }); } if (S.j >= l.length - 1) { S.k++; S.j = 0; S.rest = 7; continue; } step -= Math.hypot(l[S.j + 1][0] - l[S.j][0], l[S.j + 1][1] - l[S.j][1]); this.#line(l, S.j, S.j + 1); S.j++; }
-    const l = S.l[Math.min(S.k, S.l.length - 1)], q = l[Math.min(S.j, l.length - 1)]; this.at(q[0], q[1], S.rest > 0 ? 0.006 : 0); this.map.needsUpdate = true; if (S.k >= S.l.length) this.now = null;
+    this.#turns(dt); const S = this.now; if (!S) return; let step = dt * (this.hurry ? 9999 : 190) /* millimeters each second */; while (step > 0 && S.k < S.l.length) { const l = S.l[S.k]; if (S.rest > 0) { const d = Math.min(step, S.rest); S.rest -= d; step -= d; if (S.rest > 0) break; this.level.game.audio.hiss({ f0: 3300 + Math.random() * 900, f1: 2700, t: 0.09, g: 0.016, q: 1.1 }); } if (S.j >= l.length - 1) { S.k++; S.j = 0; S.rest = 5; continue; } step -= Math.hypot(l[S.j + 1][0] - l[S.j][0], l[S.j + 1][1] - l[S.j][1]); this.#line(l, S.j, S.j + 1); S.j++; }
+    const l = S.l[Math.min(S.k, S.l.length - 1)], q = l[Math.min(S.j, l.length - 1)]; q9.copy(this.pen); this.at(q[0], q[1], S.rest > 0 ? 0.004 : 0); this.pen.lerpVectors(q9, this.pen.clone(), 1 - Math.exp(-16 * dt)); /* the hand does not follow every small turn */ this.map.needsUpdate = true; if (S.k >= S.l.length) { this.now = null; this.hurry = false; }
   }
   /** A place on the pages, in the frame of the group */
   spot(x, y, out) { const X = x / 1000 - W; return out.set(X, Notebook.high(Math.min(1, Math.abs(X) / W)) + 0.0015, y / 1000 - H / 2); }

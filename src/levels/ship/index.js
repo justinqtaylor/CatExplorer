@@ -89,7 +89,7 @@ export class ShipLevel {
       { id: 'chess', name: 'A game of chess', hint: 'In the commons somebody\u2019s sitting alone at the chessboard, between the galley and the round window', cap: 16 },
       ...(LIVE.includes('bridge') ? [{ id: 'hold', name: 'Something in the hold', hint: 'On the bridge. The captain\u2019s sitting in the chair in the middle, in front of the big window', cap: 24 }, { id: 'keys', name: 'The keyboard on the bridge', hint: 'On the console in the middle, right under the big window', cap: 10 }] : []),
       { id: 'dot', name: 'The red dot', hint: 'In the shaft, on the gallery in front of the commons', cap: 15 },
-      { id: 'phone', name: 'The telephone', hint: 'In the commons, on the pink wall next to the list of dishes. The cord hangs down', cap: 12 },
+      { id: 'phone', name: 'The telephone', hint: 'In the commons, on the pink wall next to the dishwashing list. The cord hangs down', cap: 12 },
       { id: 'chains', name: 'Paper chains', hint: 'Three of them, up under the ceiling of the commons', cap: 12 },
       { id: 'hoops', name: 'Juno\u2019s hoops', hint: 'Five of them hang on the railings in the shaft, from the deck above the commons down to the cargo hold. Fly through them while the engines rest. All five in one go count extra', cap: 16 },
       { id: 'logbook', name: 'The ship\u2019s log', hint: 'In the commons, on the tablet that lies on the table with the ship', cap: 5 },
