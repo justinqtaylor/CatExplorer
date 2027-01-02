@@ -7,7 +7,7 @@ import { R } from '../planet/ball.js';
 // The long way in a few seconds. The small world is 24 kilometers away, and nobody should have to hold a key for that long: Tern 2 turns toward it, flies there by herself and stops in front of it, and the same back to the ship, from wherever she is.
 // It begins with a click on the small world or on the ship, by itself when she is on her way there anyway, and with B back to the ship.
 
-const V = THREE.Vector3, v = new V(), u = new V(), w = new V(), N = 150, STOP = R + 420, BESIDE = 80, LOST = 150, OUT = 320;
+const V = THREE.Vector3, v = new V(), u = new V(), w = new V(), N = 150, STOP = R + 420, BESIDE = 80, LOST = 150, OUT = 180;
 const ease = (x) => x * x * x * (x * (x * 6 - 15) + 10);
 
 export class Rush {
@@ -22,6 +22,8 @@ export class Rush {
   get free() { const L = this.level, F = L.flight; return !this.on && !L.world.dive && !F.held && this.game.player.host === F; }
   /** So far away from the ship that somebody might want to be back: the line with the key is there */
   get lost() { return this.free && this.level.flight.pos.distanceTo(this.level.middle) > LOST; }
+  /** She looks straight at where she could fly: then a click means that, and nothing else */
+  get aimed() { if (!this.free) return false; const F = this.level.flight; u.set(0, 0, 1).applyQuaternion(this.level.tern.group.quaternion); return [[this.may.world, PLACE], [this.may.ship, this.level.middle]].some(([may, p]) => may && v.subVectors(p, F.pos).normalize().dot(u) > 0.98); }
   back() { this.go(this.level.middle, BESIDE); }
   /** Nothing of the ship is in the way */
   #clear(to) { const F = this.level.flight; u.subVectors(to, F.pos).normalize(); for (const s of [3, 6, 10, 15, 21, 28, 36, 45, 56, 70, 90]) { w.copy(F.pos).addScaledVector(u, s); if (far(w) < 2.2) return false; for (const f of this.level.solids) if (f(w) < 2.2) return false; } return true; }

@@ -34,6 +34,8 @@ export class SpaceLevel {
     this.text = { lead: 'You are a cat in a very small shuttle, with a whole lot of nothing around it.', portal: '', time: 'Time outside', stay: 'Stay out here', far: '' }; this.spots = []; /* what she can do out there without the shuttle, see walk.js */ this.outside = []; this.every = []; this.far = far; this.activities = LIST.map((a) => ({ ...a, got: 0 })); /* it stands on the small world, never out here */ const L = this; this.portal = { isOpen: false, get elsewhere() { return AWAY(game); }, amount: 0, center: new V(0, P.hull.y1 + 2.4, P.hull.r - 0.8), update() {}, open() {} };
   }
   get cat() { return this.game.player; }
+  /** The dish is turned around and Matti has not been found: one thing leads to the next, and she always knows which */
+  get leads() { const G = this.game; return !!G.noted('dish') && !G.noted('mat_found'); }
   /** Matti is home: now there is time for everything else out here */
   get after() { return !!this.game.noted('mat_home'); }
   later(secs, f) { this.timers.push({ t: secs, f }); }
