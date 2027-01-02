@@ -5,7 +5,7 @@ import { floorAt, WRECK } from './deep.js';
 import { Glow } from './deeplife.js';
 import { wet } from './water.js';
 
-// A shuttle of the Kittiwake, of the same kind as the other two, half sunk in the mud at the foot of the wall. On its side it says TERN 3, and there is no Tern 3. One lamp on its back is still blinking, twice and then a pause.
+// A shuttle of the Kittiwake, of the same kind as the other two, half sunk in the mud at the foot of the wall. On its side it says TERN 3, and on board there is no Tern 3. Juno's parents disappeared on it (ship/juno.js), and how it got here nobody knows. One lamp on its back is still blinking, twice and then a pause.
 // Nobody explains it, not here and not in Level 5: see MYSTERY.md, the open questions. Its shapes and surfaces are those of the real one (levels/space), only the light is that of this place.
 
 const V3 = THREE.Vector3, v = new V3(), a = new V3(), BACK = new V3(0, 1.24, -1.75), NOSE = new V3(0, 0.45, 1.75);
