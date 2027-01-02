@@ -103,7 +103,7 @@ The two children have also polished **a slide of ice** into the snow (66 to 78).
 
 ### Behind the closed huts
 
-Fifteen huts have their shutters down, with a lock, snow on the counter and here and there a note. All of them can be walked around. Most have a crate, a counter or a stack of firewood beside them to climb up by, and the others can be reached with a jump from the roof next door. Nine small things are hidden there and on the open square (3 points each, 27 in all). Each is found by going there. Nobody asks for them, except for one: the red ball that Mihai has kicked onto a roof. She pushes it down, and then the children have it back.
+Fifteen huts have their shutters down, with a lock, snow on the counter and here and there a note. In front of one of them, the last one in the first row (54, 2), a woman sells smoked meat from a table, see *The scale*. All of them can be walked around. Most have a crate, a counter or a stack of firewood beside them to climb up by, and the others can be reached with a jump from the roof next door. Nine small things are hidden there and on the open square (3 points each, 27 in all). Each is found by going there. Nobody asks for them, except for one: the red ball that Mihai has kicked onto a roof. She pushes it down, and then the children have it back.
 
 <details><summary>Where the nine are</summary>
 
@@ -122,6 +122,16 @@ Fifteen huts have their shutters down, with a lock, snow on the counter and here
 </details>
 
 The code: `src/levels/market/wide/`.
+
+### The scale
+
+Added on 2027-01-02. `src/levels/market/scale.js` (table, scale, goods, what one can do), `src/levels/hock.js` (the ham hock, also used on board), `TRIES.smoke` in `lines.js`, the sign of the hut in `wide/words.js`.
+
+The cat sits down on one pan of an old scale, and the woman puts smoked meat on the other until the beam is level. A and D choose between an iron weight (1), a ring of sausage (2), bacon (3) and a ham hock (4); a click puts it on or takes it off again. Cali weighs 7 and Tabby 8, so the ham hock is always part of it. Then the woman gives her the ham hock (*ciolan afumat*), and it stays in her pockets. If she hops off while it is being handed over, she has it all the same. After that, every time it is level she gets a small piece to eat.
+
+- It is a find, not a quest: no points, no marker, nothing in the list, and nothing says what the ham hock is for. That is only to be seen on the ship, see LEVEL5.md, *The ham hock*.
+- Notes: `scale` (has sat there once), `hock` (has been given one). She gets one whenever she has none in her pockets and the ship does not have one yet (`+ham_in` among the notes of Level 5, read with `recall`), so games that are past the market can come back for it.
+- Nothing is claimed about the real market. Bean soup with smoked ham hock is a dish of Transylvania: [recipe](https://www.bzi.ro/ciorba-de-fasole-cu-ciolan-afumat-reteta-ardeleneasca-traditionala-5155621), [TasteAtlas](https://www.tasteatlas.com/ciorba-de-fasole-cu-afumatura).
 
 ## Things to have a go at
 

@@ -9,6 +9,7 @@ export const KEEPSAKES = {
   hat: { name: 'Santa hat', about: 'From the tree with the candles' },
   pup: { name: 'A fox pup', about: 'Goes wherever you go, and answers when you press M' },
   anole: { name: 'A silver key anole', about: 'Rides on your back. Press M and it opens its throat fan' },
+  hock: { name: 'A smoked ham hock', about: 'From the market. It smells of smoke, and it keeps all winter', plain: true }, // levels/market/scale.js, and levels/ship/ham.js takes it out
   kevin: { name: 'Kevin', about: 'Runs circles around you, and answers when you press M' },
   pin: { name: 'Summit pin', about: 'The Tooth, 2,158 metres' },
   quartz: { name: 'A rock crystal', about: 'You can see your paw through it' }, // from the warm rock in the Alps

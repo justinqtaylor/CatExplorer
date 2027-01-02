@@ -13,21 +13,21 @@ const JARS = [
   { id: 'salt', piece: 'jarsalt', on: [-1, 11.55, 1.9], y: 0, name: 'the salt', where: 'On the floor in front of the cabinet with the games, next to the round window', short: 'in front of the cabinet with the games', back: 'The salt! I can\u2019t cook without that.' },
   { id: 'onion', piece: 'jaronion', on: [0, 11.12, 1.9], y: 0.42, name: 'the onions', where: 'On the empty sofa next to the round window', short: 'on the empty sofa', back: 'The onions, and they\u2019re all still in there!' },
 ];
-const SAY = {
+export const SAY = {
   hello: ['So there really is a cat on board, and she\u2019s sitting on my stool.', 'I\u2019m Renzo, and I cook for all sixty-two people on board.'],
   again: ['You\u2019re back, good.'],
   tell: ['You\u2019re just in time, because my jars are gone.', 'Somebody left the cupboard open, and when the engines rested, three jars floated away: beans, salt and onions. I can\u2019t leave the pot, and with my back I can\u2019t crawl under tables.'],
   ask: 'You\u2019re just the right size for looking under things. Will you find my jars for me?', yes: ['Good, thank you.', 'There\u2019s a loop of string around each jar. Bring them here to the counter, one at a time.'], no: ['All right, but come back if you change your mind.'],
   none: ['Nothing yet? They have to be somewhere on this ship.', 'One of them went under a table. The other two floated off toward the round window.'], some: (n) => (n === 1 ? 'There\u2019s one jar left to find.' : 'There are two jars left to find.'),
   done: ['Beans, salt and onions, and that\u2019s dinner for sixty-two people.', 'No, for sixty-three. Wait here.', 'This is the only thing on board that smells like fish. It\u2019s seaweed and yeast, and everybody else leaves it on the plate.'], bye: ['I\u2019m glad you like it.'],
-  after: ['It\u2019s dinner for sixty-three now, and I\u2019ve changed it on my list.', 'It\u2019s bean soup again tonight.', 'Sit there as long as you want, you\u2019re not in my way.', 'If you see the captain, tell her dinner\u2019s at seven-thirty.'],
+  after: ['It\u2019s dinner for sixty-three now, and I\u2019ve changed it on my list.', 'It\u2019s bean soup again tonight.', 'I\u2019d put a smoked ham hock in there if I had one, but we ran out of those a long time ago.', 'Sit there as long as you want, you\u2019re not in my way.', 'If you see the captain, tell her dinner\u2019s at seven-thirty.'],
 };
 /** The same on the evening after the light. He cooks all the same, for everybody, Matti too */
-const LATE = {
+export const LATE = {
   ...SAY, hello: ['There\u2019s a cat on my stool. Good, stay there.', 'I\u2019m Renzo, and I cook for everybody on board.'], again: ['You\u2019re back, good. Sit down for a moment.'],
   tell: ['People still have to eat.', 'Before all of this happened, three jars floated out of my cupboard: beans, salt and onions. I can\u2019t leave the pot, and with my back I can\u2019t crawl under tables.'], ask: 'Will you find my jars for me?', yes: ['Thank you.', 'There\u2019s a loop of string around each jar. Bring them here to the counter, one at a time. There\u2019s no hurry.'], no: ['All right, then I\u2019ll cook with what I\u2019ve got left. You know where to find me.'],
   none: ['One of them went under a table.', 'Two of them floated off toward the round window.'], done: ['Beans, salt and onions, and that\u2019s dinner for sixty-two people.', 'Matti\u2019s bowl stays warm until he\u2019s back.', 'Wait, this is for you. It\u2019s the only thing on board that smells like fish.'], bye: ['You just sit there and eat. That\u2019s the best thing anybody\u2019s done in here all day.', 'Thank you. If anybody asks, you got the same as everybody else.'],
-  after: ['Sit there as long as you want, you\u2019re not in my way.', 'I\u2019ve cooked too much, because I\u2019m used to cooking for sixty-two.', 'I filled Matti\u2019s flask right to the top before he left.', 'If you see the captain, tell her I\u2019m keeping a plate warm for her.'],
+  after: ['Sit there as long as you want, you\u2019re not in my way.', 'I\u2019ve cooked too much, because I\u2019m used to cooking for sixty-two.', 'I\u2019d put a smoked ham hock in there if I had one, but we ran out of those a long time ago.', 'I filled Matti\u2019s flask right to the top before he left.', 'If you see the captain, tell her I\u2019m keeping a plate warm for her.'],
   back: { beans: 'The beans, thank you.', salt: 'The salt, thank you.', onion: 'And the onions, and not a single one fell out.' },
 };
 

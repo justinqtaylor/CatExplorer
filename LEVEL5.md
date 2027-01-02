@@ -372,6 +372,17 @@ If she misses it, it falls when the weight comes back and lies there. In her mou
 - **The harmonica** (Kevin). It belongs to the man with the mug. On the back wall of the locker hangs a photo of him playing it, and it stays there, in old saves too ("Look at the photo"). When he has it back he plays at once, whoever sits near looks up, Kevin howls along on the long notes, and he says thank you. On the evening after the light he plays the slow tune and Kevin only listens. From then on she can ask him for a song from the table ("Ask for a song"), and he still plays by himself now and then.
 - Notes as before: `co_tin`, `co_tea`, `co_lock`, `co_harp`.
 
+### The ham hock, built on 2027-01-02
+
+`ship/ham.js`. The ham hock from the scale at the Christmas market (LEVEL4.md, *The scale*) is for Renzo, who has cooked the same soup without one for all these years.
+
+- **How one notices that it is missing:** Renzo says so himself, as one of the things he says in turn ("I'd put a smoked ham hock in there if I had one, but we ran out of those a long time ago."). The line is in all his lists, at the stool and elsewhere, on ordinary days, on the evening after the accident and once Matti is back. There is no quest and no marker.
+- **With the ham hock in her pockets** the stool at the bar says "Give Renzo the ham hock" (or "the cook", if they have not met). It works at any time while the engines run and nobody has a scene. The engines wait for 75 seconds.
+- **The scene:** she lays it on the bar. He asks whether it is real, lifts it to his nose with closed eyes, and then tears run down his cheeks while he says why. He wipes them off and laughs, and somebody at the tables asks whether he is all right. She gets the first piece, and he hangs the rest on the hood over the stove. What he says depends on the evening (`SAY.day`, `SAY.late`, `SAY.well`).
+- **Afterward, for good:** the ham hock hangs on the hood, the board on the wall says "bean soup with HAM!", and what Renzo and the man at the long table say about dinner changes (`SWAP`: old line, new line; the lines themselves stay in `words.js` and `dinner.js`, so a change there has to be made in `SWAP`, too).
+- It is still hers until he has lifted it off the bar. If she hops down before that it is back in her pockets; after that he finishes alone. If the engines rest or the story goes on, everything jumps to how it is afterward.
+- Note: `ham_in`. 4 points, once. The tears are two thin lines on the surface of the face (`Tears`), found from the face of whoever it is, so others could use them, too.
+
 ### What only Lint gets to, built on 2026-12-28
 
 `ship/nooks.js`: the small door at the top of the shaft (2 points, Lint alone), and what ticks behind the console on the bridge (1 point, Lint and the lizard, and 1 when the captain has it back). Scenes like those in `company.js`, on the same list. Both can still be seen after a reload.

@@ -1,9 +1,9 @@
 // What is said and written in the wide part of the market. A line is text, or [text, { foreign word: meaning }]. The keys are the same as in lines.js.
 
-/** What stands over the closed huts, in the order of mark.shops: honest trades that one finds at a Christmas market in Transylvania */
-export const SHUT = ['PIELĂRIE', 'COVRIGI', 'ICOANE PE STICLĂ', 'DULCEAȚĂ', 'SĂPUN DE CASĂ', 'NUCI ȘI ALUNE', 'BRODERIE', 'PÂINE CU CARTOFI', 'OPINCI', 'TĂMÂIE', 'BRAZI DE CRĂCIUN', 'ZACUSCĂ', 'CEASURI VECHI', 'FELINARE', 'PLĂCINTE'];
+/** What stands over the closed huts, in the order of mark.shops (in front of the tenth there is a table with smoked meat, see scale.js): honest trades that one finds at a Christmas market in Transylvania */
+export const SHUT = ['PIELĂRIE', 'COVRIGI', 'ICOANE PE STICLĂ', 'DULCEAȚĂ', 'SĂPUN DE CASĂ', 'NUCI ȘI ALUNE', 'BRODERIE', 'PÂINE CU CARTOFI', 'OPINCI', 'AFUMĂTURI', 'BRAZI DE CRĂCIUN', 'ZACUSCĂ', 'CEASURI VECHI', 'FELINARE', 'PLĂCINTE'];
 /** Notes on the shutters: which hut, and what it says. They mean: closed, open again tomorrow at ten, closed for today, back soon */
-export const NOTES = [[1, 'Închis'], [2, 'Revin mâine\nla ora 10'], [4, 'Închis\npentru azi'], [7, 'Mâine\nde la 10'], [9, 'Închis'], [11, 'Revin mâine'], [12, 'Mă întorc\nimediat'], [14, 'Închis\npentru azi']];
+export const NOTES = [[1, 'Închis'], [2, 'Revin mâine\nla ora 10'], [4, 'Închis\npentru azi'], [7, 'Mâine\nde la 10'], [11, 'Revin mâine'], [12, 'Mă întorc\nimediat'], [14, 'Închis\npentru azi']];
 export const STAND = 'DOBOARĂ CONSERVELE';
 
 /** The man with the tin cans */

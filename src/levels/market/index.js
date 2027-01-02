@@ -18,6 +18,7 @@ import { Chestnuts, Errand, Fireside, Glass, Wheel } from './stalls.js';
 import { Cheese, Ginger, Toys, Wool } from './stalls2.js';
 import { Grill, Heat, Sled, Wine, sellersFaces } from './tries.js';
 import { Box, Clay, Eyes, Watch } from './tries2.js';
+import { smokeStall } from './scale.js';
 import { UnderTable } from './kevin.js';
 import { MarketMusic } from './music.js';
 import { Board } from './quests/board.js';
@@ -75,7 +76,7 @@ export class MarketLevel {
     }
   }
   /** The wide part of the market: its shapes, what stops a cat there, its lamps, and more room to walk */
-  #widen(q) { const w = this.world, b = makeBulbs(q.bulbs); this.wide = true; b.material.dispose(); b.material = this.bulbs.material; this.scene.add(b); this.#show(q.parts); this.#walls(q.col); w.col.push(...q.col); Object.assign(w.mark, q.mark, places(q.mark.walls)); this.snow.roofs = w.col.filter((c) => c.roof); this.edge = WIDE; LOOK.uIce.value.fromArray(w.mark.ice); LOOK.uIceW.value = w.mark.ice[4]; }
+  #widen(q) { const w = this.world, b = makeBulbs(q.bulbs); this.wide = true; b.material.dispose(); b.material = this.bulbs.material; this.scene.add(b); this.#show(q.parts); this.#walls(q.col); w.col.push(...q.col); Object.assign(w.mark, q.mark, places(q.mark.walls)); smokeStall(this); this.snow.roofs = w.col.filter((c) => c.roof); this.edge = WIDE; LOOK.uIce.value.fromArray(w.mark.ice); LOOK.uIceW.value = w.mark.ice[4]; }
   /** The same on a slow line, when she is already walking about: one step after the other, a few frames apart, so that the picture never stops for long */
   #lately(q) {
     return [() => { const n = this.scene.children.length; this.#widen(q); const New = this.scene.children.slice(n).filter((o) => o.isMesh && o.visible && !this.bits.some((b) => b.o === o)); for (const o of New) o.visible = false; this.late.splice(0, 0, ...Array.from({ length: Math.ceil(New.length / 3) }, (_, i) => () => { for (const o of New.slice(i * 3, i * 3 + 3)) o.visible = true; })); if (this.mirror) this.#unseen(); },
@@ -114,7 +115,7 @@ export class MarketLevel {
   grip(p) { if (!this.wide) return 1; const [ax, az, bx, bz, w] = this.world.mark.ice, dx = bx - ax, dz = bz - az, l = Math.hypot(dx, dz), s = ((p.x - ax) * dx + (p.z - az) * dz) / l; return s > 0.1 && s < l - 0.1 && Math.abs((p.x - ax) * dz - (p.z - az) * dx) / l < w * 0.46 ? 0.1 : 1; }
   hold(p) { if (this.tomb.inside(p.x, p.y, p.z)) return false; let inn = false, best = 1e9, bx = 0, bz = 0, wall = 0; const E = this.edge; for (let i = 0, j = E.length - 1; i < E.length; j = i++) { const [ax, az] = E[j], [x, z] = E[i]; if (z > p.z !== az > p.z && p.x < ((ax - x) * (p.z - z)) / (az - z) + x) inn = !inn; const dx = x - ax, dz = z - az, t = clamp(((p.x - ax) * dx + (p.z - az) * dz) / (dx * dx + dz * dz)), qx = ax + dx * t, qz = az + dz * t, d = Math.hypot(p.x - qx, p.z - qz); if (d < best) { best = d; bx = qx; bz = qz; wall = E[j][2]; } } if (inn) return false; p.x = bx; p.z = bz; return best > 0.02 && !wall; }
   openPortal() { this.portal.open(); }
-  bestTarget(p) { return p.host ? null : aim(this, p); }
+  bestTarget(p) { return p.host ? (p.host.clicks ? { pos: p.gaze || p.pos, label: p.host.clicks, act() {} } : null) : aim(this, p); }
 
   update(dt) {
     if (this.late?.length && this.game.state === 'play' && this.frame % 4 === 0) this.late.shift()();
