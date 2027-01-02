@@ -22,7 +22,7 @@ export class Whales {
   }
   hide() { this.state = 'away'; this.t = 0; this.wait = 1e9; for (const w of [this.mother, this.calf]) { w.p.set(0, -20, -400); w.group.visible = false; } }
   /** She has gone under. They are on their way. */
-  arrive() { this.hide(); this.wait = 12; this.met = false; this.by = false; this.visit = 0; this.rest = 0; this.up = 40; this.cup = 20; this.p0 = 4; }
+  arrive() { this.hide(); this.lead = null; this.wait = 12; this.met = false; this.by = false; this.visit = 0; this.rest = 0; this.up = 40; this.cup = 20; this.p0 = 4; }
   get near() { return this.state !== 'away'; }
   /** They come out of the haze from the side, so far off that one does not see where they come from. `look`: which way the camera looks. */
   #come(cat, look) { const s = (this.side = look.x * look.z > 0 ? 1 : -1), far = 62; this.state = 'pass'; this.t = 0; this.by = false; const z = this.#line(cat); this.mother.p.set(cat.x + s * far, -6.5, z); this.mother.yaw = (-s * Math.PI) / 2; this.calf.p.set(cat.x + s * (far - 3), -4.5, z + 3.4); this.calf.yaw = this.mother.yaw; this.mother.speed = this.calf.speed = 3.2; }
@@ -47,6 +47,7 @@ export class Whales {
   }
   /** The calf stays at her side, goes up to breathe more often than she does, and comes over to look at whoever is there. */
   #child(dt, cat, l) {
+    if (this.lead) return this.lead(dt); // it is busy with her, see leap.js
     const { mother: m, calf: c } = this, s = Math.sin(m.yaw), k = Math.cos(m.yaw); let sp; this.cup -= dt; this.cool = Math.max(0, (this.cool || 0) - dt);
     if (!this.visit && !this.cool && l < 21 && (this.state !== 'pass' || Math.abs(m.p.x - cat.x) < 12)) { this.visit = 0.01; this.look = 0; this.told = false; this.ang = Math.atan2(c.p.z - cat.z, c.p.x - cat.x); }
     if (this.visit) {

@@ -8,6 +8,7 @@ import { fishSkin, Lone, School } from './fish.js';
 import { Beast, Eels, Ray, Rover, Turtle } from './beasts.js';
 import { Whales } from './whales.js';
 import { Pod } from './pod.js';
+import { POSTS } from './knot.js';
 import { makeMore, MORE } from './more.js';
 
 // The first place: the reef off the town, a few minutes by boat from the dock. Sand at 13 meters, the reef behind it, and then the wall, which goes down more than two kilometers here.
@@ -54,6 +55,7 @@ export async function buildReef(scene, F, Q, rest) {
   for (const [x, y, z] of await spots(Q ? 90 : 40, wall(9, 40), 2.2)) { await rest(); stand('lettuce', x, y, z, R.range(0.6, 1.15), { lean: 0.75, sink: 0.1 }); }
   for (const [x, y, z] of await spots(Q ? 34 : 18, () => (R() < 0.5 ? top(0.9)() : wall(13, 36)()), 5)) { await rest(); stand('barrel', x, y, z, R.range(0.75, 1.5), { lean: 0.45, sink: 0.1 }); }
   // Sponges
+  for (const [i, [x, z, s]] of POSTS.entries()) stand('barrel', x, heightAt(x, z), z, s, { lean: 0.1, sink: 0.05, yaw: i * 2.1 }); // the three with the rope round them
   for (const [x, y, z] of await spots(Q ? 60 : 28, () => (R() < 0.4 ? top(0.85)() : wall(10, 34)()), 2.6)) { await rest(); stand('tubes', x, y, z, R.range(0.7, 1.35), { lean: 0.55, sink: 0.04 }); }
   for (const [x, y, z] of await spots(Q ? 90 : 40, () => (R() < 0.45 ? top(0.8)() : wall(10, 40)()), 1.8)) { await rest(); stand('finger', x, y, z, R.range(0.7, 1.4), { lean: 0.6, sink: 0.03 }); }
   for (const [x, y, z] of await spots(Q ? 50 : 20, () => (R() < 0.5 ? top(0.8)() : wall(10, 30)()), 2.4)) { await rest(); stand('greentube', x, y, z, R.range(0.6, 1.1), { lean: 0.6, sink: 0.05 }); }
