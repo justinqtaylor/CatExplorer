@@ -343,11 +343,11 @@ A small service robot, as big as a shoe box, with two tracks, one round lamp for
 
 The laboratory and the cabins wait until this is done.
 
-### The thread around Matti's World, built on 2026-12-28
+### The thread on Matti's World, changed on 2027-01-01
 
-The old woman's thread (T) does something of its own on the planet (`planet/yarn.js`, loaded the first time it is used). The ball rolls straight ahead, all the way around, and comes back from behind after about a minute. Then a thread of light lies around the world for eight minutes. Touched, it sounds, and the light runs around it both ways. The first time, some seconds later, a second and lower note comes that she did not play. On the other side somebody has lain in the moss, just as long as a cat, with a little cream and gray fur in it. Lying down there gives 8 points and the tuft of fur, once, and then the low note comes again from where she began. The hollow is only there while the thread is.
+The old woman's thread (T) used to roll once all the way around the world here, and everybody who tried it took that for a mistake. Since 2027-01-01 it does what it does everywhere else: it leads to the nearest thing on the list that she hasn't done yet. `Round` in `planet/yarn.js` tells `entities/thread.js` how far something is along the ground and where the water is, because the ground turns under her. It knows two secrets and leads to them when she is near: the way into the mountain, and the hollow in the moss where somebody has lain (`Hollow`, at (-262, -34), a tuft of fur the first time). T winds it up again.
 
-Nobody ever says who it was: it is one of the hints that others go through the portals too. No mark, no entry, no achievement. T again winds the thread up.
+Nobody ever says who lay there: it is one of the hints that others go through the portals too. No mark, no entry, no achievement.
 
 ### Juno at the round window, built on 2026-12-29
 
@@ -408,7 +408,7 @@ Places around the ship that are too small for the shuttle and its two arms. Ever
 - The names are a picture, `tools/space/names.py` paints it.
 - **To look at it:** the notes above and `o_ice0`, `o_ice1`, `o_ice2`, `o_ice`, `o_flap_ask`. With `o_flap` and `o_lamp` as well only the print is left.
 
-**3. Knock, knock** (`outside/panes.js`, `outside/behind.js`, quest `space:panes`, 12 points, 3 for each window). Juno asks for it: right after somebody has tapped on her window from the bubble, or later over the radio, once the outlets are done. There are four windows, and at each of them something of its own happens, once with words and after that whenever she knocks again:
+**3. Knock, knock** (`outside/panes.js`, `outside/behind.js`, quest `space:panes`, 12 points, 3 for each window). The captain asks for it (until 2027-01-01 it was Juno): right after somebody has tapped on her window from the bubble, or later over the radio, once the outlets are done. There are four windows, and at each of them something of its own happens, once with words and after that whenever she knocks again:
 
 - the bridge: it is dark, then the light goes on, and the captain comes and lays a hand on the glass
 - the garden, the right one of the tall windows over Juno's: it is fogged up, one only sees a shadow, and then Hana wipes it clear and waves
@@ -466,7 +466,7 @@ They are extras. The goal can be reached without them.
 
 ### The caverns, built on 2026-12-29
 
-Inside the mountain there is a hollow, and nothing says so before she has been in it (`planet/under.js`: no activity, no line in the list, nothing in the compass). The way in is an opening low on the side of the mountain. `cave.js` holds the plan, `cave.worker.js` works out the walls and the light on them beside the page as soon as she comes near, `cavern.js` is the place itself. The song for it is in `songs.js`.
+Inside the mountain there is a hollow, and nothing says so before she has been in it (`planet/under.js`: no activity, no line in the list, nothing in the compass). The way in is an opening low on the side of the mountain. Since 2027-01-01 bunches of crystals stand on the slope, small ones near the top and larger ones toward the opening, and two of them on both sides of it (`gleam` in `furnish.js`), so that one finds it from above and from below. `cave.js` holds the plan, `cave.worker.js` works out the walls and the light on them beside the page as soon as she comes near, `cavern.js` is the place itself. The song for it is in `songs.js`.
 
 - **The hall**, with daylight from a gap in the roof, **the blue chamber, the violet chamber, the green pool**, and one more part that the plan calls hidden: no name, no mark, no light.
 - **Five crystals ring** when she touches them (`chimes.js`). After a few tries the chamber plays some notes itself, and she can tap the same ones, three times, each a little longer. The music goes quiet for that. The light shows the notes as well, so it can be done without sound.
@@ -718,3 +718,11 @@ Points on board stay the same in sum: boxes now give 28 and mugs 24, which makes
 - `OPEN` in `ship/goal.js`: the satellite dish and Tomek's outlets (`o_ice`), or Matti has been found already. `level.leads` in `space/index.js`: in between, each task begins when the one before it ends. `level.after`: Matti is home, and everything else may ask for her.
 - `due` on an activity: not on any list and without a marker until then, unless she has found it by herself (`game.early`).
 - `flight.js #edge`: she stops at 260 m from the ship and at 1,400 m from the middle of Matti's World. There is nothing in between.
+
+## Something asleep (round 201)
+
+`planet/sleepers.js` (with `planet/spot.js`): five animals lie rolled up between the round stones. The one nearest to her stirs every few seconds. A tap wakes it up; when all five are awake they roll around her once. After that they roll along when she runs and can be pushed like a ball. Quest `planet:asleep`, activity `asleep` (20 points), notes `slp_0` to `slp_4`. One shape drawn five times, and the shader rolls it up.
+
+## The leaves that fly away (round 202)
+
+`planet/leaftrees.js` (`planet/leaves.js` is the leaf material, something else): three trees, 15 m, 120 m and 220 m from the shuttle. What sits on the twigs are animals with their wings closed. If she touches a trunk they fly ahead of her to the closest tree she hasn't touched yet and come back for her when she falls behind. At the last one all three swarms circle around her, then each flies home. Quest `planet:leaves`, activity `leaves` (22 points, on the list from the start), notes `leaf_0` to `leaf_2`. The way between the trees is dry; check that again if one of them is moved.

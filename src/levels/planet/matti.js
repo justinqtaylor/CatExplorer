@@ -23,10 +23,9 @@ const SAID = {
     ['Matti', 'I\u2019m all right. My shoulder hurts a little, but I can walk.'],
     ['Matti', 'There was a bang behind me, and the escape pod launched with me inside. Its thrusters are too small to get back to the ship, so I steered for this little world and opened the parachute once I was down in the air.'],
     ['Matti', 'The microphone\u2019s broken, only the button still works. I\u2019ve been pressing it twice every time the ship comes over.'],
-    ['Juno', 'Matti, is that you? I can hear you!'],
+    ['Captain Okoro', 'Matti, this is the bridge. Is that really you?'],
     ['Matti', 'Yes, it\u2019s me. I can hear you, too, over the cat\u2019s radio.'],
-    ['Juno', 'I knew it was you, and I told everybody!'],
-    ['Captain Okoro', 'Matti, this is the bridge. We\u2019ve been looking for you. Are you hurt?'],
+    ['Captain Okoro', 'We\u2019ve been looking for you. Are you hurt?'],
     ['Matti', 'Only my shoulder.'],
     ['Dario', 'It\u2019s good to hear your voice.'],
     ['Renzo', 'I\u2019ve still got your bowl on the table. I\u2019ll make you some fresh soup.'],
@@ -38,7 +37,7 @@ const SAID = {
   wait: [['Matti', 'Take your time, I\u2019m fine up here.']], put: [['Matti', 'The pencil goes on the flat stone, right where the lines on the map meet.']],
   seat: [['Matti', 'I\u2019ve made myself comfortable in here, so we can fly whenever you like.']],
 };
-const VOICES = { Matti: VOICE, Juno: 262, 'Captain Okoro': 172, Dario: 110, Renzo: 124 };
+const VOICES = { Matti: VOICE, 'Captain Okoro': 172, Dario: 110, Renzo: 124 };
 
 export class Matti extends Toy {
   /** high(a, b): how high the ground is beside the stone, over its middle. base: from the stone to the ball */

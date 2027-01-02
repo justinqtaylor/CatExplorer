@@ -169,11 +169,11 @@ The shuttle dives into the air, clouds and a glow outside the windows, and that 
 
 It is so small that one sees it curve. Matti was right in every number. **She finishes what he set out to do**, and everybody on board is on the radio while she does it.
 
-1. **Matti's map.** He drew nine places from far away, through the glass, and put a small question mark at each. Juno has the map in front of her. Whenever the cat gets to one of them, Juno crosses out a question mark and says one sentence about what he had guessed: "He wrote *trees?* Are they trees?" "He thought that this was a shadow. It's water!" The nine places are the ones that are there already. In the log it is *An unfinished map*, and it goes on from where Matti stopped
+1. **Matti's map.** He drew nine places from far away, through the glass, and put a small question mark at each. Juno has the map in front of her. Whenever the cat gets to one of them, Juno crosses out a question mark and says one sentence about what he had guessed: "He wrote *trees?* Are they trees?" "He thought that this was a shadow. It's water!" The nine places are the ones that are there already. In the log it is *An unfinished map*, and it goes on from where Matti stopped **Since 2027-01-01 Juno doesn't say anything over the radio anymore, neither here nor in space: her comments confused people. What one has to know is said by the captain, Noor or Matti.**
 2. **The animal.** Nobody has a name for it. With it she gets around the world in about three minutes. "Before breakfast," says Ines. "He said before breakfast."
 3. **The highest place.** As soon as five of the nine are crossed out (not all of them), the last card says where to go: the flat stone at the highest point of Matti's World, away from the tall needle. That is where she puts down his pencil, which she has caught outside. If she comes without it, the card says that it is still drifting beside the ship, and by what it can be found
 4. **The name.** The captain asks what it is to be called. Until now nobody has been allowed to give it a name. Juno looks on the map. Next to the nebula in the shape of a cat there is something in small letters. She reads it out: *Ask the cat.* Nobody says anything. The button says *Answer*, and the cat meows, once. A moment. The captain: "Write that down." **That is the last sentence of the story**
-5. **The portal** opens on that stone, if the meter is full. If it is not, the card says so, and the portal opens there as soon as it is. It stands nowhere else, on no deck and not outside. Before she walks into it Juno says over the radio: "You can come back, you know. The door doesn't close." One can go back to the ship at any time and come back here
+5. **The portal** opens on that stone, if the meter is full. If it is not, the card says so, and the portal opens there as soon as it is. It stands nowhere else, on no deck and not outside. One can go back to the ship at any time and come back here
 
 **The meter holds 650** (`ship/goal.js`), more than everything on board together, also with the quarter more that Tabby gets. The portal stands on Matti's World and nowhere else. With the case, the letters and the last map one gets there by the way, without having to collect everything.
 
@@ -183,7 +183,7 @@ Before this level she floats in a white void and asks herself why she keeps jump
 
 - **The same blue.** The light that Matti measured four times lasted nine seconds and was blue. The ship's log says of the night when the cat came: a blue light in the hold, nine seconds. He says the one himself, over his map, and the other stands on the tablet. Nobody puts them side by side
 - **Somebody was here before.** On the flat stone at the highest place there is a row of small shallow hollows, worn smooth, as large as a cat's paw. They lead to the middle of the stone and end there. They are much older than she is
-- **Juno's question.** At some point, when nothing else is going on, over the radio: "Do you think it goes somewhere where somebody's waiting for you? Or do we only wish it did?" Nobody has an answer
+- **Juno's question** over the radio is gone since 2027-01-01, with all of her radio lines.
 
 (For whoever writes on: in every level there has been somebody who was alone, and then a cat came. That is the pattern, and it is never said.)
 
@@ -204,7 +204,7 @@ In eleven years 62 people have lost a lot. Noor has a list of it. Whatever the c
 | the pup and the lizard | Matti's World, among the tall trees | one digs, the other goes in | a small hollow full of glowing seeds, and their light stays on the coat for a while |
 | Kevin | Matti's World, on open ground | he barks, and some time later his bark comes from behind, once around the world. He turns round and is speechless | the herd lifts its heads and comes over |
 | **the spell, on board** | anywhere, while the engines rest | the ball does not roll, it floats, and the thread hangs in the air behind it. It leads to something that has been drifting in the ducts for years | a letter that was never sent. Its owner reads it and keeps it |
-| **the spell, on Matti's World** | anywhere outside in the open | the ball rolls straight ahead and does not stop. After a while it comes back from behind, and a thread of light lies around the whole world for a few minutes | she can walk along it. On its way it passes over something that is only there while the thread shines |
+| **the spell, on Matti's World** | anywhere outside in the open | it leads to the nearest thing she hasn't done yet, as in every other level, and to two secrets when they are near | see "The thread on Matti's World" in LEVEL5.md |
 
 The spell finds only things that the list on F knows; these two are exceptions, and nothing in the game says so.
 

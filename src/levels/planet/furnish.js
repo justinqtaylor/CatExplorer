@@ -12,6 +12,7 @@ import { layBeds } from './beds.js';
 import { layBasins, layBurrows, layTowers } from './basins.js';
 import { layBog } from './bog.js';
 import { layIce } from './ice.js';
+import { bunch } from './crystals.js';
 
 // Where everything stands: the places that one can tell apart, all the way around, and the stones in between.
 
@@ -74,6 +75,9 @@ export function furnish(T, { rocks, shapes, plants }) {
     for (let k = Math.floor(r() * 3.6 - 0.6), j = 0; j < k; j++) { const e = round(d, r() * 6.283, s * 1.15 + 0.3 + r() * 1.6), b = pick(e), t = Math.max(0.16, s * (0.18 + r() * 0.4)); if (b && free(e, 6.5 + t) && !ice(e, t * 1.4 + 0.5)) rest(b, e, t, 0.1 + r() * 0.2); }
   }
   // The low wall of rock on the far side of the mountain: nothing grows in front of the opening, and a few blocks have come down beside it
-  { const d = (x, z) => DEN.from(x, 0, z, new V()).normalize(); for (const [x, m] of [[27, 4.6], [31, 4.6], [35, 4.2], [39, 3.4]]) T.clear(d(x, 1), m); for (const [n, x, z, s, sink] of [['hulk', 29.3, -5.2, 1.5, 0.3], ['crag', 29.6, 6.6, 1.25, 0.28], ['block', 31.6, -3.7, 0.55, 0.25], ['slab', 32.4, 5.2, 0.6, 0.2], ['wedge', 27.2, 10.5, 1.7, 0.35], ['back', 27.6, -11, 1.9, 0.35], ['dark', 33.4, -5.6, 0.32, 0.2], ['crumble', 30.4, 4.2, 0.36, 0.2]]) if (K[n]) rest(n, d(x, z), s, sink); }
+  { const d = (x, z) => DEN.from(x, 0, z, new V()).normalize(); for (const [x, m] of [[27, 4.6], [31, 4.6], [35, 4.2], [39, 3.4]]) T.clear(d(x, 1), m); for (const [n, x, z, s, sink] of [['hulk', 29.3, -5.2, 1.5, 0.3], ['crag', 29.6, 6.6, 1.25, 0.28], ['block', 31.6, -3.7, 0.55, 0.25], ['slab', 32.4, 5.2, 0.6, 0.2], ['wedge', 27.2, 10.5, 1.7, 0.35], ['back', 27.6, -11, 1.9, 0.35], ['dark', 33.4, -5.6, 0.32, 0.2], ['crumble', 30.4, 4.2, 0.36, 0.2]]) if (K[n]) rest(n, d(x, z), s, sink);
+    // The crystals from inside come through the slope here and there. They get larger toward the opening, so somebody who stands at the top sees where there is something
+    const ice = new THREE.MeshPhysicalMaterial({ color: 0xc4d6d8, roughness: 0.10, metalness: 0, clearcoat: 0.6, clearcoatRoughness: 0.05, emissive: 0x3f7f92, emissiveIntensity: 0.22, transparent: true, opacity: 0.86 }); [[3, 17, 0.46, 0.062, 0.40, 1.10], [4, 24, 0.80, 0.075, 0.60, 0.86]].forEach(([seed, count, wide, thin, spread, tall], i) => T.kind('gleam' + i, [{ near: bunch(seed, { count, wide, thin, spread, tall }), far: bunch(seed, { count, wide, thin, spread, tall, plain: true }), mat: ice }], { fine: 5, reach: 30 }));
+    for (const [k, x, z, s] of [[1, 36.2, -4.6, 1.5], [0, 37.4, 6.4, 1.8], [0, 40.6, -3.6, 0.8], [1, 25.2, 4.4, 1.9], [0, 24.6, -3.2, 2.1], [0, 20.5, 6.6, 1.3], [1, 15.6, 2.6, 1.0], [0, 9.6, 5.2, 0.9], [1, 3.4, 1.8, 0.65], [0, -2.6, 4.0, 0.55]]) { T.clear(d(x, z), 0.5 + s * 0.5); rest('gleam' + k, d(x, z), s, 0.06); } }
   layBasins(T); layTowers(T); layBurrows(T); layStones(T, S); layBeds(T, { moss, leaves, mud }); layBog(T, G, { moss, leaves }, tall); layIce(T, G, leaves.feather);
 }
