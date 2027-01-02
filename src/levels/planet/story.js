@@ -40,7 +40,7 @@ const SAID = {
   enough: [['Juno', 'That\u2019s five. He drew a thin line from each of them, and they all meet at the highest point.'], ['Noor', 'When he\u2019s finished a map he always puts his pencil down on it, right where it ends.']],
   have: [['Juno', 'You\u2019ve still got his pencil!']],
   lost: [['Juno', 'But his pencil isn\u2019t here. It\u2019s still out there, over the roof of the bridge.'], ['Captain Okoro', 'You can come and get it, that stone isn\u2019t going anywhere.']],
-  name: [['Matti', 'So that\u2019s the end of my map, and now it needs a name.'], ['Matti', 'I didn\u2019t want to give it one before I\u2019d been here myself.'], ['Juno', 'You wrote something down, next to the nebula that looks like a cat. It\u2019s very small.'], ['Matti', 'I know, so read it out.'], ['Juno', 'It says: Ask the cat.']],
+  name: [['Matti', 'So that\u2019s the end of my map, and now this world needs a name of its own.'], ['Matti', 'I can\u2019t write Matti\u2019s World on my own map.'], ['Juno', 'You wrote something down, next to the nebula that looks like a cat. It\u2019s very small.'], ['Matti', 'I know, so read it out.'], ['Juno', 'It says: Ask the cat.']],
   last: [['Matti', 'Write that down.']], light: [['Matti', 'That\u2019s the light I saw when I flew past! I wanted to tell all of you about it.']],
   back: [['Juno', 'You can come back, you know, because the door doesn\u2019t close.']],
   ask: [['Juno', 'Do you think somebody\u2019s waiting for you on the other side?']],

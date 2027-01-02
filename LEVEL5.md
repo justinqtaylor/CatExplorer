@@ -185,11 +185,11 @@ In the log, as in the other levels. Each is offered, can be turned down, can be 
 
 ## The end
 
-The goal is 650 points (`GOAL` in `goal.js`). Whoever had 500 or more before it was raised on December 31, 2026 keeps the old one (`FORMER`, and the note `more` for everybody else). It is one meter for the ship, for what is outside and for the small world, and it is much more than the ship can give before she leaves it (about 435 with the games for the rests, and 545 for Tabby with her quarter more). With the decks that open at the end the ship has more than that to give, but by then she has been to the small world. What she does outside and on the small world counts one and a half times (`FARTHER` in `goal.js`, `level.worth`): whoever follows the story on board has about 200 points, the letters, Matti's things and the map bring about 170 more, and the rest comes from other things outside and on the small world, or from the decks that open once she is back on board with Matti.
+The goal is 650 points (`GOAL` in `goal.js`). Whoever had 500 or more before it was raised on December 31, 2026 keeps the old one (`FORMER`, and the note `more` for everybody else). It is one meter for the ship, for what is outside and for Matti's World, and it is much more than the ship can give before she leaves it (about 435 with the games for the rests, and 545 for Tabby with her quarter more). With the decks that open at the end the ship has more than that to give, but by then she has been to Matti's World. What she does outside and on Matti's World counts one and a half times (`FARTHER` in `goal.js`, `level.worth`): whoever follows the story on board has about 200 points, the letters, Matti's things and the map bring about 170 more, and the rest comes from other things outside and on Matti's World, or from the decks that open once she is back on board with Matti.
 
-**There is no portal on board.** It stands on the small world, at its highest place, so she needs the card and the shuttle first. If the meter is full before that, the game only says where the portal is not (`AWAY` in `goal.js`), and later where it is.
+**There is no portal on board.** It stands on Matti's World, at its highest place, so she needs the card and the shuttle first. If the meter is full before that, the game only says where the portal is not (`AWAY` in `goal.js`), and later where it is.
 
-## The case, the shuttle and the small world
+## The case, the shuttle and Matti's World
 
 *Decided on 2026-12-28, built. The solution is in `MYSTERY.md`: do not open it if you want to play this without knowing.*
 
@@ -205,7 +205,7 @@ After the first hour on board the level becomes a **murder mystery**, a quiet on
 
 **A small robot comes along** *(wished on 2026-12-28, the way to it is built)*. A quest leads to it, and after that it is a buddy like the pup, the lizard and Kevin: it can be chosen in the menu in every level, two at most, and it has its own scenes with each of the other three.
 
-**Buddies can help** *(wished on 2026-12-28)*. On board, outside and on the small world there are things that one buddy, or two together, make easier or find by themselves: the pup has a nose, the lizard fits into gaps and climbs walls, Kevin is strong and loud, the robot knows the ship from the inside. None of that is ever needed for the case, the card, the shuttle or the landing. A cat who comes alone gets everywhere, by a longer way. So whoever she has with her decides what she discovers, and a second round with other company finds other things. A few finds belong to one buddy or one pair alone; the log does not list them as missing.
+**Buddies can help** *(wished on 2026-12-28)*. On board, outside and on Matti's World there are things that one buddy, or two together, make easier or find by themselves: the pup has a nose, the lizard fits into gaps and climbs walls, Kevin is strong and loud, the robot knows the ship from the inside. None of that is ever needed for the case, the card, the shuttle or the landing. A cat who comes alone gets everywhere, by a longer way. So whoever she has with her decides what she discovers, and a second round with other company finds other things. A few finds belong to one buddy or one pair alone; the log does not list them as missing.
 
 ### The accident, built on 2026-12-28
 
@@ -226,7 +226,7 @@ After the first hour on board the level becomes a **murder mystery**, a quiet on
 
 ### Matti is alive, built on 2026-12-30
 
-The user's wish: he is found alive on the small world, with early hints, so that it isn't stressful. The front of *Tern 1* is an escape pod that launches by itself, and he landed on his small world in it. The parachute opened only in the planet's air.
+The user's wish: he is found alive on Matti's World, with early hints, so that it isn't stressful. The front of *Tern 1* is an escape pod that launches by itself, and he landed on his small world in it. The parachute opened only in the planet's air.
 
 - **The hints:** right after the light his radio clicks twice (`clicks`, `farewell.js`), again and again, and from then on people say that they are looking for him. The dish outside hears that the clicks come from the small light.
 - **Up there** (`planet/matti.js`): the escape pod, the parachute and Matti beside the flat stone at the highest point. Notes `mat_seen`, `mat_found` (15 points). He puts his pencil to use if she has it with her, and otherwise sits down in Tern 2 while she is somewhere else. Quests `planet:matti`, then `planet:home`.
@@ -343,7 +343,7 @@ A small service robot, as big as a shoe box, with two tracks, one round lamp for
 
 The laboratory and the cabins wait until this is done.
 
-### The thread around the small world, built on 2026-12-28
+### The thread around Matti's World, built on 2026-12-28
 
 The old woman's thread (T) does something of its own on the planet (`planet/yarn.js`, loaded the first time it is used). The ball rolls straight ahead, all the way around, and comes back from behind after about a minute. Then a thread of light lies around the world for eight minutes. Touched, it sounds, and the light runs around it both ways. The first time, some seconds later, a second and lower note comes that she did not play. On the other side somebody has lain in the moss, just as long as a cat, with a little cream and gray fur in it. Lying down there gives 8 points and the tuft of fur, once, and then the low note comes again from where she began. The hollow is only there while the thread is.
 
@@ -353,7 +353,7 @@ Nobody ever says who it was: it is one of the hints that others go through the p
 
 From outside one looks through the round window into the commons, and there stands Juno herself, with one hand on the glass, following the shuttle with her eyes. `space/window.js` draws that room behind the pane into a picture of its own: the walls come from one photograph of the finished commons (`space/data/commons.webp`, taken from the middle of the window), laid onto floor, ceiling and walls so that it shifts when the shuttle moves; the bench, the ring and Juno are real shapes. If the commons change, the photograph has to be taken again. She only waves once they know each other.
 
-### The small world seen from the shuttle, built on 2026-12-28
+### Matti's World seen from the shuttle, built on 2026-12-28
 
 From `space` the ball shows the same regions as the ground does (`planet/hours.js`, `planet/ground.js`): gold at noon, green in the morning, a red first light, a pink evening, a deep blue night. The land below keeps the color one saw while flying toward it.
 
@@ -419,9 +419,9 @@ Behind the panes are the real figures from the ship (the small pictures of them)
 
 While she watches, the lens is shifted (`Outside.show`) so that the face is in the middle of the picture and she is at its edge, and the camera comes a little nearer (`Outside.near`). The same is done in the crawlway while the crew reads the names.
 
-### The small world: its landscapes, begun on 2026-12-29
+### Matti's World: its landscapes, begun on 2026-12-29
 
-The sun stands still over the small world, so every part of it has its own time of day, and each is becoming a landscape of its own that one knows by the shape of the ground alone. The shapes are in `planet/forms.js` (`shape` in `ball.js` asks there before it puts in the mountain, the lakes and the level places, so those stay where they are), the colors in `hours.js` and `ground.js`, the low plants in `meadow.js`, trees and stones in `furnish.js`, what floats in the air in `drift.js`. The larger plants come from `tools/planet/plants.py`.
+The sun stands still over Matti's World, so every part of it has its own time of day, and each is becoming a landscape of its own that one knows by the shape of the ground alone. The shapes are in `planet/forms.js` (`shape` in `ball.js` asks there before it puts in the mountain, the lakes and the level places, so those stay where they are), the colors in `hours.js` and `ground.js`, the low plants in `meadow.js`, trees and stones in `furnish.js`, what floats in the air in `drift.js`. The larger plants come from `tools/planet/plants.py`.
 
 - **Morning, around the shuttle:** soft green terraces, plants with leaves as large as umbrellas, cushions of moss with flowers on them, a stream of springs in stone basins, pollen that rises.
 - **Noon:** a dry plain with a riverbed without water, trees with flat crowns and thick trunks, mud towers, straw and thorny rosettes. In the middle of it lie the dunes, with a small water between them.
@@ -477,7 +477,7 @@ Inside the mountain there is a hollow, and nothing says so before she has been i
 
 The caverns are extras too: neither the story nor the goal need them.
 
-### How much is drawn on the small world
+### How much is drawn on Matti's World
 
 The cat's own coat is about 640,000 triangles in Photo, everything else together should stay below a million. What helps, so that nobody takes it out by accident:
 
@@ -492,14 +492,14 @@ The cat's own coat is about 640,000 triangles in Photo, everything else together
 - Noor calls once the crawlway or the windows are done, or after five quiet minutes. Whoever finds it alone hears another line from her instead.
 - Inside a plug has come loose and drifts on its cable. The first push slips off, the second one goes in, and the lamps come on. Then the camera on top needs a paw as well: three strokes, and the frost is gone. From then on the camera follows her when she is near.
 - Noor gets all the old pictures. The last one is gray and fuzzy, and she doesn't know what it shows. Nobody explains it, here or later.
-- In the back, behind the ring, there is something to lie down on. No points, no mark, no entry, no word about it from anybody: it belongs to the hints that others go through the portals too, like the hollow in "The thread around the small world". From there one sees the ship in the middle of the opening, so its position and how it lies in space belong together (`LIE`).
+- In the back, behind the ring, there is something to lie down on. No points, no mark, no entry, no word about it from anybody: it belongs to the hints that others go through the portals too, like the hollow in "The thread around Matti's World". From there one sees the ship in the middle of the opening, so its position and how it lies in space belong together (`LIE`).
 - While the shuttle is near it, the shadows of the sun are those of the probe (`shade` in `outside/index.js`, `#shine` in `space/index.js`).
 
 Lying down out here is `rest` in `outside/hand.js`: it puts the bubble where her paws touch the ground, and whoever is in there with her curls up beside her.
 
 **5. Two places to lie down outside** (`outside/rests.js`, quiet entry `space:rest`, 4 points, 2 for each place). Nobody asks for it and there is no reward beyond the points and what the bridge says about it the first time (only if the radio is free).
 
-- `o_roof`: a padded mat, strapped down on top of the ship right above the bridge (`mat()` in `tools/space/outside.py`). It lies in the sun, and from there she sees the planet, the small world, the sun of home and the old probe. The first idea was the big dish. It points almost level at the sun of home and lies in the shade, and a camera behind her would have been inside the metal.
+- `o_roof`: a padded mat, strapped down on top of the ship right above the bridge (`mat()` in `tools/space/outside.py`). It lies in the sun, and from there she sees the planet, Matti's World, the sun of home and the old probe. The first idea was the big dish. It points almost level at the sun of home and lies in the shade, and a camera behind her would have been inside the metal.
 - `o_box`: Olive's box with the blanket, in the room with the names, just as long as a cat who sleeps in it. There's no room in there for her friends, so they lie on the floor at the two ends (`beds`, used in `company.js` instead of `NAP`). It only counts once the crawlway is done. Its reach is small (0.92), because the way out of the room is close by, and with a larger one a click meant for the way home put her to bed instead.
 - She lies until a key is pressed or the mouse is clicked. `ends` in `outside/hand.js` decides that for everything out here that takes over from her: a key ends it at once, a click one picture later. Otherwise the same click goes on to the bubble and sends her home.
 
@@ -544,7 +544,7 @@ This part plays on Salt Cay, not on the ship. It is described here because it on
 As in every level (`src/levels/naps.js`), there are places to lie down until she purrs, and a quest that keeps track of them.
 
 - **On the ship, eleven** (`ship/beds.js`): the open box and the flat one up high in the hold, the nest in the apple tree, the captain's cushion, the bench under the round window, the blue sofa, the folded blanket on the warm cabinet on the bridge, the bench under the big window, the blanket on the warm pipes in the engine room, Juno's tent in the cabins and the warm computer in the laboratory. The last three only count once those decks are open. **No points for them.** Nobody asks her to lie down while the captain has a question, and not from the alarm until the engines run again.
-- **On the small world, six** (`planet/beds.js`): a fallen leaf near the shuttle, the flat grass where a large animal slept, a hollow in the moss beside the arch, a dry one of the warm stones, petals under the tall trees, and half a round stone. Two points each and four for the last one. They are things like the rocks, so she stands on what is drawn. The place where somebody else has lain (see the thread) is on no list: it is a surprise.
+- **On Matti's World, six** (`planet/beds.js`): a fallen leaf near the shuttle, the flat grass where a large animal slept, a hollow in the moss beside the arch, a dry one of the warm stones, petals under the tall trees, and half a round stone. Two points each and four for the last one. They are things like the rocks, so she stands on what is drawn. The place where somebody else has lain (see the thread) is on no list: it is a surprise.
 
 ### Thirteen days, all seven scenes built on 2026-12-29
 
@@ -613,7 +613,7 @@ What stays, `stays.js`:
 - A stool, bolted down in front of his workbench. Noor sits there with her list for two or three minutes, and then she is at her rack again for a while. She changes over only while nobody looks, and not while somebody needs one of them.
 - The pencil goes back and forth. The first time that the cat is near, Noor counts to sixty (note `lv_all`).
 - The music box stands on the workbench next to the vise. On the bench the cat can turn it, one bar with every click.
-- Two lines over the radio on the small world, once (`#chairs` in planet/story.js, note `map_two`). The radio there has no voice for Dario yet, so story.js makes the sound of it.
+- Two lines over the radio on Matti's World, once (`#chairs` in planet/story.js, note `map_two`). The radio there has no voice for Dario yet, so story.js makes the sound of it.
 
 ## More of the ship, once Matti is home
 
@@ -638,7 +638,7 @@ Nothing on board was new when she came back, and the meter could nearly be fille
 
 ## The orb, built on 2026-12-29
 
-The second spell, on G (on a gamepad: left on the cross). It is written on a wall in the caverns of the small world, and from then on it works in every level. A ball of light goes around her at the height of her shoulders, `src/entities/orb.js`. G again, and it goes out. It stays on when she goes to another level.
+The second spell, on G (on a gamepad: left on the cross). It is written on a wall in the caverns of Matti's World, and from then on it works in every level. A ball of light goes around her at the height of her shoulders, `src/entities/orb.js`. G again, and it goes out. It stays on when she goes to another level.
 
 - **Where it goes.** 0.66 m around her, wider when she rides. It goes over whatever is in the way, above her back where there is a wall right beside her, and waits in front of her where there is no room for that either. It never touches the ceiling. It goes out by itself in scenes, in the reverie, in the shuttle, under water, in the white, and on everything with a view of its own, and comes back afterward. A level can say so itself with `noOrb`. Outside in the bubble it finds its way by itself (`level.wisp`), see "Her buddies outside".
 - **Its light** is none of the lights of three.js and throws no shadow. `src/world/lamp.js` adds one small moving lamp to every material, worked out per pixel on top of the light the level has, saved or not. Walls hold it back: 64 times around it feels how far the next one is, and the shaders read that from a small picture. By day in the open only a third of it is left. Shaders only know of it if she has the orb when the level is loaded, so nothing changes for anybody else.
@@ -648,19 +648,19 @@ The second spell, on G (on a gamepad: left on the cross). It is written on a wal
 
 ## On the website
 
-The ship is Level 5 for everybody who steps through the portal of the Christmas market. The reverie, the space outside and the small world belong to it (`PARTS` in `src/levels/index.js`), and `DRAFTS` is for the next unfinished level.
+The ship is Level 5 for everybody who steps through the portal of the Christmas market. The reverie, the space outside and Matti's World belong to it (`PARTS` in `src/levels/index.js`), and `DRAFTS` is for the next unfinished level.
 
 - The robot, the bubble maker and diving at Salt Cay came with it. The game itself never hints at diving.
 - Only the test server has `window.game`, the cat of one's own (`src/studio`), KeyO in the Alps, KeyN on Salt Cay and `?all` in the reverie.
 - The songs and the makers of the diving models are on the Credits page. A song or model from somewhere she may not have found yet has a `SECRET`, and shows up after she has been there.
-- The portal on the small world shows the page about ideas, because Level 6 does not exist yet.
+- The portal on Matti's World shows the page about ideas, because Level 6 does not exist yet.
 - When a new version goes online while somebody plays, `vite:preloadError` in `src/main.js` saves and opens the same level again.
 - Before a release: start every level once in the finished build, on Low and in Photo, and play the whole story through once.
 
 ## What follows what (checked December 31, 2026)
 
 - **On board to outside:** card, empty chair on the bridge, TERN 2, GET HER READY, green lamp, one click at the hatch in the cargo hold.
-- **Outside to the small world:** "Go down and land", or by itself below 190 m. The dish is not needed for it. The quest that is followed after the landing is *The clicking radio*, not the map.
+- **Outside to Matti's World:** "Go down and land", or by itself below 190 m. The dish is not needed for it. The quest that is followed after the landing is *The clicking radio*, not the map.
 - **Back up:** "Climb in and fly up". Whoever has been found always comes along.
 - **Back on board:** "Fly back into the ship", then the captain calls her to the long table.
 - **While she carries one of Renzo's jars** nobody calls her, so the log leads to Renzo first and goes back to the other quest afterward.
@@ -711,3 +711,10 @@ Points on board stay the same in sum: boxes now give 28 and mugs 24, which makes
   - The cloth is a net of 32 by 26 points, worked out on the processor, about 1 ms per picture while it moves and nothing while it hangs still. `late()` is called from `below()` in `index.js`, so that it doesn't lag behind her
 - **The pillow** (`pillow.js`, 3 points). On the laundry cart in the passage of the cabins. The third bat opens it: 220 feathers, which hang in the air while the ship drifts and come down when the engines run. It is tidied away when nobody is there.
 - **Turning on the spot** (`src/entities/steps.js`). Feet used to slide round with the body. Now they stay planted and step over one after the other, and head and shoulders lead. Used by the crew (`ship/figure.js`, `turns` in `ship/crew.js`), the people of the market, Provincetown and Race Point (`entities/crowdfolk.js`), Kevin (`kevinMoves.js`), fox and ibex (`wild.js`) and the town's dogs (paws in diagonal pairs).
+
+### The way to Matti's World, and the order outside, 2027-01-01
+
+- `space/rush.js`: the flight there and back by itself, about five seconds. It begins with a click (`spots`, `faint`), by itself when she is flying there anyway, or with B, back to the ship, as soon as she is more than 150 m away.
+- `OPEN` in `ship/goal.js`: the satellite dish and Tomek's outlets (`o_ice`), or Matti has been found already. `level.leads` in `space/index.js`: in between, each task begins when the one before it ends. `level.after`: Matti is home, and everything else may ask for her.
+- `due` on an activity: not on any list and without a marker until then, unless she has found it by herself (`game.early`).
+- `flight.js #edge`: she stops at 260 m from the ship and at 1,400 m from the middle of Matti's World. There is nothing in between.

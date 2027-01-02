@@ -20,6 +20,8 @@ export class Drift {
   ring() { if (this.phase === 'way') this.#to('warn'); }
   /** Nothing is waiting for the rest of it any more: the chime, and then the weight comes back (farewell.js) */
   ends() { if (this.phase === 'drift') this.t = Math.max(this.t, TIMES.float + this.more - TIMES.soon); }
+  /** Nothing of the sort for a while: she is in the middle of something for which she needs the floor (page.js) */
+  puts(secs) { if (this.phase === 'way') this.t = Math.min(this.t, this.wait - secs); }
   #to(phase) { this.phase = phase; this.t = 0; for (const k of this.on[phase]) k(); }
   update(dt) {
     const { game } = this.level, p = game.player, play = game.state === 'play'; if (play) {

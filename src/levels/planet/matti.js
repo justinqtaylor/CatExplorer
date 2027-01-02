@@ -21,7 +21,7 @@ const SAID = {
   meet: [
     ['Matti', 'It\u2019s you! Did you fly down here all by yourself?'],
     ['Matti', 'I\u2019m all right. My shoulder hurts a little, but I can walk.'],
-    ['Matti', 'There was a bang behind me, and the escape pod launched with me inside. Its thrusters are too small to get back to the ship, so I steered for the planet and opened the parachute once I was down in the air.'],
+    ['Matti', 'There was a bang behind me, and the escape pod launched with me inside. Its thrusters are too small to get back to the ship, so I steered for this little world and opened the parachute once I was down in the air.'],
     ['Matti', 'The microphone\u2019s broken, only the button still works. I\u2019ve been pressing it twice every time the ship comes over.'],
     ['Juno', 'Matti, is that you? I can hear you!'],
     ['Matti', 'Yes, it\u2019s me. I can hear you, too, over the cat\u2019s radio.'],

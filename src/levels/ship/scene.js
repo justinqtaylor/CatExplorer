@@ -20,6 +20,8 @@ export class Scene extends Toy {
   /** How one looks at it from now on. It moves over there slowly */
   look(o) { const S = this.shot; for (const k of ['yaw', 'pitch', 'dist']) if (o[k] != null) S[k] = o[k]; if (o.at) S.look.copy(o.at); this.ease = 0; }
   say(list, heard, how) { const s = this.soul; let done = false; this.tell.begin([].concat(list), { who: () => s.name, voice: s.P.voice, face: () => this.level.crew.faces[s.who], heard, ...how, end: () => { done = true; } }); return () => done; }
+  /** Somebody who is not here talks to her over the intercom */
+  over(who, list, heard) { const s = this.level.crew[who]; return this.say(list, heard, { far: true, who: () => `${s.name}, over the intercom`, voice: s.P.voice, face: () => this.level.crew.faces[who] }); }
   /** Several of them talk to each other: [who, what], one after the other */
   talk(list) { const C = this.level.crew; let done = false; this.tell.begin(list.map((k) => k[1]), { who: () => this.soul.name, face: () => C.faces[this.soul.who], heard: (t) => { const s = C[list.find((k) => k[1] === t)[0]], o = this.soul; if (s !== o) { o.word = 0; o.talks = false; s.talks = true; this.soul = s; } this.tell.on.voice = s.P.voice; }, end: () => { done = true; } }); return () => done; }
   /** She decides when it goes on */
@@ -41,7 +43,7 @@ export class Scene extends Toy {
   /** What she looks at: whoever talks to her, unless there is something else (`eyes`). toward: which way she sits, if it is not toward them. posed: how, if she does not sit. picks: W A S D choose something, and only the space bar gets her up */
   control(dt, p, input, mv) { const on = this.#goes(dt, p, input, mv); if (!on && this.base != null) this.hops?.(p); return on; }
   #goes(dt, p, input, mv) {
-    const T = this.tell, s = this.soul, quiz = !!T.on?.quiz || this.picks; this.t += dt; p.hostSpeed = 0; p.pos.y = damp(p.pos.y, this.base ?? s.floor, 14, dt); T.update(dt, input); s.word = T.word; s.gaze = Math.max(s.gaze, 0.5); if (T.on && input.hit('act')) T.click();
+    const T = this.tell, s = this.soul, quiz = !!T.on?.quiz || this.picks; this.t += dt; p.hostSpeed = 0; p.pos.y = damp(p.pos.y, this.base ?? s.floor, 14, dt); T.update(dt, input); s.word = T.on?.far ? 0 : T.word; s.gaze = Math.max(s.gaze, 0.5); if (T.on && input.hit('act')) T.click();
     if (!this.now || this.now(dt, input)) { const k = this.tale.next(); if (k.done || this.bye) return false; this.now = k.value; }
     if (this.sits) p.yaw = dampAngle(p.yaw, this.#face(p), 6, dt); p.pose = this.airs ? 'rise' : p.hostSpeed > 0.05 ? 'walk' : this.sits ? this.posed || 'sit' : 'stand'; p.gaze ||= new V(); if (this.eyes) p.gaze.copy(this.eyes); else p.gaze.copy(s.eyes).setY(p.gaze.y - 0.12);
     const S = this.view, W = this.shot, L = S.look, r = (this.ease = damp(this.ease, 1.9, 1, dt)); L.x = damp(L.x, W.look.x, r, dt); L.y = damp(L.y, W.look.y, r, dt); L.z = damp(L.z, W.look.z, r, dt); S.yaw = dampAngle(S.yaw, W.yaw, r, dt); S.pitch = damp(S.pitch, W.pitch, r, dt); S.dist = damp(S.dist, W.dist, r, dt);

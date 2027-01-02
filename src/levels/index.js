@@ -22,7 +22,7 @@ export const LEVELS = [
 const PARTS = [
   { id: 'reverie', part: 'ship', name: 'Somewhere in between', picture: ship, photo: true, scans: () => import('./reverie/look.js'), create: async (game) => new (await import('./reverie/index.js')).ReverieLevel(game) },
   { id: 'space', part: 'ship', name: 'Outside the Kittiwake', picture: ship, photo: true, scans: () => import('./space/look.js'), create: async (game) => new (await import('./space/index.js')).SpaceLevel(game) },
-  { id: 'planet', part: 'ship', name: 'A small world', picture: ship, photo: true, scans: () => import('./planet/look.js'), create: async (game) => new (await import('./planet/index.js')).PlanetLevel(game) },
+  { id: 'planet', part: 'ship', name: 'Matti\u2019s World', picture: ship, photo: true, scans: () => import('./planet/look.js'), create: async (game) => new (await import('./planet/index.js')).PlanetLevel(game) },
 ];
 
 // Levels that are still being built. Only the development server opens them, by address (/?level=lava), and players never see them.

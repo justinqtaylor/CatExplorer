@@ -27,10 +27,10 @@ export class PageScene extends Scene {
   }
   /** The next step: its note, its points, and what the girl writes down */
   steps(notes, quest, k, points, label, pos, word) { if (this.n >= k) return false; this.n = k; this.game.note(notes[k - 1]); if (points) this.earn(points, label, pos); this.calm(); if (k < notes.length) this.level.log.moved(quest); if (word) this.level.later(1.2, () => this.game.hud.notice({ icon: 'quest', small: 'Juno has written it down', big: word, gain: 4 })); return true; }
-  /** With every step the engines give her some time for the next one */
-  calm() { const D = this.level.drift; if (D.phase === 'way') D.t = Math.min(D.t, D.wait - 45); }
+  /** With every step the engines give her time for the next ones: nothing can be found out while everything floats */
+  calm() { this.level.drift.puts(360); }
   /** Can she sit down with somebody now? Not with something in her mouth that belongs to somebody else */
-  idles(p) { const L = this.level, D = L.drift; return !p.host && !(this.rest > 0) && !D.floating && D.phase === 'way' && !L.dinner.has && !L.lint?.has && ![L.inquiry, L.when, L.how, L.why].some((q) => q && q !== this && q.has); }
+  idles(p) { const L = this.level, D = L.drift; return !p.host && !(this.rest > 0) && !D.floating && D.phase === 'way' && !L.dinner.has && !L.lint?.has && !L.inquiry.has; }
 
   // ---- the two of them
   with(p, tale) { const s = this.crew.juno, at = (x, z) => s.f.world(new V(x, 0, z)); this.begin(p, s, tale, { seat: at(0.42, 1.14), by: [at(0.9, 1.3), at(-0.9, 1.3)], watch: [at(-1.0, 1.5), at(-0.2, 2.35)], shot: this.both(s) }); this.crew.part(at(0.42, 1.14)); s.puts = 'knees'; }

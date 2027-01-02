@@ -29,7 +29,7 @@ const SAY = {
   // On the evening after the light. She has always looked twice before that, because only then she says what she is called
   late: ['You can stay up here as long as you like.', 'Renzo\u2019s called me about dinner three times, but I\u2019m not hungry.', 'I told everybody to stay together tonight, and I suppose that goes for me, too.'],
   signed: ['I looked around twice today, before all of this happened, and I didn\u2019t see an animal. I can still sign that.', 'There\u2019s another entry below it, the one about Tern 1. I haven\u2019t signed that one yet.', 'You\u2019re still welcome on this ship, of course.'],
-  after: ['It\u2019s a quiet evening up here.', 'I should go down for dinner soon.', 'I slept well last night, for once.', 'Our planet still doesn\u2019t have a name. Any ideas?', 'There you are again. Come and lie down.'],
+  after: ['It\u2019s a quiet evening up here.', 'I should go down for dinner soon.', 'I slept well last night, for once.', 'The big planet still doesn\u2019t have a name. Any ideas?', 'There you are again. Come and lie down.'],
 };
 /** What the man on watch says to it, and he has seen where she was */
 const WATCH = { up: 'Nothing over here either, captain. But then, nobody ever looks on top of the rack.', chart: 'Nothing over here either, captain, just the table with the charts.', desk: 'Nothing over here either, captain, just the consoles.', window: 'Nothing over here either, captain, just the window.', back: 'Nothing over here either, captain, or I\u2019d have told you.', else: 'Nothing over here either, captain.' };
