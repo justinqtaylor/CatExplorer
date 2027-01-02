@@ -19,7 +19,7 @@ const DRAWN = { arch: [/^arch$/, 8], peak: [/^plate$/, 6], stones: [/^pillar/, 1
 /** The parts of the world, for the finished map */
 const LANDS = [['The morning hills', at(62, 92)], ['The dunes', new V(...DUNES.d)], ['The dry plain', at(290, -110)], ['The mountain', PEAK.d], ['The bog', new V(...BOG.d)], ['The salt lake', LAKE], ['The frozen pond', new V(...COLD.d)], ['The long night', at(930, 120)]];
 /** What she has come across herself, and the note that says so */
-const FOUND = [['land_spring', 'The springs', () => new V(...SPRINGS[2].d)], ['land_dune', 'The humming sand', () => new V(...DUNES.d)], ['land_bog', 'The floating moss', () => new V(...BOG.d)], ['land_ice', 'The singing ice', () => new V(...COLD.d)], ['vol_seen', 'The small volcanoes', () => at(1454, -78)], ['caverns', 'The crystal caverns', (L) => L.cavern.out.clone().normalize()]];
+const FOUND = [['land_spring', 'The springs', () => new V(...SPRINGS[2].d)], ['land_dune', 'The humming sand', () => new V(...DUNES.d)], ['land_bog', 'The floating moss', () => new V(...BOG.d)], ['land_ice', 'The singing ice', () => new V(...COLD.d)], ['vol_seen', 'The small volcanoes', () => at(1454, -78)], ['caverns', 'The crystal caverns', (L) => L.cavern.out.clone().normalize()], ['bud_born', 'The giant flower', (L) => L.picker.d]];
 
 /** The height of what is drawn in a direction of length 1, and how the ground leans there when it is drawn this tall */
 const ground = (d) => carry(d.x, d.y, d.z), put = (d, up = 0, out = new V()) => out.copy(d).multiplyScalar(1 + (Math.max(0, ground(d)) * TALL + up) / R);
