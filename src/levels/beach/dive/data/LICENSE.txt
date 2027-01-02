@@ -35,6 +35,12 @@ has to keep these names, links and the note that they were changed:
                       https://sketchfab.com/3d-models/d67b17fefee840a7a120058e1181bcab
   plane               "Cessna 421 Golden Eagle" by helijah; without engines and propellers, opened, with one seat, overgrown
                       https://sketchfab.com/3d-models/3d933b6fd5b447dfbc65d05228bbe902
+  dolphin             "Dolphin model (with easy texture)" by sky4gj; repainted
+                      https://sketchfab.com/3d-models/ece0cd544108424ba1e665db2149d74d
+  green               "Green Turtle" by ostapblendercg
+                      https://sketchfab.com/3d-models/6ec6be4b91564ffe9005f27ad911bbdf
+  grouper             "Black Grouper" by jrshah
+                      https://sketchfab.com/3d-models/69df7327a3f14e0e8d222bd5b94b76d3
 
 The fish (fish_c.avif, fish.json) are photos from this article, license CC BY 2.5 (https://creativecommons.org/licenses/by/2.5/),
 found on Wikimedia Commons; cut out, their living colors brought back:
@@ -43,4 +49,5 @@ found on Wikimedia Commons; cut out, their living colors brought back:
   Fishes of Saba Bank Atoll, Netherlands Antilles. PLoS ONE 5(5): e10676. https://doi.org/10.1371/journal.pone.0010676
 
 Our own, drawn by tools/dive/surfaces.py: sand, crust (what grows on the rock), plants_c (sea fans, sea plumes, algae).
-Our own, worked out by tools/dive/make.py: brain (the brain coral).
+Our own, worked out by tools/dive/make.py: brain (the brain coral). By tools/dive/big.py: eagleray, nurse (the nurse shark).
+The silver fish are drawn by more.js.

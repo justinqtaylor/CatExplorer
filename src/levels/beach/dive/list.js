@@ -4,5 +4,7 @@ export const DIVE_ACTIVITIES = [
   { id: 'dturtle', area: 'Under water', icon: 'water', name: 'A turtle', hint: 'Under water, over the reef. Swim beside it for a while', cap: 16, again: true },
   { id: 'dclean', area: 'Under water', icon: 'water', name: 'The cleaners', hint: 'Under water, at the big brain coral where the reef begins. Hold still for them', cap: 12, again: true },
   { id: 'deels', area: 'Under water', icon: 'water', name: 'Garden eels', hint: 'Under water, in the sand in front of the reef. Hold still among them', cap: 14, again: true },
-  { id: 'dcalf', area: 'Under water', icon: 'water', name: 'The whale calf', hint: 'Under water, beyond the edge of the reef, out in the blue', cap: 20, again: true },
+  { id: 'dcalf', area: 'Under water', icon: 'water', name: 'The whale calf', hint: 'Under water. The whales rest just beyond the edge of the reef, and now and then they come by', cap: 20, again: true },
+  { id: 'ddolphin', area: 'Under water', icon: 'water', name: 'Dolphins', hint: 'Under water. They come by themselves, and they like to play', cap: 20, again: true },
+  { id: 'dbig', area: 'Under water', icon: 'water', name: 'The big ones', hint: 'Under water. Eagle rays, a nurse shark, a green turtle and a grouper', cap: 12 },
 ];

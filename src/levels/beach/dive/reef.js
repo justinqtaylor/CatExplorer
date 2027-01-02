@@ -5,14 +5,17 @@ import { Crowd, data, fetchAll, pic, skin } from './stock.js';
 import { plantSkin, SHAPES } from './plants.js';
 import { Undergrowth } from './undergrowth.js';
 import { fishSkin, Lone, School } from './fish.js';
-import { Beast, Eels, Ray, Rover, Turtle, Whales } from './beasts.js';
+import { Beast, Eels, Ray, Rover, Turtle } from './beasts.js';
+import { Whales } from './whales.js';
+import { Pod } from './pod.js';
+import { makeMore, MORE } from './more.js';
 
 // The first place: the reef off the town, a few minutes by boat from the dock. Sand at 13 meters, the reef behind it, and then the wall, which goes down more than two kilometers here.
 // The plane is real. A twin Cessna came down in one of the salt ponds, everybody walked away from it, and in 2010 it was sunk off the dock for the divers, without its engines and with one seat left in it.
 
 const V3 = THREE.Vector3, UP = new V3(0, 1, 0), n = new V3(), v = new V3(), side = new V3(), up2 = new V3(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), M = new THREE.Matrix4(), C = THREE.Color, WHITE = new C(1, 1, 1);
 export const START = { x: 2, y: -3.2, z: 32, yaw: Math.PI }, PLANE = { x: 23, z: 1.5, yaw: 0.62, roll: 0.09, pitch: -0.05 }, CLEAN = { x: -12.5, z: -13.5 }, EELS = { x: 3, z: 6.5, r: 5 };
-const THINGS = ['reefa', 'reefb', 'reefc', 'barrel', 'elkhorn', 'lettuce', 'boulder', 'brain', 'tubes', 'finger', 'greentube', 'hawksbill', 'stingray', 'shark', 'barracuda', 'whale', 'plane'];
+const THINGS = ['reefa', 'reefb', 'reefc', 'barrel', 'elkhorn', 'lettuce', 'boulder', 'brain', 'tubes', 'finger', 'greentube', 'hawksbill', 'stingray', 'shark', 'barracuda', 'whale', 'plane', ...MORE];
 /** A scanned piece of reef: the same growth on it as on the rock around it, and where its edge is bent down into the ground, and its own picture stretched, it is that rock. The scans end in straight cuts: the edge is pulled in, on every piece in another way. */
 const piece = (F) => ({ key: 'piece', uniforms: rockMaps(F), vert: 'varying vec3 vNw; varying float vH;', bend: 'vH = position.y; vNw = normal;\n#ifdef USE_INSTANCING\n { float r = smoothstep(.08, -.75, vH), a = atan(position.z, position.x), s = instanceMatrix[3].x*3.1 + instanceMatrix[3].z*5.7; vNw = mat3(instanceMatrix)*normal; transformed.xz *= 1. - r*(.17 + .15*sin(a*3. + s) + .08*sin(a*7. - s*1.7) + .05*sin(a*17. + s)); transformed.y -= r*.25*(.5 + .5*sin(a*5. + s*2.3)); }\n#endif\n', frag: `varying vec3 vNw; varying float vH; vec4 gR; vec3 gN0; ${ROCK}`,
   paint: `{ float near = smoothstep(14., 4., length(vUW - cameraPosition)); vec3 c = texture2D(tC, vMapUv*7.).rgb/.30; float g = c.g; diffuseColor.rgb *= mix(vec3(1.), c, .25 + .4*near); float k = smoothstep(.05, -.16, vH + (g - 1.)*.10); gR = vec4(0.); gN0 = whole(vNw, vec3(0.,1.,0.))*(gl_FrontFacing ? 1. : -1.); if (k > .002) { vec4 rn; vec3 r = rock(vUW, sides(gN0), .5, rn); diffuseColor.rgb = mix(diffuseColor.rgb, r, k); gR = vec4(rn.xyz, k); } }`,
@@ -86,8 +89,8 @@ export async function buildReef(scene, F, Q, rest) {
   add('trunk', { n: 1, way: [hp(16, 7, 0.6), hp(20, 9, 0.5), hp(12, 3, 0.5)], wide: [0.1, 0.1, 0.1], pace: 0.3, shy: 1.2 }); add('file', { n: 2, way: [hp(-9, -20, 1.2), hp(2, -26, 1.4), hp(-14, -27, 1.2)], wide: [0.7, 0.2, 0.6], pace: 0.45 }); add('coney', { n: 1, way: [hp(10, -14, 0.25), hp(12, -16, 0.3)], wide: [0.1, 0.05, 0.1], pace: 0.3, shy: 1 }); add('graysby', { n: 1, way: [hp(-20, -14, 0.25)], wide: [0.2, 0.05, 0.2], pace: 0.2, shy: 0.9 });
   for (const f of jobs) { await rest(); f(); }
   await rest(); const rover = (k, way, o) => new Rover(scene, T[k], way, o), top2 = (x, z, h, eat) => [x, heightAt(x, z) + h, z, eat];
-  const beasts = {}; for (const [k, f] of Object.entries({ turtle: () => new Turtle(scene, T.hawksbill, [top2(7, -22, 0.42, 1), top2(-3, -26, 2.2), top2(-14, -30, 2.6), top2(-22, -24, 0.45, 1), top2(-14, -18, 3.4), [-4, -1.1, -12], top2(8, -10, 4.5), top2(17, -20, 0.45, 1), top2(20, -31, 2.4), top2(10, -34, 1.8)]), ray: () => new Ray(scene, T.stingray, [[13, 7.5], [-3, 14], [12.5, -5], [32, 3]]), whales: () => new Whales(scene, T.whale, F.ground.reef),
-    barracuda: () => rover('barracuda', [[16, -6.5, 14], [28, -7, 10], [33, -8, -4], [18, -8, -8], [8, -7.5, 4]], { pace: 0.55, beat: 2.4, amp: 0.45, shy: 4, long: 1.25 }), shark: () => rover('shark', [E(-60, -17, 11), E(-20, -19, 8), E(10, -16, 7), E(46, -20, 10), E(66, -26, 20), E(10, -30, 22), E(-40, -27, 22)], { pace: 1.35, beat: 3.1, amp: 0.8, shy: 7, long: 1.9 }) })) { await rest(); beasts[k] = f(); }
+  const beasts = {}; for (const [k, f] of Object.entries({ turtle: () => new Turtle(scene, T.hawksbill, [top2(7, -22, 0.42, 1), top2(-3, -26, 2.2), top2(-14, -30, 2.6), top2(-22, -24, 0.45, 1), top2(-14, -18, 3.4), [-4, -1.1, -12], top2(8, -10, 4.5), top2(17, -20, 0.45, 1), top2(20, -31, 2.4), top2(10, -34, 1.8)]), ray: () => new Ray(scene, T.stingray, [[13, 7.5], [-3, 14], [12.5, -5], [32, 3]]), whales: () => new Whales(scene, T.whale, F.ground.reef, Q > 0), pod: () => new Pod(scene, T.dolphin, Q),
+    barracuda: () => rover('barracuda', [[16, -6.5, 14], [28, -7, 10], [33, -8, -4], [18, -8, -8], [8, -7.5, 4]], { pace: 0.55, beat: 2.4, amp: 0.45, shy: 4, long: 1.25 }), shark: () => rover('shark', [E(-60, -17, 11), E(-20, -19, 8), E(10, -16, 7), E(46, -20, 10), E(66, -26, 20), E(10, -30, 22), E(-40, -27, 22)], { pace: 1.35, beat: 3.1, amp: 0.8, shy: 7, long: 1.9 }) })) { await rest(); beasts[k] = f(); } Object.assign(beasts, await makeMore(scene, T, Q, rest));
   await rest();
   const eels = new Eels(scene, EELS.x, EELS.z, Q ? 85 : 45, EELS.r), cy = heightAt(CLEAN.x, CLEAN.z) + 0.5, gobies = Array.from({ length: 7 }, (_, i) => Object.assign(new Lone(scene, K.goby, m, 2), { i })), guest = new Lone(scene, K.coney, m, 1.3);
   // The nearest solid thing. The balls of what stands about are sorted into cubes of 2 meters, each with all that is within one meter of it: farther off it is enough to know that nothing is nearer than that
