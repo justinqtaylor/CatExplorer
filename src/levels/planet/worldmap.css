@@ -1,0 +1,14 @@
+/* Matti's map of his world, a page of the menu: worldmap.js */
+.chart.ball { background: radial-gradient(1px 1px at 12% 22%, #fff9, transparent), radial-gradient(1.4px 1.4px at 83% 14%, #fffb, transparent), radial-gradient(1px 1px at 71% 81%, #fff8, transparent), radial-gradient(1.2px 1.2px at 24% 77%, #fff9, transparent), radial-gradient(1px 1px at 92% 57%, #fff7, transparent), radial-gradient(1px 1px at 41% 6%, #fff8, transparent), radial-gradient(1.3px 1.3px at 6% 52%, #fff8, transparent), radial-gradient(circle at 50% 46%, #2b3a52, #111826 74%); }
+.chart.ball .pts { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.chart.ball .pt { position: absolute; left: 0; top: 0; white-space: nowrap; font: 600 15px/1 var(--serif); color: #2b1c12; text-shadow: 0 0 3px #f6e8c8, 0 0 3px #f6e8c8, 0 0 6px #f6e8c8, 0 0 8px #f6e8c8; will-change: transform; }
+.chart.ball .pt i { position: absolute; left: -5px; top: -5px; width: 10px; height: 10px; border-radius: 50%; background: #7a2f1c; box-shadow: 0 0 0 2px #f6e8c8; }
+.chart.ball .pt span { position: absolute; left: 0; top: -25px; transform: translateX(-50%); }
+.chart.ball .pt.open { font-style: italic; font-weight: 400; font-size: 16px; } .chart.ball .pt.open i { background: #f6e8c8; box-shadow: 0 0 0 2px #7a2f1c; }
+.chart.ball .pt.land { font: italic 400 15px/1 var(--serif); letter-spacing: .09em; color: #3a2a1ccc; } .chart.ball .pt.land i { display: none; } .chart.ball .pt.land span { top: -7px; }
+.chart.ball .pt.find i { width: 8px; height: 8px; left: -4px; top: -4px; background: #2f6b62; } .chart.ball .pt.tern i { background: #2b4f86; border-radius: 2px; transform: rotate(45deg); }
+.chart.ball .pt.goal i { background: #e0a32e; width: 13px; height: 13px; left: -6.5px; top: -6.5px; } .chart.ball .pt.pin i { background: #c4332a; width: 13px; height: 13px; left: -6.5px; top: -6.5px; }
+.chart.ball .pt.me i { background: none; box-shadow: none; width: 0; height: 0; left: 0; top: 0; } .chart.ball .pt.me svg { position: absolute; left: -15px; top: -15px; width: 30px; height: 30px; filter: drop-shadow(0 1px 2px #0008); }
+.chart.ball .pt.hot { z-index: 2; } .chart.ball .pt.hot i { transform: scale(1.35); } .chart.ball .pt.mute span { display: none; }
+.chart.ball .turn { position: absolute; left: 16px; bottom: 18px; margin: 0; font: 400 15px var(--serif); color: #f6e8c8; background: #1a2416cc; padding: 5px 12px 6px; border-radius: 99px; pointer-events: none; }
+#screen .stops.list button { padding: 7px 11px 8px; } #screen .stops.list button:not(.seen) b { font-weight: 400; font-style: italic; }

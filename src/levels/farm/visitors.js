@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { clamp, damp, dampAngle, smooth, wrapAngle } from '../../core/util.js';
 import { sigh, sniffs, woof } from '../../entities/kevinMoves.js';
 import { brooch } from './brooch.js';
+import { herd } from './herd.js';
 
 // Who is glad, or not so glad, when a friend from a later level comes along to the farm. How it works is in levels/visits.js.
 
@@ -107,4 +108,4 @@ function* race(s, D, O, v) {
   const mid = new V().lerpVectors(D.pos, kevin.pos, 0.5); v.won(with3 > 2.5 ? 10 : 7, with3 > 2.5 ? 'You raced two dogs' : 'Two dogs and a whole yard', mid);
 }
 
-export const VISITS = [hen, dog, brooch];
+export const VISITS = [hen, dog, brooch, herd];

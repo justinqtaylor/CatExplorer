@@ -72,7 +72,21 @@ export class Corn extends Toy {
     const y = w.into ? HIGH : L.physics.ground(x, z, L.heightAt(x, z) + 0.5).y; if (ride) { a.inside = w.into; a.pos.set(x, y, z); a.h = y; a.up = a.small = false; a.vy = 0; a.v = Math.min(a.v, 9); a.here = a.out = null; this.#seat(a, p.pos); if (!w.into) this.#hers(); this.gate.wide = W.gate.wide = 1; } else { p.pos.set(x, y, z); p.vel.y = 0; p.grounded = true; }
     p.peak = p.pos.y; p.safe.copy(p.pos); p.model.group.position.copy(p.pos); this.trail.clear(); this.wash.clear(); this.room = ROOM; for (const g of [this.gate, W.gate]) g.last = null; D.copy(p.pos).sub(old); G.rig.focus.add(D); G.camera.position.add(D);
     if (w.into) { if (!ride && a.inside && (a.state === 'wild' || a.state === 'friend')) { const [X, Z] = this.#front(w.side, 13.5), k = 2.5 * (Math.random() < 0.5 ? 1 : -1); a.pos.set(X + this.gate.c * k, HIGH, Z - this.gate.s * k); a.h = HIGH; a.v = a.vy = 0; a.up = false; a.yaw = toward(a.pos, p.pos) + 0.9 * Math.sign(k); a.t = 2.5; a.calm = 0; } }
-    else if (!ride && a.inside && a.knows) this.after = { t: clamp(flat(old, a.pos) / 7, 0.7, 2.4), side: w.side }; // it comes after her
+    if (!w.into) this.#kevin(w.side); if (w.into) return; if (!ride && a.inside && a.knows) this.after = { t: clamp(flat(old, a.pos) / 7, 0.7, 2.4), side: w.side }; // it comes after her
+  }
+  /** If Kevin is along he has been in there as well, and comes out a moment after her, with something on his head. The first time he can hardly believe it himself. */
+  #kevin(side) {
+    const K = this.game.kevin; if (!K?.on || K.held) return; K.group.visible = false; K.gone = 9; this.pal = { K, side, t: 1.1 };
+  }
+  #leaps(dt) {
+    const o = this.pal; if (!o || this.white.on) return; const { K, side } = o; if (!K.on) { this.pal = null; return; } if ((o.t -= dt) > 0) return; this.pal = null; const g = this.gate, L = this.level, [u] = g.local(this.cat.pos), s = u > 0 ? -1 : 1, [x0, z0] = this.#front(side, 0.1), [x1, z1] = this.#front(side, 1.75), from = new V(x0, 0, z0), to = new V(x1 + g.c * s * 0.75, 0, z1 - g.s * s * 0.75); for (const q of [from, to]) q.y = L.physics.ground(q.x, q.z, L.heightAt(q.x, q.z) + 0.5).y;
+    K.gone = 0; K.far = false; K.pos.copy(from); K.yaw = toward(from, to); K.restart(from); K.group.visible = true; g.flash = 0.8; const fresh = K.horn.give(), see = new V(), hers = new V(), how = {}; let t = 0, shook = false; this.game.audio.tone({ f: 330, f1: 495, t: 0.6, g: 0.035, wet: 1, a: 0.08 });
+    K.send((d) => {
+      t += d; const c = this.cat, k = Math.min(1, t / 0.5), q = K.pos; hers.set(c.pos.x, c.pos.y + 0.4, c.pos.z); if (k < 1) { q.lerpVectors(from, to, k); return Object.assign(how, { pose: 'leap', free: true, speed: 3, up: Math.sin(k * Math.PI) * 0.34, look: null }); } q.copy(to);
+      if (!fresh || flat(c.pos, q) > 9) return null; if (t > 0.9 && !shook) { shook = true; K.dog.shake(); } if (t < 2.3) return Object.assign(how, { pose: 'stand', free: false, speed: 0, up: 0, look: null, wag: 0.3 });
+      // What is that up there?
+      const s = Math.sin(K.yaw), e = Math.cos(K.yaw), up = t < 4.6; if (!up) K.yaw += Math.atan2(Math.sin(toward(q, c.pos) - K.yaw), Math.cos(toward(q, c.pos) - K.yaw)) * Math.min(1, 5 * d); see.set(q.x + s * 0.55, q.y + 1.15, q.z + e * 0.55); return t > 6.4 ? null : Object.assign(how, { pose: 'sit', look: up ? see : hers, cross: up ? 1 : 0, cock: up ? 0.3 * Math.sin(t * 2.4) : 0.4, wag: up ? 0.1 : 1 });
+    });
   }
   /** It has come out with her. From now on it lives here. */
   #hers() { if (!this.out) this.out = true; this.saveT = 1; }
@@ -156,7 +170,7 @@ export class Corn extends Toy {
   update(dt) {
     if (this.meet) { this.meet = false; this.along({ yaw: this.cat.yaw }); }
     const p = this.cat, G = this.game, a = this.a, W = this.white, live = AWAKE.has(G.state); this.rest = Math.max(0, this.rest - dt); if (this.rider && p.host !== this) this.released(p); // taken off by something else
-    if (live || this.going) this.#pass(dt); this.#emerge(dt); const inside = W.on, ride = !!this.rider;
+    if (live || this.going) this.#pass(dt); this.#emerge(dt); this.#leaps(dt); const inside = W.on, ride = !!this.rider;
     if (inside) { this.room = ride ? Math.max(this.room, 46) : Math.max(ROOM, Math.min(this.room || ROOM, W.gate.far(p.pos))); if (ride) { if (W.hold(a.pos, D, 46).lengthSq() > 0) p.pos.add(D); } else W.hold(p.pos, D, this.room); if (D.lengthSq() > 0) { p.model.group.position.add(D); G.rig.focus.add(D); G.camera.position.add(D); this.trail.shift(D); this.feet.add(D); for (const o of G.particles.list) if (o) { o.x += D.x; o.z += D.z; } } if (!this.seen && !G.awards.has('corn') && W.t > 0.8 && a.inside && flat(a.pos, p.pos) < 10.5) { this.seen = true; G.award('corn'); } }
     // Nothing to do where nobody is
     const here = a.inside === inside, d = flat(a.pos, p.pos); a.group.visible = here && d < 420; if (a.group.visible) {

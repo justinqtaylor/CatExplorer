@@ -186,12 +186,12 @@ export class Sheep extends Toy {
     return true;
   }
   update(dt) {
-    const c = this.cat, ph = this.level.physics; this.rest = Math.max(0, (this.rest || 0) - dt);
+    const c = this.cat, ph = this.level.physics; this.rest = Math.max(0, (this.rest || 0) - dt); if (this.game.input.hit('meow')) this.called = this.level.time;
     for (const s of this.list) {
       s.t -= dt; const d = flat(c.pos, s.pos); let v = 0;
       if (this.rider === s) v = s.v; else {
         if (d < 2.4 && c.speed > 6 && c.grounded && s.state !== 'flee') { s.state = 'flee'; s.t = rnd(1.5, 3); if (Math.random() < 0.6) this.game.audio.baa(); }
-        if (s.state === 'flee') { v = 3.6; s.want = Math.atan2(s.pos.x - c.pos.x, s.pos.z - c.pos.z); if (s.t < 0) { s.state = 'graze'; s.t = rnd(2, 6); } }
+        if (this.herd?.step(s, dt)) v = s.go; /* Kevin is at work, see herd.js */ else if (s.state === 'flee') { v = 3.6; s.want = Math.atan2(s.pos.x - c.pos.x, s.pos.z - c.pos.z); if (s.t < 0) { s.state = 'graze'; s.t = rnd(2, 6); } }
         else if (s.state === 'walk') { v = 0.75; if (s.t < 0) { s.state = 'graze'; s.t = rnd(4, 12); } } else if (s.t < 0) { s.state = 'walk'; s.t = rnd(1.5, 4); s.want = rnd(0, TAU); if (d < 30 && Math.random() < 0.3) this.game.audio.baa(); }
         // Land on a woolly back to ride it
         if (!c.host && !c.grounded && c.vel.y < 0 && !this.rest && d < 0.5 * s.k + 0.12 && c.pos.y < s.pos.y + 1.1 * s.k && c.pos.y > s.pos.y + 0.55 * s.k) { this.rider = s; this.rideT = 0; this.paid = 0; s.want = s.yaw; c.attach(this); this.game.audio.baa(); this.game.hud.hint('Steer with W A S D. Press Space to hop off.', 4); this.earn(3, 'Giddy up!', s.pos); }
@@ -200,7 +200,7 @@ export class Sheep extends Toy {
       const hd = Math.hypot(s.pos.x - this.home.x, s.pos.z - this.home.z); if (hd > 20) s.want = Math.atan2(this.home.x - s.pos.x, this.home.z - s.pos.z);
       for (const o of this.list) if (o !== s) { const q = flat(o.pos, s.pos); if (q < 0.95 && q > 0) { s.pos.x += ((s.pos.x - o.pos.x) / q) * (0.95 - q) * 0.5; s.pos.z += ((s.pos.z - o.pos.z) / q) * (0.95 - q) * 0.5; } }
       if (this.rider !== s) s.v = damp(s.v, v, 4, dt); if (s.v > 0.1) s.yaw = dampAngle(s.yaw, s.want, 3.2, dt); s.pos.x += Math.sin(s.yaw) * s.v * dt; s.pos.z += Math.cos(s.yaw) * s.v * dt; if (ph.resolve(s.pos, 0.4, 1, 0.3)) s.want += 2 * dt * 6; s.pos.y = this.level.heightAt(s.pos.x, s.pos.z);
-      s.group.position.copy(s.pos); s.group.rotation.set(-Math.atan2(this.level.heightAt(s.pos.x + Math.sin(s.yaw) * 0.4, s.pos.z + Math.cos(s.yaw) * 0.4) - this.level.heightAt(s.pos.x - Math.sin(s.yaw) * 0.4, s.pos.z - Math.cos(s.yaw) * 0.4), 0.8), s.yaw, 0, 'YXZ'); s.animate(dt, s.v, s.state === 'graze' && this.rider !== s && d > 3);
+      s.group.position.copy(s.pos); s.group.rotation.set(-Math.atan2(this.level.heightAt(s.pos.x + Math.sin(s.yaw) * 0.4, s.pos.z + Math.cos(s.yaw) * 0.4) - this.level.heightAt(s.pos.x - Math.sin(s.yaw) * 0.4, s.pos.z - Math.cos(s.yaw) * 0.4), 0.8), s.yaw, 0, 'YXZ'); s.animate(dt, s.v, s.state === 'graze' && this.rider !== s && (this.herd ? s.eats : d > 3));
     }
   }
   target(p) { if (p.host) return null; let best = null, bd = 2.6; for (const s of this.list) { const d = p.pos.distanceTo(s.pos); if (d < bd && d > 0.6) { bd = d; best = s; } } return best && !this.rest ? { pos: tmp2.set(best.pos.x, best.pos.y + 1.05 * best.k, best.pos.z).clone(), track: best, label: 'Leap onto the sheep', range: 2.6, pounce: true, weight: 0.6 } : null; }

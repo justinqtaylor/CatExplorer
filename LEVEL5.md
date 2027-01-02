@@ -473,6 +473,18 @@ They are extras. The goal can be reached without them.
 
 **Falling in again and again:** if she falls into the water several times within four seconds of each other, she is put back a bit further along the way she came each time, up to nine meters (`#fell` in `index.js`). `water.ripple` says 'again' then, so that the line about cats and water comes up only the first time (`splash` in `core/game.js`).
 
+### Matti's map in the menu, built on 2027-01-02
+
+`src/levels/planet/worldmap.js` and `worldmap.css`. When she has found Matti the first time he gives her a copy of his map (note `map_have`). From then on the menu has a page *Map* on Matti's World (B), and the quests have *Show on the map*. Whoever found him before this was built gets it the next time she is down there.
+
+- **It is a ball.** The land is made from the same heights as the world itself, drawn 1.5 times as high, a little of it in every picture, so nobody waits for it. She turns it with the mouse, with W A S D or with the arrows, and comes closer with the wheel, with two fingers or with + and -. The closer she is the more she looks from the side, so that what stands there can be seen. *Where am I?* turns it to her.
+- **At first** it is ink on paper, with the shape of the land and his nine places, each with his guess and a question mark.
+- **Each place she visits for *An unfinished map*** gets its real name, a small drawing of what stands there (from the real shapes, 3.6 times as large) and the colors of the land for 92 m around it. That happens before her eyes the next time she opens it.
+- **When the map is finished** (`map_name`) all of it is in color and the parts of the world have names.
+- **What she finds by herself** (springs, humming sand, floating moss, singing ice, small volcanoes, caverns, and the donkeycorn if she has it) is on it once she has found it, never before. More of these go into `FOUND`.
+- **A click** puts a pin there, also on a place or a name, and the way is a row of dots on the map and a mark in the world until she arrives (`Aim`, `settings.ball`). A pin in a lake moves to the nearest shore.
+- **Cost:** nothing while the page is closed. 3 ms per picture while it turns, and nothing is drawn while nothing moves.
+
 ### The caverns, built on 2026-12-29
 
 Inside the mountain there is a hollow, and nothing says so before she has been in it (`planet/under.js`: no activity, no line in the list, nothing in the compass). The way in is an opening low on the side of the mountain. Since 2027-01-01 bunches of crystals stand on the slope, small ones near the top and larger ones toward the opening, and two of them on both sides of it (`gleam` in `furnish.js`), so that one finds it from above and from below. `cave.js` holds the plan, `cave.worker.js` works out the walls and the light on them beside the page as soon as she comes near, `cavern.js` is the place itself. The song for it is in `songs.js`.
@@ -560,6 +572,16 @@ Three files in `src/levels/beach/dive/`: `whales.js`, `pod.js` and `more.js`. Al
 - **Where the models come from:** the dolphin, the green turtle and the grouper from Sketchfab (see `dive/data/LICENSE.txt`), the eagle ray and the nurse shark are built by `tools/dive/big.py`, which also turns, paints and shrinks the others.
 - **Is it true to the place?** Bottlenose dolphins, humpbacks from January to April, eagle rays, nurse sharks, green turtles and groupers are all named by people who dive at Salt Cay and Grand Turk. That it is a *black* grouper, and that the silver fish are bigeye scad, comes from where they live in general. No page names them for Salt Cay, and the game only says "a grouper".
 - **Cost:** 0.1 ms per picture on High at 1600 x 900. In the first 45 seconds no picture took longer than 15 ms. New kinds have to be in the list in `Dive.warm()`, or the picture stops when they are first seen.
+
+### Two quests under water, built on 2027-01-02
+
+Both begin by themselves when she comes across them down there, and the list (`begun.js`) doesn't know of them before. Both can be left at any moment, and what she has done so far stays.
+
+- **The turtle and the rope** (`knot.js`, `dq_knot`, notes `kn0` begun, `kn` done, `kn_r` she has held on to the turtle). An old rope is wound round three barrel sponges on the sand in front of the reef, and the green turtle sits at the far end with a loop round its flipper. She takes the end with the float on it and swims round the sponges, each of them the other way than the rope goes. Going the wrong way winds it up further, and it is only so long. `Line` works the rope out as seen from above, without a browser if need be. Once it is off all three she takes the loop off the flipper (20 points), the turtle swims once round her, and the rope goes along in her bubble, rolled up. From then on she may hold on to the turtle whenever she meets it: it takes her over the reef, past the edge and up for air on a fixed way (`TOUR`), until a key is pressed (6 points the first time, 3 later).
+- **The calf that wants to jump** (`leap.js`, `dq_leap`, notes `lp0` begun, `lp1`, `lp2`, `leap` done). Near the resting whales she sees the calf swim up to the surface and get only its nose out. *Go down with the calf*: it swims down ahead of her to 32 m and waits for her, and then they go up. As long as she is within about 5 m of it both of them get faster, and without her it stays slow and nothing is counted (it says why). The first time it gets half out of the water, the second time all the way, and the third time both of them jump, and for four seconds one sees it from above with the island behind them (4, 4 and 20 points, later 4 each time).
+- **Out of the water and back** (`Dive.above`, `#fly`): the sea is put away and the island is set up again for these seconds, without ending the dive or the trip with the boat. Whatever is shown there needs `begin`, `step`, `film` and `end`, see `Air` in `leap.js`. What `Air` needs is prepared together with the rest of the place (`Leap.ready`), or the first picture would stop.
+- While she is busy with one of the two, the dolphins keep farther off and out of the line between her and the camera, and don't ask whether she wants to play (`pod.busy`).
+- The corner at the top left shows the quest she is at (`#tasks`).
 
 ### Places to curl up, built on 2026-12-29
 
@@ -762,6 +784,21 @@ Once Matti is home and Hana's ladybugs are done, she asks for a seed head of the
 The cat takes an open seed head in her mouth and boards the shuttle with it. It goes into her pockets then (`seedhead`, see `#packs()` in `planet/seeds.js`). In the garden she shakes it out over the soil. The flowers come up within seconds, but stay shut: they open only in the dark, when the engines rest or while the small speaker plays its morning. Then she sees them open and goes back to Hana.
 
 While she has something to say about them, a meow is enough and the cat sits down with her (`invite` in `hana.js`). Somebody who brings a seed head without being asked can sow it all the same. One end of the bed stays free for digging (`FREE`). Notes: `pale_ask`, `pale_in`, `pale_open`, `pale_done`. Points: 5, 5 and 4.
+
+## Something in the grass (January 2, 2027)
+
+Justin's wish: nobody found the giant flower (`planet/picker.js`), so it got a quest that leads there, and its tree can be told from all the others now.
+
+- **The tree** (`planet/crown.js`): red blossoms sit on the crown of the tree over the flower, and red petals rise 44 m above it. Whatever is no taller than a tree is behind the curve of this small world after about 80 m, so only the petals can be seen from the standing stones (105 m). They get larger with the distance and are not swallowed by the haze.
+- **The quest** (`planet/bud.js`, and `home` in `picker.js`): a closed bud lies in the grass at (300, 6), past the animals with three legs, and now and then it moves. She carries it in her mouth to the flower, 116 m. Within 14 m the flower opens and the animal reaches out to her. With a click she hops into it, the animal takes the bud, lays it down beside itself, she hops down again, and the flower closes. When it opens, a small one stands beside the large one, and it stays there for good (`kid`).
+- She can put the bud down anywhere outside of 14 m. In the shuttle and in the cave she can't keep it: then it lies where it was at first.
+- Quest `planet:bud`, activity `bud` (18 points, on the list from the start). Notes: `bud_on` picked up, `bud_home` the animal has it, `bud_born` there are two. Whoever leaves between the last two gets the last points as soon as she sees both of them.
+
+## Lost in the sun (January 2, 2027)
+
+Justin's wish: the clear animals with six legs (`planet/glints.js`) needed a quest. `planet/stray.js`: one of them sits alone in the shade of a rock near the shuttle, at (58, -24), and the other nine wait under a tree 16 m away, at (69, -36). In between there is only sun. If her shadow falls on it while she is slow, it comes along in her shadow. Holding C is the right speed. If it is more than 1.5 m behind (`BEHIND`) it stops, and waits for her to come back. Nothing is lost by that. At the tree all ten walk in a ring, each with a note of its own, and from then on it is the tenth in the row.
+
+The rock and the tree are looked for when the level is loaded (`#places`): a place behind a rock that the sun doesn't reach, a tree nearby, and as much sun and free ground between the two as possible. Until the quest is done the row stays under that tree. Quest `planet:stray`, activity `stray` (16 points, on the list from the start), notes `stray_on` and `stray_home`.
 
 ## The small volcanoes (round 204)
 

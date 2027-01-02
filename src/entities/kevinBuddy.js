@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { clamp, damp, dampAngle, smooth, wrapAngle } from '../core/util.js';
 import { Follower, flat } from './follower.js';
+import { Horn } from './kevinHorn.js';
 import { KEVIN_SCALE as S, Dog, flap, grumble, huff, sigh, sniffs, whimper, woof } from './kevinMoves.js';
 
 // Kevin, once he goes with the cat. How he follows her everywhere is in follower.js, his body in kevin.js, and how it moves in kevinMoves.js. This is what goes on in his head: he is a very boisterous dog.
@@ -14,7 +15,7 @@ const BITS = { snow: [0.9, 0.93, 1], sand: [0.83, 0.74, 0.56], grass: [0.27, 0.2
 export class Kevin extends Follower {
   constructor(game) {
     const dog = new Dog({ quality: game.settings.quality, env: game.level.env }); super(game, dog.group, [0.14 * S, 0.186 * S, 0.059 * S], { size: S, r: 0.19, high: 0.4, gap: [1.15, 0.82, 1, 2.25], girth: 0.58, paw: [0.071, 0.03, 0.036, 0.18], air: 'leap' });
-    this.dog = dog; this.shares = true; this.heat = 0; this.fear = 0; this.soaked = 0; this.joy = 0; this.lead = 4; this.next = 1.5; this.breath = 0; this.rests = {}; this.how = {}; this.nose = new V(); this.see = new V(); this.time = 0;
+    this.dog = dog; this.horn = new Horn(this); this.shares = true; this.heat = 0; this.fear = 0; this.soaked = 0; this.joy = 0; this.lead = 4; this.next = 1.5; this.breath = 0; this.rests = {}; this.how = {}; this.nose = new V(); this.see = new V(); this.time = 0;
   }
   hello(g) { if (this.fear > 0) return; woof(this.game.audio, 0.7 * g); this.dog.bark(); }
   startle(loud = 1) {
@@ -38,7 +39,7 @@ export class Kevin extends Follower {
   show(dt, h) {
     const v = h.speed || 0, G = this.game, scared = this.fear > 0; this.heat = clamp(this.heat + (v > 3.4 ? dt / 16 : -dt / 26)); let pose = h.pose || 'stand'; if (scared && pose === 'stand' && v < 2.2) pose = 'creep';
     const pant = h.pant ?? (scared || h.nose ? 0 : smooth(0.3, 0.7, this.heat) * (v > 3 ? 0.7 : 1)), wag = scared ? 0 : h.wag ?? (pose === 'sleep' ? 0 : v > 0.5 ? 0.45 : 0.3) + (this.joy > 0 ? 0.6 : 0);
-    this.dog.airy = pose === 'leap'; this.dog.update(dt, { speed: v, pose, look: h.look, soles: h.soles, nose: h.nose, paw: h.paw, pant, wag, shiver: h.shiver ?? (scared ? smooth(0, 1.2, this.fear) : 0), tilt: h.cock ?? null, eyes: h.eyes ?? 1, jaw: h.jaw || 0, cross: h.cross || 0, still: h.quiet });
+    this.dog.airy = pose === 'leap'; this.dog.update(dt, { speed: v, pose, look: h.look, soles: h.soles, nose: h.nose, paw: h.paw, pant, wag, shiver: h.shiver ?? (scared ? smooth(0, 1.2, this.fear) : 0), tilt: h.cock ?? null, eyes: h.eyes ?? 1, jaw: h.jaw || 0, cross: h.cross || 0, still: h.quiet }); this.horn.update(dt);
     const c = G.camera.position, x = this.group.position.x - c.x, z = this.group.position.z - c.z, near = Math.hypot(x, this.group.position.y + 0.4 - c.y, z); if (near < 0.5 && G.state === 'play') this.group.visible = false; // nobody wants to see a dog from the inside
     if (pant > 0.4 && near < 6 && (this.breath -= dt) < 0) { this.breath = 0.21; this.puff = !this.puff; huff(G.audio, pant * smooth(6, 1.5, near), this.puff); }
   }

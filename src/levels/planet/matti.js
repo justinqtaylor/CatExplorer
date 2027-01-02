@@ -29,6 +29,7 @@ const SAID = {
     ['Matti', 'Only my shoulder.'],
     ['Dario', 'It\u2019s good to hear your voice.'],
     ['Renzo', 'I\u2019ve still got your bowl on the table. I\u2019ll make you some fresh soup.'],
+    ['Matti', 'Here, take this copy of my map. It goes all the way around this world.'],
   ],
   stone: [['Matti', 'And you\u2019ve brought my pencil! It belongs on the flat stone, where the map ends.']],
   some: [['Matti', 'And you\u2019ve brought my pencil! It belongs on the flat stone, but the map isn\u2019t finished yet.'], ['Matti', 'Go and look at a few more of the places I\u2019ve drawn. I\u2019ll wait for you up here.']],
@@ -49,6 +50,8 @@ export class Matti extends Toy {
     level.log.add({ id: 'planet:home', title: 'Bring Matti home', from: 'Captain Okoro', main: true, watch: true, about: 'Matti\u2019s waiting in Tern 2, and everybody on board is waiting for him.', begun: () => !!this.f && this.found && !this.stays, done: () => G.noted('mat_home'), next: () => 'Climb into Tern 2 and fly up with Matti', marks: () => { const m = level.compass.at(level.landing.top, 'home', new V()); return [{ x: m.x, y: m.y, z: m.z, near: 7, label: 'Tern 2, with Matti in it' }]; } });
   }
   get found() { return this.game.noted('mat_found'); }
+  /** Has he said all he says when they meet? The map is the last of it, see worldmap.js */
+  get met() { return this.i >= SAID.meet.length; }
   /** Does she know that he is alive? Also when he is at home already */
   get known() { return this.found || !this.f; }
   get face() { return PORTRAIT; }
@@ -117,7 +120,7 @@ export class Matti extends Toy {
   #then() { const G = this.game, S = SAID; return G.noted('map_name') ? S.done : !G.noted('o_pencil') ? S.none : this.story.n >= 5 ? S.stone : S.some; }
   talk() {
     const T = this.tell, L = this.#list, G = this.game, first = this.i, all = SAID.meet.length; this.story.radio.list.length = 0; const at = () => L[Math.max(0, (T.on?.i || 1) - 1)]; G.hud.hush();
-    T.begin(L.map((l) => l[1]), { who: () => at()[0], heard: () => { const [who] = at(); T.on.voice = VOICES[who]; this.lips = who === 'Matti'; if (who !== 'Matti') G.audio.hiss({ f0: 2400, f1: 1500, t: 0.12, g: 0.03, q: 1.4 }); const n = first + T.on.i; if (first < all && n <= all) this.i = Math.max(this.i, n - 1); if (n >= 2) this.#finds(); if (n > all) this.told = true; }, face: () => (at()[0] === 'Matti' ? PORTRAIT : this.story.horn), end: () => { this.i = Math.max(this.i, all); this.told = true; this.rest = 1.2; this.level.log.moved?.('planet:map'); }, left: () => { this.rest = 0.8; } });
+    T.begin(L.map((l) => l[1]), { who: () => at()[0], heard: () => { const [who] = at(); T.on.voice = VOICES[who]; this.lips = who === 'Matti'; if (who !== 'Matti') G.audio.hiss({ f0: 2400, f1: 1500, t: 0.12, g: 0.03, q: 1.4 }); const n = first + T.on.i; if (first < all && n <= all) this.i = Math.max(this.i, n - 1); if (n >= 2) this.#finds(); if (n > all) { this.told = true; this.i = Math.max(this.i, all); } }, face: () => (at()[0] === 'Matti' ? PORTRAIT : this.story.horn), end: () => { this.i = Math.max(this.i, all); this.told = true; this.rest = 1.2; this.level.log.moved?.('planet:map'); }, left: () => { this.rest = 0.8; } });
   }
   #finds() { const G = this.game, L = this.level; if (this.found) return; G.note('mat_found'); G.treat(15, 'Matti is alive', w.copy(this.head).setY(this.head.y + 0.5).clone()); L.log.ended('planet:matti'); G.audio.trill?.(); }
   target(p) {

@@ -53,6 +53,8 @@ export class Story extends Toy {
   }
   get n() { return this.places.reduce((n, p) => n + (this.been(p) ? 1 : 0), 0); }
   been(p) { return this.game.noted('map_' + p.id); }
+  /** What he wrote next to it, for his map (worldmap.js) */
+  guess(p) { return GUESS[p.id]; }
   get has() { return this.game.noted('o_pencil'); }
   get down() { return this.game.noted('map_pencil'); }
   /** The map is finished, and the last sentence has been said */

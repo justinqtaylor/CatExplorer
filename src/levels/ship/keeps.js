@@ -27,7 +27,7 @@ export function teapot() {
   const g = new THREE.Group(), blue = mat(0x1d3547, 0.3, 0, { envMapIntensity: 0.7 }), rim = mat(0x17191c, 0.35, 0.2), L = (P, n = 40) => new THREE.LatheGeometry(P.map((p) => new THREE.Vector2(...p)), n);
   add(g, L([[0, 0], [0.058, 0], [0.064, 0.004], [0.079, 0.03], [0.084, 0.055], [0.079, 0.085], [0.062, 0.112], [0.05, 0.121], [0.047, 0.122]]), blue); add(g, new THREE.TorusGeometry(0.05, 0.0028, 8, 40), rim, 0, 0.1215).rotation.x = PI / 2; add(g, L([[0.049, 0.122], [0.045, 0.13], [0.028, 0.139], [0.009, 0.143], [0, 0.1435]]), blue); add(g, new THREE.SphereGeometry(0.0115, 16, 12), rim, 0, 0.153);
   const s = tube([[0.066, 0.036, 0], [0.098, 0.05, 0], [0.114, 0.084, 0], [0.138, 0.117, 0]], 1, 18, 14), p = s.attributes.position, c = new THREE.CatmullRomCurve3([[0.066, 0.036, 0], [0.098, 0.05, 0], [0.114, 0.084, 0], [0.138, 0.117, 0]].map((q) => new V(...q))), q = new V(), v = new V(); for (let i = 0; i < p.count; i++) { const u = Math.floor(i / 15) / 18; c.getPointAt(u, q); v.fromBufferAttribute(p, i).sub(q).multiplyScalar(0.021 - 0.0125 * u).add(q); p.setXYZ(i, v.x, v.y, v.z); } s.computeVertexNormals(); add(g, s, mat(0x1d3547, 0.3, 0, { envMapIntensity: 0.7, side: THREE.DoubleSide }));
-  add(g, tube([[-0.058, 0.106, 0], [-0.1, 0.112, 0], [-0.122, 0.078, 0], [-0.104, 0.04, 0], [-0.077, 0.03, 0]], 0.0062, 26, 10), rim); g.add(foot(0.052, 0.052, 0.075)); g.name = 'teapot'; g.spout = new V(0.139, 0.119, 0); return g;
+  add(g, tube([[-0.058, 0.106, 0], [-0.1, 0.112, 0], [-0.122, 0.078, 0], [-0.104, 0.04, 0], [-0.077, 0.03, 0]], 0.0062, 26, 10), rim); g.shade = foot(0.052, 0.052, 0.075); g.add(g.shade); g.name = 'teapot'; g.spout = new V(0.139, 0.119, 0); return g;
 }
 
 /** What stands on a table is dark underneath */
