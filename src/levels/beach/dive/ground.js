@@ -72,7 +72,7 @@ export const ROCK = `uniform sampler2D tR, tRN, tC, tCN;
 export const rockMaps = ({ reef, reefN, crust, crustN }) => ({ tR: { value: reef }, tRN: { value: reefN }, tC: { value: crust }, tCN: { value: crustN } });
 
 /** Sand with the ripples of the swell, and the living skin of the reef. */
-function groundMaterial(F) {
+export function groundMaterial(F) {
   return useNormal(wet(new THREE.MeshStandardMaterial({ roughness: 0.95 }), {
     key: 'ground', uniforms: { ...rockMaps(F), tS: { value: F.sand }, tSN: { value: F.sandN } }, vert: 'attribute vec4 aG; varying vec4 vG; varying vec3 vN0;', bend: 'vG = aG; vN0 = normal;',
     frag: `varying vec4 vG; varying vec3 vN0; uniform sampler2D tS, tSN; vec3 gN; ${ROCK}`,

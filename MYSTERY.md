@@ -184,6 +184,7 @@ Before this level she floats in a white void and asks herself why she keeps jump
 - **The same blue.** The light that Matti measured four times lasted nine seconds and was blue. The ship's log says of the night when the cat came: a blue light in the hold, nine seconds. He says the one himself, over his map, and the other stands on the tablet. Nobody puts them side by side
 - **Somebody was here before.** On the flat stone at the highest place there is a row of small shallow hollows, worn smooth, as large as a cat's paw. They lead to the middle of the stone and end there. They are much older than she is
 - **Juno's question** over the radio is gone since 2027-01-01, with all of her radio lines.
+- **Tern 3** (since 2027-01-02). The Kittiwake has two shuttles, Tern 1 and Tern 2. A third one, the same in every detail, lies half covered in mud under the reef of Salt Cay. The game says "This shouldn't be here!" and nothing else. This is on purpose: no card, no log and nobody on board explains or mentions it
 
 (For whoever writes on: in every level there has been somebody who was alone, and then a cat came. That is the pattern, and it is never said.)
 

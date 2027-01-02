@@ -35,7 +35,7 @@ export class Orb {
   /** G. `from`: the first one comes out of there, see game.orbit() */
   cast(from) {
     const G = this.game, L = this.level, p = G.player, A = G.audio; if (this.on && !from) { this.on = false; this.#keep(); this.stop(); [12, 7, 0].forEach((s, i) => A.tone({ f: 440 * 2 ** (s / 12), t: 0.5, g: 0.028, delay: i * 0.07, wet: 1, a: 0.03 })); G.particles.sparkle(this.pos, 6, this.#hue(1.6), 0.25); return; }
-    if (this.#out(p) && !from) return; this.on = true; this.#keep(); this.a = p.yaw + 0.6; this.up = 0; this.look = from ? 3 : 1.6; if (from) { this.o.set(from.x, from.y, from.z).sub(p.pos); this.slow = 2.2; } else { this.o.set(Math.sin(p.yaw) * 0.42, 0.34, Math.cos(p.yaw) * 0.42); if (!p.host && p.grounded) p.swat(); }
+    if (this.#out(p) && !from && !L.dive?.on) return; this.on = true; this.#keep(); this.a = p.yaw + 0.6; this.up = 0; this.look = from ? 3 : 1.6; if (from) { this.o.set(from.x, from.y, from.z).sub(p.pos); this.slow = 2.2; } else { this.o.set(Math.sin(p.yaw) * 0.42, 0.34, Math.cos(p.yaw) * 0.42); if (!p.host && p.grounded) p.swat(); }
     this.t = 0; this.k = Math.max(this.k, 0.01); this.fresh = false; this.was.copy(p.pos); if (L.wisp) { L.wisp.begin(p); this.o.subVectors(L.wisp.p, p.pos); } [0, 7, 12, 16].forEach((s, i) => A.tone({ f: 440 * 2 ** (s / 12), t: 0.9 + i * 0.12, g: 0.03, delay: i * 0.09, wet: 1, a: 0.05 })); A.hiss({ f0: 1400, f1: 4200, t: 0.5, g: 0.012, q: 1.2, wet: 1 }); G.particles.sparkle(tmp.copy(p.pos).add(this.o), 10, this.#hue(1.8), 0.35);
   }
   /** It stays on when she goes somewhere else, and until the next visit */
@@ -45,6 +45,7 @@ export class Orb {
   #out(p) { /* `orb` on whoever holds her: it is needed there, see levels/market/under/painting.js */ const G = this.game, L = this.level; return (G.state !== 'play' && G.state !== 'dialog') || G.scene !== L.scene || L.noOrb || L.id === 'reverie' || (L.id === 'space' && !L.wisp) || !!L.corn?.white.on || !!(p.host?.view && !p.host.orb) || G.hud.dark; }
 
   update(dt) {
+    if (this.level.dive?.on) { if (this.now) this.stop(); this.k = 0; this.fresh = true; this.mesh.visible = false; this.was.copy(this.game.player.pos); return; } /* under water it goes round the bubble, see levels/beach/dive/deep.js */
     if (!this.on && !(this.k > 0)) return; const G = this.game, L = this.level, p = G.player, M = this.mesh.material.uniforms, show = this.on && !this.#out(p); if (dt <= 0) return;
     if (show && this.fresh) { this.fresh = false; this.o.set(0, 0.4, 0); this.v.set(0, 0, 0); this.lag.set(0, 0, 0); this.sy = 0; L.wisp?.begin(p); } if (!show && this.now) this.stop(); this.k = clamp(this.k + (show ? dt / 0.6 : -dt / 0.4)); this.t += dt;
     if (this.k <= 0) { this.fresh = true; this.mesh.visible = false; LAMP.uLamp.value.w = 0; this.was.copy(p.pos); return; }

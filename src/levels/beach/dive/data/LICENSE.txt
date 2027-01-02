@@ -50,4 +50,4 @@ found on Wikimedia Commons; cut out, their living colors brought back:
 
 Our own, drawn by tools/dive/surfaces.py: sand, crust (what grows on the rock), plants_c (sea fans, sea plumes, algae).
 Our own, worked out by tools/dive/make.py: brain (the brain coral). By tools/dive/big.py: eagleray, nurse (the nurse shark).
-The silver fish are drawn by more.js.
+The silver fish are drawn by more.js. By tools/dive/deep.py: angler, dumbo, isopod, tripod, sixgill (the animals of the deep water).
