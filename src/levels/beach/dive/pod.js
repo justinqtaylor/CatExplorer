@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { clamp, damp, smooth, TAU, wrapAngle } from '../../../core/util.js';
 import { Beast } from './beasts.js';
 import { edge, heightAt, out, solid } from './ground.js';
+import { FIRST } from './turns.js';
 
 // Bottlenose dolphins, the most common ones around these islands, in a group of six with a young one. They come to whoever is in the water and do with her what dolphins do: swim round her, race her when she is fast, hang in front of her and look at her when she holds still.
 // And a cat in a bubble is a ball. Whoever wants to play is passed from nose to nose, and in the end up to the surface.
@@ -28,16 +29,17 @@ export function aside(boat, p, r, k, add) { const l = boat(p.x, p.y, p.z); if (l
 export class Pod {
   constructor(scene, T, Q) { this.all = Array.from({ length: Q ? 6 : 4 }, (_, i) => new Dolphin(scene, T, i, [1, 0.94, 1.05, 0.62, 0.97, 0.9][i], Q > 0)); this.mid = new V3(); this.hide(); }
   hide() { this.state = 'away'; this.wait = 1e9; this.t = 0; this.ball = null; this.met = false; for (const k of this.all) { k.p.set(0, -6, 300); k.group.visible = false; k.spin = 0; } }
-  /** She has gone under. */
-  arrive() { this.hide(); this.wait = 3; this.with = 0; this.tired = 0; }
+  /** She has gone under. They let her look round first, see turns.js. */
+  arrive() { this.hide(); this.wait = FIRST; this.quiet = 99; this.called = false; this.with = 0; this.tired = 0; }
   get near() { return this.state === 'here'; }
+  leave(c) { if (this.ball) return; this.state = 'leave'; this.t = 0; this.side = c.x > 0 ? -1 : 1; }
   /** She has meowed. They hear it from far off. */
-  call() { if (this.state === 'away' && this.wait - this.t < 1e6) { this.wait = Math.min(this.wait, this.t + 1.2); } else if (this.state === 'leave') { this.state = 'come'; this.t = 0; } this.talk = Math.min(this.talk ?? 1, 0.6); }
+  call() { this.called = true; if (this.state === 'away' && this.wait - this.t < 1e6) { this.wait = Math.min(this.wait, this.t + 1.2); } else if (this.state === 'leave') { this.state = 'come'; this.t = 0; } this.talk = Math.min(this.talk ?? 1, 0.6); }
   #come(cat, look) { this.state = 'come'; this.t = 0; const w = Math.atan2(look.x, look.z) + (Math.random() < 0.5 ? 0.55 : -0.55), x = cat.x + Math.sin(w) * 46, z = cat.z + Math.cos(w) * 46; this.all.forEach((k, i) => { k.p.set(x + R(-4, 4), -2.5 - (i % 3) * 1.1, z + R(-4, 4)); k.yaw = w + Math.PI; k.v.set(Math.sin(k.yaw), 0, Math.cos(k.yaw)).multiplyScalar(7); k.pitch = 0; }); }
   /** F: her in her bubble (entities/bubble.js). say: what there is to hear. */
   update(dt, F, look, far, say) {
-    this.t += dt; const c = F.c, s = this.state; if (s === 'away') { if (this.t > this.wait) this.#come(c, look); return; } this.talk = (this.talk ?? 2) - dt; if (this.talk < 0) { this.talk = s === 'here' ? R(1.6, 5) : R(1, 2.6); const k = this.all[Math.floor(Math.random() * this.all.length)]; say(k.p, k.p.distanceTo(c), this.eyes === k ? 'creak' : 'whistle'); }
-    let min = 99; for (const k of this.all) min = Math.min(min, k.p.distanceTo(c)); this.min = min; if (s === 'come' && min < 6.5) { this.state = 'here'; this.t = 0; this.talk = 0.1; } if (s === 'here') { this.met ||= this.t > 2.5; if (this.t > 110 && !this.ball) { this.state = 'leave'; this.t = 0; this.side = c.x > 0 ? -1 : 1; } } if (s === 'leave' && this.t > 15 && min > 34) { this.state = 'away'; this.t = 0; this.wait = 45; for (const k of this.all) k.group.visible = false; return; } if (s === 'come' && this.t > 26) { this.state = 'here'; this.t = 0; }
+    this.t += dt; const c = F.c, s = this.state; if (s === 'away') { if (this.t > this.wait && (this.called || !this.hold)) this.#come(c, look); return; } this.talk = (this.talk ?? 2) - dt; if (this.talk < 0) { this.talk = s === 'here' ? R(1.6, 5) : R(1, 2.6); const k = this.all[Math.floor(Math.random() * this.all.length)]; say(k.p, k.p.distanceTo(c), this.eyes === k ? 'creak' : 'whistle'); }
+    let min = 99; for (const k of this.all) min = Math.min(min, k.p.distanceTo(c)); this.min = min; if (s === 'come' && min < 6.5) { this.state = 'here'; this.t = 0; this.talk = 0.1; } if (s === 'here') { this.met ||= this.t > 2.5; if (this.t > 65) this.leave(c); } if (s === 'leave' && this.t > 15 && min > 34) { this.state = 'away'; this.t = 0; this.wait = 120; this.called = false; for (const k of this.all) k.group.visible = false; return; } if (s === 'come' && this.t > 26) { this.state = 'here'; this.t = 0; }
     this.apart = damp(this.apart || 0, this.busy && !this.ball ? 1 : 0, 1.6, dt); (this.cam ||= new V3()).copy(look).setLength(-2.2).add(c); (this.eye ||= new V3()).copy(look).setLength(-4.6).add(c); // as long as she is busy with somebody else they keep farther off, and out of the picture
     const fast = F.speed > 1.9, still = F.still > 2.2; this.eyes = s === 'here' && still && !this.ball && !this.busy ? this.all[Math.floor(this.t / 7) % this.all.length] : null; this.mid.set(0, 0, 0); this.step = (this.step || 0) + 1;
     for (const k of this.all) { k.face = null; k.nod = 0; let grip = 2.2; if (this.ball) grip = this.#pass(dt, k, F, say) ?? 2.2; else this.#go(dt, k, F, fast, say); this.#room(k, c, far); k.move(dt, grip); this.mid.add(k.p); } this.mid.divideScalar(this.all.length);
@@ -87,6 +89,6 @@ export class Pod {
     const B = this.ball; if (!B) return false; B.t += dt; if (!B.up && B.n > 0) { const P = B.at.get(B.to); a.copy(P).sub(F.c); const s = a.length(); if (s > 1.6) F.v.addScaledVector(b.copy(a).multiplyScalar(1.7 / s).sub(F.v), 1 - Math.exp(-0.5 * dt)); } else if (B.n === 0) F.v.addScaledVector(a.copy(B.c).sub(F.c).multiplyScalar(0.8).clampLength(0, 1.6).sub(F.v), 1 - Math.exp(-1.5 * dt));
     F.steer(dt, STILL); F.dress(p); if (B.up) { F.v.y = Math.max(F.v.y, 2.2); if (F.c.y > -0.8 || B.t > 5) { F.v.y = Math.min(0, F.v.y); this.stop(F); return 'up'; } } return true;
   }
-  stop(F) { if (!this.ball) return; F.drag = this.ball.drag; this.ball = null; this.t = Math.min(this.t, 60); this.tired = 9; for (const k of this.all) k.trick = R(0, 2); }
+  stop(F) { if (!this.ball) return; F.drag = this.ball.drag; this.ball = null; this.t = Math.min(this.t, 40); this.tired = 9; for (const k of this.all) k.trick = R(0, 2); }
   draw(dt, cam) { for (const k of this.all) if (this.state === 'away') k.group.visible = false; else k.draw(dt, cam); }
 }

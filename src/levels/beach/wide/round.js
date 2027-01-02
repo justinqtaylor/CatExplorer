@@ -93,7 +93,8 @@ export class LongRound extends Spot {
   /** The nearest baby donkey, if there is one close by, and else the nearest of those at the start. */
   #foal() { const p = this.cat.pos, by = (l) => [...l].sort((a, b) => flat(a.pos, p) - flat(b.pos, p))[0], near = by(this.foals.list.filter((a) => !a.led)); return near && flat(near.pos, p) < 60 ? near : by(this.own) || near; }
   #begin() { if (this.begun) return; this.game.note('lr_on'); this.level.log.moved('b_round'); this.#map(); }
-  markers() { return [{ pos: this.at.clone().setY(this.at.y + 1.2), label: 'A board' }, ...this.gates.map((g, i) => ({ pos: new V(g.x, g.y + 2.2, g.z), label: i ? `Gate ${i} of the long round` : 'The start of the long round' }))]; }
+  /** The list on Tab and the yarn lead to the nearest of these. Before the race that is the start and never one of the gates, because nothing begins there */
+  markers() { return [{ pos: this.at.clone().setY(this.at.y + 1.2), label: 'A board' }, ...(this.on ? this.gates : this.gates.slice(0, 1)).map((g, i) => ({ pos: new V(g.x, g.y + 2.2, g.z), label: i ? `Gate ${i} of the long round` : 'The start of the long round' }))]; }
   target(p) { if (p.host || !p.grounded || flat(p.pos, this.at) > 2.8) return null; return { pos: new V(this.at.x, this.at.y + 1, this.at.z), label: 'Read the board', range: 3, act: () => this.#read() }; }
   #read() { const G = this.game, b = keep(G).round; this.heard = true; G.found({ icon: 'ribbon', title: 'The long round', text: `Through all ${LAST} gates and back here, on a baby donkey. The race begins when you ride through the start, toward the track, and two of the others run against you. Whoever finishes gets the blue ribbon. ${b ? `Your best time is ${clock(b)}.` : `The best time so far is ${clock(TIMES[0])}, by ${NAMES[0]}.`}`, then: () => { this.#begin(); if (!this.over) this.level.later(0.8, () => G.hud.hint('The three baby donkeys are right here by the start. Any of them will carry you', 6)); } }); }
 
