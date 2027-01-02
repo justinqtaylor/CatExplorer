@@ -11,7 +11,7 @@ export class Chat extends Toy {
   constructor(level) { super(level, 'chat'); this.tell = new Telling(level); this.rest = 0; this.exit = 'Leave'; }
   /** Whoever stands or sits nearest, can see her and has nothing else to do */
   #who(p) {
-    const C = this.level.crew; let best = null, bd = NEAR; for (const s of C.list) { if (s.away || s.talks || s.word > 0 || !s.f.group.visible || s.near >= 99) continue; const low = Math.abs(p.pos.y - s.floor) < 1.7, d = Math.hypot(p.pos.x - s.f.pos.x, p.pos.z - s.f.pos.z); if (low && d < bd && C.says(s)) { bd = d; best = s; } }
+    const C = this.level.crew; let best = null, bd = NEAR; for (const s of C.list) { if (s.away || s.afar || (s.naps && this.level.why.has) /* see why.js */ || s.talks || s.word > 0 || !s.f.group.visible || s.near >= 99) continue; const low = Math.abs(p.pos.y - s.floor) < 1.7, d = Math.hypot(p.pos.x - s.f.pos.x, p.pos.z - s.f.pos.z); if (low && d < bd && C.says(s)) { bd = d; best = s; } }
     return best;
   }
   target(p) {

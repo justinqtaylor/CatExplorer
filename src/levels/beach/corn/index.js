@@ -11,6 +11,8 @@ import { makeCorn } from './model.js';
 import { BACK, EASY, FULL, Runner, SINK, rnd } from './run.js';
 import { Shine } from './shine.js';
 import { Trail } from './trail.js';
+import { Wash } from '../../corn/wash.js';
+import { GLSL_SURF, sea } from '../sea.js';
 import { HIGH, ROOM, White } from './white.js';
 
 // The ring in the brush, what is behind it, and who lives there. Nothing in the game says a word about it before she has been there: no label, no mark, no quest. All there is is a low thrum that is heard from 300 m away and gets louder on the way there.
@@ -25,7 +27,7 @@ export class Corn extends Toy {
   get exit() { const a = this.rider; return a && !a.inside && a.over > 0.35 && this.runner.water(a.pos.x, a.pos.z) !== SEA + POND ? false : ['Click', 'Get off']; }
   constructor(level) {
     super(level, 'corn'); level.corn = this; const G = this.game, s = level.scene, low = G.settings.quality === 'low'; this.free = true; this.rest = 0; this.feet = new V(); this.t = 0; this.saveT = 0; this.group = new THREE.Group(); s.add(this.group);
-    this.runner = new Runner(level); this.sounds = new Sounds(G); this.gate = new Gate(s, SPOT, level.heightAt, { lum: photo.on ? 1.0 : 1.1, over: true }); this.shine = new Shine(level, this.gate, photo.on ? 1.6 : 1.1); this.trail = new Trail(this.group, photo.on ? 1.0 : 1.2);
+    this.runner = new Runner(level); this.sounds = new Sounds(G); this.gate = new Gate(s, SPOT, level.heightAt, { lum: photo.on ? 1.0 : 1.1, over: true }); this.shine = new Shine(level, this.gate, photo.on ? 1.6 : 1.1); this.trail = new Trail(this.group, photo.on ? 1.0 : 1.2); this.wash = new Wash(level, this.runner, { waves: { head: GLSL_SURF, uniforms: sea, code: `if (aQ.z > .5) { vec2 r1, r2; p.y = ${SEA.toFixed(1)} + (loaded(p.xz) ? surf(p.xz, bedAt(p.xz), uTime, r1, r2) : uTide.x); }` } });
     const a = (this.a = makeCorn(low)); Object.assign(a, { pos: new V(SPOT.x, HIGH, SPOT.z), back: new V(), yaw: 0, v: 0, vy: 0, up: false, bend: 0, lean: 0, roll: 0, h: HIGH, held: 0, tried: 0, hops: 0, block: 0, deep: -9, spin: 0, look: 0, ears: 0, sniff: 0, state: 'wild', t: 3, wait: 0, skip: 0, inside: true, bulk: [0.44, [0.44, -0.07, -0.56]], vel: new V(), chased: 0, calm: 0 }); this.group.add(a.group);
     this.white = new White(this); this.#recall(); this.meet = this.has; /* hers since an earlier visit: it waits where she arrives */ level.town?.folk?.foals?.others.push(a); addEventListener('pagehide', () => { if (!G.leaving) this.#save(); });
   }
@@ -68,7 +70,7 @@ export class Corn extends Toy {
     const G = this.game, L = this.level, p = this.cat, a = this.a, W = this.white, old = D.copy(p.pos).clone(), ride = w.ride && this.rider, [x0, z0] = this.#front(w.side, ride ? 2.4 : w.into ? 1.5 : 0.9); let x = x0, z = z0;
     if (w.into) { W.enter(); W.gate.flash = 1; } else { W.leave(); this.gate.flash = 1; if (ride) { const q = this.runner.spot(x0, z0, { far: 14, yaw: SPOT.yaw + (w.side > 0 ? 0 : Math.PI) }); if (q) ({ x, z } = q); } }
     const y = w.into ? HIGH : L.physics.ground(x, z, L.heightAt(x, z) + 0.5).y; if (ride) { a.inside = w.into; a.pos.set(x, y, z); a.h = y; a.up = a.small = false; a.vy = 0; a.v = Math.min(a.v, 9); a.here = a.out = null; this.#seat(a, p.pos); if (!w.into) this.#hers(); this.gate.wide = W.gate.wide = 1; } else { p.pos.set(x, y, z); p.vel.y = 0; p.grounded = true; }
-    p.peak = p.pos.y; p.safe.copy(p.pos); p.model.group.position.copy(p.pos); this.trail.clear(); this.room = ROOM; for (const g of [this.gate, W.gate]) g.last = null; D.copy(p.pos).sub(old); G.rig.focus.add(D); G.camera.position.add(D);
+    p.peak = p.pos.y; p.safe.copy(p.pos); p.model.group.position.copy(p.pos); this.trail.clear(); this.wash.clear(); this.room = ROOM; for (const g of [this.gate, W.gate]) g.last = null; D.copy(p.pos).sub(old); G.rig.focus.add(D); G.camera.position.add(D);
     if (w.into) { if (!ride && a.inside && (a.state === 'wild' || a.state === 'friend')) { const [X, Z] = this.#front(w.side, 13.5), k = 2.5 * (Math.random() < 0.5 ? 1 : -1); a.pos.set(X + this.gate.c * k, HIGH, Z - this.gate.s * k); a.h = HIGH; a.v = a.vy = 0; a.up = false; a.yaw = toward(a.pos, p.pos) + 0.9 * Math.sign(k); a.t = 2.5; a.calm = 0; } }
     else if (!ride && a.inside && a.knows) this.after = { t: clamp(flat(old, a.pos) / 7, 0.7, 2.4), side: w.side }; // it comes after her
   }
@@ -162,7 +164,7 @@ export class Corn extends Toy {
       if (!ride) { F?.block(a, p, 0.42, 0.78, [0.30, -0.02, -0.34]); if (a.knows && !p.host && !p.grounded && p.vel.y < 0 && !this.rest && G.state === 'play' && !this.going) { const dx = p.pos.x - a.pos.x, dz = p.pos.z - a.pos.z, s = Math.sin(a.yaw), c = Math.cos(a.yaw); if (Math.abs(dx * c - dz * s) < 0.4 && Math.abs(dx * s + dz * c + 0.05) < 0.55 && p.pos.y > a.pos.y + 0.7 && p.pos.y < a.pos.y + 1.55) this.ride(); } }
       this.#show(a, dt, d); if (!a.inside) this.#berth(a, dt);
     }
-    this.fish?.update(dt, a, ride && a.over > 0.35 && this.runner.water(a.pos.x, a.pos.z) !== SEA + POND, this.still || 0);
+    this.wash.update(dt, a); this.fish?.update(dt, a, ride && a.over > 0.35 && this.runner.water(a.pos.x, a.pos.z) !== SEA + POND, this.still || 0);
     if (this.out && (this.saveT -= dt) < 0) { this.saveT = ride ? 3 : 1e9; this.#save(); }
     // The rings. They open for whoever is big and comes near
     const big = ride && a.inside === inside, px = G.renderer.domElement.height, g = this.gate, far = g.far(p.pos); if (!this.after || this.after.t > 0.6) g.want = (big && g.far(a.pos) < 16) || (a.state === 'emerge' && !a.inside && g.far(a.pos) < 2.2) ? 1 : 0; const seen = !inside && far < 150; g.group.visible = seen; g.update(dt, px, G.camera.position, p.pos); this.shine.update(G.camera, seen); if (inside) { const w = W.gate; w.want = big ? 1 : 0; w.update(dt, px, G.camera.position, p.pos); }

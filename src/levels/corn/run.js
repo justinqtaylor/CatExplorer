@@ -27,6 +27,10 @@ export class Runner {
   water(x, z) { return -99; }
   /** The same right now, with its waves. k: how much of them. */
   top(x, z, k = 1) { return this.water(x, z); }
+  /** Is it open water there, with waves? For the wake it leaves, see wash.js, and so are the next two: where that stays put, and where it is now. Only on a ball these are not the same. */
+  open(x, z) { return false; }
+  fix(o) {}
+  now(o) {}
   /** How steep the ground is there. */
   slope(x, z) { return this.level.terrain.slopeAt(x, z); }
   /** Would it go out on the water there? */

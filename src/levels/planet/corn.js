@@ -16,6 +16,8 @@ class Round extends Runner {
   constructor(level) { super(level); this.easy = 14; this.full = 34; this.steep = 1; this.head = 1.9; }
   /** The lakes. A little way off they lie lower than here, as everything does. */
   water(x, z) { const L = this.level, f = L.frame, X = x - f.x, Z = z - f.z, s = X * X + Z * Z; if (s > R * R * 0.5) return -99; const y = Math.sqrt(R * R - s) - R; return L.heightAt(x, z) < y - 0.002 ? y : -99; }
+  fix(o) { const f = this.level.frame; o.on = f.ball(o.x, o.y, o.z, new V()); o.way = f.ballWay(o.s, 0, o.c, new V()); }
+  now(o) { const f = this.level.frame; f.here(o.on, q); o.x = q.x; o.y = q.y; o.z = q.z; f.hereWay(o.way, q); const l = Math.hypot(q.x, q.z) || 1; o.s = q.x / l; o.c = q.z / l; }
   slope(x, z) { const L = this.level, f = L.frame, X = (x - f.x) / R, Z = (z - f.z) / R; L.physics.normalAt(x, z, n); return Math.hypot(n.x / n.y - X, n.z / n.y - Z); }
   /** There is no edge. */
   within() { return true; }
@@ -32,7 +34,7 @@ class Round extends Runner {
 }
 
 export default class Corn extends Guest {
-  constructor(level) { super(level, new Round(level), { lum: 0.9 }); this.on = new V(); this.way = new V(); this.trail.round = 1 / (2 * R); this.glow.far = 55; }
+  constructor(level) { super(level, new Round(level), { lum: 0.9 }); this.on = new V(); this.way = new V(); this.trail.round = 1 / (2 * R); this.glow.far = 55; this.wash.mesh.renderOrder = 4; /* the water here is drawn later than elsewhere */ }
   seen = 230; awake = 60;
   posts() { return []; }
   /** While she comes down in the shuttle the one who watches is what counts. */

@@ -73,7 +73,7 @@ export class How extends PageScene {
   }
 
   // ---- on top of the rack
-  #cloth(p) { const s = this.cloth; this.begin(p, s, this.#kneads(p), { seat: SEAT, watch: [on(-0.98, 0, 0.04), on(-1.46, 0, 0.02)], past: on(-0.30, 0, -0.22), shot: { yaw: ALONG + 1.02, pitch: 0.40, dist: 1.55, at: on(0.10, 0.25, 0) } }); this.toward = ALONG; this.eyes = on(0.32, 0.06, 0); }
+  #cloth(p) { const s = this.cloth; this.level.why.parks(on(-0.72, 0.004, 0.02), new Q().setFromAxisAngle(UP, AT.yaw + 0.3).multiply(new Q().setFromEuler(new THREE.Euler(-PI / 2, 0, 0)))); this.begin(p, s, this.#kneads(p), { seat: SEAT, watch: [on(-0.98, 0, 0.04), on(-1.46, 0, 0.02)], past: on(-0.30, 0, -0.22), shot: { yaw: ALONG + 1.02, pitch: 0.40, dist: 1.55, at: on(0.10, 0.25, 0) } }); this.toward = ALONG; this.eyes = on(0.32, 0.06, 0); }
   *#kneads(p) {
     const B = this.blanket, M = p.model, A = this.game.audio, C = this.crew, G = this.game; yield* this.walk(p); if (!B.lump) B.lump = { x: 0.10, z: 0.03, h: 0, tx: 0.10, tz: 0.03, th: 0.013 }; this.posed = 'stand'; yield wait(0.35); G.hud.hint('One paw, and then the other, slowly', 5); let last = 9, done = this.kneaded || 0; const E = C.watch, look = p.pos.clone().setY(p.pos.y + 0.25);
     const push = (dt, input) => {
@@ -108,7 +108,7 @@ export class How extends PageScene {
 
   /** She has got up. What was half done is as it was before */
   left(p) {
-    const J = this.crew.juno, E = this.crew.watch, n = this.n; this.clears(); p.model.purr = 0; p.model.press = p.model.palm = null;
+    const J = this.crew.juno, E = this.crew.watch, n = this.n; this.clears(); if (this.soul === this.cloth) this.level.why.parks(); p.model.purr = 0; p.model.press = p.model.palm = null;
     if (n === 4) this.#holds(); else if (n < 3) this.pin.visible = false; if (n === 2 && this.kneaded >= PUSHES) this.kneaded = PUSHES - 3; J.puts = 'knees'; if (n > 1 && (this.soul === J)) { this.book.n = -1; this.book.fill(7); } if (E?.heeds) this.glance = 2.5;
   }
 

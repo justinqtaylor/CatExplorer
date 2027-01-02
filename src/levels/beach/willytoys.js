@@ -3,6 +3,7 @@ import { befriend, shins } from '../../entities/rub.js';
 import { Toy } from '../toy.js';
 import { V, flat } from './isle/base.js';
 import { Chat, Stay, live, person, portrait } from './reeftoys.js';
+import { Tipsy } from './tipsy.js';
 import { BAR, LOW, TAKEN } from './town/willy.js';
 
 // Willy's Place, see town/willy.js: the counter that goes all the way round, the stool that turns, and a lap that looks at the sea.
@@ -88,4 +89,4 @@ export class SeaLap extends Stay {
   }
 }
 
-export function willyToys(level, S) { return [new TurnStool(level, S), new SeaLap(level, S), new Round(level, S)]; }
+export function willyToys(level, S) { const round = new Round(level, S); return [new TurnStool(level, S), new SeaLap(level, S), new Tipsy(level, S, round.folk[2]), round]; }

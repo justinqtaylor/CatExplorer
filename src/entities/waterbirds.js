@@ -13,7 +13,7 @@ export const tip = (b, S, x, up = 0) => { const c = Math.cos(x), s = Math.sin(x)
 // ---- Laughing gull ----
 /** c: other colors, for other gulls. H hood, HK its darker feathers, G back, Gl its lighter feathers, R and Rd the bill, M1 inside of it, leg, iris */
 const gull = (c = {}) => {
-  const W = hex(0xf2f0eb), P = hex(0xd6d8da), G = c.G ?? hex(0x686c73), Gl = c.Gl ?? hex(0x7d8188), K = hex(0x121215), H = c.H ?? hex(0x1c1b1e), R = c.R ?? hex(0x5a1612), Rd = c.Rd ?? hex(0x2c0d0c), M1 = c.M1 ?? hex(0xb43a20), E = [0.0388, 0.4145, 0.1500], HK = c.HK ?? K, bd = ['body', 1], hd = ['head', 1];
+  const W = c.W ?? hex(0xf2f0eb), P = c.P ?? hex(0xd6d8da), G = c.G ?? hex(0x686c73), Gl = c.Gl ?? hex(0x7d8188), K = hex(0x121215), H = c.H ?? hex(0x1c1b1e), R = c.R ?? hex(0x5a1612), Rd = c.Rd ?? hex(0x2c0d0c), M1 = c.M1 ?? hex(0xb43a20), E = [0.0388, 0.4145, 0.1500], HK = c.HK ?? K, bd = ['body', 1], hd = ['head', 1];
   const cape = [[0, 0.262, -0.255, 0.026, 0.012, 0.014, 0.019], [0, 0.262, -0.205, 0.050, 0.030, 0.034, 0.022], [0, 0.262, -0.130, 0.074, 0.060, 0.064, 0.024], [0, 0.266, -0.040, 0.0885, 0.077, 0.086, 0.024], [0, 0.274, 0.035, 0.0890, 0.080, 0.090, 0.021], [0, 0.290, 0.085, 0.0750, 0.067, 0.084, 0.018], [0, 0.305, 0.110, 0.0610, 0.050, 0.070, 0.016]];
   const S = {
     pivot: [0, 0.235, 0], neck: [0, 0.300, 0.085], head: [0, 0.385, 0.118], jaw: [0, 0.4025, 0.168], eye: E, hip: [0.036, 0.170, 0.006], toe: 0.006, lean: 0.22,
@@ -41,11 +41,13 @@ const gull = (c = {}) => {
 const GULL = gull();
 /** The big gray one of every harbor, and the one with the black back: both with a white head, a yellow bill and pink legs */
 const HERRING = gull({ H: hex(0xf3f1ec), HK: hex(0xdcdad4), G: hex(0x9da3a8), Gl: hex(0xaeb3b7), R: hex(0xd9a52c), Rd: hex(0xc08a22), leg: hex(0xc99a8e), iris: [0.50, 0.42, 0.16] }), BLACKBACK = gull({ H: hex(0xf4f2ee), HK: hex(0xdddbd6), G: hex(0x2b2c2f), Gl: hex(0x3a3b3e), R: hex(0xd9a52c), Rd: hex(0xc08a22), leg: hex(0xc79f95), iris: [0.34, 0.28, 0.14] });
+/** A herring gull in its first year: brown all over, with a dark bill and dark eyes */
+const YOUNG = gull({ W: hex(0xb5a693), P: hex(0x84725e), H: hex(0xb9ab99), HK: hex(0x8d7c69), G: hex(0x85735e), Gl: hex(0xb3a088), R: hex(0x2c2623), Rd: hex(0x171314), leg: hex(0xb8978a), iris: [0.05, 0.032, 0.022] });
 
 const GLIDE = { arch: [0.20, -0.16, -0.12], beat: [0.55, 0.32, 0.28] };
 /** A laughing gull: black hood, dark red bill, gray back, and sure of itself. */
 export function makeGull(kind) {
-  const S = kind === 'herring' ? HERRING : kind === 'black' ? BLACKBACK : GULL, { group, b } = rig(kind ? 'gull_' + kind : 'gull', BONES(S), S.make, { mid: 0.25, reach: 0.80, near: 9 }); let ph = Math.random() * 9, t = Math.random() * 60, open = 0, yaw = 0, air = 0, hit = 0;
+  const S = kind === 'herring' ? HERRING : kind === 'black' ? BLACKBACK : kind === 'young' ? YOUNG : GULL, { group, b } = rig(kind ? 'gull_' + kind : 'gull', BONES(S), S.make, { mid: 0.25, reach: 0.80, near: 9 }); let ph = Math.random() * 9, t = Math.random() * 60, open = 0, yaw = 0, air = 0, hit = 0;
   const me = { group, bones: b, get look() { return yaw; },
     /** s: { yaw, pitch: where the head points, cry: 0..1, wings: 0..1, fast: beats, walk, dip: bows forward, turn: how quickly the head follows, legs: they trail behind in the air } */
     pose(dt, s) {

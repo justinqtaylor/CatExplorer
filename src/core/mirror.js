@@ -6,8 +6,8 @@ import { damp } from './util.js';
 /** Its size on the page, see #mirror in style.css, and how far away the cat sits or stands: [height of the camera, its distance, the height it looks at]. */
 const W = 190, H = 236, FROM = { sit: [0.74, 2.06, 0.442], stand: [0.86, 3.5, 0.37] };
 /** From the light in the picture to the colors on the page. The first line on the page is the last one in the picture. */
-const film = () => new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { tPic: { value: null } }, vertexShader: 'varying vec2 vU; void main(){ vU = vec2(uv.x, 1. - uv.y); gl_Position = vec4(position.xy, 0., 1.); }',
-  fragmentShader: 'uniform sampler2D tPic; varying vec2 vU; void main(){ vec2 q = vU - vec2(.5, .55); vec3 c = texture2D(tPic, vU).rgb * (1. - dot(q, q)*1.1); c = clamp((c*(2.51*c + .03))/(c*(2.43*c + .59) + .14), 0., 1.); gl_FragColor = vec4(mix(1.055*pow(c, vec3(1./2.4)) - .055, c*12.92, step(c, vec3(.0031308))), 1.); }' });
+const film = () => new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { tPic: { value: null }, uDim: { value: 1.1 } }, vertexShader: 'varying vec2 vU; void main(){ vU = vec2(uv.x, 1. - uv.y); gl_Position = vec4(position.xy, 0., 1.); }',
+  fragmentShader: 'uniform sampler2D tPic; uniform float uDim; varying vec2 vU; void main(){ vec2 q = vU - vec2(.5, .55); vec4 p = texture2D(tPic, vU); float a = clamp(p.a, 0., 1.); vec3 c = p.rgb / max(a, .004) * (1. - dot(q, q)*uDim); c = clamp((c*(2.51*c + .03))/(c*(2.43*c + .59) + .14), 0., 1.); gl_FragColor = vec4(mix(1.055*pow(c, vec3(1./2.4)) - .055, c*12.92, step(c, vec3(.0031308))), a); }' });
 
 /**
  * A small picture of the cat on the pause screen, turning a little to either side, so that she can see what she chooses. It is a cat of its own in a room of its own, drawn by the game's
@@ -42,6 +42,12 @@ export class Mirror {
   draw(dt) {
     const c = this.canvas; if (!c?.isConnected || this.broken) return; this.t += dt; if (this.busy) return; const b = c.getBoundingClientRect(); if (b.bottom < 0 || b.top > innerHeight) return;
     try { this.#draw(c); } catch (e) { this.broken = true; c.hidden = true; console.warn('The picture of the cat cannot be shown', e); }
+  }
+  /** One picture of the cat as she is dressed now, with nothing around her, for somebody who wants to draw her. turn: which way she sits. gaze: where she looks, seen from there. from: as in FROM */
+  async shot({ pose = 'sit', turn = 0, gaze = [0, 0], from = [0.72, 2.9, 0.34] } = {}) {
+    const G = this.game, r = G.renderer, w = this.w * 2, h = this.h * 2; if (!this.scene) this.#room(); const m = this.#cat(G.who), S = this.scene, s = r.shadowMap, a = (this.a ||= new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 4 })), b = (this.b ||= new THREE.WebGLRenderTarget(w, h, { depthBuffer: false })); this.dress(m, this.env); S.background = null;
+    m.group.rotation.y = turn; m.group.position.set(0, 0, 0); m.lookT.yaw = gaze[0]; m.lookT.pitch = gaze[1]; this.camera.position.set(0, from[0], from[1]); this.camera.lookAt(0, from[2], 0); let old = r.getRenderTarget(); r.setRenderTarget(a); const ready = r.compileAsync(S, this.camera); r.setRenderTarget(old); await ready; for (let i = 0; i < 70; i++) m.update(1 / 24, { pose, speed: 0, grounded: true, happy: false });
+    const auto = s.autoUpdate, c = r.getClearColor(new THREE.Color()), ca = r.getClearAlpha(), u = this.quad.material.uniforms; old = r.getRenderTarget(); r.setClearColor(0, 0); s.autoUpdate = false; s.needsUpdate = true; r.setRenderTarget(a); r.clear(); r.render(S, this.camera); s.autoUpdate = auto; s.needsUpdate = false; u.tPic.value = a.texture; u.uDim.value = 0; r.setRenderTarget(b); r.clear(); this.quad.render(r); r.setRenderTarget(old); r.setClearColor(c, ca); const img = new ImageData(w, h); await r.readRenderTargetPixelsAsync(b, 0, 0, w, h, img.data); return img;
   }
   #draw(canvas) {
     const G = this.game, r = G.renderer, w = canvas.width, h = canvas.height; if (!this.scene) this.#room(); const m = this.#cat(this.own?.() || G.who), old = r.getRenderTarget(), s = r.shadowMap, auto = s.autoUpdate; this.dress(m, this.env);

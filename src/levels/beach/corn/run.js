@@ -16,6 +16,7 @@ export class Runner extends Any {
   water(x, z) { return brineAt(x, z) > -1 ? SEA + POND : outAt(x, z) < -25 ? -99 : SEA + this.level.tide.y; }
   /** How high the water stands there right now, with its waves. k: how much of them. */
   top(x, z, k = 1) { const w = this.water(x, z); if (w < 0 || k <= 0 || brineAt(x, z) > -1) return w; const T = this.level.tide; return w + (T.surf(x, z, this.level.heightAt(x, z) - SEA) - T.y) * k; }
+  open(x, z) { return brineAt(x, z) <= -1; }
   /** Would it go out on the water there? */
   bears(x, z) { if (brineAt(x, z) > -1) return true; const u = outAt(x, z); return u > -25 && u < OUT && inLand(x, z, 10) && this.level.heightAt(x, z) > SEA - DEEP; }
   past(x, z, d) { return outAt(x, z) > d; }
