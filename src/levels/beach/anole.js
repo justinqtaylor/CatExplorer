@@ -128,6 +128,6 @@ export class ShyAnole extends Toy {
   }
   #won() {
     const G = this.game, k = this.activity; this.won = true; G.audio.fanfare(); if (k) k.told = true;
-    G.found({ icon: 'anole', title: 'A silver key anole is coming with you!', text: 'These lizards live on the walls and trees of Salt Cay. This one has decided to come with you. It rides on your back, and when you rest in the sun it climbs down and lies next to you. Press M and it opens its throat fan.', then: () => { G.keep('anole'); this.level.later(2.5, () => G.hud.hint('On the pause screen you can choose who comes along', 4.5)); } });
+    G.found({ icon: 'anole', title: 'A silver key anole is coming with you!', text: 'These lizards live on the walls and trees of Salt Cay. This one has decided to come with you. It rides on your back, and when you rest in the sun it climbs down and lies next to you. Stand in front of a wall and click, and it climbs up. Press M and it opens its throat fan.', then: () => { G.keep('anole'); this.level.later(2.5, () => G.hud.hint('On the pause screen you can choose who comes along', 4.5)); } });
   }
 }

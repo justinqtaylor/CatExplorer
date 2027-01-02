@@ -189,6 +189,16 @@ Anoles live on insects, and grasshoppers sit on the cactus, where he will not go
 
 From then on he is a buddy like the fox pup. He rides on her back through every level, through jumps, rides and naps. Where it is warm he climbs down when she rests, lies in the sun next to her, and comes running when she walks on. Where it is cold he stays up there and turns dark, as anoles do, and by the stove in the hut he turns light again. Press M and he opens his throat fan. On the pause screen he can be sent home, and then he sits on his stone again.
 
+### He climbs (`src/levels/climb.js`)
+
+What only he can do. *(Wish: "Lizard needs more cool interactions to make it worth using.")* While she stands still in front of a wall with him on her back, **Click: Let the lizard climb** appears. From then on the keys move him, and she sits at the bottom and watches. W A S D or the arrows, Shift runs, C creeps, a click jumps at a fly, M opens the fan, and Space calls him back. She can walk on at once, and he runs back the way he came. Walking him down to the ground ends it as well.
+
+- **Where.** On the farm, on Salt Cay, and in the Alps only inside the hut, because lizards do not move in the cold. Nothing has to be laid out for him: he walks on what is really drawn (`core/walls.js`), round corners and across roofs. Small things in the way he goes around. At the eaves he leaps up onto the roof by himself, so that nobody ends up in the dark behind the thatch, and from there he does not go round its edge to the underside. Gaps between boards are closed to him, and so are windows with glass in them. He goes no further than 17 m from her.
+- **Flies.** Four of them sit around the place where he begins. Whoever runs at them sees them fly off; near enough, a click is a jump. After the last one there are none for 15 minutes. Each of the four pays one point, the first time in a level.
+- **Other lizards**, on Salt Cay only (`beach/rivals.js`). Every wall belongs to an old male, who lets nobody past. Opening the fan twice with M settles it: he makes himself flat and runs off. 2 points for each of the first three walls. On one visit he does not come back to a wall he has given up.
+- **Finds that are out of reach for a cat.** No hint, marker or achievement. On the farm the old lady's silver thimble, in the gable that looks at the yard (`farm/thimble.js`); she knows it again the next time the cat is on her lap. In the hut Urs's whistle, under the roof (`alps/whistle.js`), and he has two lines about it. On Salt Cay three pieces of sea glass in old walls, `STUCK` in `rivals.js`: blue, red and aqua, which helps with the glass window. Each can be found once.
+- **In a new level:** `new Climb(level, { where, area, finds, guest })` in the list of toys. The head of the file says what these are.
+
 ## Three bigger games
 
 **Sea glass.** Older tides have left pieces on every beach, here and there, and by far the most on the beach below the school. Those stay where they are. Besides that, every wave leaves a few pieces in the wet sand. Running over one is enough, and it counts at once. The next wave may take back what she has not reached, but never what she has. Every sixth wave is a big one, and it can be heard coming. White, brown and green are common, aqua less so. Blue is rare and red very rare. The longer a color has not come, the more likely it gets. The first blue piece goes home with her. All six colors in one visit is an achievement.
@@ -218,6 +228,21 @@ Between the town, the airport and the two ends of the island there was a lot of 
 **Cattle and wells.** She can go nose to nose with a calf, as on the farm. She can drink from the wells, and the brown cow drinks when she has carried her there.
 
 The code is in `src/levels/beach/open/`, one file each. The two small birds are `src/entities/nestbirds.js`. All of it sleeps when she is far away. It is made behind the loading screen, and the first picture shows every material once (`src/levels/beach/ahead.js`): one that the graphics card does not know yet would stop everything for a tenth of a second or more, just when she gallops up to it.
+
+## Adrift
+
+What the sea around the island has to give, built on 2027-01-02. It is for every cat, also for one without an air bubble. Nothing has a mark, a quest or an achievement, and no remark anywhere points to it. The code is in `src/levels/beach/adrift/`, one file each, and `index.js` puts them together (`adrift(level)`, one call in `beach/index.js`).
+
+- **A paddleboard** (`board.js`) lies at the water's edge of the harbor beach and moves with the tide. She hops on and paddles with her front paws, W, A, S and D, Shift for faster. Space gets off: onto the nearest dry spot within about three meters, otherwise it says that there is only water, and Space again jumps in all the same. It goes as far as the reef in the north, the salt dock in the west and the north-eastern end of the beach, and then the current is too strong. Left somewhere, it is back at the beach once she is far away.
+- **A glass float** (`float.js`) is adrift behind the breakwater, and only the board gets her there. The first time it bobs away from her paw. `float` in her pockets. *What it does:* in the Alps it gathers the sun and melts the ice in a wooden channel, see [LEVEL2.md](LEVEL2.md).
+- **A bath sponge** (`washed.js`) lies on the sand in the west that is dry only at low tide. `sponge` in her pockets. *What it does:* at the Christmas market it wipes the soot off an old chest, see [LEVEL4.md](LEVEL4.md).
+- **The old rope** comes from the quest with the turtle under water ([LEVEL5.md](LEVEL5.md)). `rope` in her pockets. Who freed the turtle before there was a use for it (note `kn`) gets it on arriving at the island. *What it does:* on the farm the sheepdog pulls at the other end (`src/levels/farm/tug.js`): he pulls hard for a moment and then takes a breath. While he pulls she keeps still, and while he breathes she walks backwards. Winning gives 6 points once and 2 for the next two times. When he wins, she slides over the grass on her belly. It can be left at any moment, and he goes back to sleep.
+- **A raft of weed** (`weed.js`) floats out in front of the harbor. If the board lies still beside it for a while, a very young green turtle comes out and swims round her (note `ad_weed`).
+- **A bottle** (`washed.js`) with a letter lies in a line of dry weed in the far west of the beach. Nilda, who is nine and lives on Sal, asks for it to go back into the sea. At low tide the sea is too far away for that, and it says so. If the cat does it, it drifts out and is gone for good (note `ad_post`).
+
+Each of the three things is used in another way and can be used only where it makes sense by itself: there the label says what she could do with it. Without the thing there is no label, only the place. What she has done there stays done.
+
+*True:* rafts of sargassum reach these islands, and very young green turtles live in them. Bottles with letters are found on the beaches of the Turks and Caicos that lie open to the ocean. Glass floats have held up fishing nets since the middle of the 19th century, and old ones often have sea water in them. Sal has a salt lake in the crater of an old volcano, Pedra de Lume. *Invented:* Nilda and her letter, and that a glass float came as far as Salt Cay; some cross the Atlantic, but none is known from here. The sources are at the end.
 
 ## What Kevin digs up
 
@@ -363,6 +388,7 @@ Pictures and texts were used for looking and reading only. Nothing from them is 
 - For the dress: Times of the Islands on [the story behind the national costume](https://www.timespub.tc/2003/04/dressing-up-the-islands-the-story-behind-the-national-costume/), and Visit Turks and Caicos Islands on [the national costume](https://www.visittci.com/nature-and-history/culture-and-heritage/turks-and-caicos-national-costume)
 - MaSS, the ship and coast archive of the Dutch heritage agency: [White House](https://mass.cultureelerfgoed.nl/white-house), [North Point wreck](https://mass.cultureelerfgoed.nl/north-point-wreck)
 - Don Wiss: [photographs of Salt Cay, May 2007](https://donwiss.com/pictures/Salt-Cay-2007/)
+- For what is adrift: Visit Turks and Caicos Islands on [beachcombing](https://www.visittci.com/nature-and-history/fauna/beachcombing-and-seashells), with the bottles, and on [sargassum](https://visittci.com/nature-and-history/flora/sargassum); Florida Atlantic University on [young turtles in sargassum](https://www.fau.edu/newsdesk/articles/sea-turtle-hatchlings-sargassum); Sea Glass Journal on [glass fishing floats](https://www.seaglassjournal.com/articles/glass-fishing-floats.htm); Wikipedia on [Pedra de Lume](https://en.wikipedia.org/wiki/Pedra_de_Lume); Times of the Islands on [the octopuses around South Caicos](https://www.timespub.tc/?p=6377)
 - The shape of the island: satellite pictures (Esri World Imagery), for looking only
 - For the lizards: R. G. Reynolds, [An annotated checklist of the native terrestrial reptiles of the Turks and Caicos Islands](https://doi.org/10.3897/zookeys.1290.198843), ZooKeys 2026; photographs of silver key anoles on [iNaturalist](https://www.inaturalist.org/taxa/36624), three of them taken on Salt Cay
 - Map data: [OpenStreetMap](https://www.openstreetmap.org/#map=14/21.333/-71.208) and its contributors

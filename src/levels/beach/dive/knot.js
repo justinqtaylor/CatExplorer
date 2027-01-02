@@ -109,7 +109,7 @@ export class Knot {
     const g = this.green, c = this.float.c, u = (this.thanks += dt), up = smooth(0, 1.4, u); this.ang += dt * 0.72 * up; const r = 2.0 + 0.8 * smooth(9, 12, u); a.set(c.x + Math.sin(this.ang + 0.55) * r, Math.max(heightAt(c.x, c.z) + 1.1, c.y + 0.35 + 0.35 * Math.sin(u * 0.9)), c.z + Math.cos(this.ang + 0.55) * r); g.swim(dt, a, 1.55 * up, 1.9); g.beat = 2.6 + g.speed * 1.6; g.B.value.y = damp(g.B.value.y, 0.85, 2, dt); if (!this.kiss && u > 4.5) { this.kiss = true; this.game.particles.hearts(a.copy(g.p).setY(g.p.y + 0.5), 4); } if (u > 12 || g.p.distanceTo(c) > 14) { this.thanks = 0; g.state = 'go'; g.t = 0; g.n = 1; }
   }
   /** The rope comes along, rolled up, in her bubble: nobody is going to swim into it again. */
-  #pack(dt) { const F = this.float, k = (this.pk = Math.min(1, this.pk + dt * 0.9)), o = this.pack; a.set(0, -F.size * 0.5, 0); o.position.lerpVectors(this.from, a.add(F.c), smooth(0, 1, k)); o.rotation.set(0.25 * Math.sin(this.t * 0.8), this.t * 0.25, 0.2 * Math.sin(this.t * 0.6)); o.scale.setScalar(Math.min(1.15, 0.6 + k)); }
+  #pack(dt) { const F = this.float, k = (this.pk = Math.min(1, this.pk + dt * 0.9)), o = this.pack; a.set(0, -F.size * 0.5, 0); o.position.lerpVectors(this.from, a.add(F.c), smooth(0, 1, k)); o.rotation.set(0.25 * Math.sin(this.t * 0.8), this.t * 0.25, 0.2 * Math.sin(this.t * 0.6)); o.scale.setScalar(Math.min(1.15, 0.6 + k)); if (k >= 1 && !this.kept) { this.kept = true; this.game.keep('rope'); } /* good for something on the farm, levels/farm/tug.js */ }
   /** She has come up, and has left it there where it does no harm. */
   away() { this.drop(); this.riding = false; this.pack.visible = false; this.thanks = 0; }
 

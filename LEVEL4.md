@@ -133,6 +133,14 @@ The cat sits down on one pan of an old scale, and the woman puts smoked meat on 
 - Notes: `scale` (has sat there once), `hock` (has been given one). She gets one whenever she has none in her pockets and the ship does not have one yet (`+ham_in` among the notes of Level 5, read with `recall`), so games that are past the market can come back for it.
 - Nothing is claimed about the real market. Bean soup with smoked ham hock is a dish of Transylvania: [recipe](https://www.bzi.ro/ciorba-de-fasole-cu-ciolan-afumat-reteta-ardeleneasca-traditionala-5155621), [TasteAtlas](https://www.tasteatlas.com/ciorba-de-fasole-cu-afumatura).
 
+### An old chest
+
+Behind the closed hut on the western side that one comes to first (`wide/chest.js`), with a lantern in the snow beside it. It is black with soot, and one can just see that something is painted on it. With the sponge from Level 3 (`sponge` in her pockets) she wets it in the snow and wipes, with W, A, S and D, and the picture comes out just where she has wiped: tulips, birds, the year 1847, and in the middle a cat who looks like the one in the game. Once nine tenths can be seen the rest clears by itself (8 points, note `chest`). It can be left and gone on with. Without the sponge it only stands there.
+
+The lantern uses the one lamp of the market that may stand anywhere (`uGlow`, otherwise the fire drum, or the lantern of the stable): `#fires` in `index.js` gives it to whichever of the two lanterns is nearer.
+
+Painted chests with flowers, birds and a year were given to brides all over Central Europe in the 19th century. That the Saxons of Transylvania had them is from memory and has not been checked against a source, and the cat is invented.
+
 ## Things to have a go at
 
 Eight small scenes at the stalls ("Worth a try", 28 points). The first time it works (2 points), the second time it could not go better (4 in all). Nothing is left to chance, and nothing can go wrong for good. There were stats, a die, experience and levels here for a while. They are gone since 27 December 2026, because they got in the way of playing.

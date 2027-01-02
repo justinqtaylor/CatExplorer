@@ -8,12 +8,13 @@ export const KEEPSAKES = {
   scarf: { name: 'Red scarf', about: 'Much too big, and very warm' },
   hat: { name: 'Santa hat', about: 'From the tree with the candles' },
   pup: { name: 'A fox pup', about: 'Goes wherever you go, and answers when you press M' },
-  anole: { name: 'A silver key anole', about: 'Rides on your back. Press M and it opens its throat fan' },
-  hock: { name: 'A smoked ham hock', about: 'From the market. It smells of smoke, and it keeps all winter', plain: true }, // levels/market/scale.js, and levels/ship/ham.js takes it out
+  anole: { name: 'A silver key anole', about: 'Rides on your back. Stand in front of a wall and click, and it climbs up. Press M and it opens its throat fan' },
   kevin: { name: 'Kevin', about: 'Runs circles around you, and answers when you press M' },
   pin: { name: 'Summit pin', about: 'The Tooth, 2,158 metres' },
   quartz: { name: 'A rock crystal', about: 'You can see your paw through it' }, // from the warm rock in the Alps
   sock: { name: 'A grey sock', about: 'Still smells of squirrel, and somebody must have the other one' },
+  whistle: { name: 'A brass whistle', about: 'From the railway, and it hung under Urs\u2019s roof', plain: true }, // levels/alps/whistle.js, fetched by the lizard
+  thimble: { name: 'A silver thimble', about: 'The jackdaws took it, and the lizard got it back', plain: true }, // levels/farm/thimble.js
   loco: { name: 'A tin locomotive', about: 'The long-nosed kind, with a key in its side. It was under somebody’s floor', plain: true }, // levels/alps/under.js
   wood: { name: 'A wooden cat', about: 'Carved by Urs, who took eleven years over the ears' },
   fox: { name: 'A wooden fox', about: 'Also by Urs. It looks as if it is stepping onto a train' },
@@ -31,6 +32,7 @@ export const KEEPSAKES = {
   bubble: { name: 'An air bubble maker', about: 'Puts a bubble of air around you that you can breathe in. For spacewalks, and anywhere else without air' }, // from outside that ship; with it, src/levels/beach/dive opens
   cog: { name: 'A small cogwheel', about: 'On a piece of blue tape, with one part left over', plain: true }, // from the ship as well, its picture is in levels/ship/song.js
   health: { name: 'Your health certificate', about: 'Signed by Dr. Sen, who says the cat is healthy', plain: true }, // from the laboratory of the ship, levels/ship/sen.js
+  hock: { name: 'A smoked ham hock', about: 'From the market. It smells of smoke, and it keeps all winter', plain: true }, // levels/market/scale.js, and levels/ship/ham.js takes it out
   lei: { name: 'An old coin', about: 'Fifty old lei, from a tin at the market. Nobody takes them any more', plain: true }, // levels/market/under/finds.js, and somebody in Provincetown is glad of it: levels/town/pals.js
   flyer: { name: 'A card for tonight\u2019s show', about: 'Anita Nap and Flo Tide, nine o\u2019clock, upstairs at the Post Office Cafe', plain: true }, // from the sidewalk in Provincetown, levels/town/drag.js
   whales: { name: 'Nell\u2019s whale card', about: 'Six humpback whales, and the tails you can tell them by', plain: true }, // from the whale watch in Provincetown, levels/town/whalewatch.js
@@ -40,6 +42,9 @@ export const KEEPSAKES = {
   conch: { name: 'A queen conch shell', about: 'You can hear the sea in it', hung: 'Nobody ate this one. It hangs on one of the four strings beside Mr. Lightbourne\u2019s chair, and it is still yours', plain: true },
   bean: { name: 'A sea bean', about: 'It drifted here from a rain forest far away', hung: 'From a river in South America. Good to chew on when you are small. It hangs on one of the four strings beside Mr. Lightbourne\u2019s chair, and it is still yours', plain: true },
   neck: { name: 'The neck of an old bottle', about: 'With the stopper still in it', hung: 'From one of the salt ships. It hangs on one of the four strings beside Mr. Lightbourne\u2019s chair, and it is still yours', plain: true },
+  float: { name: 'A glass float', about: 'It held up a fishing net once, and some of the sea has got in', plain: true }, // adrift off Salt Cay, levels/beach/adrift, and good for something in the Alps: levels/alps/melt.js
+  sponge: { name: 'A sponge', about: 'From the bottom of the sea, and soft when it is wet', plain: true }, // the same, and the market: levels/market/wide/chest.js
+  rope: { name: 'An old rope', about: 'It was around a turtle, and now it isn\u2019t', plain: true }, // levels/beach/dive/knot.js, and the farm: levels/farm/tug.js
   earclip: { name: 'A silver ear clip', about: 'From behind the stones, fetched by a lizard', plain: true },
   spellbook: { name: 'An old spellbook', about: 'From the old rooms under the honey. There is a ball of yarn on the front', plain: true },
   thread: { name: 'The thread', about: 'A spell. Press T, and a ball of yarn leads you to something new. It knows secrets as well', plain: true },

@@ -55,6 +55,7 @@ He speaks English with bits of Swiss German, and the odd word of French, Italian
 | Gold key | His flat in Zürich, with a view of a wall |
 | Red scarf | His sister, who believes he is three metres tall |
 | Penguin card | The missing cheese |
+| Brass whistle | The trains at his last station |
 | Grey sock | The year his sister was angry with him. He would like it back |
 | Santa hat | The tree he lights every evening, "for the fox" |
 | Fox pup | The station fox, who took the last train every night without a ticket |
@@ -134,8 +135,10 @@ It is worth up to 26 points of the 150 that open the portal, and the level can b
 | Outside | Frozen washing: five stiff pieces to knock soft again. The next storm freezes them | Yes |
 | Outside | An ermine in a white coat: it looks out of eight holes and is always a little faster, and then it dances | Yes |
 | Outside | The warm rock in the south: a spring on top, green in December, three marmots who are awake, and a rock crystal. Only the donkeycorn can jump that high, and nothing in the game says so | Yes |
+| Outside | A hollowed log that brings water down to a small wheel with three cowbells, frozen solid. Over it runs an iron rod with a hook. With the glass float from Level 3 (`float` in her pockets) she hangs it there and moves it with W, A, S and D: the ball gathers the sun into one bright spot, and where that stays on a lump of ice for two seconds, the ice melts. After the fourth the water runs, the wheel turns and the bells ring, and that stays so (note `melt`, 14 points in all). There has to be sun for it, in a storm nothing happens and it says so. Nobody says what the hook is for. `melt.js`; a ball of glass with water in it really does that, but that it would be enough for ice in December is generous | No |
 | Wood | The fox, her den and her pup | Yes |
 | Rocks | The Tooth: up the ledges to the summit book, and an ibex | Yes |
+| Hut | With the lizard from Level 3: he climbs the walls and the roof from inside, catches flies, and finds Urs's whistle. Nothing says so. See "He climbs" in [LEVEL3.md](LEVEL3.md) | No |
 | Secret | The penguins under the snow: the slide, the card, the sardine, a hello to each of them | Yes |
 
 ## Places to curl up

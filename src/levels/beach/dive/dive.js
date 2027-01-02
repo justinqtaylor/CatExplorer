@@ -9,6 +9,7 @@ import { DIVE_ACTIVITIES } from './list.js';
 import { rest, shadowSide, soon } from './pace.js';
 import { SUBMARINE } from './songs.js';
 import { Knot } from './knot.js';
+import { Octopus } from './octopus.js';
 import { Leap } from './leap.js';
 import { titleOf } from './begun.js';
 import { turns } from './turns.js';
@@ -31,7 +32,7 @@ export class Dive {
     this.sun = new THREE.DirectionalLight(0xffffff, 3.1); const sh = this.sun.shadow; this.sun.castShadow = Q > 0; sh.mapSize.setScalar(Q > 1 ? 2048 : 1024); Object.assign(sh.camera, { left: -19, right: 19, top: 19, bottom: -19, near: 1, far: 70 }); sh.bias = -0.0006; sh.normalBias = 0.05; sh.radius = 3.5; scene.add(this.sun, this.sun.target, (this.hemi = new THREE.HemisphereLight(0xffffff, 0xffffff, 1)));
     scene.add(makeBlue(), makeSurface(this.waves), (this.motes = makeMotes(Q))); scene.add(new Shafts(Q).mesh); await rest(); this.reef = await buildReef(scene, F, Q, rest);
     this.bubble = makeBubble({ head: GLSL, env: 'vec3 around(vec3 d){ return uwWater(d, -vP.y)*2.1 + vec3(.55,.80,.85)*smoothstep(.55, 1., d.y)*uwDown(-vP.y*.5)*uwGone(-vP.y); }', uniforms: U, sun: SUN.toArray() }); scene.add(this.bubble.mesh);
-    this.float = new Floater(G, this.bubble, this.far, { hold: (c, v, dt) => this.reef.hold(c, v, dt, this.deep.room(c, v)), bump: (k) => { this.float.jolt = Math.min(2, k * 0.6); G.audio.tone({ f: 170, f1: 90, t: 0.16, g: 0.05 * Math.min(1, k / 4) }); } }); this.scene = scene; this.things = F.things; this.knot = new Knot(this); this.leap = new Leap(this); this.deep = new Deep(this); this.#lists();
+    this.float = new Floater(G, this.bubble, this.far, { hold: (c, v, dt) => this.reef.hold(c, v, dt, this.deep.room(c, v)), bump: (k) => { this.float.jolt = Math.min(2, k * 0.6); G.audio.tone({ f: 170, f1: 90, t: 0.16, g: 0.05 * Math.min(1, k / 4) }); } }); this.scene = scene; this.things = F.things; this.knot = new Knot(this); this.leap = new Leap(this); this.octo = new Octopus(this); this.deep = new Deep(this); this.#lists();
     for (const c of this.reef.crowds) for (const s of c.sets) { s.visible = true; s.count = 1; } await this.warm(scene); await this.leap.ready(rest);
   }
   /** Whatever the first picture would have to wait for, a small piece at a time: the programs of all materials and of their shadows, and then each thing is drawn once, by itself and very small, so that all of it lies on the graphics card before she goes down. */
@@ -49,7 +50,7 @@ export class Dive {
   }
 
   /** How far it is to the nearest solid thing: the reef, and what is only there when she has come with the boat (site.js). */
-  far = (x, y, z) => { const d = Math.min(this.reef.far(x, y, z), this.reef.beasts.whales.far(x, y, z)); const k = Math.min(d, this.knot ? this.knot.far(x, y, z) : 99, this.deep ? this.deep.far(x, y, z) : 99); return this.site ? Math.min(k, this.site.far(x, y, z)) : k; };
+  far = (x, y, z) => { const d = Math.min(this.reef.far(x, y, z), this.reef.beasts.whales.far(x, y, z)); const k = Math.min(d, this.knot ? this.knot.far(x, y, z) : 99, this.octo ? this.octo.far(x, y, z) : 99, this.deep ? this.deep.far(x, y, z) : 99); return this.site ? Math.min(k, this.site.far(x, y, z)) : k; };
 
   // ---- in and out
   /** From now on it is in the lists, too. */
@@ -114,7 +115,7 @@ export class Dive {
     F.settle(dt, p); this.level.time += dt; if (G.pending > 0 && G.pending < 2.5) G.pending = 2.5; // a portal that opens while she is down here waits until she is back
     U.uwLamp.value.set(F.c.x, F.c.y + 0.1, F.c.z, damp(U.uwLamp.value.w, 1.05 + 0.05 * Math.sin(t * 1.3), 2, dt)); this.#light(F.c.y); this.sun.target.position.copy(F.c).addScaledVector(v.set(0, 0, 0).subVectors(F.c, cam.position).setY(0).normalize(), 6); this.sun.position.copy(this.sun.target.position).addScaledVector(SUN, 42); this.motes.userData.uH.value = innerHeight * G.renderer.getPixelRatio() * 0.95;
     Crowd.look(cam); for (const c of R.crowds) c.update(cam); for (const s of R.schools) s.update(dt, cam.position, F.c, this.sway);
-    const B = R.beasts, puff = (at, n) => this.#sand(at, n); B.turtle.update(dt, F.c); B.ray.update(dt, F.c, puff); B.barracuda.update(dt, F.c); B.shark.update(dt, F.c); Floater.look(G.rig, look); B.pod.busy = this.leap.busy || this.knot.held || this.knot.riding || this.knot.thanks > 0 || this.deep.down; if (this.deep.down && B.pod.near) B.pod.leave(F.c); turns(dt, B.whales, B.pod, F.c, B.pod.busy); B.whales.update(dt, F.c, look, (d) => this.#song(d)); B.pod.update(dt, F, look, this.reef.far, (at, d, what) => this.#pod(at, d, what)); B.rays.update(dt, F.c); for (const k of B.nurses) k.update(dt, F.c, puff); this.knot.update(dt); if (!this.knot.mine) B.green.update(dt, F.c); this.leap.update(dt); this.deep.update(dt); B.grouper.update(dt, F); B.silver.update(dt, F.c, B.whales.mother.p, cam.position); if ((this.sings = (this.sings || 0) - dt) > 0) this.game.audio.hark(0.2 + 0.8 * this.faint); for (const b of [B.turtle, B.ray, B.barracuda, B.shark, B.whales, B.pod, B.rays, ...B.nurses, B.green, B.grouper]) b.draw(dt, cam.position); R.eels.update(dt, F.c, F.speed, cam.position);
+    const B = R.beasts, puff = (at, n) => this.#sand(at, n); B.turtle.update(dt, F.c); B.ray.update(dt, F.c, puff); B.barracuda.update(dt, F.c); B.shark.update(dt, F.c); Floater.look(G.rig, look); B.pod.busy = this.leap.busy || this.knot.held || this.knot.riding || this.knot.thanks > 0 || this.deep.down; if (this.deep.down && B.pod.near) B.pod.leave(F.c); turns(dt, B.whales, B.pod, F.c, B.pod.busy); B.whales.update(dt, F.c, look, (d) => this.#song(d)); B.pod.update(dt, F, look, this.reef.far, (at, d, what) => this.#pod(at, d, what)); B.rays.update(dt, F.c); for (const k of B.nurses) k.update(dt, F.c, puff); this.knot.update(dt); if (!this.knot.mine) B.green.update(dt, F.c); this.leap.update(dt); this.octo.update(dt); this.deep.update(dt); B.grouper.update(dt, F); B.silver.update(dt, F.c, B.whales.mother.p, cam.position); if ((this.sings = (this.sings || 0) - dt) > 0) this.game.audio.hark(0.2 + 0.8 * this.faint); for (const b of [B.turtle, B.ray, B.barracuda, B.shark, B.whales, B.pod, B.rays, ...B.nurses, B.green, B.grouper]) b.draw(dt, cam.position); R.eels.update(dt, F.c, F.speed, cam.position);
     for (const k of this.toys) k.update(dt); this.target = this.sit || this.going ? null : this.#aim(); this.#air(dt, F); this.#tasks(dt);
   }
   #aim() { let best = null, l = 1e9; for (const k of this.toys) { const t = k.target(); if (!t) continue; const d = t.pos.distanceTo(this.float.c); if (d < l) { l = d; best = t; } } return best; }

@@ -94,6 +94,11 @@ export const LINES = {
       L('What do you have there? It says “Honorary penguin”, so I think I will sit down again.'),
       L('Penguins in the snow, and this explains the missing cheese.'),
     ],
+    // Under the roof, where only the lizard gets to, see whistle.js
+    whistle: [
+      L('My whistle! With this I have sent off every train at my last station.'),
+      L('I hung it under the roof so that I would not blow it at night. Keep it, but please, only blow it outside.'),
+    ],
     // Only a slim cat can have found it, see under.js. He takes it back after the first line
     loco: [
       L('My locomotive! I put it down for a moment when I built the floor, and in the evening I had nailed the boards over it.'),

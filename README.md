@@ -79,6 +79,7 @@ Closing the page once a level has begun asks first, because Cmd+W is so close to
 - **The gold key** is in the jug that rattles, on the dresser. It opens the round tower, out west past the sheep.
 - **The tower** has rats, worth more than mice, and a treasure chest at the top with a gold collar. The cat keeps the collar on in later levels.
 - **The dog** is asleep somewhere in the yard. Pounce on its tail.
+- **The old rope** from under water in Level 3, laid in front of the sleeping dog: he takes the other end. See "Adrift" in [LEVEL3.md](LEVEL3.md).
 - **The chicks** follow one of the hens around. Stand still near them and they climb aboard.
 - **The lambs and the calf** are out with their mothers. Stand still and they come to see what you are.
 - **Across the river**, over the stone bridge, are a few small things that explain themselves: a field gate to ride on, a meadow of dandelion clocks, stacks of drying turf and an old tractor.
