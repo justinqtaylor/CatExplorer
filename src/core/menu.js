@@ -2,6 +2,7 @@ import { ALL, LEVELS } from '../levels/index.js';
 import { AWARD_COUNT } from './awards.js';
 import { CATS } from './chooser.js';
 import { credits } from './credits.js';
+import { help } from './help.js';
 import { controls } from './hud.js';
 import { Progress } from './progress.js';
 
@@ -65,7 +66,7 @@ const settings = {
 
 export class Menu {
   constructor(game, screen) { this.game = game; this.screen = screen; this.page = null; }
-  get pages() { return [start, ...(this.game.level.pages || []), cat, finds, settings, credits]; }
+  get pages() { return [start, ...(this.game.level.pages || []), cat, finds, settings, help, credits]; }
   /** Opens it at one of its pages. `keyed`: with the key of that page and not with Esc, so that Esc can close it again: only then does the browser give the mouse back without a click. */
   open(id = 'game', keyed = false) {
     const s = this.screen; this.keyed = keyed; s.className = 'dim';
