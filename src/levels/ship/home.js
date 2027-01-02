@@ -61,7 +61,7 @@ export class Home extends Scene {
 
   // ---- the cat in front of him
   target(p) {
-    const D = this.level.drift; if (!this.up || this.over || p.host || this.rest > 0 || D.phase !== 'way' || this.game.hud.open) return null; const e = at(8.65, -1.5, 0.8), d = Math.min(Math.hypot(e.x - p.pos.x, e.z - p.pos.z), p.pos.distanceTo(at(SEAT[0], SEAT[1], 0.74, w)), p.pos.distanceTo(this.crew.matti.f.pos)); if (d > 2.4 || Math.abs(p.pos.y - Y) > 1.3) return null;
+    const D = this.level.drift; if (!this.up || this.over || p.host || this.rest > 0 || D.phase !== 'way' || this.game.hud.open) return null; const e = at(8.65, -1.5, 0.8), d = Math.min(Math.hypot(e.x - p.pos.x, e.z - p.pos.z), p.pos.distanceTo(at(SEAT[0], SEAT[1], 0.74, w)), p.pos.distanceTo(this.crew.matti.f.pos)); if (d > 2.4 || Math.abs(p.pos.y - Y) > 1.9) return null; /* as high as one can talk to him (chat.js), or small talk would come first */
     return { pos: e, label: 'Jump onto the table to Matti', range: 3, weight: -2.4, act: () => this.#begin(p) };
   }
   #begin(p) { this.begin(p, this.crew.matti, this.#tale(p), { seat: at(8.65, -2.05), by: [at(7.0, -1.7), at(7.0, 2.4), at(10.2, -1.9), at(10.2, 2.4)], watch: [at(7.9, -2.0), at(9.5, -2.2)], past: at(8.65, -2.5), shot: this.#from(at(9.35, -0.45, 1.08), at(7.55, -2.15, 1.66)) }); }

@@ -9,8 +9,9 @@ import PLAN from './garden.json';
 // How high the soil lies is a picture of its own (red: meters, green: how freshly it was turned), 2.4 mm to a dot. The shader of the garden lifts the flat sheet of garden.py by it. Hana's earthworms live in here as well. Nothing ever happens to them.
 
 const V = THREE.Vector3, PI = Math.PI, a = new V(), b = new V(), M = new THREE.Matrix4(), rnd = (l, h) => l + (h - l) * Math.random(), Y = DECK.garden.y;
-const BED = PLAN.things.find((o) => o.id === 'soft'), W = BED.size[0] - 0.07, D = BED.size[2] - 0.07, BASE = BED.size[1] - 0.032, AT = place(BED.on, 'garden'), YAW = AT.yaw, S = Math.sin(YAW), C = Math.cos(YAW); // told from the middle of the bed: x along the wall, z away from the shaft
-const world = (x, y, z, out = new V()) => out.set(AT.x + C * x + S * z, Y + y, AT.z - S * x + C * z), local = (p, out) => { const x = p.x - AT.x, z = p.z - AT.z; return out.set(C * x - S * z, p.y - Y, S * x + C * z); };
+const BOX_ = PLAN.things.find((o) => o.id === 'soft'), W = BOX_.size[0] - 0.07, D = BOX_.size[2] - 0.07, BASE = BOX_.size[1] - 0.032, AT = place(BOX_.on, 'garden'), YAW = AT.yaw, S = Math.sin(YAW), C = Math.cos(YAW); // told from the middle of the bed: x along the wall, z away from the shaft
+export const BED = { ...BOX_, wide: W, deep: D, high: BASE };
+export const world = (x, y, z, out = new V()) => out.set(AT.x + C * x + S * z, Y + y, AT.z - S * x + C * z), local = (p, out) => { const x = p.x - AT.x, z = p.z - AT.z; return out.set(C * x - S * z, p.y - Y, S * x + C * z); };
 const NX = 1024, NZ = 512, SX = NX / W, SZ = NZ / D, SPADE = [0.94, 0.25], DEEP = -0.095, HEAP = 0.066;
 const SAY = { dig: ['You\u2019ve got soil on your nose. That bed\u2019s all yours, nothing\u2019s planted there yet.', 'Did you dig that hole? Good, I\u2019ve been meaning to do something with that bed for weeks.'], worm: ['Did you meet one of my earthworms? They do most of the work in here.', 'There are earthworms in that bed. I brought the first ones on board in a lunch box.'] };
 export const CARD = () => ({ id: 'dig', name: 'The empty bed', hint: 'Dig in the empty bed. It\u2019s behind the apple tree in the garden, at the outer wall, with a small spade in it', cap: 2, got: 0 });
@@ -63,7 +64,7 @@ export class Soil extends Toy {
   // ---- Digging
   /** Where she would stand and where the hole would be: in front of her if there is room, or as near to that as can be */
   #spot(p) {
-    const q = local(p.pos, a), X = clamp(q.x, -W / 2 + 0.16, W / 2 - 0.16), Z = clamp(q.z, -D / 2 + 0.16, D / 2 - 0.16), yaw = p.yaw - YAW, inside = Math.abs(q.x) < W / 2 && Math.abs(q.z) < D / 2; for (const k of [0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.4, -1.4, 1.9, -1.9, 2.5, -2.5, PI]) { const y = yaw + k, x = X + Math.sin(y) * 0.36, z = Z + Math.cos(y) * 0.36; if (Math.abs(x) > W / 2 - 0.15 || Math.abs(z) > D / 2 - 0.15 || Math.hypot(x - SPADE[0], z - SPADE[1]) < 0.26 || Math.hypot(X - SPADE[0], Z - SPADE[1]) < 0.2) continue; return { X, Z, x, z, yaw: y, inside }; } return null;
+    const q = local(p.pos, a), X = clamp(q.x, -W / 2 + 0.16, W / 2 - 0.16), Z = clamp(q.z, -D / 2 + 0.16, D / 2 - 0.16), yaw = p.yaw - YAW, inside = Math.abs(q.x) < W / 2 && Math.abs(q.z) < D / 2; for (const k of [0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.4, -1.4, 1.9, -1.9, 2.5, -2.5, PI]) { const y = yaw + k, x = X + Math.sin(y) * 0.36, z = Z + Math.cos(y) * 0.36; if (Math.abs(x) > W / 2 - 0.15 || Math.abs(z) > D / 2 - 0.15 || this.keeps?.(x) || Math.hypot(x - SPADE[0], z - SPADE[1]) < 0.26 || Math.hypot(X - SPADE[0], Z - SPADE[1]) < 0.2) continue; return { X, Z, x, z, yaw: y, inside }; } return null;
   }
   target(p) {
     if (p.host || !this.on || this.rest > 0 || !p.grounded || this.level.drift.phase !== 'way' || this.level.farewell?.on) return null; const q = local(p.pos, a); if (Math.abs(q.x) > W / 2 + 0.55 || Math.abs(q.z) > D / 2 + 0.55 || Math.abs(q.y - BASE) > 0.45) return null;

@@ -8,7 +8,8 @@ import { shared } from '../../world/materials.js';
 import { wildFind } from './waders.js';
 
 // Who lives under the ice: flat, soft animals that swim with a long fin all around them, which runs in waves from front to back. It's always night here, so they carry their own light.
-// They notice every step on the ice above them. When she runs or slides they race along, when she sits still they come and circle under her, and when she taps on the ice one of them taps back.
+// They notice every step on the ice above them. When she runs or slides they race along, when she sits still they come and circle under her.
+// Once she has been on the ice for a moment one of them comes right up under it, shines, and darts about in front of her. She can pounce on it, and every time it slips away between her paws. After the third time all of them race around under her.
 // Once in a while something much larger of the same kind goes by, farther down. It is old and slow, and only curious.
 
 const V = THREE.Vector3, v = new V(), w = new V(), X = new V(), Yv = new V(), Z = new V(), M = new THREE.Matrix4(), TAU = Math.PI * 2, A = new V(...COLD.ahead), L = new V(...COLD.left);
@@ -47,26 +48,25 @@ class School {
 
 export class Below extends Toy {
   constructor(level) {
-    super(level, 'wild'); this.group = new THREE.Group(); this.group.visible = false; level.globe.add(this.group); const r = rng(31), N = level.things.low ? 9 : 14; this.t = 0; this.calm = 0; this.taps = 0; this.tapT = 9; this.due = []; this.her = { u: 0, l: 0, on: false, vu: 0, vl: 0 }; this.last = null; this.rest = 0;
+    super(level, 'wild'); this.group = new THREE.Group(); this.group.visible = false; level.globe.add(this.group); const r = rng(31), N = level.things.low ? 9 : 14; this.t = 0; this.calm = 0; this.bait = null; this.wait = 2.5; this.party = 0; this.her = { u: 0, l: 0, on: false, vu: 0, vl: 0 }; this.last = null; this.rest = 0;
     this.all = Array.from({ length: N }, (_, i) => { const q = r() * TAU, m = r() * 8; return { i, u: Math.cos(q) * m, l: Math.sin(q) * m, h: 0.6 + r() * 0.5, vu: 0, vl: 0, yaw: r() * TAU, pitch: 0, roll: 0, bend: 0, beat: r() * 9, amp: 1, glow: 0.6, size: 0.30 + r() * 0.20, own: r(), slot: i * 2.4, wide: 0.75 + 0.95 * Math.sqrt((i + 0.5) / N), scare: 0, flash: 0, way: r() * TAU }; }); this.few = new School(this.group, N, level.photo ? 18 : 12, level.photo ? 30 : 18);
     const o = (this.old = { u: 7, l: 2, h: 2, vu: 0, vl: 0, yaw: 0, pitch: 0, roll: 0, bend: 0, beat: 0, amp: 0.7, glow: 0.45, size: 2.9, own: 0.62, flash: 0, near: 0 }); this.one = new School(this.group, 1, level.photo ? 30 : 16, level.photo ? 64 : 30); this.one.set(0, o); for (const a of this.all) this.few.set(a.i, a);
   }
   /** Where she is, in meters from the middle of the pond. */
   #find(dt) { const T = this.level.top, H = this.her, u = T.dot(A) / T.dot(MID) * R, l = T.dot(L) / T.dot(MID) * R, k = Math.min(1, dt * 12), p = this.cat; if (dt > 0) { H.vu += ((u - H.u) / dt - H.vu) * k; H.vl += ((l - H.l) / dt - H.vl) * k; if (Math.hypot(H.vu, H.vl) > 16) H.vu = H.vl = 0; } H.u = u; H.l = l; H.s = shore(u, l); H.on = onIce(T) && p.pos.y < COLD.y + 0.5; }
 
-  // ---- Tapping ----
+  // ---- Pouncing ----
   target(p) {
-    if (!this.her.on || p.host || !p.grounded || p.surface || p.speed > 0.6 || this.her.s > -2 || this.due.length || !this.all.some((a) => Math.hypot(a.u - this.her.u, a.l - this.her.l) < 3.2)) return null; const pos = (this.mark ||= new V()).set(p.pos.x + Math.sin(p.yaw) * 0.42, p.pos.y, p.pos.z + Math.cos(p.yaw) * 0.42); return { pos, label: 'Tap the ice', range: 1.4, act: () => this.#tap(p) };
+    const B = this.bait, H = this.her; if (!B || B.hop || !H.on || p.host || !p.grounded || p.surface) return null; const a = B.a, d = Math.hypot(a.u - H.u, a.l - H.l); if (d > 2.9 || Math.hypot(a.u - B.to.u, a.l - B.to.l) > 0.6) return null; return { pos: this.level.frame.here(onPond(a.u, a.l, 0.02, v), new V()), label: 'Pounce on the light', range: 3.2, weight: -0.3, pounce: true };
   }
-  /** A place in her world, on the pond. */
-  #place(x, z, o) { const b = this.level.frame.ball(x, COLD.y, z, v), k = R / b.dot(MID); o.u = b.dot(A) * k; o.l = b.dot(L) * k; return o; }
-  #tap(p) { p.swat(); this.taps++; this.tapT = -0.12; this.spot = this.#place(p.pos.x + Math.sin(p.yaw) * 0.42, p.pos.z + Math.cos(p.yaw) * 0.42, {}); this.knock = 0.12; }
-  #tock(o, high) { const at = this.level.frame.here(onPond(o.u, o.l, 0, w), new V()), S = this.game.audio; ping(o.u, o.l, high ? 0.9 : 0.5, 3.4); S.from(at, () => { S.tone({ f: high ? 610 : 335, f1: high ? 520 : 262, t: 0.10, g: high ? 0.13 : 0.15, type: 'triangle', a: 0.003, wet: 0.5 }); S.hiss({ f0: high ? 2400 : 1300, f1: 800, t: 0.03, g: 0.06, q: 1.4 }); }); }
-  /** One of them comes right under her paw and taps as often as she did. If that was too often, they all have a go at once. */
-  *#answer(n) {
-    const S = this.spot, a = this.all.reduce((x, b) => (Math.hypot(b.u - S.u, b.l - S.l) < Math.hypot(x.u - S.u, x.l - S.l) ? b : x)); a.to = S; for (let t = 0; t < 2.2 && Math.hypot(a.u - S.u, a.l - S.l) > 0.22; t += yield); for (let t = 0; t < 0.25; t += yield);
-    if (n > 6) { a.to = null; for (let k = 0; k < 12; k++) { const b = this.all[Math.floor(Math.random() * this.all.length)]; b.flash = 1; this.#tock(b, true); for (let t = 0; t < 0.05 + Math.random() * 0.12; t += yield); } return; }
-    for (let k = 0; k < n; k++) { a.flash = 1.3; a.up = 0.16; this.#tock({ u: a.u, l: a.l }, true); for (let t = 0; t < 0.36; t += yield); } for (let t = 0; t < 0.5; t += yield); a.to = null; wildFind(this, 'taps', 5, 'Somebody taps back', 'It taps as many times as she does'); this.game.fine?.();
+  /** Where it darts to next: somewhere in front of her, and never too close to the shore */
+  #spot(side = 1.5, near = 1.5, far = 2.3) { const H = this.her, F = this.level.frame, p = this.cat, b = F.ballWay(Math.sin(p.yaw), 0, Math.cos(p.yaw), v), yaw = Math.atan2(b.dot(L), b.dot(A)); for (let i = 0; i < 12; i++) { const q = yaw + (Math.random() - 0.5) * (side + i * 0.45), m = near + Math.random() * (far - near), u = H.u + Math.cos(q) * m, l = H.l + Math.sin(q) * m; if (shore(u, l) < -2.2) return { u, l }; } return null; }
+  #tock(o, k = 1) { const at = this.level.frame.here(onPond(o.u, o.l, 0, w), new V()), S = this.game.audio; ping(o.u, o.l, 0.9 * k, 3.4); S.from(at, () => { S.tone({ f: 520 + 130 * k, f1: 980, t: 0.12, g: 0.09 * k, type: 'triangle', a: 0.003, wet: 0.5 }); S.hiss({ f0: 2400, f1: 900, t: 0.06, g: 0.05 * k, q: 1.2 }); }); }
+  #play(dt) {
+    const H = this.her, p = this.cat, B = this.bait, off = !H.on || p.host || H.s > -2.4; this.party = Math.max(0, this.party - dt); if (!B) { this.wait -= off ? 0 : dt; if (off || this.wait > 0 || this.party > 0) return; const to = this.#spot(), a = to && this.all.reduce((x, b) => (Math.hypot(b.u - to.u, b.l - to.l) < Math.hypot(x.u - to.u, x.l - to.l) ? b : x)); if (a) this.bait = { a, to, n: 0, t: 2.2, lost: 0, hop: false }; return; }
+    const a = B.a, d = Math.hypot(a.u - H.u, a.l - H.l); B.lost = off || d > 9 ? B.lost + dt : 0; if (B.lost > 3) { a.to = null; this.bait = null; this.wait = 3; return; } a.flash = Math.max(a.flash, 0.75 + 0.35 * Math.sin(this.t * 7)); a.to = B.to; if (p.lunging) { B.hop = true; return; }
+    if (B.hop) { /* she has come down. Was it right there? */ B.hop = false; if (d < 1.0 && H.on) { B.n++; a.flash = 2.2; this.#tock(a); const at = new V().copy(p.pos); at.y += 0.5; B.to = this.#spot(2.6, 2.3, 3) || B.to; B.t = 1.3; if (B.n < 3) this.game.hud.pop(0, B.n === 1 ? 'Almost!' : 'So close!', at); else { a.to = null; this.bait = null; this.party = 5.5; this.wait = 16; wildFind(this, 'taps', 5, 'Much too quick'); this.game.fine?.(); } return; } }
+    if ((B.t -= dt) < 0 || d > 3.6) { const to = this.#spot(); if (to && (B.t < 0 || Math.hypot(B.to.u - H.u, B.to.l - H.l) > 3.2)) { B.to = to; B.t = 0.9 + Math.random() * 1.1 - 0.12 * B.n; this.#tock(a, 0.25); } }
   }
 
   // ---- Swimming ----
@@ -77,17 +77,16 @@ export class Below extends Toy {
   }
   update(dt) {
     const near = apart(this.level.top, MID), on = near < 70 && !this.level.cavern.in; this.group.visible = on; if (!on || dt <= 0) return; this.t += dt; this.#find(dt); const H = this.her, p = this.cat, pace = Math.hypot(H.vu, H.vl), T = this.t; this.calm = H.on && p.speed < 0.3 ? this.calm + dt : 0;
-    if (this.knock > 0 && (this.knock -= dt) <= 0) { this.#tock(this.spot, false); for (const a of this.all) if (Math.hypot(a.u - this.spot.u, a.l - this.spot.l) < 4) a.flash = Math.max(a.flash, 0.4); } if (this.taps && (this.tapT += dt) > 0.95) { this.due = [this.#answer(this.taps)]; this.taps = 0; } if (this.due[0]?.next(dt).done) this.due = [];
-    /* somebody has come down hard: a flash, and off in all directions. They're back soon */ const hit = p.lastLanding; if (hit && hit !== this.last && H.on && hit.v > 4.2) for (const a of this.all) { const d = Math.hypot(a.u - H.u, a.l - H.l); if (d < 7) { a.scare = 1.1 + Math.random() * 0.9; a.flash = 1; a.way = Math.atan2(a.l - H.l, a.u - H.u) + (Math.random() - 0.5) * 1.2; } } this.last = hit;
+    /* somebody has come down hard: a flash, and off in all directions. They're back soon */ const hit = p.lastLanding; if (hit && hit !== this.last && H.on && hit.v > 4.2 && !this.bait && !this.party) for (const a of this.all) { const d = Math.hypot(a.u - H.u, a.l - H.l); if (d < 7) { a.scare = 1.1 + Math.random() * 0.9; a.flash = 1; a.way = Math.atan2(a.l - H.l, a.u - H.u) + (Math.random() - 0.5) * 1.2; } } this.last = hit; this.#play(dt);
     const with_ = H.on && H.s < -0.5, by = !with_ && H.s < 9, drift = T * 0.10, cu = Math.cos(drift) * 6 + Math.sin(T * 0.23) * 3, cl = Math.sin(drift * 1.3) * 5;
     for (const a of this.all) {
-      let u, l, h, top, k = 2.6; const own = a.slot; if (a.scare > 0) { a.scare -= dt; u = a.u + Math.cos(a.way) * 4; l = a.l + Math.sin(a.way) * 4; h = 1.1; top = 5.5; k = 6; } else if (a.to) { u = a.to.u; l = a.to.l; h = 0.10; top = 2.6; k = 7; }
-      else if (with_ && this.calm > 1.2) { /* around under her, all the same way */ const q = own + T * 0.55, m = a.wide + 0.12 * Math.sin(T * 0.9 + own); u = H.u + Math.cos(q) * m; l = H.l + Math.sin(q) * m; h = 0.20 + 0.30 * a.own; top = 2.4; k = 4; }
+      let u, l, h, top, k = 2.6; const own = a.slot; if (a.scare > 0) { a.scare -= dt; u = a.u + Math.cos(a.way) * 4; l = a.l + Math.sin(a.way) * 4; h = 1.1; top = 5.5; k = 6; } else if (a.to) { u = a.to.u; l = a.to.l; h = 0.08; top = 6.5; k = 9; }
+      else if (with_ && (this.calm > 1.2 || this.party > 0)) { /* around under her, all the same way, and fast when she has played */ const fast = smooth(0, 1, this.party), q = (a.turn = (a.turn ?? own) + dt * (0.55 + 1.5 * fast)), m = a.wide * (1 + 0.35 * fast) + 0.12 * Math.sin(T * 0.9 + own); u = H.u + Math.cos(q) * m; l = H.l + Math.sin(q) * m; h = 0.20 + 0.30 * a.own; top = 2.4 + 3.5 * fast; k = 4 + 3 * fast; if (fast) a.flash = Math.max(a.flash, fast * Math.max(0, Math.sin(T * 6 - a.slot))); }
       else if (with_) { /* along with her, beside and a little ahead */ const d = pace > 0.5 ? Math.atan2(H.vl, H.vu) : own, q = d + (a.i % 2 ? 1 : -1) * (0.45 + 1.1 * a.own), m = 0.7 + a.wide * 0.8; u = H.u + H.vu * 0.38 + Math.cos(q) * m; l = H.l + H.vl * 0.38 + Math.sin(q) * m; h = 0.32 + 0.35 * a.own; top = 1.6 + pace * 1.25; k = 5; }
       else if (by) { /* she's on the shore: they look out from the nearest place */ const m = Math.hypot(H.u, H.l) || 1, e = shoreOf(Math.atan2(H.l, H.u)) - 3.4 - a.own * 2; u = (H.u / m) * e + Math.cos(own + T * 0.3) * 1.5; l = (H.l / m) * e + Math.sin(own + T * 0.3) * 1.5; h = 0.5; top = 1.1; }
       else { u = cu + Math.cos(own + T * 0.21) * (1 + a.wide * 1.6); l = cl + Math.sin(own * 1.7 + T * 0.17) * (1 + a.wide * 1.6); h = 0.6 + 0.4 * Math.sin(T * 0.3 + own); top = 0.8; }
       for (const b of this.all) if (b !== a) { const x = a.u - b.u, z = a.l - b.l, q = x * x + z * z; if (q < 0.20 && q > 1e-6) { const g = (0.45 - Math.sqrt(q)) * 2.2 / Math.sqrt(q); u += x * g; l += z * g; } }
-      this.#swim(a, dt, u, l, h - (a.up || 0), top, k); a.up = damp(a.up || 0, 0, 9, dt); a.flash = damp(a.flash, 0, 3.2, dt); a.glow = damp(a.glow, 0.62 + (with_ ? 0.28 : 0) + 0.10 * Math.sin(T * 1.3 + own), 2, dt); const g = a.glow; a.glow += a.flash * 1.5; this.few.set(a.i, a); a.glow = g;
+      this.#swim(a, dt, u, l, h - (a.up || 0), top, k); a.up = damp(a.up || 0, 0, 9, dt); a.flash = damp(a.flash, 0, 3.2, dt); a.glow = damp(a.glow, 0.62 + (with_ ? 0.28 : 0) + 0.10 * Math.sin(T * 1.3 + own), 2, dt); const g = a.glow; a.glow = g * (this.bait && this.bait.a !== a ? 0.5 : 1) + a.flash * 1.5; this.few.set(a.i, a); a.glow = g;
     }
     this.few.done(); this.#big(dt, with_);
   }

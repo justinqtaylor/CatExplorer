@@ -12,6 +12,7 @@ import { Hud } from './hud.js';
 import { Menu, levelList } from './menu.js';
 import { Snap } from './snap.js';
 import { Pockets, REMEMBERED, Tally, store } from './pockets.js';
+import { rehearse } from './rehearse.js';
 import { Progress } from './progress.js';
 import { SAVE, settings } from './settings.js';
 import { AWARDS } from './awards.js';
@@ -89,7 +90,7 @@ export class Game {
     if (entry.photo && (this.settings.photo ?? (this.settings.quality === 'high' && fast(chip(this.renderer))))) { try { const P = await (entry.scans ? entry.scans() : import('../photo/index.js')); if (P.able(this.renderer)) { await P.enter(this); this.photo = P; } } catch (e) { console.warn('Photo graphics could not be loaded', e); } }
     await this.#lamp(); this.progress = new Progress(entry.part || entry.id); this.level = await entry.create(this); this.level.log = new QuestLog(this.level); this.dedication = this.chosen ? null : await entry.dedication?.(); this.level.id = entry.id; this.hud.frame(this.level.frame || 'knot'); this.goal = this.level.goal || 100; this.#again(); this.#grown(); this.fulfillment = Math.min(this.goal, this.progress.points); this.hud.set(this.fulfillment, this.goal); this.scene = this.level.scene; this.particles = new Particles(this.scene);
     this.cats = cats(); this.player = new Player(this, this.cats[this.who], ANY); this.pup = null; await this.level.build(step); this.level.pages = [new QuestPage(this.level), ...(this.level.pages || [])]; this.hud.keys(this.level); await this.buddies.load(); this.#be(this.who); this.player.spawn(this.level.spawn);
-    this.composer = null; this.applyQuality(); this.level.titleCamera(this.camera, 0); this.level.update(0.016); this.player.model.update(0.016, { pose: 'stand', speed: 0, grounded: true }); await step(0.93); this.rig.walls = wallsOf(this.level); this.level.tops = new Tops(this.rig.walls, this.level.rubble); await this.#lamp(this.scene); await this.#warmUp(); this.#render();
+    this.composer = null; this.applyQuality(); this.level.titleCamera(this.camera, 0); this.level.update(0.016); this.player.model.update(0.016, { pose: 'stand', speed: 0, grounded: true }); await step(0.93); this.rig.walls = wallsOf(this.level); this.level.tops = new Tops(this.rig.walls, this.level.rubble); await this.#lamp(this.scene); await this.#warmUp(); await rehearse(this).catch((e) => console.warn('rehearsal', e)); this.#render();
   }
 
   #cat(look) { return new CatModel({ shells: { high: 14, medium: 9, low: 0 }[this.settings.quality], look }); }

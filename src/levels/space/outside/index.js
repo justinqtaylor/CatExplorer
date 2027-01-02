@@ -33,7 +33,7 @@ export class Outside {
   /** She is outside in the bubble, and nothing else has taken over */
   get free() { const w = this.walk; return !!w?.on && !w.busy && !w.home; }
   /** Somebody may call her now: she sits in the shuttle, nothing is held, and nobody else is talking. `secs`: for how long that has been so */
-  calm(dt, me, secs) { const L = this.level, w = this.walk; me.quiet = this.game.state === 'play' && w?.has && !w.on && !w.busy && !L.radio.busy && !L.world.dive && !L.flight.held && !L.beam.has ? (me.quiet || 0) + dt : 0; return me.quiet > secs; }
+  calm(dt, me, secs) { const L = this.level, w = this.walk; me.quiet = this.game.state === 'play' && w?.has && !w.on && !w.busy && !L.radio.busy && !L.mail?.on && !L.world.dive && !L.flight.held && !L.beam.has ? (me.quiet || 0) + dt : 0; return me.quiet > secs; }
   /** A lamp that shines on her and on what is around her. `on()`: whether it is lit. There is only one light for all of them, the one of the beam, which nobody needs while she is outside: more lights would cost something everywhere */
   lamp(pos, color, power, on) { const o = { pos, color: new THREE.Color(color), power, on }; this.lamps.push(o); return o; }
   /** Something is worth looking at, and she would be right in front of it: `pos` goes to the middle of the picture and she to its edge. The camera stays where it is, only the lens is shifted. To be asked for again in every frame */

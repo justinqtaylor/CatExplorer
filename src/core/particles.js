@@ -10,7 +10,7 @@ export class Particles {
     g.setAttribute('position', new THREE.BufferAttribute(this.p, 3)); g.setAttribute('aCol', new THREE.BufferAttribute(this.c, 4)); g.setAttribute('aDat', new THREE.BufferAttribute(this.d, 3));
     this.list = new Array(MAX).fill(null); this.i = 0;
     this.points = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uH: { value: 900 } },
-      vertexShader: 'attribute vec4 aCol; attribute vec3 aDat; varying vec4 vC; varying vec2 vS; uniform float uH; void main(){ vC=aCol; vS=aDat.yz; vec4 m=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*m; gl_PointSize=aDat.x*uH/max(.1,-m.z); }',
+      vertexShader: 'attribute vec4 aCol; attribute vec3 aDat; varying vec4 vC; varying vec2 vS; uniform float uH; void main(){ vC=aCol; vS=aDat.yz; vec4 m=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*m; gl_PointSize=aDat.x*uH*(1.+.52*max(0.,projectionMatrix[1][1]-2.5))/max(.1,-m.z); }', // in a picture that is zoomed in (less than 44 degrees) they grow along with everything else
       fragmentShader: `varying vec4 vC; varying vec2 vS; void main(){ vec2 q=gl_PointCoord*2.-1.; float a;
         if (vS.x < .5) a = pow(max(0.,1.-dot(q,q)),1.5);
         else if (vS.x < 1.5) { float c=cos(vS.y), s=sin(vS.y); q=vec2(q.x*c-q.y*s, q.x*s+q.y*c); a = step(abs(q.y),.075)*step(abs(q.x),.9); }

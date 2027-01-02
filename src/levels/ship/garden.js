@@ -15,6 +15,7 @@ import { CARD, Hana } from './hana.js';
 import { CARD as NINE, Fish } from './fish.js';
 import { APPLE, CARD as NEST, Tree } from './tree.js';
 import { CARD as EMPTY, Soil, bed, turned } from './soil.js';
+import { Pale } from './pale.js';
 import { Birds, CARD as MORNING } from './birds.js';
 import { Tomato } from './tomato.js';
 import { leafOf } from './later.js';
@@ -136,7 +137,7 @@ async function halves(g, size, rest) {
 
 export class Garden extends Toy {
   constructor(level) {
-    super(level, 'garden'); const G = this.game; this.free = this.out = free(G); this.told = G.noted('garden_told'); this.slit = new Slit(level); this.been = G.noted('garden_in'); this.toys = [(this.hana = new Hana(level)), (this.fish = new Fish(level)), (this.tree = new Tree(level)), (this.soil = new Soil(level)), (this.birds = new Birds(level)), (this.tomato = new Tomato(level))];
+    super(level, 'garden'); const G = this.game; this.free = this.out = free(G); this.told = G.noted('garden_told'); this.slit = new Slit(level); this.been = G.noted('garden_in'); this.toys = [(this.hana = new Hana(level)), (this.fish = new Fish(level)), (this.tree = new Tree(level)), (this.soil = new Soil(level)), (this.birds = new Birds(level)), (this.tomato = new Tomato(level))]; this.toys.push((this.pale = this.hana.pale = new Pale(level, this.soil)));
     level.log.add({ id: 'ship:garden', title: 'The garden', from: 'the captain', act: 'garden', about: 'The captain has unlocked the garden for you. Hana looks after it, and she likes company.', begun: () => this.out && !!this.group, done: () => this.been, next: () => 'Take the lift to the garden, one deck below the bridge', marks: () => { const k = level.lead(new V(0, Y + 1, P.shaft.out), 'The garden'); return [{ x: k.pos.x, y: k.pos.y, z: k.pos.z, near: 1.8, label: k.label }]; } });
   }
   /** What the captain says about it, once */
@@ -165,7 +166,7 @@ export class Garden extends Toy {
     await ahead(H.leaves); this.leaves = grow(H.leaves, get, tc, tn); for (const o of this.leaves.group.children) misty(o.material); group.add(this.leaves.group); had.clear(); await rest(); this.#glass(group, spots); this.pane = this.#window(spots[0]); this.air = new Air(level, group, spots[0]); await this.#cut(rest); const shaft = level.picture.parts.filter((o) => o.userData.area === 'shaft' && !this.leaf.includes(o)), made = new Map(); for (const o of shaft) if (!made.has(o.material)) made.set(o.material, spill(o.material));
     // All that has to be compiled is compiled beside the game, for the buffer it draws into
     const ghosts = new THREE.Group(); for (const o of shaft) { const k = made.get(o.material); if (k.seen) continue; k.seen = true; ghosts.add(new THREE.Mesh(o.geometry, k)); } const ready = async (list, whole) => { if (!calm) return; const t = r.getRenderTarget(); r.setRenderTarget(game.composer.renderTarget1); const all = list.map((o) => r.compileAsync(o, game.camera, level.scene)); r.setRenderTarget(t); await Promise.race([Promise.all(all), new Promise((ok) => setTimeout(ok, 15000))]); await rest(); if (!whole) for (const o of list) { this.#warm(o, r); await this.#done(r, rest); } }; await ready([group, ghosts, level.outside?.group || this.pane], true);
-    this.gates = async () => { for (const [m, k] of made) { for (const o of shaft) if (o.material === m) o.material = k; await rest(); } }; /* they look the same as before until GATE is set */ this.#low(); if (calm) for (const o of [...group.children, ...this.leaves.group.children]) if (o.geometry && o.visible) { this.#touch(o, r); await this.#done(r, rest); } await this.#cubes(group, spots, r, rest); level.scene.add(group); group.visible = false; for (const t of [this.fish, this.soil, this.birds, this.tomato]) { t.join(group); await rest(); } await ready([this.fish.m, this.soil.m, this.soil.worm, this.birds.lamp, this.tomato.o.mesh]); await this.hana.join(group, this.leaves, rest, ready); this.#low(); await this.gates(); this.group = group;
+    this.gates = async () => { for (const [m, k] of made) { for (const o of shaft) if (o.material === m) o.material = k; await rest(); } }; /* they look the same as before until GATE is set */ this.#low(); if (calm) for (const o of [...group.children, ...this.leaves.group.children]) if (o.geometry && o.visible) { this.#touch(o, r); await this.#done(r, rest); } await this.#cubes(group, spots, r, rest); level.scene.add(group); group.visible = false; for (const t of [this.fish, this.soil, this.birds, this.tomato, this.pale]) { t.join(group); await rest(); } await ready([this.fish.m, this.soil.m, this.soil.worm, this.birds.lamp, this.tomato.o.mesh, ...this.pale.m]); await this.hana.join(group, this.leaves, rest, ready); this.#low(); await this.gates(); this.group = group;
   }
   /** The light on the walls and the floor, as sheet() in world.js makes it, but in steps */
   async #light(S, r, rest) { const [a, b] = await Promise.all(['light', 'rail'].map((k) => pixels(url(`${k}_garden.avif`), { w: S, h: S, straight: true }))), d = new Uint8Array(a.d.buffer), n = d.length / 8; for (let k = 0; k < 8; k++) { await rest(); for (let i = k * n; i < (k + 1) * n; i += 4) d[i + 3] = b.d[i]; } const t = flat(d, a.W, a.H, {}); await rest(); return this.#upload(t, r, rest); }
@@ -244,5 +245,6 @@ export class Garden extends Toy {
     if (!this.been && where(p.x, p.y + 0.3, p.z) === 'garden' && Math.hypot(p.x, p.z) > 4.3) { this.been = true; G.note('garden_in'); this.earn(2, 'The garden', p); L.log.ended('ship:garden'); }
     for (const t of this.toys) t.update(dt);
   }
+  invite(s, p) { return this.toys.some((t) => t.invite?.(s, p)); }
   markers() { if (this.been) return this.toys.flatMap((t) => t.markers()); return this.out ? [this.level.lead(v.set(0, Y + 1, P.shaft.out).clone(), 'The garden')] : []; }
 }

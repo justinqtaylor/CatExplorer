@@ -100,15 +100,18 @@ export class Hana extends Seat {
 
   // ---- With her
   #news(l) { return this.game.noted('birds_done') ? l.filter((k) => !TIP.includes(k)) : l; }
-  heard(t) { if (t === SAY.hello[1] || t === SAY.late[1]) this.game.note('met_hana'); if (t === SAY.done[0]) this.#count(); if (t === SAY.done[1]) this.#thanks(); }
+  heard(t) { this.pale?.heard(t); if (t === SAY.hello[1] || t === SAY.late[1]) this.game.note('met_hana'); if (t === SAY.done[0]) this.#count(); if (t === SAY.done[1]) this.#thanks(); }
   greet() {
     const G = this.game, L = G.noted('met_hana') ? [] : this.level.crew.grave ? [...SAY.late] : [...SAY.hello], bye = () => { this.bye = true; };
+    const pale = (this.over || this.pale?.opened) && this.pale?.lines(); if (pale) return this.talk([...L, ...pale], pale.length > 1 ? undefined : bye);
     if (this.over) { const l = this.#news(this.level.crew.grave ? SAY.sad : SAY.after); this.after = (this.after + 1) % l.length; return this.talk([...L, l[this.after]]); }
     if (this.has) return this.talk([...L, ...(this.yes ? SAY.brought : SAY.found)], () => { this.give = { t: 0 }; });
     if (this.yes) { this.none = ((this.none ?? -1) + 1) % 2; return this.talk([...L, SAY.none[this.none]], bye); }
     G.note('hana_ask'); this.talk([...(L.length ? L : SAY.again), ...SAY.tell.slice(L.length ? 0 : 1), { ask: SAY.ask, answers: [{ label: 'Look for it', then: () => { this.#take(); return SAY.yes; } }, { label: 'Not now', then: () => SAY.no }] }], bye);
   }
   get answers() { return super.answers || (!!this.give && this.cat.host === this); }
+  /** When she has something to say about the flowers, a meow is enough, and the cat sits down with her (chat.js) */
+  invite(s, p) { const L = this.level; if (s !== this.soul || !(this.over || this.pale?.opened) || !this.pale?.news || p.host || this.rest > 0 || L.farewell?.on || L.dinner?.has || L.drift.phase !== 'way' || Math.abs(p.pos.y - this.seat.y) > 0.7) return false; this.sit(p); return true; }
   sit(p) { super.sit(p); this.near = 0; watchers(this.level, WATCH, BY, () => p.host === this); }
   control(dt, p, input, mv) {
     const s = this.soul, g = this.give; (p.gaze ||= new V()).copy(s.eyes).setY(p.gaze.y - 0.1);
@@ -145,5 +148,5 @@ export class Hana extends Seat {
   update(dt) {
     super.update(dt); if (!this.soul) return; const here = this.group.visible, p = this.cat, near = Math.abs(p.pos.y - BENCH.y) < 3; if (here || this.where !== 'bench') this.#stray(dt); if (here) { const all = this.where === 'leaf'; this.swarm.update(dt, all); } this.glow.at(v.copy(this.spot).setY(BENCH.y + 0.02), this.yes && this.where === 'bench' && here && near, dt);
   }
-  markers() { return this.over || !this.soul ? [] : !this.yes ? [this.level.lead(bed(0.05, 0.9, 1.1), `${this.name} could use some help`)] : [this.#lead()].filter((k) => k.label !== this.level.beacon?.label); }
+  markers() { return this.soul && this.over && this.pale?.wishes ? [this.level.lead(bed(0.05, 0.9, 1.1), 'Hana has something to ask you')] : this.over || !this.soul ? [] : !this.yes ? [this.level.lead(bed(0.05, 0.9, 1.1), `${this.name} could use some help`)] : [this.#lead()].filter((k) => k.label !== this.level.beacon?.label); }
 }

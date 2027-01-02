@@ -26,11 +26,13 @@ export const KEEPSAKES = {
   six: { name: 'The double six', about: 'It fell out of a drum, so somebody is one domino short' },
   robot: { name: 'Lint', about: 'It keeps the air ducts clean, and answers when you press M' }, // from the ship. Its picture is in levels/ship/robot.js
   tuft: { name: 'A tuft of fur', about: 'Cream and gray. You haven’t met anybody with fur like that', plain: true }, // from the small world outside, levels/planet/yarn.js
+  seedhead: { name: 'A seed head', about: 'From Matti’s World, and full of seeds', plain: true }, // levels/planet/seeds.js puts it there, levels/ship/pale.js takes it out
   bubble: { name: 'An air bubble maker', about: 'Puts a bubble of air around you that you can breathe in. For spacewalks, and anywhere else without air' }, // from outside that ship; with it, src/levels/beach/dive opens
   cog: { name: 'A small cogwheel', about: 'On a piece of blue tape, with one part left over', plain: true }, // from the ship as well, its picture is in levels/ship/song.js
   health: { name: 'Your health certificate', about: 'Signed by Dr. Sen, who says the cat is healthy', plain: true }, // from the laboratory of the ship, levels/ship/sen.js
   lei: { name: 'An old coin', about: 'Fifty old lei, from a tin at the market. Nobody takes them any more', plain: true }, // levels/market/under/finds.js, and somebody in Provincetown is glad of it: levels/town/pals.js
   flyer: { name: 'A card for tonight\u2019s show', about: 'Anita Nap and Flo Tide, nine o\u2019clock, upstairs at the Post Office Cafe', plain: true }, // from the sidewalk in Provincetown, levels/town/drag.js
+  whales: { name: 'Nell\u2019s whale card', about: 'Six humpback whales, and the tails you can tell them by', plain: true }, // from the whale watch in Provincetown, levels/town/whalewatch.js
   ribbon: { name: 'The blue ribbon', about: 'For the long round, on the back of a baby donkey', plain: true },
   tag: { name: 'A luggage tag', about: 'From Grand Turk to Salt Cay, once round the island' },
   dollar: { name: 'A sand dollar', about: 'Dug out of the sand, all in one piece', hung: 'With five little teeth inside. It hangs on one of the four strings beside Mr. Lightbourne\u2019s chair, and it is still yours', plain: true },
@@ -45,7 +47,7 @@ export const KEEPSAKES = {
 /** What the man in the hut remembers: how far his story has got, how far his second carving, and which finds he has already talked about. See urs.js. */
 export const CHAPTERS = ['met', 'knees', 'story', 'ears'], SECOND = ['block', 'legs', 'tail'];
 /** And a few things that happen only once: the cat has sat on his knees, he has promised to go home and write, he has said goodbye at the portal, he has asked it to stay. */
-const MOMENTS = ['lap', 'promise', 'bye', 'stay'];
+const MOMENTS = ['lap', 'promise', 'bye', 'stay', 'calf']; /* calf: levels/beach/tails.js */
 /** The pieces of history Mr. Lightbourne has told on Salt Cay, in his order, and before them his name. See tales.js. */
 export const TALES = ['a_salt', 'a_rake', 'a_cart', 'a_bags', 'a_fish', 'a_name', 'a_sail', 'a_free', 'a_big', 'a_sun', 'a_guns', 'a_fair', 'a_flag', 'a_wind', 'a_whale', 'a_film', 'a_end'];
 export const REMEMBERED = { ...KEEPSAKES, ...Object.fromEntries([...CHAPTERS, ...SECOND, ...MOMENTS, 'elder', ...TALES].map((k) => [k, true])) };
